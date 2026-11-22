@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\CourseRating;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -159,6 +160,43 @@ class CatalogTest extends TestCase
         $this->actingAs($learner)
             ->get(route('learner.catalog.show', $course))
             ->assertInertia(fn (Assert $page) => $page->where('isEnrolled', true));
+    }
+
+    public function test_course_introduction_includes_aggregate_and_recent_learner_ratings(): void
+    {
+        $staff = $this->staff();
+        $course = Course::factory()->published()->forInstructor($staff)->create();
+        $course->modules()->create(['title' => 'Course module', 'order' => 1]);
+        $firstLearner = $this->learner();
+        $secondLearner = $this->learner();
+
+        CourseRating::create([
+            'user_id' => $firstLearner->id,
+            'course_id' => $course->id,
+            'rating' => 5,
+            'review' => 'Helpful overview.',
+        ]);
+        CourseRating::create([
+            'user_id' => $secondLearner->id,
+            'course_id' => $course->id,
+            'rating' => 3,
+            'review' => 'Good introduction.',
+        ]);
+
+        $this->actingAs($firstLearner)
+            ->get(route('learner.catalog.show', $course))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('ratingSummary.count', 2)
+                ->where('ratingSummary.average', fn ($average) => (float) $average === 4.0)
+                ->where('ratingSummary.distribution.5', 1)
+                ->where('ratingSummary.distribution.3', 1)
+                ->has('reviews', 2)
+                ->where('reviews', fn ($reviews) => $reviews->pluck('rating')->sort()->values()->all() === [3, 5])
+                ->where('reviews', fn ($reviews) => $reviews->pluck('review')->sort()->values()->all() === ['Good introduction.', 'Helpful overview.'])
+                ->where('myRating.rating', 5)
+                ->where('myRating.review', 'Helpful overview.')
+                ->has('course.modules.0.lessons_count')
+            );
     }
 
     public function test_course_introduction_page_is_not_available_for_unpublished_courses(): void

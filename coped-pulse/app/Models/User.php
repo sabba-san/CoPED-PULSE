@@ -11,14 +11,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'phone', 'password', 'role', 'daily_goal_items'])]
+#[Fillable(['name', 'email', 'phone', 'profile_photo_path', 'password', 'role', 'daily_goal_items'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
+
+    protected $appends = ['profile_photo_url'];
 
     const ROLE_STAFF = 'staff';
     const ROLE_LEARNER = 'learner';
@@ -50,6 +53,13 @@ class User extends Authenticatable
     public function isLearner(): bool
     {
         return $this->role === self::ROLE_LEARNER;
+    }
+
+    public function getProfilePhotoUrlAttribute(): ?string
+    {
+        return $this->profile_photo_path
+            ? Storage::disk('public')->url($this->profile_photo_path)
+            : null;
     }
 
     /**

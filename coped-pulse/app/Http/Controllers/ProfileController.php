@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -40,6 +41,7 @@ class ProfileController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone,
+                'profile_photo_url' => $user->profile_photo_url,
                 'role' => $user->role,
                 'created_at' => $user->created_at,
             ],
@@ -58,9 +60,30 @@ class ProfileController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:30'],
+            'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
-        $user->update($validated);
+        $profilePhoto = $validated['profile_photo'] ?? null;
+        unset($validated['profile_photo']);
+
+        if ($profilePhoto) {
+            $newPhotoPath = $profilePhoto->store('profile-photos', 'public');
+            if (! $newPhotoPath) {
+                return back()->withErrors([
+                    'profile_photo' => 'The profile picture could not be saved. Please try again.',
+                ]);
+            }
+
+            $oldPhotoPath = $user->profile_photo_path;
+            $validated['profile_photo_path'] = $newPhotoPath;
+            $user->update($validated);
+
+            if ($oldPhotoPath) {
+                Storage::disk('public')->delete($oldPhotoPath);
+            }
+        } else {
+            $user->update($validated);
+        }
 
         return back()->with('success', 'Profile information updated successfully.');
     }

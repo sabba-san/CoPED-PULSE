@@ -76,12 +76,21 @@ class EnrollmentGuardTest extends TestCase
             'redirect_to_learn' => true,
         ]);
 
-        $response->assertRedirect(route('learner.course.learn', $course->id));
+        $response->assertRedirect(route('learner.course.learn', [
+            'course' => $course->id,
+            'tab' => 'learner-dashboard',
+        ]));
         $response->assertSessionHas('success', 'Subscribed and enrolled! Welcome to your course.');
         $this->assertDatabaseHas('enrollments', [
             'user_id' => $learner->id,
             'course_id' => $course->id,
         ]);
+
+        $this->get(route('learner.course.learn', [
+            'course' => $course->id,
+            'tab' => 'learner-dashboard',
+        ]))
+            ->assertInertia(fn ($page) => $page->where('initialTab', 'learner-dashboard'));
     }
 
     public function test_enroll_is_idempotent(): void
@@ -132,7 +141,8 @@ class EnrollmentGuardTest extends TestCase
 
         $this->actingAs($learner)
             ->get(route('learner.course.learn', $course))
-            ->assertOk();
+            ->assertInertia(fn ($page) => $page
+                ->where('initialTab', 'course'));
     }
 
     public function test_learner_cannot_learn_without_enrollment(): void

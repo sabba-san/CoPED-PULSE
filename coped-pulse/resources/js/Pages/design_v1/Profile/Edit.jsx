@@ -1,13 +1,25 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
 import StaffLayout from '@/Layouts/design_v1/StaffLayout';
+import CourseBackLink from '@/Components/flat/CourseBackLink';
 import { EyeIcon, EyeOffIcon } from '@/Components/flat/icons';
 
 export default function Edit({ user, stats = {} }) {
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const [photoPreview, setPhotoPreview] = useState(null);
+    const [cropSource, setCropSource] = useState(null);
+    const [cropImageUrl, setCropImageUrl] = useState(null);
+    const [cropImageSize, setCropImageSize] = useState(null);
+    const [cropFrameSize, setCropFrameSize] = useState(0);
+    const [cropZoom, setCropZoom] = useState(1);
+    const [cropPosition, setCropPosition] = useState({ x: 0, y: 0 });
+    const [cropError, setCropError] = useState('');
+    const cropFrameRef = useRef(null);
+    const cropImageRef = useRef(null);
+    const cropDragRef = useRef(null);
 
     // Select layout based on role
     const isStaffOrCoord = user?.role === 'staff' || user?.role === 'coordinator';
@@ -52,11 +64,38 @@ export default function Edit({ user, stats = {} }) {
 
     const currentRole = roleConfig[user?.role] || roleConfig.learner;
 
+    const getCropDimensions = (zoom = cropZoom) => {
+        const image = cropImageRef.current;
+        const frameSize = cropFrameRef.current?.clientWidth || cropFrameSize;
+        if (!image?.naturalWidth || !image?.naturalHeight || !frameSize) return null;
+
+        const scale = Math.max(frameSize / image.naturalWidth, frameSize / image.naturalHeight) * zoom;
+        const width = image.naturalWidth * scale;
+        const height = image.naturalHeight * scale;
+        return {
+            frameSize,
+            scale,
+            width,
+            height,
+            maxX: Math.max(0, (width - frameSize) / 2),
+            maxY: Math.max(0, (height - frameSize) / 2),
+        };
+    };
+
+    const clampCropPosition = (position, zoom = cropZoom) => {
+        const dimensions = getCropDimensions(zoom);
+        if (!dimensions) return position;
+        return {
+            x: Math.max(-dimensions.maxX, Math.min(dimensions.maxX, position.x)),
+            y: Math.max(-dimensions.maxY, Math.min(dimensions.maxY, position.y)),
+        };
+    };
+
     // Profile Info Form
     const {
         data: profileData,
         setData: setProfileData,
-        patch: patchProfile,
+        post: postProfile,
         processing: profileProcessing,
         errors: profileErrors,
         recentlySuccessful: profileSuccess,
@@ -64,13 +103,109 @@ export default function Edit({ user, stats = {} }) {
         name: user?.name || '',
         email: user?.email || '',
         phone: user?.phone || '',
+        profile_photo: null,
+        _method: 'patch',
     });
+
+    useEffect(() => {
+        if (!cropSource) {
+            setCropImageUrl(null);
+            return undefined;
+        }
+
+        const imageUrl = URL.createObjectURL(cropSource);
+        setCropImageUrl(imageUrl);
+        return () => URL.revokeObjectURL(imageUrl);
+    }, [cropSource]);
+
+    useEffect(() => {
+        if (!profileData.profile_photo) {
+            setPhotoPreview(null);
+            return undefined;
+        }
+
+        const previewUrl = URL.createObjectURL(profileData.profile_photo);
+        setPhotoPreview(previewUrl);
+        return () => URL.revokeObjectURL(previewUrl);
+    }, [profileData.profile_photo]);
 
     const submitProfile = (e) => {
         e.preventDefault();
-        patchProfile(route('profile.update'), {
+        postProfile(route('profile.update'), {
+            forceFormData: true,
             preserveScroll: true,
+            onSuccess: () => setProfileData('profile_photo', null),
         });
+    };
+
+    const beginPhotoCrop = (file) => {
+        if (!file) return;
+        setCropZoom(1);
+        setCropPosition({ x: 0, y: 0 });
+        setCropImageSize(null);
+        setCropError('');
+        setCropSource(file);
+    };
+
+    const handleCropPointerDown = (event) => {
+        if (!getCropDimensions()) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        cropDragRef.current = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            position: cropPosition,
+        };
+    };
+
+    const handleCropPointerMove = (event) => {
+        const drag = cropDragRef.current;
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        setCropPosition(clampCropPosition({
+            x: drag.position.x + event.clientX - drag.startX,
+            y: drag.position.y + event.clientY - drag.startY,
+        }));
+    };
+
+    const applyPhotoCrop = () => {
+        const image = cropImageRef.current;
+        const dimensions = getCropDimensions();
+        if (!image || !dimensions) return;
+
+        const canvas = document.createElement('canvas');
+        const outputSize = 512;
+        const sourceSize = dimensions.frameSize / dimensions.scale;
+        const sourceX = (image.naturalWidth - sourceSize) / 2 - cropPosition.x / dimensions.scale;
+        const sourceY = (image.naturalHeight - sourceSize) / 2 - cropPosition.y / dimensions.scale;
+        canvas.width = outputSize;
+        canvas.height = outputSize;
+        const context = canvas.getContext('2d');
+
+        if (!context) {
+            setCropError('Could not prepare this photo. Please choose another image.');
+            return;
+        }
+
+        context.drawImage(
+            image,
+            sourceX,
+            sourceY,
+            sourceSize,
+            sourceSize,
+            0,
+            0,
+            outputSize,
+            outputSize
+        );
+        canvas.toBlob((blob) => {
+            if (!blob) {
+                setCropError('Could not prepare this photo. Please try again.');
+                return;
+            }
+
+            setProfileData('profile_photo', new File([blob], 'profile-photo.jpg', { type: 'image/jpeg' }));
+            setCropSource(null);
+        }, 'image/jpeg', 0.9);
     };
 
     // Password Update Form
@@ -96,19 +231,113 @@ export default function Edit({ user, stats = {} }) {
         });
     };
 
+    const cropDimensions = cropImageSize ? getCropDimensions() : null;
+
     return (
         <Layout>
             <Head title="Account Settings & Profile" />
 
             <div className="space-y-6">
+                {cropSource && (
+                    <div
+                        className="fixed inset-0 z-[120] flex items-center justify-center bg-[#0F172A]/70 p-4"
+                        role="presentation"
+                        onMouseDown={(event) => {
+                            if (event.target === event.currentTarget) setCropSource(null);
+                        }}
+                    >
+                        <section
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="profile-photo-crop-title"
+                            className="w-full max-w-md rounded-xl border border-[#E2E8F0] bg-white p-5 sm:p-6"
+                        >
+                            <h2 id="profile-photo-crop-title" className="font-display text-xl font-extrabold text-[#0F172A]">
+                                Move and scale
+                            </h2>
+                            <p className="mt-1 text-sm text-[#64748B]">
+                                Drag the photo to position it, then adjust the zoom.
+                            </p>
+
+                            <div className="my-5 flex justify-center">
+                                <div
+                                    ref={cropFrameRef}
+                                    className="relative aspect-square w-[min(80vw,20rem)] touch-none select-none overflow-hidden rounded-full bg-[#1E293B] ring-2 ring-[#CBD5E1] cursor-grab active:cursor-grabbing"
+                                    onPointerDown={handleCropPointerDown}
+                                    onPointerMove={handleCropPointerMove}
+                                    onPointerUp={() => { cropDragRef.current = null; }}
+                                    onPointerCancel={() => { cropDragRef.current = null; }}
+                                >
+                                    {cropImageUrl && (
+                                        <img
+                                            ref={cropImageRef}
+                                            src={cropImageUrl}
+                                            alt="Adjust the crop of your profile picture"
+                                            draggable="false"
+                                            onLoad={(event) => {
+                                                setCropImageSize({
+                                                    width: event.currentTarget.naturalWidth,
+                                                    height: event.currentTarget.naturalHeight,
+                                                });
+                                                setCropFrameSize(cropFrameRef.current?.clientWidth || 320);
+                                            }}
+                                            className="pointer-events-none absolute left-1/2 top-1/2 max-w-none"
+                                            style={cropDimensions ? {
+                                                width: `${cropDimensions.width}px`,
+                                                height: `${cropDimensions.height}px`,
+                                                transform: `translate(-50%, -50%) translate(${cropPosition.x}px, ${cropPosition.y}px)`,
+                                            } : { visibility: 'hidden' }}
+                                        />
+                                    )}
+                                </div>
+                            </div>
+
+                            <label htmlFor="profile-photo-zoom" className="block text-xs font-bold text-[#334155]">
+                                Zoom
+                            </label>
+                            <input
+                                id="profile-photo-zoom"
+                                type="range"
+                                min="1"
+                                max="3"
+                                step="0.01"
+                                value={cropZoom}
+                                onChange={(event) => {
+                                    const nextZoom = Number(event.target.value);
+                                    setCropZoom(nextZoom);
+                                    setCropPosition((position) => clampCropPosition(position, nextZoom));
+                                }}
+                                className="mt-2 w-full accent-[#111827]"
+                            />
+                            {cropError && <p className="mt-2 text-xs font-bold text-red-600">{cropError}</p>}
+
+                            <div className="mt-5 flex justify-end gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setCropSource(null)}
+                                    className="min-h-10 rounded-md border border-[#D1D5DB] px-4 text-sm font-bold text-[#334155] hover:bg-[#F8FAFC]"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={!cropDimensions}
+                                    onClick={applyPhotoCrop}
+                                    className="min-h-10 rounded-md bg-[#111827] px-4 text-sm font-bold text-white hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    Use Photo
+                                </button>
+                            </div>
+                        </section>
+                    </div>
+                )}
+
                 {/* Back Link */}
                 <div>
-                    <Link
+                    <CourseBackLink
                         href={isStaffOrCoord ? route('dashboard') : route('portal')}
-                        className="inline-flex items-center text-xs font-bold text-[#10B981] hover:text-emerald-700 uppercase tracking-wider transition-colors"
-                    >
-                        {isStaffOrCoord ? '← Back to Studio Dashboard' : '← Back to My Portal'}
-                    </Link>
+                        label={isStaffOrCoord ? 'Back to Studio Dashboard' : 'Back to My Courses'}
+                    />
                 </div>
 
                 {/* Page Title & Subtitle */}
@@ -130,9 +359,32 @@ export default function Edit({ user, stats = {} }) {
                             {/* Card Header with Identity Block */}
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b-2 border-[#E5E7EB]">
                                 <div className="flex items-center gap-3.5">
-                                    <div className="w-14 h-14 rounded-md bg-[#111827] text-white flex items-center justify-center font-display font-black text-xl shrink-0 select-none">
-                                        {initials}
-                                    </div>
+                                    <label className="group relative block h-14 w-14 shrink-0 cursor-pointer rounded-md focus-within:ring-2 focus-within:ring-[#3B82F6] focus-within:ring-offset-2" title="Change profile picture">
+                                        {photoPreview || user?.profile_photo_url ? (
+                                            <img
+                                                src={photoPreview || user.profile_photo_url}
+                                                alt={`${user?.name || 'User'} profile`}
+                                                className="h-14 w-14 rounded-md border border-[#E5E7EB] object-cover"
+                                            />
+                                        ) : (
+                                            <span className="flex h-14 w-14 select-none items-center justify-center rounded-md bg-[#111827] font-display text-xl font-black text-white">
+                                                {initials}
+                                            </span>
+                                        )}
+                                        <span className="absolute inset-0 flex items-end justify-center rounded-md bg-black/0 pb-1 text-[9px] font-bold text-white opacity-0 transition-opacity group-hover:bg-black/40 group-hover:opacity-100">
+                                            Edit
+                                        </span>
+                                        <input
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            className="sr-only"
+                                            aria-label="Change profile picture"
+                                            onChange={(event) => {
+                                                beginPhotoCrop(event.target.files?.[0]);
+                                                event.target.value = '';
+                                            }}
+                                        />
+                                    </label>
                                     <div>
                                         <div className="flex items-center gap-2 flex-wrap">
                                             <h2 className="font-display font-extrabold text-xl text-[#111827]">
@@ -149,6 +401,9 @@ export default function Edit({ user, stats = {} }) {
                                         </p>
                                     </div>
                                 </div>
+                                {profileErrors.profile_photo && (
+                                    <p className="text-xs font-bold text-red-600">{profileErrors.profile_photo}</p>
+                                )}
                             </div>
 
                             {/* Flash Success Notification for Profile */}
@@ -225,10 +480,9 @@ export default function Edit({ user, stats = {} }) {
                                     <button
                                         type="submit"
                                         disabled={profileProcessing}
-                                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#111827] hover:bg-black text-white font-bold text-xs px-6 py-2.5 rounded-md min-h-[44px] transition-transform active:scale-[0.98] disabled:opacity-50"
+                                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs px-6 py-2.5 rounded-md min-h-[44px] transition-transform active:scale-[0.98] disabled:opacity-50"
                                     >
                                         <span>{profileProcessing ? 'Saving...' : 'Save Changes'}</span>
-                                        <span>→</span>
                                     </button>
                                 </div>
                             </form>
@@ -238,7 +492,6 @@ export default function Edit({ user, stats = {} }) {
                         <div id="password" className="bg-white border-2 border-[#E5E7EB] rounded-lg p-5 sm:p-6 space-y-6 scroll-mt-20">
                             <div className="pb-4 border-b-2 border-[#E5E7EB]">
                                 <div className="flex items-center gap-2">
-                                    <span className="text-base">🔒</span>
                                     <h2 className="font-display font-extrabold text-xl text-[#111827]">
                                         Change Password
                                     </h2>
@@ -352,7 +605,6 @@ export default function Edit({ user, stats = {} }) {
                                         className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs px-6 py-2.5 rounded-md min-h-[44px] transition-transform active:scale-[0.98] disabled:opacity-50"
                                     >
                                         <span>{passwordProcessing ? 'Updating...' : 'Update Password'}</span>
-                                        <span>✓</span>
                                     </button>
                                 </div>
                             </form>
@@ -371,7 +623,6 @@ export default function Edit({ user, stats = {} }) {
                                 <div className="space-y-3">
                                     <div className="p-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-md flex items-center justify-between">
                                         <div className="flex items-center gap-2.5">
-                                            <span className="text-lg">📚</span>
                                             <span className="text-xs font-bold text-gray-700">Enrolled Courses</span>
                                         </div>
                                         <span className="font-display font-black text-base text-[#111827]">
@@ -381,20 +632,18 @@ export default function Edit({ user, stats = {} }) {
 
                                     <div className="p-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-md flex items-center justify-between">
                                         <div className="flex items-center gap-2.5">
-                                            <span className="text-lg">✓</span>
                                             <span className="text-xs font-bold text-gray-700">Completed Courses</span>
                                         </div>
-                                        <span className="font-display font-black text-base text-emerald-600">
+                                        <span className="font-display font-black text-base text-[#111827]">
                                             {stats?.courses_completed ?? 0}
                                         </span>
                                     </div>
 
-                                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-md flex items-center justify-between">
+                                    <div className="p-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-md flex items-center justify-between">
                                         <div className="flex items-center gap-2.5">
-                                            <span className="text-lg">🎓</span>
-                                            <span className="text-xs font-bold text-emerald-900">Verified Certificates</span>
+                                            <span className="text-xs font-bold text-gray-700">Verified Certificates</span>
                                         </div>
-                                        <span className="font-display font-black text-base text-emerald-800">
+                                        <span className="font-display font-black text-base text-[#111827]">
                                             {stats?.certificates_earned ?? 0}
                                         </span>
                                     </div>
@@ -402,17 +651,15 @@ export default function Edit({ user, stats = {} }) {
                                     <div className="pt-2 space-y-2">
                                         <Link
                                             href={route('portal')}
-                                            className="w-full inline-flex items-center justify-center gap-2 bg-[#111827] hover:bg-black text-white font-bold text-xs py-2.5 px-3 rounded-md min-h-[44px] transition-colors"
+                                            className="w-full inline-flex cursor-pointer items-center justify-center bg-[#111827] hover:bg-gray-800 hover:shadow-md active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 text-white font-bold text-xs py-2.5 px-3 rounded-md min-h-[44px] transition-all"
                                         >
-                                            <span>Go to My Learning Portal</span>
-                                            <span>→</span>
+                                            Go to My Courses
                                         </Link>
                                         <Link
                                             href={route('learner.catalog')}
-                                            className="w-full inline-flex items-center justify-center gap-2 bg-white hover:bg-[#F3F4F6] text-[#111827] border-2 border-[#E5E7EB] hover:border-[#111827] font-bold text-xs py-2.5 px-3 rounded-md min-h-[44px] transition-colors"
+                                            className="w-full inline-flex cursor-pointer items-center justify-center bg-white hover:bg-[#F3F4F6] hover:shadow-md active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 text-[#111827] border-2 border-[#E5E7EB] hover:border-[#111827] font-bold text-xs py-2.5 px-3 rounded-md min-h-[44px] transition-all"
                                         >
-                                            <span>Explore Course Catalog</span>
-                                            <span>↗</span>
+                                            Browse Course Catalog
                                         </Link>
                                     </div>
                                 </div>

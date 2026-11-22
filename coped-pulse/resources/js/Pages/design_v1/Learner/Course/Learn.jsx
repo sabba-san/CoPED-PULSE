@@ -2,6 +2,7 @@ import { Head, Link, useForm, usePage, router } from '@inertiajs/react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
+import LearnerDashboard from '@/Components/flat/LearnerDashboard';
 import {
     BookOpenIcon,
     CircleCheckIcon,
@@ -29,10 +30,10 @@ const CERT_CHAPTER_STEPS = [
 ];
 
 const SCHOOL_CHAPTER_STEPS = [
-    { key: 'watch', id: 'watch', label: '▶ 1. Video', shortLabel: '▶ Video' },
-    { key: 'interact', id: 'interact', label: '🎮 2. Aktiviti Interaktif', shortLabel: '🎮 Aktiviti' },
-    { key: 'guide', id: 'guide', label: '📖 3. Nota Ringkas', shortLabel: '📖 Nota' },
-    { key: 'quiz', id: 'quiz', label: '📝 4. Latihan Kertas & Kuiz', shortLabel: '📝 Latihan & Kuiz' },
+    { key: 'watch', id: 'watch', label: '1. Video', shortLabel: 'Video' },
+    { key: 'interact', id: 'interact', label: '2. Aktiviti Interaktif', shortLabel: 'Aktiviti' },
+    { key: 'guide', id: 'guide', label: '3. Nota Ringkas', shortLabel: 'Nota' },
+    { key: 'quiz', id: 'quiz', label: '4. Latihan Kertas & Kuiz', shortLabel: 'Latihan & Kuiz' },
 ];
 
 const buildDemoWorksheetSvg = (yearLevel) => {
@@ -158,6 +159,7 @@ const timeAgo = (dateStr) => {
 export default function Learn({
     course,
     enrollment,
+    initialTab = 'course',
     completedModuleIds = [],
     completedLessonIds = [],
     todayCount = 0,
@@ -165,6 +167,8 @@ export default function Learn({
     notes = {},
     feedback = {},
     chatMessages = [],
+    stats = {},
+    completedEnrollments = [],
 }) {
     const modules = course.modules || [];
     const allAssessments = course.assessments || [];
@@ -175,8 +179,8 @@ export default function Learn({
     const isCompleted = Boolean(enrollment?.completed_at);
     const progressPct = Math.min(100, Math.max(0, Math.round(Number(enrollment?.progress ?? 0))));
 
-    // Active Tab State: 'course' | 'dates' | 'assessment' | 'notes' | 'chat'
-    const [activeTab, setActiveTab] = useState('course');
+    // Active Tab State: course material, learner dashboard, dates, assessment, notes, or chat
+    const [activeTab, setActiveTab] = useState(initialTab);
     const [showQuizModal, setShowQuizModal] = useState(false);
 
     // Initial Resume Module calculation
@@ -201,8 +205,8 @@ export default function Learn({
     // State for instant automatic/manual completion banner
     const [autoCompletedNotice, setAutoCompletedNotice] = useState(null);
 
-    // Mobile curriculum accordion toggle & desktop full-width stage toggle
-    const [mobileCurriculumOpen, setMobileCurriculumOpen] = useState(false);
+    // Course menu disclosure and desktop curriculum visibility
+    const [courseMenuExpanded, setCourseMenuExpanded] = useState(true);
     const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
 
     // Chat State
@@ -729,10 +733,6 @@ export default function Learn({
             course?.academic_year?.includes('KSSM')
     );
 
-    const pilotModule = useMemo(() => {
-        return modules.find((m) => /fokus\s+ujian\s+rintis|ujian\s+rintis/i.test(m.title)) ?? null;
-    }, [modules]);
-
     const activeChapterSteps = isKssrCourse ? SCHOOL_CHAPTER_STEPS : CERT_CHAPTER_STEPS;
 
     // Step sequence: 'watch' | 'interact' (school) | 'guide' | 'quiz'
@@ -804,6 +804,128 @@ export default function Learn({
         setActiveTab('assessment');
         scrollToAnchor('final-assessment-section');
     };
+
+    const renderCourseMaterialButton = () => (
+        <button
+                type="button"
+                onClick={() => {
+                    if (activeTab !== 'course') {
+                        setActiveTab('course');
+                        setCourseMenuExpanded(true);
+                        setDesktopSidebarOpen(true);
+                    } else {
+                        setCourseMenuExpanded((expanded) => !expanded);
+                    }
+                }}
+                aria-expanded={courseMenuExpanded}
+                aria-controls="course-curriculum-content"
+                className={`w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2.5 text-left text-sm transition-colors ${
+                    activeTab === 'course'
+                        ? 'bg-[#EFF6FF] text-[#1D4ED8] font-extrabold'
+                        : 'text-[#334155] font-semibold hover:bg-[#F8FAFC]'
+                }`}
+            >
+                <span className="min-w-0 truncate">Course Material</span>
+                <svg
+                    className={`w-4 h-4 shrink-0 transition-transform ${courseMenuExpanded ? 'rotate-180' : ''}`}
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m19 9-7 7-7-7" />
+                </svg>
+        </button>
+    );
+
+    const renderSectionLinks = () => (
+        <>
+            {[
+                { id: 'learner-dashboard', label: 'Learner Dashboard' },
+                { id: 'dates', label: 'Dates' },
+                { id: 'assessment', label: 'Progress & Assessment' },
+                { id: 'notes', label: 'Course Tools & Notes' },
+                { id: 'chat', label: 'Chat with Instructor' },
+            ].map((section) => (
+                <button
+                    key={section.id}
+                    type="button"
+                    onClick={() => {
+                        setActiveTab(section.id);
+                        setCourseMenuExpanded(false);
+                    }}
+                    aria-current={activeTab === section.id ? 'page' : undefined}
+                    className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2.5 text-left text-sm transition-colors ${
+                        activeTab === section.id
+                            ? 'bg-[#EFF6FF] text-[#1D4ED8] font-extrabold'
+                            : 'text-[#334155] font-semibold hover:bg-[#F8FAFC]'
+                    }`}
+                >
+                    <span className="truncate">{section.label}</span>
+                </button>
+            ))}
+        </>
+    );
+
+    const renderSectionNavigation = (courseCurriculum = null) => (
+        <nav className="bg-white border border-[#E2E8F0] rounded-xl p-3 space-y-1" aria-label="Course sections">
+            <div className="flex items-center justify-between gap-2 px-2.5 pb-2">
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#64748B]">
+                    Course Menu
+                </p>
+                <button
+                    type="button"
+                    onClick={() => setDesktopSidebarOpen(false)}
+                    aria-label="Hide course menu"
+                    aria-controls="course-curriculum-sidebar"
+                    aria-expanded={desktopSidebarOpen}
+                    title="Hide course menu"
+                    className={`hidden lg:inline-flex ${CURRICULUM_TOGGLE_CLASS}`}
+                >
+                    <ArrowRightIcon className="w-3.5 h-3.5 rotate-180" />
+                    <span>Hide</span>
+                </button>
+            </div>
+            {renderCourseMaterialButton()}
+            {courseMenuExpanded && activeTab !== 'course' && (
+                <div id="course-curriculum-content" className="ml-4 border-l-2 border-[#E2E8F0] pl-2 py-1 space-y-0.5">
+                    {modules.map((module, index) => (
+                        <button
+                            key={module.id}
+                            type="button"
+                            onClick={() => {
+                                setActiveTab('course');
+                                setDesktopSidebarOpen(true);
+                                goToModule(module.id);
+                            }}
+                            className="w-full rounded-md px-2 py-2 text-left text-xs font-medium text-[#475569] hover:bg-[#F1F5F9] hover:text-[#1D4ED8] truncate"
+                        >
+                            {index + 1}. {module.title}
+                        </button>
+                    ))}
+                </div>
+            )}
+            {courseCurriculum}
+            {renderSectionLinks()}
+        </nav>
+    );
+
+    const renderShowCourseMenuButton = () => !desktopSidebarOpen && (
+        <div className="hidden lg:flex">
+            <button
+                type="button"
+                onClick={() => setDesktopSidebarOpen(true)}
+                aria-label="Show course menu"
+                aria-controls="course-curriculum-sidebar"
+                aria-expanded={desktopSidebarOpen}
+                title="Show course menu"
+                className={CURRICULUM_TOGGLE_CLASS}
+            >
+                <ArrowRightIcon className="w-3.5 h-3.5" />
+                <span>Show menu</span>
+            </button>
+        </div>
+    );
 
     const handleContinueFromChapter = () => {
         markCurrentSubtopicOrModuleComplete(false);
@@ -1251,13 +1373,13 @@ export default function Learn({
                 <CourseBackLink />
 
                 {/* Compact Khan-Academy Style Top Header Bar */}
-                <div className="py-3.5 px-4 sm:px-5 bg-white border border-[#E2E8F0] rounded-xl space-y-3 w-full min-w-0 overflow-hidden">
+                <div className="py-2.5 px-4 sm:px-5 bg-white border border-[#E2E8F0] rounded-xl space-y-3 w-full min-w-0 overflow-hidden">
                     <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5 w-full min-w-0">
                         {/* Left Column: Back Link, Course Title & KPM PDF Pill */}
                         <div className="flex items-start gap-3 min-w-0 flex-1">
                             {course.category_logo && (
                                 <div className="hidden md:block shrink-0">
-                                    <CourseLogoBadge category={course.category_logo} size="tile" className="!w-28 rounded-lg" />
+                                    <CourseLogoBadge category={course.category_logo} size="tile" className="!w-28 !py-3 rounded-lg" />
                                 </div>
                             )}
                             <div className="min-w-0 flex-1 space-y-1">
@@ -1279,20 +1401,6 @@ export default function Learn({
                                             <h1 className="font-display text-base sm:text-xl font-extrabold text-[#0F172A] break-words leading-snug">
                                                 {course.title}
                                             </h1>
-                                            {course.bundle_url && (
-                                                <a
-                                                    href={course.bundle_url}
-                                                    download
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#065F46] bg-[#ECFDF5] hover:bg-[#D1FAE5] border border-[#A7F3D0] px-2.5 py-0.5 rounded-lg transition-colors"
-                                                >
-                                                    <span className="truncate">
-                                                        📄 {course.bundle_title || 'Buku Teks PDF'}
-                                                    </span>
-                                                    <span className="text-[10px] shrink-0">&#11015;</span>
-                                                </a>
-                                            )}
                                         </div>
                                     </div>
                                 ) : (
@@ -1310,20 +1418,6 @@ export default function Learn({
                                             <h1 className="font-display text-base sm:text-xl font-extrabold text-[#0F172A] break-words leading-snug">
                                                 {course.title}
                                             </h1>
-                                            {course.bundle_url && (
-                                                <a
-                                                    href={course.bundle_url}
-                                                    download
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#065F46] bg-[#ECFDF5] hover:bg-[#D1FAE5] border border-[#A7F3D0] px-2.5 py-0.5 rounded-lg transition-colors"
-                                                >
-                                                    <span className="truncate">
-                                                        📥 {course.bundle_title || 'Muat Turun Buku Teks KPM (PDF)'}
-                                                    </span>
-                                                    <span className="text-[10px] shrink-0">&#11015;</span>
-                                                </a>
-                                            )}
                                             {course.cert_title && (
                                                 <a
                                                     href={course.cert_url || '#'}
@@ -1412,36 +1506,6 @@ export default function Learn({
                     )}
                 </div>
 
-                {/* Horizontal Course Sub-Navigation Tabs */}
-                <div className="w-full max-w-full overflow-x-auto no-scrollbar flex items-center justify-start gap-1 sm:gap-3 border border-[#E2E8F0] rounded-xl bg-white px-3 sm:px-5">
-                    {[
-                        { id: 'course', shortLabel: 'Course', label: 'Course' },
-                        { id: 'dates', shortLabel: 'Dates', label: 'Dates' },
-                        { id: 'assessment', shortLabel: 'Progress & Quiz', label: 'Progress & Assessment' },
-                        { id: 'notes', shortLabel: 'Notes', label: 'Course Tools & Notes' },
-                        { id: 'chat', shortLabel: '💬 Chat', label: '💬 Chat with Instructor' },
-                    ].map((tab) => {
-                        const active = activeTab === tab.id;
-                        return (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                role="tab"
-                                aria-selected={active}
-                                onClick={() => setActiveTab(tab.id)}
-                                className={`text-xs sm:text-sm whitespace-nowrap transition-colors py-2.5 px-2.5 sm:px-3 min-h-[40px] flex items-center shrink-0 ${
-                                    active
-                                        ? 'border-b-2 border-[#2563EB] font-extrabold text-[#2563EB]'
-                                        : 'text-[#64748B] hover:text-[#0F172A] font-semibold border-b-2 border-transparent'
-                                }`}
-                            >
-                                <span className="sm:hidden">{tab.shortLabel}</span>
-                                <span className="hidden sm:inline">{tab.label}</span>
-                            </button>
-                        );
-                    })}
-                </div>
-
                 {/* Tab 1: Course (Single-Screen Workspace + Curriculum Sidebar) */}
                 {activeTab === 'course' && (
                     <div className="space-y-4">
@@ -1449,55 +1513,16 @@ export default function Learn({
                             {/* Left Curriculum Outline (order-2 lg:order-1 lg:col-span-3) */}
                             <div
                                 id="course-curriculum-sidebar"
-                                className={`order-2 lg:order-1 lg:col-span-3 space-y-3 ${
+                                className={`order-1 lg:order-1 lg:col-span-3 space-y-3 ${
                                     desktopSidebarOpen ? '' : 'lg:hidden'
                                 }`}
                             >
-                                {/* Mobile Curriculum Accordion Toggle Button */}
-                                <div className="lg:hidden">
-                                    <button
-                                        type="button"
-                                        onClick={() => setMobileCurriculumOpen((v) => !v)}
-                                        className="w-full flex items-center justify-between px-4 py-2.5 bg-white border border-[#E2E8F0] rounded-xl text-xs font-extrabold text-[#0F172A] hover:border-[#2563EB] transition-colors min-h-[42px]"
-                                    >
-                                        <span className="flex items-center gap-2">
-                                            <span>📑</span>
-                                            <span>Course Curriculum ({modules.length} {isKssrCourse ? 'Bab' : 'Modules'})</span>
-                                        </span>
-                                        <span className="text-[#64748B] font-bold">{mobileCurriculumOpen ? '▲ Hide' : '▼ View Curriculum'}</span>
-                                    </button>
-                                </div>
-
-                                <div className={`${mobileCurriculumOpen ? 'block' : 'hidden'} lg:block bg-white border border-[#E2E8F0] rounded-xl p-4 flex flex-col`}>
+                                {renderSectionNavigation(courseMenuExpanded && (
+                                <div id="course-curriculum-content" className="ml-4 border-l-2 border-[#E2E8F0] pl-2 py-1 space-y-2">
                                     <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[#E2E8F0]">
                                         <h3 className="min-w-0 flex-1 truncate font-display font-extrabold text-xs text-[#0F172A] uppercase tracking-wider">
                                             Curriculum ({modules.length} {isKssrCourse ? 'Bab' : 'Modules'})
                                         </h3>
-                                        <div className="flex items-center gap-2 shrink-0">
-                                            {pilotModule && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => goToModule(pilotModule.id)}
-                                                    className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition-colors inline-flex items-center gap-1 cursor-pointer"
-                                                    title="Lompat terus ke Bab Fokus Ujian Rintis"
-                                                >
-                                                    <span>🎯</span>
-                                                    <span>Fokus Rintis</span>
-                                                </button>
-                                            )}
-                                            <button
-                                                type="button"
-                                                onClick={() => setDesktopSidebarOpen(false)}
-                                                aria-label="Hide curriculum"
-                                                aria-controls="course-curriculum-sidebar"
-                                                aria-expanded={desktopSidebarOpen}
-                                                title="Hide curriculum"
-                                                className={`hidden lg:inline-flex ${CURRICULUM_TOGGLE_CLASS}`}
-                                            >
-                                                <ArrowRightIcon className="w-3.5 h-3.5 rotate-180" />
-                                                <span className="hidden 2xl:inline">Hide Curriculum</span>
-                                            </button>
-                                        </div>
                                     </div>
 
                                     {modules.length === 0 ? (
@@ -1515,7 +1540,6 @@ export default function Learn({
                                                 const doneSubCount = mLessons.filter((l) => doneLessonSet.has(l.id)).length;
                                                 const isChecked = isModuleFullyDone(m);
                                                 const isEmbed = m.content_type === 'embed';
-                                                const isPilot = /fokus\s+ujian\s+rintis|ujian\s+rintis/i.test(m.title);
                                                 const cleanTitle = m.title.replace(/\s*\(Fokus Ujian Rintis\)/i, '');
 
                                                 return (
@@ -1530,8 +1554,6 @@ export default function Learn({
                                                             className={`py-2 px-2.5 rounded-xl transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                                                                 isActive
                                                                     ? 'border-2 border-[#2563EB] bg-[#EFF6FF]/70 text-[#1E40AF]'
-                                                                    : isPilot
-                                                                    ? 'border border-amber-200 bg-amber-50/40 hover:border-amber-300'
                                                                     : 'border border-[#E2E8F0] bg-white hover:border-[#CBD5E1]'
                                                             }`}
                                                         >
@@ -1554,8 +1576,6 @@ export default function Learn({
                                                                     className={`text-xs truncate ${
                                                                         isActive
                                                                             ? 'font-extrabold text-[#1E40AF]'
-                                                                            : isPilot
-                                                                            ? 'font-bold text-[#0F172A]'
                                                                             : 'font-semibold text-[#111827]'
                                                                     }`}
                                                                     title={m.title}
@@ -1563,11 +1583,6 @@ export default function Learn({
                                                                     {cleanTitle}
                                                                 </span>
 
-                                                                {isPilot && (
-                                                                    <span className="shrink-0 text-[9px] font-black text-amber-700 bg-amber-100 border border-amber-300 px-1 rounded">
-                                                                        ★ Rintis
-                                                                    </span>
-                                                                )}
                                                             </div>
 
                                                             {/* Right Status / Fraction */}
@@ -1657,6 +1672,33 @@ export default function Learn({
                                         </div>
                                     )}
 
+                                    {course.bundle_url && (
+                                        <a
+                                            href={course.bundle_url}
+                                            download
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="mt-3 w-full rounded-lg border border-[#86EFAC] bg-[#F0FDF4] px-3 py-2.5 text-[#166534] shadow-sm transition-colors hover:border-[#4ADE80] hover:bg-[#DCFCE7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22C55E] focus-visible:ring-offset-2 flex items-center justify-between gap-2"
+                                        >
+                                            <span className="flex min-w-0 items-center gap-2">
+                                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white text-base shadow-sm" aria-hidden="true">
+                                                    📄
+                                                </span>
+                                                <span className="min-w-0">
+                                                    <span className="block truncate text-xs font-extrabold">
+                                                        {course.bundle_title || (isKssrCourse ? 'Buku Teks PDF' : 'Textbook PDF')}
+                                                    </span>
+                                                    <span className="mt-0.5 block text-[10px] font-semibold text-[#15803D]">
+                                                        {isKssrCourse ? 'Muat turun PDF' : 'Download PDF'}
+                                                    </span>
+                                                </span>
+                                            </span>
+                                            <span className="shrink-0 rounded-md bg-[#16A34A] px-2 py-1 text-[10px] font-extrabold text-white">
+                                                ↓ PDF
+                                            </span>
+                                        </a>
+                                    )}
+
                                     {/* Bottom Assessment Jump Button */}
                                     {assessments.length > 0 && (
                                         <div className="mt-3 pt-3 border-t border-[#E2E8F0]">
@@ -1692,30 +1734,16 @@ export default function Learn({
                                         )}
                                     </div>
                                 </div>
+                                ))}
                             </div>
 
                             {/* Center/Right Single-Screen Learning Stage */}
                             <div
-                                className={`order-1 lg:order-2 ${
+                                className={`order-2 lg:order-2 ${
                                     desktopSidebarOpen ? 'lg:col-span-9' : 'lg:col-span-12'
                                 } space-y-4`}
                             >
-                                {!desktopSidebarOpen && (
-                                    <div className="hidden lg:flex">
-                                        <button
-                                            type="button"
-                                            onClick={() => setDesktopSidebarOpen(true)}
-                                            aria-label="Show curriculum"
-                                            aria-controls="course-curriculum-sidebar"
-                                            aria-expanded={desktopSidebarOpen}
-                                            title="Show curriculum"
-                                            className={CURRICULUM_TOGGLE_CLASS}
-                                        >
-                                            <ArrowRightIcon className="w-3.5 h-3.5" />
-                                            <span>Show Curriculum</span>
-                                        </button>
-                                    </div>
-                                )}
+                                {renderShowCourseMenuButton()}
                                 {activeModule ? (
                                     <div
                                         id="course-stage-top"
@@ -1774,7 +1802,7 @@ export default function Learn({
                                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                                     <div className="flex flex-wrap items-center gap-2 min-w-0">
                                                         <h2 className="font-display font-extrabold text-base sm:text-xl text-[#0F172A] truncate">
-                                                            {activeModule.title}
+                                                            {activeModule.title.replace(/\s*\(Fokus Ujian Rintis\)/i, '')}
                                                         </h2>
                                                     </div>
 
@@ -2333,8 +2361,29 @@ export default function Learn({
                     </div>
                 )}
 
+                {activeTab === 'learner-dashboard' && (
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <aside id="course-curriculum-sidebar" className={desktopSidebarOpen ? 'lg:col-span-3' : 'lg:hidden'}>
+                            {renderSectionNavigation()}
+                        </aside>
+                        <div className={`w-full ${desktopSidebarOpen ? 'lg:col-span-9' : 'lg:col-span-12'} space-y-5`}>
+                            {renderShowCourseMenuButton()}
+                            <LearnerDashboard
+                                stats={stats}
+                                completedEnrollments={completedEnrollments}
+                            />
+                        </div>
+                    </div>
+                )}
+
                 {/* Tab 2: Dates (Vertical Milestone Timeline) */}
                 {activeTab === 'dates' && (
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <aside id="course-curriculum-sidebar" className={desktopSidebarOpen ? 'lg:col-span-3' : 'lg:hidden'}>
+                            {renderSectionNavigation()}
+                        </aside>
+                        <div className={`w-full ${desktopSidebarOpen ? 'lg:col-span-9' : 'lg:col-span-12'}`}>
+                            {renderShowCourseMenuButton()}
                     <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 sm:p-8 w-full space-y-6">
                         <div>
                             <h2 className="font-display font-extrabold text-2xl text-[#0F172A]">
@@ -2442,11 +2491,18 @@ export default function Learn({
                             </div>
                         </div>
                     </div>
+                        </div>
+                    </div>
                 )}
 
                 {/* Tab 3: Progress & Assessment (Inline Final Quiz & Score Breakdown) */}
                 {activeTab === 'assessment' && (
-                    <div className="w-full space-y-5">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <aside id="course-curriculum-sidebar" className={desktopSidebarOpen ? 'lg:col-span-3' : 'lg:hidden'}>
+                            {renderSectionNavigation()}
+                        </aside>
+                        <div className={`w-full ${desktopSidebarOpen ? 'lg:col-span-9' : 'lg:col-span-12'} space-y-5`}>
+                        {renderShowCourseMenuButton()}
                         {/* Final Assessment Status Box */}
                         <div className="bg-white border border-[#E2E8F0] rounded-xl p-5 sm:p-6 space-y-4">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-[#E2E8F0]">
@@ -2769,36 +2825,17 @@ export default function Learn({
                             </div>
                         </div>
                     </div>
+                        </div>
                 )}
 
                 {/* Tab 4: Course Tools & Notes */}
                 {activeTab === 'notes' && (
-                    <div className="w-full space-y-5">
-                        {/* Course Tools & Guidelines Card */}
-                        <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-3">
-                            <h3 className="font-display font-bold text-base text-[#0F172A]">
-                                About this Course &amp; Guidelines
-                            </h3>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                                <div className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg">
-                                    <p className="font-bold text-[#0F172A]">Instructor</p>
-                                    <p className="text-[#64748B] mt-0.5">{course.instructor?.name || 'Faculty'}</p>
-                                </div>
-                                <div className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg">
-                                    <p className="font-bold text-[#0F172A]">Passing Standard</p>
-                                    <p className="text-[#64748B] mt-0.5">100% required on final assessment</p>
-                                </div>
-                                <div className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg">
-                                    <p className="font-bold text-[#0F172A]">Curriculum Structure</p>
-                                    <p className="text-[#64748B] mt-0.5">{modules.length} interactive modules</p>
-                                </div>
-                                <div className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg">
-                                    <p className="font-bold text-[#0F172A]">Institutional Partner</p>
-                                    <p className="text-[#64748B] mt-0.5">Universiti Utara Malaysia · CoPED</p>
-                                </div>
-                            </div>
-                        </div>
-
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <aside id="course-curriculum-sidebar" className={desktopSidebarOpen ? 'lg:col-span-3' : 'lg:hidden'}>
+                            {renderSectionNavigation()}
+                        </aside>
+                        <div className={`w-full ${desktopSidebarOpen ? 'lg:col-span-9' : 'lg:col-span-12'} space-y-5`}>
+                        {renderShowCourseMenuButton()}
                         {/* Course Study Notes Card */}
                         <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 space-y-4">
                             <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
@@ -2863,12 +2900,18 @@ export default function Learn({
                                 </button>
                             </div>
                         </div>
+                        </div>
                     </div>
                 )}
 
                 {/* Tab 5: Chat with Instructor & Course Group */}
                 {activeTab === 'chat' && (
-                    <div className="w-full space-y-5">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <aside id="course-curriculum-sidebar" className={desktopSidebarOpen ? 'lg:col-span-3' : 'lg:hidden'}>
+                            {renderSectionNavigation()}
+                        </aside>
+                        <div className={`w-full ${desktopSidebarOpen ? 'lg:col-span-9' : 'lg:col-span-12'} space-y-5`}>
+                        {renderShowCourseMenuButton()}
                         {/* Course Discussion Header */}
                         <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
@@ -3039,6 +3082,7 @@ export default function Learn({
                                     <span>→</span>
                                 </button>
                             </form>
+                        </div>
                         </div>
                     </div>
                 )}

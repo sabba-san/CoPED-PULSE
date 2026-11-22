@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Learner;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\CourseRating;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -43,14 +44,36 @@ class CatalogController extends Controller
 
         $course->load([
             'instructor',
-            'modules' => fn ($query) => $query->select('id', 'course_id', 'title', 'description', 'order'),
+            'modules' => fn ($query) => $query
+                ->select('id', 'course_id', 'title', 'description', 'order')
+                ->withCount('lessons'),
         ])->loadCount('modules');
+
+        $courseRatings = CourseRating::where('course_id', $course->id);
+        $ratingSummary = (clone $courseRatings)
+            ->selectRaw('COUNT(*) as count, AVG(rating) as average')
+            ->first();
 
         return Inertia::render('design_v1/Learner/Course/Introduction', [
             'course' => $course,
             'isEnrolled' => $request->user()->enrollments()
                 ->where('course_id', $course->id)
                 ->exists(),
+            'ratingSummary' => [
+                'count' => (int) $ratingSummary->count,
+                'average' => $ratingSummary->average === null ? null : round((float) $ratingSummary->average, 1),
+                'distribution' => (clone $courseRatings)
+                    ->selectRaw('rating, COUNT(*) as count')
+                    ->groupBy('rating')
+                    ->pluck('count', 'rating'),
+            ],
+            'reviews' => (clone $courseRatings)
+                ->latest()
+                ->limit(20)
+                ->get(['rating', 'review', 'created_at']),
+            'myRating' => (clone $courseRatings)
+                ->where('user_id', $request->user()->id)
+                ->first(['rating', 'review']),
         ]);
     }
 
@@ -67,10 +90,23 @@ class CatalogController extends Controller
         }
 
         if ($request->boolean('redirect_to_learn')) {
-            return redirect()->route('learner.course.learn', $course->id)
+            return redirect()->route('learner.course.learn', [
+                'course' => $course->id,
+                'tab' => 'learner-dashboard',
+            ])
                 ->with('success', 'Subscribed and enrolled! Welcome to your course.');
         }
 
         return redirect()->route('portal')->with('success', 'Successfully enrolled in course!');
+    }
+
+    public function unenroll(Course $course, Request $request)
+    {
+        $request->user()->enrollments()
+            ->where('course_id', $course->id)
+            ->firstOrFail()
+            ->delete();
+
+        return redirect()->route('portal')->with('success', 'You have been unenrolled from this course.');
     }
 }

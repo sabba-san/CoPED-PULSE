@@ -1,39 +1,105 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState, useMemo, useEffect } from 'react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
-import { ArrowRightIcon, TrophyIcon, TargetIcon, CheckIcon } from '@/Components/flat/icons';
+import { ArrowRightIcon, TrophyIcon } from '@/Components/flat/icons';
+import CourseActionsMenu from '@/Components/flat/CourseActionsMenu';
 import CourseLogoBadge, { LOGO_CONFIG } from '@/Components/flat/CourseLogoBadge';
 import SortMenu from '@/Components/flat/SortMenu';
 
-export default function Portal({ enrollments, stats, lastSession, completedEnrollments = [] }) {
+export default function Portal({ enrollments, lastSession, courseRatings = [] }) {
     const { unreadChatSummary } = usePage().props;
     const [activeFilter, setActiveFilter] = useState('all'); // 'all', 'in-progress', 'not-started', 'completed', 'free', 'subscription'
     const [sortBy, setSortBy] = useState('recent'); // 'recent', 'az', 'za'
-
-    const [weeklyGoal, setWeeklyGoal] = useState('regular');
-    const [goalReminder, setGoalReminder] = useState(false);
+    const [hoveredCourseId, setHoveredCourseId] = useState(null);
+    const [viewMode, setViewMode] = useState(() => {
+        if (typeof window === 'undefined') return 'list';
+        const queryView = new URLSearchParams(window.location.search).get('view');
+        if (queryView === 'grid' || queryView === 'list') return queryView;
+        return window.localStorage.getItem('coped_courses_view') === 'grid' ? 'grid' : 'list';
+    });
+    const shouldSyncGridPagination = useRef(
+        typeof window !== 'undefined' &&
+            viewMode === 'grid' &&
+            new URLSearchParams(window.location.search).get('view') !== 'grid'
+    );
+    const [courseToRate, setCourseToRate] = useState(null);
+    const [courseToUnenroll, setCourseToUnenroll] = useState(null);
+    const [isUnenrolling, setIsUnenrolling] = useState(false);
+    const [actionNotice, setActionNotice] = useState('');
+    const ratingForm = useForm({ rating: 0, review: '' });
 
     useEffect(() => {
-        try {
-            const savedGoal = localStorage.getItem('coped_weekly_goal');
-            if (savedGoal) setWeeklyGoal(savedGoal);
-            const savedReminder = localStorage.getItem('coped_goal_reminder');
-            if (savedReminder !== null) setGoalReminder(savedReminder === 'true');
-        } catch {}
+        if (!shouldSyncGridPagination.current) return;
+        shouldSyncGridPagination.current = false;
+
+        const query = Object.fromEntries(new URLSearchParams(window.location.search));
+        router.get(route('portal'), { ...query, view: 'grid' }, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
     }, []);
 
-    const handleSelectGoal = (goalId) => {
-        setWeeklyGoal(goalId);
-        try {
-            localStorage.setItem('coped_weekly_goal', goalId);
-        } catch {}
+    const changeViewMode = (mode) => {
+        setViewMode(mode);
+        window.localStorage.setItem('coped_courses_view', mode);
+        router.get(route('portal'), { view: mode }, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
     };
 
-    const handleToggleReminder = (checked) => {
-        setGoalReminder(checked);
+    const getCourseRating = (courseId) =>
+        courseRatings.find((item) => Number(item.course_id) === Number(courseId));
+
+    const openRating = (course) => {
+        ratingForm.clearErrors();
+        const savedRating = getCourseRating(course.id);
+        ratingForm.setData({
+            rating: Number(savedRating?.rating || 0),
+            review: savedRating?.review || '',
+        });
+        setCourseToRate(course);
+    };
+
+    const saveRating = (event) => {
+        event.preventDefault();
+        if (!courseToRate) return;
+
+        ratingForm.post(route('learner.course.ratings.store', courseToRate.id), {
+            preserveScroll: true,
+            onSuccess: () => setCourseToRate(null),
+        });
+    };
+
+    const shareCourse = async (course) => {
+        const courseUrl = new URL(route('learner.catalog.show', course.id), window.location.origin).toString();
+
         try {
-            localStorage.setItem('coped_goal_reminder', String(checked));
-        } catch {}
+            if (typeof navigator.share === 'function') {
+                await navigator.share({ title: course.title, url: courseUrl });
+            } else {
+                await navigator.clipboard.writeText(courseUrl);
+                setActionNotice('Course link copied to clipboard.');
+            }
+        } catch (error) {
+            if (error?.name !== 'AbortError') {
+                setActionNotice('Could not share this course. Please try again.');
+            }
+        }
+    };
+
+    const confirmUnenroll = () => {
+        if (!courseToUnenroll) return;
+
+        router.delete(route('learner.course.unenroll', courseToUnenroll.id), {
+            preserveScroll: true,
+            onStart: () => setIsUnenrolling(true),
+            onFinish: () => setIsUnenrolling(false),
+            onSuccess: () => setCourseToUnenroll(null),
+            onError: () => setActionNotice('Could not unenroll from this course. Please try again.'),
+        });
     };
 
     const filteredEnrollments = useMemo(() => {
@@ -112,9 +178,23 @@ export default function Portal({ enrollments, stats, lastSession, completedEnrol
             <Head title="My Courses" />
 
             <div className="space-y-6">
-                {/* 2-Column Asymmetric Layout */}
+                {actionNotice && (
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-[#CBD5E1] bg-white px-4 py-3 text-sm text-[#334155]" role="status">
+                        <span>{actionNotice}</span>
+                        <button
+                            type="button"
+                            onClick={() => setActionNotice('')}
+                            className="rounded px-2 py-1 font-bold hover:bg-[#F1F5F9]"
+                            aria-label="Dismiss message"
+                        >
+                            Dismiss
+                        </button>
+                    </div>
+                )}
+
+                {/* Course list */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-8 gap-y-6">
-                    <div className="lg:col-span-8 space-y-6">
+                    <div className="lg:col-span-12 space-y-6">
                         {lastSession?.course && (
                             <div>
                                 <h2 className="text-sm uppercase font-extrabold tracking-wider text-gray-600 mb-2">
@@ -164,41 +244,61 @@ export default function Portal({ enrollments, stats, lastSession, completedEnrol
                                 <h2 className="text-sm uppercase font-extrabold tracking-wider text-gray-600">
                                     Courses
                                 </h2>
-                                <SortMenu
-                                    groups={[
-                                        {
-                                            id: 'order',
-                                            label: 'Order',
-                                            value: sortBy,
-                                            defaultValue: 'recent',
-                                            onChange: setSortBy,
-                                            options: [
-                                                { value: 'recent', label: 'Last enrolled' },
-                                                { value: 'az', label: 'Title A–Z' },
-                                                { value: 'za', label: 'Title Z–A' },
-                                            ],
-                                        },
-                                        {
-                                            id: 'show',
-                                            label: 'Show',
-                                            value: activeFilter,
-                                            defaultValue: 'all',
-                                            onChange: setActiveFilter,
-                                            options: [
-                                                { value: 'all', label: 'All' },
-                                                { value: 'in-progress', label: 'In-Progress' },
-                                                { value: 'not-started', label: 'Not Started' },
-                                                { value: 'completed', label: 'Completed' },
-                                                { value: 'free', label: 'Free Courses' },
-                                                { value: 'subscription', label: 'Subscription Courses' },
-                                            ],
-                                        },
-                                    ]}
-                                />
+                                <div className="flex items-center gap-2">
+                                    <SortMenu
+                                        groups={[
+                                            {
+                                                id: 'order',
+                                                label: 'Order',
+                                                value: sortBy,
+                                                defaultValue: 'recent',
+                                                onChange: setSortBy,
+                                                options: [
+                                                    { value: 'recent', label: 'Last enrolled' },
+                                                    { value: 'az', label: 'Title A–Z' },
+                                                    { value: 'za', label: 'Title Z–A' },
+                                                ],
+                                            },
+                                            {
+                                                id: 'show',
+                                                label: 'Show',
+                                                value: activeFilter,
+                                                defaultValue: 'all',
+                                                onChange: setActiveFilter,
+                                                options: [
+                                                    { value: 'all', label: 'All' },
+                                                    { value: 'in-progress', label: 'In-Progress' },
+                                                    { value: 'not-started', label: 'Not Started' },
+                                                    { value: 'completed', label: 'Completed' },
+                                                    { value: 'free', label: 'Free Courses' },
+                                                    { value: 'subscription', label: 'Subscription Courses' },
+                                                ],
+                                            },
+                                        ]}
+                                    />
+                                    <SortMenu
+                                        label="View"
+                                        groups={[
+                                            {
+                                                id: 'layout',
+                                                label: 'Layout',
+                                                value: viewMode,
+                                                defaultValue: 'list',
+                                                onChange: changeViewMode,
+                                                options: [
+                                                    { value: 'list', label: 'List' },
+                                                    { value: 'grid', label: 'Grid' },
+                                                ],
+                                            },
+                                        ]}
+                                    />
+                                </div>
                             </div>
-                            <div className="space-y-6">
+                            <div className={viewMode === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4' : 'space-y-6'}>
                                 {filteredEnrollments.length === 0 ? (
-                                    <div className="bg-white border-2 border-dashed border-[#E5E7EB] rounded-lg py-16 px-6 text-center">
+                                    <div className={`bg-white border-2 border-dashed border-[#E5E7EB] rounded-lg py-16 px-6 text-center ${
+                                        viewMode === 'grid' ? 'sm:col-span-2 xl:col-span-3' : ''
+                                    }`}>
                                         <TrophyIcon className="w-14 h-14 text-gray-300 mx-auto mb-4" />
                                         <h2 className="font-display font-bold text-lg text-[#111827] mb-1">
                                             {activeFilter !== 'all'
@@ -236,14 +336,20 @@ export default function Portal({ enrollments, stats, lastSession, completedEnrol
                                         return (
                                             <div
                                                 key={enrollment.id}
+                                                onMouseEnter={() => setHoveredCourseId(enrollment.id)}
+                                                onMouseLeave={() => setHoveredCourseId(null)}
                                                 onClick={(e) => {
                                                     if (e.target.closest('button, a, input, select')) return;
                                                     router.visit(route('learner.course.learn', course.id));
                                                 }}
-                                                className="rounded-lg overflow-hidden border-2 border-[#E5E7EB] bg-white transition-all duration-200 hover:border-[#111827] cursor-pointer"
+                                                className={`rounded-lg overflow-hidden border-2 border-[#E5E7EB] bg-white transition-all duration-200 hover:border-[#111827] cursor-pointer ${
+                                                    viewMode === 'grid' ? 'relative h-full' : ''
+                                                }`}
                                             >
                                                 {/* Mobile View (< sm): Ultra-compact horizontal header + bottom progress row */}
-                                                <div className="block sm:hidden p-3.5 space-y-2.5">
+                                                <div className={`block sm:hidden p-3.5 space-y-2.5 ${
+                                                    viewMode === 'grid' ? 'relative' : ''
+                                                }`}>
                                                     <div className="flex items-start gap-3">
                                                         {/* 56x56px Compact Emblem Badge */}
                                                         <div className={`w-14 h-14 shrink-0 rounded-md ${themeConfig.bg} ${themeConfig.text} flex flex-col items-center justify-center border border-black/10`}>
@@ -279,6 +385,15 @@ export default function Portal({ enrollments, stats, lastSession, completedEnrol
                                                                 {course?.instructor?.name || 'Faculty Instructor'}
                                                             </p>
                                                         </div>
+                                                        {viewMode === 'grid' && (
+                                                            <CourseActionsMenu
+                                                                course={course}
+                                                                placement="mobile"
+                                                                onRate={openRating}
+                                                                onShare={shareCourse}
+                                                                onUnenroll={setCourseToUnenroll}
+                                                            />
+                                                        )}
                                                     </div>
 
                                                     {/* Compact Bottom Action & Progress Row */}
@@ -308,6 +423,15 @@ export default function Portal({ enrollments, stats, lastSession, completedEnrol
                                                                 <span>{getCTAText(enrollment)}</span>
                                                                 <ArrowRightIcon className="w-3 h-3" />
                                                             </Link>
+                                                            {viewMode !== 'grid' && (
+                                                                <CourseActionsMenu
+                                                                    course={course}
+                                                                    placement="mobile"
+                                                                    onRate={openRating}
+                                                                    onShare={shareCourse}
+                                                                    onUnenroll={setCourseToUnenroll}
+                                                                />
+                                                            )}
                                                             {enrollment.completed_at && (
                                                                 <Link
                                                                     href={route('learner.course.certificate', course.id)}
@@ -324,14 +448,27 @@ export default function Portal({ enrollments, stats, lastSession, completedEnrol
 
                                                 {/* Desktop View (sm:): Full Poster Row & Passing Grade Strip */}
                                                 <div className="hidden sm:block">
-                                                    <div className="flex flex-row items-stretch">
+                                                    <div className={`flex items-stretch ${viewMode === 'grid' ? 'flex-col h-full' : 'flex-row'}`}>
                                                         {/* Left Flat Graphic Block: CourseLogoBadge */}
                                                         <CourseLogoBadge
                                                             category={course?.category_logo}
                                                             size="tile"
                                                             subtitle={`${pct}% Completed`}
-                                                            className="!w-44 shrink-0"
+                                                            className={viewMode === 'grid'
+                                                                ? '!w-full !border-r-0 !border-b-2'
+                                                                : '!w-44 shrink-0'}
                                                         />
+                                                        {viewMode === 'grid' && (
+                                                            <div className="absolute right-3 top-3 z-20">
+                                                                <CourseActionsMenu
+                                                                    course={course}
+                                                                    placement="desktop"
+                                                                    onRate={openRating}
+                                                                    onShare={shareCourse}
+                                                                    onUnenroll={setCourseToUnenroll}
+                                                                />
+                                                            </div>
+                                                        )}
 
                                                         {/* Center Course Details */}
                                                         <div className="flex-1 p-6 flex flex-col justify-between min-w-0 space-y-3">
@@ -345,6 +482,25 @@ export default function Portal({ enrollments, stats, lastSession, completedEnrol
                                                                     >
                                                                         {status.label}
                                                                     </span>
+                                                                    {unreadCount > 0 && (
+                                                                        <Link
+                                                                            href={route('learner.course.learn', course.id) + '?tab=chat'}
+                                                                            onClick={(e) => e.stopPropagation()}
+                                                                            className="bg-[#D1FAE5] border border-[#10B981] text-[#065F46] hover:bg-[#10B981] hover:text-white transition-colors text-[10px] font-black px-2 py-0.5 rounded flex items-center gap-1 shrink-0"
+                                                                            title={`${unreadCount} unread message(s)`}
+                                                                        >
+                                                                            <span>💬</span>
+                                                                            <span>{unreadCount} new</span>
+                                                                        </Link>
+                                                                    )}
+                                                                </div>
+                                                                <div
+                                                                    className={`flex flex-wrap items-center gap-2 mb-2 sm:transition-all sm:duration-200 ${
+                                                                        viewMode === 'grid' && hoveredCourseId !== enrollment.id
+                                                                            ? 'sm:max-h-0 sm:opacity-0 sm:overflow-hidden'
+                                                                            : 'sm:max-h-64 sm:opacity-100'
+                                                                    }`}
+                                                                >
                                                                     <span className="inline-flex items-center gap-1 bg-[#F3F4F6] border border-[#E5E7EB] text-[10px] font-bold text-gray-700 px-2 py-0.5 rounded">
                                                                         📅 {course?.academic_year || '2026 / 2027'}
                                                                     </span>
@@ -358,17 +514,6 @@ export default function Portal({ enrollments, stats, lastSession, completedEnrol
                                                                             🎓 {course.cert_title}
                                                                         </span>
                                                                     )}
-                                                                    {unreadCount > 0 && (
-                                                                        <Link
-                                                                            href={route('learner.course.learn', course.id) + '?tab=chat'}
-                                                                            onClick={(e) => e.stopPropagation()}
-                                                                            className="bg-[#D1FAE5] border border-[#10B981] text-[#065F46] hover:bg-[#10B981] hover:text-white transition-colors text-[10px] font-black px-2 py-0.5 rounded flex items-center gap-1 shrink-0"
-                                                                            title={`${unreadCount} unread message(s)`}
-                                                                        >
-                                                                            <span>💬</span>
-                                                                            <span>{unreadCount} new</span>
-                                                                        </Link>
-                                                                    )}
                                                                 </div>
                                                                 <h2 className="font-display text-xl font-bold text-[#111827] truncate">
                                                                     {course?.title}
@@ -378,30 +523,51 @@ export default function Portal({ enrollments, stats, lastSession, completedEnrol
                                                                 </p>
                                                             </div>
 
-                                                            <div className="text-xs text-gray-500">
-                                                                Self-paced learning · 100% required to pass Final Assessment
-                                                            </div>
+                                                            {viewMode !== 'grid' && (
+                                                                <div className="text-xs text-gray-500">
+                                                                    Self-paced learning · 100% required to pass Final Assessment
+                                                                </div>
+                                                            )}
                                                         </div>
 
                                                         {/* Right Primary CTA Button */}
-                                                        <div className="p-6 flex flex-col items-stretch justify-center gap-2 shrink-0 border-l-2 border-[#E5E7EB] bg-[#F9FAFB]">
-                                                            <Link
-                                                                href={route('learner.course.learn', course.id)}
-                                                                onClick={(e) => e.stopPropagation()}
-                                                                className="w-auto min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#111827] hover:bg-gray-800 text-white font-bold py-3 px-5 rounded text-sm transition-transform active:scale-[0.98]"
-                                                            >
-                                                                <span>{getCTAText(enrollment)}</span>
-                                                                <ArrowRightIcon className="w-4 h-4" />
-                                                            </Link>
-                                                            {enrollment.completed_at && (
+                                                        <div className={`p-6 flex flex-col items-center justify-center gap-2 shrink-0 bg-[#F9FAFB] ${
+                                                            viewMode === 'grid'
+                                                                ? 'border-t-2 border-[#E5E7EB]'
+                                                                : 'border-l-2 border-[#E5E7EB]'
+                                                        }`}>
+                                                            <div className={`grid w-full items-center gap-2 ${
+                                                                viewMode === 'grid' ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_auto]'
+                                                            }`}>
                                                                 <Link
-                                                                    href={route('learner.course.certificate', course.id)}
+                                                                    href={route('learner.course.learn', course.id)}
                                                                     onClick={(e) => e.stopPropagation()}
-                                                                    className="w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-white border-2 border-[#10B981] text-[#065F46] hover:bg-[#10B981] hover:text-white font-bold py-2.5 px-4 rounded text-xs transition-colors duration-200"
+                                                                    className="w-full min-w-0 min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#111827] hover:bg-gray-800 text-white font-bold py-3 px-5 rounded text-sm transition-transform active:scale-[0.98]"
                                                                 >
-                                                                    <span>🎓 View Certificate PDF</span>
+                                                                    <span>{getCTAText(enrollment)}</span>
+                                                                    <ArrowRightIcon className="w-4 h-4" />
                                                                 </Link>
-                                                            )}
+                                                                {viewMode !== 'grid' && (
+                                                                    <div className={enrollment.completed_at ? 'row-span-2 self-center' : 'self-center'}>
+                                                                        <CourseActionsMenu
+                                                                            course={course}
+                                                                            placement="desktop"
+                                                                            onRate={openRating}
+                                                                            onShare={shareCourse}
+                                                                            onUnenroll={setCourseToUnenroll}
+                                                                        />
+                                                                    </div>
+                                                                )}
+                                                                {enrollment.completed_at && (
+                                                                    <Link
+                                                                        href={route('learner.course.certificate', course.id)}
+                                                                        onClick={(e) => e.stopPropagation()}
+                                                                        className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-white border-2 border-[#10B981] text-[#065F46] hover:bg-[#10B981] hover:text-white font-bold py-2.5 px-4 rounded text-xs transition-colors duration-200"
+                                                                    >
+                                                                        <span>View Certificate PDF</span>
+                                                                    </Link>
+                                                                )}
+                                                            </div>
                                                         </div>
                                                     </div>
 
@@ -438,7 +604,12 @@ export default function Portal({ enrollments, stats, lastSession, completedEnrol
 
                                 {/* Pagination Links */}
                                 {enrollments.last_page > 1 && enrollments.links && (
-                                    <nav aria-label="Course pagination" className="mt-8 flex flex-wrap items-center justify-center gap-2">
+                                    <nav
+                                        aria-label="Course pagination"
+                                        className={`mt-8 flex flex-wrap items-center justify-center gap-2 ${
+                                            viewMode === 'grid' ? 'sm:col-span-2 xl:col-span-3' : ''
+                                        }`}
+                                    >
                                         {enrollments.links.map((link, i) =>
                                             link.url ? (
                                                 <Link
@@ -467,193 +638,144 @@ export default function Portal({ enrollments, stats, lastSession, completedEnrol
                         </div>
                     </div>
 
-                    <div className="lg:col-span-4 space-y-6">
-                        <div className={lastSession?.course ? 'lg:mt-7' : ''}>
-                            <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-6 space-y-5">
-                                <div>
-                                    <div className="flex items-center gap-2 mb-1">
-                                        <TargetIcon className="w-5 h-5 text-[#3B82F6]" />
-                                        <h2 className="font-display font-extrabold text-lg text-[#111827]">
-                                            Set a weekly learning goal
-                                        </h2>
-                                    </div>
-                                    <p className="text-xs text-gray-600">
-                                        Learners who set a goal are 75% more likely to finish.
-                                    </p>
-                                </div>
-
-                                <div className="space-y-2.5">
-                                    {[
-                                        { id: 'casual', title: 'Casual', subtitle: '1 day a week' },
-                                        { id: 'regular', title: 'Regular', subtitle: '3 days a week' },
-                                        { id: 'intense', title: 'Intense', subtitle: '5 days a week' },
-                                    ].map((goal) => {
-                                        const active = weeklyGoal === goal.id;
-                                        return (
-                                            <button
-                                                key={goal.id}
-                                                type="button"
-                                                aria-pressed={active}
-                                                onClick={() => handleSelectGoal(goal.id)}
-                                                className={`w-full text-left p-3 rounded-md border-2 transition-colors flex items-center justify-between ${
-                                                    active
-                                                        ? 'border-[#111827] bg-[#F3F4F6] text-[#111827] font-bold'
-                                                        : 'border-[#E5E7EB] bg-white text-gray-700 hover:border-gray-400'
-                                                }`}
-                                            >
-                                                <div>
-                                                    <p className="text-sm font-bold">{goal.title}</p>
-                                                    <p className="text-xs text-gray-500">{goal.subtitle}</p>
-                                                </div>
-                                                <span
-                                                    aria-hidden="true"
-                                                    className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 transition-colors ${
-                                                        active
-                                                            ? 'border-[#111827] bg-[#111827] text-white'
-                                                            : 'border-[#E5E7EB]'
-                                                    }`}
-                                                >
-                                                    {active && <CheckIcon className="h-3 w-3 text-white" />}
-                                                </span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-
-                                <label className="flex items-center gap-2.5 cursor-pointer pt-2 border-t-2 border-[#E5E7EB]">
-                                    <input
-                                        type="checkbox"
-                                        checked={goalReminder}
-                                        onChange={(e) => handleToggleReminder(e.target.checked)}
-                                        className="w-4 h-4 rounded border-2 border-[#E5E7EB] text-[#111827] focus:ring-0 focus:outline-none cursor-pointer"
-                                    />
-                                    <span className="text-xs font-semibold text-gray-700">
-                                        Set a goal reminder
-                                    </span>
-                                </label>
-                            </div>
-                        </div>
-
-                        {/* Card 2: My Learner Records & Certificates */}
-                        <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-6 space-y-4">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                    <TrophyIcon className="w-5 h-5 text-[#10B981]" />
-                                    <h2 className="font-display font-extrabold text-lg text-[#111827]">
-                                        My Learner Records
-                                    </h2>
-                                </div>
-                                <span className="bg-[#10B981] text-white text-xs font-black px-2 py-0.5 rounded">
-                                    {completedEnrollments.length}
-                                </span>
-                            </div>
-
-                            <p className="text-xs text-gray-600">
-                                Official verifiable records earned upon passing with 100%.
+                {courseToRate && (
+                    <div
+                        className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0F172A]/50 p-4"
+                        role="presentation"
+                        onMouseDown={(event) => {
+                            if (event.target === event.currentTarget) setCourseToRate(null);
+                        }}
+                    >
+                        <form
+                            onSubmit={saveRating}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="course-rating-title"
+                            className="w-full max-w-md rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-2xl"
+                        >
+                            <h2 id="course-rating-title" className="font-display text-xl font-extrabold text-[#0F172A]">
+                                Rate this course
+                            </h2>
+                            <p className="mt-1 text-sm font-semibold text-[#334155]">
+                                {courseToRate.title}
+                            </p>
+                            <p className="mt-3 text-xs text-[#64748B]">
+                                Choose a rating from 1 to 5 stars.
                             </p>
 
-                            {completedEnrollments.length > 0 ? (
-                                <ul className="space-y-3 pt-2">
-                                    {completedEnrollments.map((item) => (
-                                        <li
-                                            key={item.id}
-                                            className="p-3 bg-[#F9FAFB] border-2 border-[#E5E7EB] rounded-md space-y-2"
-                                        >
-                                            <div className="flex items-start justify-between gap-2">
-                                                <h3 className="font-display font-bold text-sm text-[#111827] line-clamp-1">
-                                                    {item.course?.title}
-                                                </h3>
-                                                <span className="bg-emerald-50 text-[#059669] border border-[#10B981] text-[9px] font-black uppercase px-2 py-0.5 rounded shrink-0">
-                                                    VERIFIED RECORD
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center justify-between gap-2 text-xs text-gray-500">
-                                                <span>Passed on {formatDate(item.completed_at)}</span>
-                                                <div className="flex items-center gap-3">
-                                                    <Link
-                                                        href={route('learner.course.learn', item.course?.id)}
-                                                        className="font-bold text-[#111827] hover:underline"
-                                                    >
-                                                        Review
-                                                    </Link>
-                                                    <Link
-                                                        href={route('learner.course.certificate', item.course?.id)}
-                                                        className="font-bold text-[#065F46] hover:underline"
-                                                    >
-                                                        🎓 Certificate
-                                                    </Link>
-                                                </div>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : (
-                                <div className="py-8 px-4 text-center border-2 border-dashed border-[#E5E7EB] rounded-md bg-[#F9FAFB]">
-                                    <p className="text-xs text-gray-500 leading-relaxed">
-                                        No records yet. Course records are created once you pass the Final Assessment with 100%.
-                                    </p>
-                                </div>
+                            <label htmlFor="portal-course-review" className="mt-4 block text-xs font-bold text-[#334155]">
+                                Your review (optional)
+                            </label>
+                            <textarea
+                                id="portal-course-review"
+                                value={ratingForm.data.review}
+                                onChange={(event) => ratingForm.setData('review', event.target.value)}
+                                maxLength={500}
+                                rows={3}
+                                placeholder="What did you think of the course?"
+                                className="mt-1 w-full resize-y rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm text-[#111827] placeholder:text-[#94A3B8] focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/20"
+                            />
+                            <div className="mt-1 flex justify-between text-[11px] text-[#64748B]">
+                                {ratingForm.errors.review ? (
+                                    <span className="font-semibold text-[#B91C1C]" role="alert">
+                                        {ratingForm.errors.review}
+                                    </span>
+                                ) : <span>Up to 500 characters</span>}
+                                <span>{ratingForm.data.review.length}/500</span>
+                            </div>
+
+                            <div className="mt-4 flex items-center gap-2" role="radiogroup" aria-label="Course rating">
+                                {[1, 2, 3, 4, 5].map((rating) => (
+                                    <button
+                                        key={rating}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={Number(ratingForm.data.rating) === rating}
+                                        aria-label={`${rating} star${rating === 1 ? '' : 's'}`}
+                                        onClick={() => ratingForm.setData('rating', rating)}
+                                        className={`rounded-md p-1 text-3xl leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
+                                            Number(ratingForm.data.rating) >= rating
+                                                ? 'text-amber-400'
+                                                : 'text-[#CBD5E1] hover:text-amber-300'
+                                        }`}
+                                    >
+                                        ★
+                                    </button>
+                                ))}
+                            </div>
+                            {ratingForm.errors.rating && (
+                                <p className="mt-2 text-xs font-semibold text-[#B91C1C]" role="alert">
+                                    {ratingForm.errors.rating}
+                                </p>
                             )}
-                        </div>
 
-                        {/* Card 3: Achievement Points & Training Rewards */}
-                        {(() => {
-                            const modulesCompletedCount = stats?.modules_completed || 0;
-                            const certificatesEarnedCount = stats?.completed || completedEnrollments.length || 0;
-                            const totalXp = (modulesCompletedCount * 50) + (certificatesEarnedCount * 200);
-                            const xpRewardThreshold = 500;
-                            const xpProgressPct = Math.min(100, Math.round((totalXp / xpRewardThreshold) * 100));
-
-                            return (
-                                <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-6 space-y-4">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-xl">⚡</span>
-                                            <h2 className="font-display font-extrabold text-lg text-[#111827]">
-                                                Achievement Points
-                                            </h2>
-                                        </div>
-                                        <span className="bg-[#111827] text-white text-xs font-black px-2.5 py-1 rounded">
-                                            {totalXp} XP
-                                        </span>
-                                    </div>
-
-                                    <p className="text-xs text-gray-600">
-                                        +50 XP per chapter · +200 XP per certificate · Unlock CoPED course discount vouchers at 500 XP.
-                                    </p>
-
-                                    <div className="space-y-1.5 pt-1">
-                                        <div className="flex items-center justify-between text-xs font-bold text-gray-700">
-                                            <span>Reward Progress</span>
-                                            <span>{totalXp} / {xpRewardThreshold} XP</span>
-                                        </div>
-                                        <div
-                                            className="w-full bg-[#F3F4F6] border border-[#E5E7EB] h-2.5 rounded-full overflow-hidden"
-                                            role="progressbar"
-                                            aria-valuenow={xpProgressPct}
-                                            aria-valuemin={0}
-                                            aria-valuemax={100}
-                                        >
-                                            <div
-                                                className="h-full bg-[#10B981] rounded-full transition-all duration-300"
-                                                style={{ width: `${xpProgressPct}%` }}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {totalXp >= xpRewardThreshold ? (
-                                        <div className="p-3 bg-[#ECFDF5] border border-[#10B981] rounded text-xs font-bold text-[#065F46]">
-                                            🎉 Milestone Achieved: You have unlocked a CoPED course discount voucher! Contact program administration to redeem.
-                                        </div>
-                                    ) : (
-                                        <p className="text-[11px] text-gray-500">
-                                            Earn {xpRewardThreshold - totalXp} more XP to reach your first training discount voucher.
-                                        </p>
-                                    )}
-                                </div>
-                            );
-                        })()}
+                            <div className="mt-6 flex justify-end gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setCourseToRate(null)}
+                                    className="rounded-lg border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-[#334155] hover:bg-[#F8FAFC]"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={Number(ratingForm.data.rating) < 1 || ratingForm.processing}
+                                    className="rounded-lg bg-[#111827] px-4 py-2 text-sm font-bold text-white hover:bg-[#1F2937] disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    {ratingForm.processing ? 'Saving…' : 'Save rating'}
+                                </button>
+                            </div>
+                        </form>
                     </div>
+                )}
+
+                {courseToUnenroll && (
+                    <div
+                        className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0F172A]/50 p-4"
+                        role="presentation"
+                        onMouseDown={(event) => {
+                            if (event.target === event.currentTarget && !isUnenrolling) {
+                                setCourseToUnenroll(null);
+                            }
+                        }}
+                    >
+                        <div
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="course-unenroll-title"
+                            className="w-full max-w-md rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-2xl"
+                        >
+                            <h2 id="course-unenroll-title" className="font-display text-xl font-extrabold text-[#0F172A]">
+                                Unenroll from this course?
+                            </h2>
+                            <p className="mt-2 text-sm font-semibold text-[#334155]">
+                                {courseToUnenroll.title}
+                            </p>
+                            <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
+                                This removes the course from My Courses. You can enroll again from the catalog.
+                            </p>
+                            <div className="mt-6 flex justify-end gap-2">
+                                <button
+                                    type="button"
+                                    disabled={isUnenrolling}
+                                    onClick={() => setCourseToUnenroll(null)}
+                                    className="rounded-lg border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-[#334155] hover:bg-[#F8FAFC] disabled:opacity-50"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={isUnenrolling}
+                                    onClick={confirmUnenroll}
+                                    className="rounded-lg bg-[#B91C1C] px-4 py-2 text-sm font-bold text-white hover:bg-[#991B1B] disabled:cursor-wait disabled:opacity-60"
+                                >
+                                    {isUnenrolling ? 'Unenrolling…' : 'Unenroll'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 </div>
             </div>
         </LearnerLayout>

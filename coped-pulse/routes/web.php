@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\ProfileController;
 use App\Models\Course;
+use App\Models\CourseRating;
 use App\Models\CourseMessage;
 use App\Models\Enrollment;
 use App\Models\Module;
@@ -68,13 +69,16 @@ Route::middleware('auth')->group(function () {
 
         $enrollments = (clone $base)->with('course.instructor')
             ->latest()
-            ->paginate(5);
+            ->paginate(request()->query('view') === 'grid' ? 6 : 5)
+            ->appends(request()->query());
 
         return inertia('design_v1/Learner/Portal', [
             'enrollments' => $enrollments,
             'stats' => $stats,
             'lastSession' => $lastSession,
             'completedEnrollments' => $completedEnrollments,
+            'courseRatings' => CourseRating::where('user_id', auth()->id())
+                ->get(['course_id', 'rating', 'review']),
         ]);
     })->middleware('role:learner')->name('portal');
 
@@ -82,6 +86,8 @@ Route::middleware('auth')->group(function () {
         Route::get('catalog', [\App\Http\Controllers\Learner\CatalogController::class, 'index'])->name('catalog');
         Route::get('catalog/{course}', [\App\Http\Controllers\Learner\CatalogController::class, 'show'])->name('catalog.show');
         Route::post('catalog/{course}/enroll', [\App\Http\Controllers\Learner\CatalogController::class, 'enroll'])->name('catalog.enroll');
+        Route::delete('courses/{course}/enroll', [\App\Http\Controllers\Learner\CatalogController::class, 'unenroll'])->name('course.unenroll');
+        Route::post('courses/{course}/rating', [\App\Http\Controllers\Learner\CourseRatingController::class, 'store'])->name('course.ratings.store');
 
         Route::get('courses/{course}/learn', function (Course $course) {
             abort_if($course->status !== 'published', 404);
@@ -89,6 +95,19 @@ Route::middleware('auth')->group(function () {
             $enrollment = Enrollment::where('user_id', auth()->id())
                 ->where('course_id', $course->id)
                 ->firstOrFail();
+
+            $userEnrollments = Enrollment::where('user_id', auth()->id());
+            $learnerStats = [
+                'completed' => (clone $userEnrollments)->whereNotNull('completed_at')->count(),
+                'modules_completed' => Schema::hasTable('module_completions')
+                    ? ModuleCompletion::where('user_id', auth()->id())->count()
+                    : 0,
+            ];
+            $completedEnrollments = (clone $userEnrollments)
+                ->whereNotNull('completed_at')
+                ->with('course')
+                ->latest('completed_at')
+                ->get();
 
             $course->load(['modules.lessons', 'assessments']);
 
@@ -157,6 +176,9 @@ Route::middleware('auth')->group(function () {
 
             return inertia('design_v1/Learner/Course/Learn', [
                 'course' => $course,
+                'initialTab' => request()->query('tab') === 'learner-dashboard'
+                    ? 'learner-dashboard'
+                    : 'course',
                 'enrollment' => $enrollment,
                 'completedModuleIds' => $completedModuleIds,
                 'completedLessonIds' => $completedLessonIds,
@@ -164,6 +186,8 @@ Route::middleware('auth')->group(function () {
                 'dailyGoal' => $dailyGoal,
                 'notes' => $notes,
                 'chatMessages' => $chatMessages,
+                'stats' => $learnerStats,
+                'completedEnrollments' => $completedEnrollments,
                 'feedback' => Schema::hasTable('module_feedback')
                     ? \App\Models\ModuleFeedback::where('user_id', auth()->id())
                         ->where('course_id', $course->id)

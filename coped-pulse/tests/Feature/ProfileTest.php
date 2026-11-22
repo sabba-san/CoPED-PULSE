@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -63,6 +65,45 @@ class ProfileTest extends TestCase
         $this->assertSame('Dr. Jane Smith', $user->name);
         $this->assertSame('jane.smith@uum.edu.my', $user->email);
         $this->assertSame('+60123456789', $user->phone);
+    }
+
+    public function test_user_can_upload_and_view_profile_picture(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->learner()->create();
+
+        $response = $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'profile_photo' => UploadedFile::fake()->image('profile.png'),
+        ]);
+
+        $response->assertRedirect();
+        $user->refresh();
+        $this->assertNotNull($user->profile_photo_path);
+        Storage::disk('public')->assertExists($user->profile_photo_path);
+
+        $profilePhotoUrl = Storage::disk('public')->url($user->profile_photo_path);
+        $this->get(route('profile.edit'))
+            ->assertInertia(fn ($page) => $page
+                ->where('user.profile_photo_url', $profilePhotoUrl)
+                ->where('auth.user.profile_photo_url', $profilePhotoUrl));
+    }
+
+    public function test_user_cannot_upload_non_image_as_profile_picture(): void
+    {
+        $user = User::factory()->learner()->create();
+
+        $response = $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'profile_photo' => UploadedFile::fake()->create('profile.txt', 10, 'text/plain'),
+        ]);
+
+        $response->assertSessionHasErrors(['profile_photo']);
+        $this->assertNull($user->fresh()->profile_photo_path);
     }
 
     public function test_user_cannot_update_profile_with_existing_email(): void

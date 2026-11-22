@@ -185,6 +185,27 @@ class AuthTest extends TestCase
         );
     }
 
+    public function test_learner_portal_grid_view_shows_six_enrollments_per_page_and_keeps_view_in_pagination(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff']);
+        $learner = User::factory()->create(['role' => 'learner']);
+        $courses = Course::factory()->count(7)->forInstructor($staff)->create();
+
+        foreach ($courses as $course) {
+            $learner->enrollments()->create(['course_id' => $course->id]);
+        }
+
+        $response = $this->actingAs($learner)->get(route('portal', ['view' => 'grid']));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('enrollments.per_page', 6)
+            ->where('enrollments.last_page', 2)
+            ->has('enrollments.data', 6)
+            ->where('enrollments.links.2.url', fn ($url) => str_contains($url, 'view=grid'))
+        );
+    }
+
     public function test_portal_sidebar_data_is_consistent_across_pages(): void
     {
         $staff = User::factory()->create(['role' => 'staff']);

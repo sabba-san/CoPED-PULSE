@@ -83,9 +83,17 @@ export default function UserProfileDropdown() {
                 }`}
             >
                 {/* User Avatar Circle */}
-                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#111827] text-white flex items-center justify-center font-extrabold text-[11px] sm:text-xs shrink-0 select-none">
-                    {initials}
-                </div>
+                {user.profile_photo_url ? (
+                    <img
+                        src={user.profile_photo_url}
+                        alt=""
+                        className="h-6 w-6 shrink-0 rounded-full object-cover sm:h-7 sm:w-7"
+                    />
+                ) : (
+                    <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#111827] text-white flex items-center justify-center font-extrabold text-[11px] sm:text-xs shrink-0 select-none">
+                        {initials}
+                    </div>
+                )}
 
                 {/* Name & Role */}
                 <div className="text-left flex items-center gap-1.5">
@@ -116,9 +124,17 @@ export default function UserProfileDropdown() {
                     {/* Header Section: About Me Card */}
                     <div className="p-3.5 bg-[#F9FAFB] border-b-2 border-[#E5E7EB]">
                         <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-md bg-[#111827] text-white flex items-center justify-center font-display font-black text-sm shrink-0">
-                                {initials}
-                            </div>
+                            {user.profile_photo_url ? (
+                                <img
+                                    src={user.profile_photo_url}
+                                    alt=""
+                                    className="h-10 w-10 shrink-0 rounded-md border border-[#E5E7EB] object-cover"
+                                />
+                            ) : (
+                                <div className="w-10 h-10 rounded-md bg-[#111827] text-white flex items-center justify-center font-display font-black text-sm shrink-0">
+                                    {initials}
+                                </div>
+                            )}
                             <div className="min-w-0 flex-1">
                                 <p className="font-display font-extrabold text-sm text-[#111827] truncate">
                                     {user.name}
@@ -150,10 +166,7 @@ export default function UserProfileDropdown() {
                             role="menuitem"
                             className="flex items-center justify-between px-3 py-2 text-xs font-bold text-gray-700 hover:text-[#111827] hover:bg-[#F3F4F6] rounded-md transition-colors"
                         >
-                            <span className="flex items-center gap-2">
-                                <span>👤</span>
-                                <span>My Profile &amp; Account Settings</span>
-                            </span>
+                            <span>Account Settings &amp; Profile</span>
                             <span className="text-gray-400 font-bold">→</span>
                         </Link>
 
@@ -163,10 +176,7 @@ export default function UserProfileDropdown() {
                             role="menuitem"
                             className="flex items-center justify-between px-3 py-2 text-xs font-bold text-gray-700 hover:text-[#111827] hover:bg-[#F3F4F6] rounded-md transition-colors"
                         >
-                            <span className="flex items-center gap-2">
-                                <span>🔒</span>
-                                <span>Change Password</span>
-                            </span>
+                            <span>Change Password</span>
                             <span className="text-gray-400 font-bold">→</span>
                         </Link>
                     </div>
@@ -184,10 +194,7 @@ export default function UserProfileDropdown() {
                             role="menuitem"
                             className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 hover:text-red-700 rounded-md transition-colors"
                         >
-                            <span className="flex items-center gap-2">
-                                <span>🚪</span>
-                                <span>Log Out</span>
-                            </span>
+                            <span>Log Out</span>
                             <span className="text-red-400 font-bold">→</span>
                         </Link>
                     </div>

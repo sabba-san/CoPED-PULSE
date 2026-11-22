@@ -100,6 +100,8 @@ class NewCourseAssessmentTest extends TestCase
             ->component('design_v1/Learner/Course/Learn')
             ->has('course.modules', 3)
             ->has('course.assessments', 11) // 6 mini-quizzes (2 x 3 modules) + 5 final assessments
+            ->where('stats.completed', 0)
+            ->has('completedEnrollments', 0)
         );
     }
 
