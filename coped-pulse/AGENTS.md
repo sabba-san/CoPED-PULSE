@@ -45,3 +45,12 @@ php artisan boost:install
 
 Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
 </laravel-boost-guidelines>
+
+## Project Documentation & AI Instructions
+
+All project documentation, architecture specs, and custom AI instructions live in the `docs/` folder:
+
+- `docs/DESIGN_SYSTEM_AND_ARCHITECTURE.md` — Design system and application architecture
+- `docs/BORANG_KEPERLUAN_SERVER_COPED_PULSE.md` — Server requirements specification
+
+Before starting non-trivial work, check `docs/` for any additional `.md` files or instructions relevant to the user's request.

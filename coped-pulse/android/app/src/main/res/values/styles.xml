@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.CopedPulse" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/daylight_canvas</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/daylight_canvas</item>
+    </style>
+</resources>
