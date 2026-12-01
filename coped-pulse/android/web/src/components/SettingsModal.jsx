@@ -9,6 +9,7 @@ import {
   EyeSlash,
   LockKey,
   MoonStars,
+  SignIn,
   SignOut,
   Sun,
   Trash,
@@ -23,9 +24,11 @@ const APPEARANCE_OPTIONS = [
 ];
 
 export function SettingsModal({
+  isAuthenticated = true,
   user,
   savedPassword,
   activeOrgId,
+  onOpenSignIn,
   onUpdateProfile,
   onUpdatePassword,
   onCycleOrganization,
@@ -169,7 +172,7 @@ export function SettingsModal({
       return;
     }
     if (savedPassword && currentPassword !== savedPassword) {
-      setPasswordError('Current password does not match. (Demo password: coped2026)');
+      setPasswordError('Current password does not match.');
       return;
     }
     if (newPassword.length < 6) {
@@ -220,7 +223,7 @@ export function SettingsModal({
           <X size={18} weight="bold" />
         </button>
         <h1 className="font-display text-base font-bold text-[var(--text-primary)]">
-          Account Settings
+          {isAuthenticated ? 'Account Settings' : 'App Settings'}
         </h1>
         <div className="w-10 h-10" aria-hidden="true" />
       </header>
@@ -239,7 +242,32 @@ export function SettingsModal({
           </div>
         )}
 
+        {!isAuthenticated && (
+          <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-3">
+            <div className="space-y-1">
+              <h2 className="font-display text-sm font-bold text-[var(--text-primary)]">
+                Not signed in
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                Sign in to edit your learner profile, sync course progress, and access certificates.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenSignIn?.();
+              }}
+              className="w-full min-h-[46px] rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-sm font-semibold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+            >
+              <SignIn size={17} weight="bold" />
+              <span>Sign in or create account</span>
+            </button>
+          </section>
+        )}
+
         {/* 1. PROFILE PICTURE & PERSONAL INFO */}
+        {isAuthenticated && (
         <section className="space-y-2.5">
           <h2 className="font-display text-xs font-semibold text-[var(--text-muted)] px-1">
             Profile &amp; contact details
@@ -378,8 +406,10 @@ export function SettingsModal({
             </button>
           </form>
         </section>
+        )}
 
         {/* 2. CHANGE PASSWORD */}
+        {isAuthenticated && (
         <section className="space-y-2.5">
           <h2 className="font-display text-xs font-semibold text-[var(--text-muted)] px-1">
             Security &amp; password
@@ -493,6 +523,7 @@ export function SettingsModal({
             </button>
           </form>
         </section>
+        )}
 
         {/* 3. APPEARANCE */}
         <section className="space-y-2.5">
@@ -539,6 +570,7 @@ export function SettingsModal({
         </section>
 
         {/* 4. ACCOUNT ACTIONS */}
+        {isAuthenticated && (
         <section className="space-y-2.5">
           <h2 className="font-display text-xs font-semibold text-[var(--text-muted)] px-1">
             App preferences
@@ -620,6 +652,7 @@ export function SettingsModal({
             </button>
           </div>
         </section>
+        )}
       </div>
 
       {/* Interactive Photo Move & Scale Crop Modal (matching website Profile/Edit.jsx) */}

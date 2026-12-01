@@ -11,6 +11,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { CourseActionsMenu } from '../components/CourseActionsMenu';
+import { getPlanarTokens } from '../components/PlanarCourseCard';
 import { SubjectIcon } from '../components/SubjectVisual';
 import { getCourseRatingStats } from './tabs/DiscoverTab';
 
@@ -23,6 +24,7 @@ const INTRO_SECTIONS = [
 
 export function CourseIntroductionScreen({
   course,
+  isAuthenticated = false,
   isEnrolled,
   progressPct = 0,
   userRating,
@@ -44,8 +46,13 @@ export function CourseIntroductionScreen({
 
   const isCommercial = course.billingType !== 'free' && Number(course.price || 0) > 0;
   const stats = getCourseRatingStats(course, userRating);
+  const t = getPlanarTokens(course.colorKey);
 
   const handleEnrollClick = () => {
+    if (!isAuthenticated) {
+      onEnroll(course.id);
+      return;
+    }
     if (isCommercial) {
       setShowCommercialConfirm(true);
       return;
@@ -82,7 +89,7 @@ export function CourseIntroductionScreen({
           className="inline-flex items-center gap-2 min-h-[40px] pr-2 text-sm font-display font-semibold text-[var(--text-primary)] active:opacity-70"
         >
           <ArrowLeft size={18} weight="bold" />
-          <span>Back to Browse Catalog</span>
+          <span>Back</span>
         </button>
 
         <CourseActionsMenu
@@ -97,25 +104,36 @@ export function CourseIntroductionScreen({
 
       {/* Scrollable Course Intro Body */}
       <div className="flex-1 overflow-y-auto scroll-contain no-scrollbar">
-        {/* Course Identity Header */}
+        {/* Course Identity Header (Theme-Aware Planar Surface) */}
         <section
-          className="px-4 py-5 border-b border-[var(--border-hairline)] space-y-3"
-          style={{ backgroundColor: course.surfaceTint }}
+          className="px-4 py-5 border-b space-y-3"
+          style={{
+            backgroundColor: t.bg,
+            borderColor: t.border,
+            borderLeft: `4px solid ${t.accent}`,
+          }}
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div
-                className="w-11 h-11 rounded-xl bg-white/95 border flex items-center justify-center shrink-0"
-                style={{ borderColor: course.borderTint, color: course.solidColor }}
+                className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-white"
+                style={{ backgroundColor: t.accent }}
               >
-                <SubjectIcon subjectKey={course.subjectKey} size={22} />
+                <SubjectIcon subjectKey={course.subjectKey} size={22} weight="bold" />
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="px-2.5 py-0.5 rounded-full bg-white/90 border border-[#E2E8F0] text-[11px] font-display font-semibold text-[#334155]">
-                  {course.academicYear}
+                <span
+                  className="px-2.5 py-0.5 rounded-full font-mono text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: t.pillBg,
+                    border: `1px solid ${t.pillBorder}`,
+                    color: t.text,
+                  }}
+                >
+                  {course.courseCode || course.academicYear}
                 </span>
                 {isEnrolled && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[11px] font-display font-semibold text-[#065F46]">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--success-tint)] border border-[var(--success-border)] text-[11px] font-display font-semibold text-[var(--success-text)]">
                     <CheckCircle size={12} weight="fill" />
                     Enrolled
                   </span>
@@ -124,22 +142,43 @@ export function CourseIntroductionScreen({
             </div>
           </div>
 
-          <h1 className="font-display text-xl font-bold text-[#0F172A] leading-snug">
+          <h1
+            className="font-display text-xl font-bold leading-snug"
+            style={{ color: t.title }}
+          >
             {course.title}
           </h1>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#475569]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
             <span>
-              Instructor: <strong className="text-[#0F172A]">{course.instructor}</strong>
+              Instructor: <strong className="text-[var(--text-primary)]">{course.instructor}</strong>
             </span>
             <span className="inline-flex items-center gap-1 tabular-nums">
               <Star size={14} weight="fill" className="text-[#D97706]" />
-              <strong className="text-[#0F172A]">
+              <strong className="text-[var(--text-primary)]">
                 {stats.count > 0 ? stats.average.toFixed(1) : 'New'}
               </strong>
               <span>({stats.count} {stats.count === 1 ? 'review' : 'reviews'})</span>
             </span>
           </div>
+
+          {course.metaPills?.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              {course.metaPills.map((pill) => (
+                <span
+                  key={pill}
+                  className="px-2.5 py-0.5 rounded-full text-[11px] font-medium"
+                  style={{
+                    backgroundColor: t.pillBg,
+                    color: t.text,
+                    border: `1px solid ${t.pillBorder}`,
+                  }}
+                >
+                  {pill}
+                </span>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Sticky 4-Tab Bar (matching website Introduction.jsx) */}
@@ -317,7 +356,7 @@ export function CourseIntroductionScreen({
               <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 flex items-center gap-5">
                 <div className="text-center shrink-0">
                   <p className="font-display text-3xl font-bold text-[var(--text-primary)] tabular-nums">
-                    {stats.count > 0 ? stats.average.toFixed(1) : '—'}
+                    {stats.count > 0 ? stats.average.toFixed(1) : '-'}
                   </p>
                   <div className="flex items-center justify-center gap-0.5 mt-1">
                     {[1, 2, 3, 4, 5].map((s) => (

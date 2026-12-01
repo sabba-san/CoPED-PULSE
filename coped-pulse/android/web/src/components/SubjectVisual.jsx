@@ -1,30 +1,35 @@
 import React from 'react';
 import {
   Briefcase,
+  ChartBar,
   ChartLineUp,
-  Code,
+  Cpu,
   Database,
+  Function as FunctionIcon,
   MathOperations,
-  Scales,
+  ShieldCheck,
+  TerminalWindow,
 } from '@phosphor-icons/react';
 
 const SUBJECT_ICONS = {
-  python: Code,
-  linear: Scales,
+  ai: Cpu,
+  python: TerminalWindow,
+  linear: FunctionIcon,
   quadratic: ChartLineUp,
   fractions: MathOperations,
-  data: Database,
+  data: ChartBar,
+  security: ShieldCheck,
+  analytics: Database,
   business: Briefcase,
 };
 
 export function SubjectIcon({ subjectKey, size = 20, weight = 'duotone', className = '' }) {
-  const Icon = SUBJECT_ICONS[subjectKey] || Code;
+  const Icon = SUBJECT_ICONS[subjectKey] || TerminalWindow;
   return <Icon size={size} weight={weight} className={className} aria-hidden="true" />;
 }
 
 /**
- * Subtle geometric subject header banner for course cards (no repeated generic book icons,
- * no pure black blocks, calm daylight tints).
+ * Subtle geometric subject header banner for course overview screens
  */
 export function SubjectBanner({ course, compact = false }) {
   return (
@@ -34,7 +39,6 @@ export function SubjectBanner({ course, compact = false }) {
       } border-b border-[var(--border-hairline)]`}
       style={{ backgroundColor: course.surfaceTint }}
     >
-      {/* Subtle geometric accent arcs */}
       <svg
         className="pointer-events-none absolute -right-4 -bottom-6 w-28 h-28 opacity-20"
         viewBox="0 0 120 120"
@@ -47,10 +51,10 @@ export function SubjectBanner({ course, compact = false }) {
 
       <div className="relative z-10 flex items-center gap-3">
         <div
-          className="w-11 h-11 rounded-xl flex items-center justify-center bg-white/90 border"
-          style={{ borderColor: course.borderTint, color: course.solidColor }}
+          className="w-11 h-11 rounded-xl flex items-center justify-center text-white shrink-0"
+          style={{ backgroundColor: course.solidColor }}
         >
-          <SubjectIcon subjectKey={course.subjectKey} size={22} weight="duotone" />
+          <SubjectIcon subjectKey={course.subjectKey} size={22} weight="bold" />
         </div>
         <div className="min-w-0">
           <span
@@ -64,10 +68,10 @@ export function SubjectBanner({ course, compact = false }) {
       </div>
 
       <span
-        className="relative z-10 px-2.5 py-1 rounded-lg bg-white/90 border text-[11px] font-display font-semibold"
+        className="relative z-10 px-2.5 py-1 rounded-lg bg-white/90 border font-mono text-[11px] font-semibold"
         style={{ borderColor: course.borderTint, color: course.accentText }}
       >
-        {course.badgeCode}
+        {course.courseCode || course.badgeCode}
       </span>
     </div>
   );

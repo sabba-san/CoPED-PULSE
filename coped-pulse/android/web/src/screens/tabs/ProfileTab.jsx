@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Bell,
   Certificate,
-  Check,
   CheckCircle,
   Copy,
   Flame,
@@ -10,33 +8,24 @@ import {
   Lightning,
   Phone,
   ShareNetwork,
-  Target,
-  Trophy,
+  SignIn,
+  UserCircle,
   X,
 } from '@phosphor-icons/react';
 import { BrandMark } from '../../components/BrandMark';
-
-const WEEKLY_GOALS = [
-  { id: 'casual', title: 'Casual', subtitle: '1 day a week' },
-  { id: 'regular', title: 'Regular', subtitle: '3 days a week' },
-  { id: 'intense', title: 'Intense', subtitle: '5 days a week' },
-];
+import { getPlanarTokens } from '../../components/PlanarCourseCard';
 
 export function ProfileTab({
-  user,
-  xp,
-  streak,
-  enrolledCount,
-  certificates,
-  dailyGoal,
-  todayCount,
-  weeklyGoal,
-  goalReminder,
-  onChangeDailyGoal,
-  onChangeWeeklyGoal,
-  onToggleGoalReminder,
+  isAuthenticated = false,
+  user = null,
+  streak = 0,
+  xp = 0,
+  enrolledCount = 0,
+  certificates = [],
+  onOpenSignIn,
   onOpenSettings,
   onGoCatalog,
+  onGoCourses,
 }) {
   const [previewCert, setPreviewCert] = useState(null);
   const [toast, setToast] = useState('');
@@ -75,311 +64,319 @@ export function ProfileTab({
     .join('')
     .toUpperCase();
 
-  const dailyPct = Math.min(100, Math.round((todayCount / Math.max(1, dailyGoal)) * 100));
+  const certTokens = getPlanarTokens('emerald');
 
   return (
     <div
-      className="h-full overflow-y-auto scroll-contain no-scrollbar px-4 pb-24 space-y-5"
-      style={{ paddingTop: 'max(1rem, env(safe-area-inset-top, 1rem))' }}
+      className="h-full overflow-y-auto scroll-contain no-scrollbar px-4 pb-28 space-y-5 bg-[var(--bg-canvas)]"
+      style={{ paddingTop: 'max(1.25rem, env(safe-area-inset-top, 1.25rem))' }}
     >
-      {/* Top Profile Header */}
+      {/* Frameless Top Profile Header + Clean Settings Pill */}
       <header className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-xl font-bold tracking-tight text-[var(--text-primary)]">
+        <h1 className="font-display text-[23px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none">
           Profile
         </h1>
         <button
           type="button"
           onClick={onOpenSettings}
-          aria-label="Open Account Settings"
-          className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-xs font-display font-semibold text-[var(--text-primary)] active:scale-[0.96] transition-transform"
+          aria-label={isAuthenticated ? 'Open Account Settings' : 'Open App Settings'}
+          className="pressable inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-xs font-display font-semibold text-[var(--text-primary)]"
         >
-          <GearSix size={17} weight="regular" />
+          <GearSix size={16} weight="regular" aria-hidden="true" />
           <span>Settings</span>
         </button>
       </header>
 
       {toast && (
-        <div
-          role="status"
-          className="px-3.5 py-2.5 rounded-xl bg-[var(--success-tint)] border border-[var(--success-border)] text-xs font-semibold text-[var(--success-text)]"
-        >
-          {toast}
-        </div>
-      )}
-
-      {/* Learner Identity Card */}
-      <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-4">
-        <div className="flex items-center gap-3.5">
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            aria-label="Edit profile picture in Settings"
-            className="w-14 h-14 rounded-2xl overflow-hidden bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] flex items-center justify-center font-display text-lg font-bold text-[var(--accent-primary)] shrink-0 active:scale-[0.96] transition-transform"
-          >
-            {user?.photoDataUrl ? (
-              <img
-                src={user.photoDataUrl}
-                alt={`${user.name} profile`}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span>{initials}</span>
-            )}
-          </button>
-
-          <div className="min-w-0 flex-1">
-            <h2 className="font-display text-base font-bold text-[var(--text-primary)] truncate">
-              {user.name}
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)] truncate">
-              {user.roleLabel}
-            </p>
-            <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
-              {user.email}
-            </p>
-            {user.phone && (
-              <p className="text-xs text-[var(--text-muted)] truncate mt-0.5 inline-flex items-center gap-1">
-                <Phone size={12} />
-                <span>{user.phone}</span>
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Clean 3-Stat Row */}
-        <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[var(--border-hairline)] tabular-nums">
-          <div className="rounded-xl bg-[var(--bg-canvas)] p-2.5 text-center">
-            <div className="flex items-center justify-center gap-1 text-[var(--warm)] font-display text-base font-bold">
-              <Flame size={16} weight="fill" />
-              <span>{streak}</span>
-            </div>
-            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">Day streak</p>
-          </div>
-
-          <div className="rounded-xl bg-[var(--bg-canvas)] p-2.5 text-center">
-            <div className="flex items-center justify-center gap-1 text-[var(--accent-primary)] font-display text-base font-bold">
-              <Lightning size={16} weight="fill" />
-              <span>{xp}</span>
-            </div>
-            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">Total XP</p>
-          </div>
-
-          <div className="rounded-xl bg-[var(--bg-canvas)] p-2.5 text-center">
-            <div className="flex items-center justify-center gap-1 text-[var(--success)] font-display text-base font-bold">
-              <Trophy size={16} weight="duotone" />
-              <span>{enrolledCount}</span>
-            </div>
-            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">Courses</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Global Learning Target (All Courses) */}
-      <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-4">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <Target size={19} weight="duotone" className="text-[var(--accent-primary)]" />
-              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-                Learning Target
-              </h2>
-            </div>
-            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              Tracked across all enrolled courses.
-            </p>
-          </div>
-          {todayCount >= dailyGoal && (
-            <span className="px-2.5 py-0.5 rounded-full bg-[var(--success-tint)] text-[var(--success-text)] text-[11px] font-display font-semibold shrink-0">
-              Goal reached
-            </span>
-          )}
-        </div>
-
-        {/* Today's Daily Target Bar + Stepper */}
-        <div className="rounded-xl bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-display font-semibold text-[var(--accent-text)]">
-                Today&apos;s goal (all courses)
-              </p>
-              <p className="font-display text-xl font-bold text-[var(--text-primary)] tabular-nums mt-0.5">
-                {todayCount}{' '}
-                <span className="text-xs font-medium text-[var(--text-secondary)]">
-                  / {dailyGoal} {dailyGoal === 1 ? 'item' : 'items'}
-                </span>
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => onChangeDailyGoal(Math.max(1, dailyGoal - 1))}
-                aria-label="Decrease daily target"
-                className="w-9 h-9 rounded-lg bg-[var(--bg-surface)] border border-[var(--accent-tint-border)] font-display text-base font-bold text-[var(--accent-primary)] active:scale-95 transition-transform"
-              >
-                −
-              </button>
-              <span className="w-6 text-center font-mono text-sm font-bold text-[var(--text-primary)] tabular-nums">
-                {dailyGoal}
-              </span>
-              <button
-                type="button"
-                onClick={() => onChangeDailyGoal(Math.min(20, dailyGoal + 1))}
-                aria-label="Increase daily target"
-                className="w-9 h-9 rounded-lg bg-[var(--bg-surface)] border border-[var(--accent-tint-border)] font-display text-base font-bold text-[var(--accent-primary)] active:scale-95 transition-transform"
-              >
-                +
-              </button>
-            </div>
-          </div>
-
           <div
-            className="w-full h-2 rounded-full bg-[var(--bg-surface)] overflow-hidden"
-            role="progressbar"
-            aria-valuenow={dailyPct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Daily learning target progress"
+            role="status"
+            className="px-3.5 py-2.5 rounded-xl bg-[var(--success-tint)] border border-[var(--success-border)] text-xs font-semibold text-[var(--success-text)]"
           >
-            <div
-              className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-300"
-              style={{ width: `${dailyPct}%` }}
-            />
-          </div>
-        </div>
-
-        {/* Weekly Learning Pace (Casual / Regular / Intense) */}
-        <div className="space-y-2">
-          <p className="text-xs font-display font-semibold text-[var(--text-primary)]">
-            Weekly learning pace
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            {WEEKLY_GOALS.map((goal) => {
-              const active = weeklyGoal === goal.id;
-              return (
-                <button
-                  key={goal.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onChangeWeeklyGoal(goal.id)}
-                  className={`p-2.5 rounded-xl border text-left transition-all active:scale-[0.98] ${
-                    active
-                      ? 'bg-[var(--accent-tint)] border-[var(--accent-primary)] text-[var(--accent-text)]'
-                      : 'bg-[var(--bg-canvas)] border-[var(--border-hairline)] text-[var(--text-primary)]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="font-display text-xs font-bold">{goal.title}</span>
-                    {active && <Check size={13} weight="bold" className="text-[var(--accent-primary)] shrink-0" />}
-                  </div>
-                  <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
-                    {goal.subtitle}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <label className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border-hairline)] cursor-pointer">
-          <span className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
-            <Bell size={16} className="text-[var(--accent-primary)]" />
-            Set a daily study reminder
-          </span>
-          <input
-            type="checkbox"
-            checked={goalReminder}
-            onChange={(e) => onToggleGoalReminder(e.target.checked)}
-            className="w-4 h-4 accent-[#1D4ED8] rounded"
-          />
-        </label>
-      </section>
-
-      {/* Earned Certificates */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-            My Learner Records ({certificates.length})
-          </h2>
-        </div>
-
-        {certificates.length === 0 ? (
-          <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-6 text-center space-y-3">
-            <p className="font-display text-sm font-bold text-[var(--text-primary)]">
-              No records yet
-            </p>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Course certificates unlock once you pass the final assessment with 100%.
-            </p>
-            <button
-              type="button"
-              onClick={onGoCatalog}
-              className="min-h-[42px] px-4 rounded-xl bg-[var(--accent-primary)] text-white font-display text-xs font-semibold"
-            >
-              Browse Course Catalog
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {certificates.map((cert) => (
-              <article
-                key={cert.id}
-                className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-3"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-[var(--success-tint)] border border-[var(--success-border)] flex items-center justify-center text-[var(--success)] shrink-0">
-                    <Certificate size={24} weight="duotone" />
-                  </div>
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="text-xs font-medium text-[var(--text-muted)]">
-                      {cert.issuer}
-                    </p>
-                    <h3 className="font-display text-sm font-bold text-[var(--text-primary)] leading-snug">
-                      {cert.title}
-                    </h3>
-                    <p className="font-mono text-[11px] text-[var(--text-muted)] pt-0.5">
-                      ID: {cert.verifyCode}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--success-tint)] text-[var(--success-text)] font-semibold">
-                    <CheckCircle size={14} weight="fill" />
-                    Passed {cert.completedAt}
-                  </span>
-                  <span className="px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] font-mono font-semibold tabular-nums">
-                    Score {cert.grade}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewCert(cert)}
-                    className="min-h-[42px] rounded-xl bg-[var(--accent-primary)] text-white font-display text-xs font-semibold active:scale-[0.98] transition-transform"
-                  >
-                    View certificate
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleShare(cert)}
-                    className="min-h-[42px] rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-display text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
-                  >
-                    <ShareNetwork size={15} weight="bold" />
-                    Share
-                  </button>
-                </div>
-              </article>
-            ))}
+            {toast}
           </div>
         )}
-      </section>
+
+        {!isAuthenticated ? (
+          /* Guest Profile */
+          <>
+            <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5 space-y-4">
+              <div className="flex items-center gap-3.5">
+                <div className="w-14 h-14 rounded-2xl bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] text-[var(--accent-primary)] flex items-center justify-center shrink-0">
+                  <UserCircle size={32} weight="duotone" aria-hidden="true" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+                    Sign in to CoPED PULSE
+                  </h2>
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed mt-0.5">
+                    Save your day streak, continue enrolled courses, and unlock official UUM CoPED certificates.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={onOpenSignIn}
+                className="pressable w-full min-h-[48px] rounded-xl bg-[var(--accent-primary)] text-white font-display text-sm font-semibold inline-flex items-center justify-center gap-2"
+              >
+                <SignIn size={18} weight="bold" aria-hidden="true" />
+                <span>Sign in or create account</span>
+              </button>
+            </section>
+
+            <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-6 text-center space-y-3">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-muted)] flex items-center justify-center">
+                <Certificate size={28} weight="duotone" aria-hidden="true" />
+              </div>
+              <div className="space-y-1">
+                <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+                  Your credentials live here
+                </h2>
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                  Completed courses and verifiable UUM CoPED certificates will appear here once you sign in and finish a course.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onGoCatalog}
+                className="pressable min-h-[44px] px-5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)] font-display text-xs font-semibold"
+              >
+                Explore Course Catalog
+              </button>
+            </section>
+          </>
+        ) : (
+          /* Signed-In Profile */
+          <>
+            <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-4">
+              <div className="flex items-center justify-between gap-3.5">
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-display text-lg font-bold text-[var(--text-primary)] truncate">
+                    {user.name}
+                  </h2>
+                  <p className="text-xs text-[var(--text-secondary)] truncate mt-0.5">
+                    {user.email}
+                  </p>
+                  {user.roleLabel && (
+                    <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+                      {user.roleLabel}
+                    </p>
+                  )}
+                  {user.phone && (
+                    <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5 inline-flex items-center gap-1">
+                      <Phone size={12} aria-hidden="true" />
+                      <span>{user.phone}</span>
+                    </p>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  aria-label="Edit profile picture in Settings"
+                  className="pressable w-14 h-14 rounded-full overflow-hidden bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] flex items-center justify-center font-display text-lg font-bold text-[var(--accent-primary)] shrink-0"
+                >
+                  {user?.photoDataUrl ? (
+                    <img
+                      src={user.photoDataUrl}
+                      alt={`${user.name} profile`}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span>{initials}</span>
+                  )}
+                </button>
+              </div>
+
+              {/* 3-Metric Vitality Strip: Streak, XP, Certificates */}
+              <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[var(--border-hairline)] tabular-nums">
+                <div
+                  className="rounded-xl p-2.5 flex flex-col gap-1"
+                  style={{
+                    backgroundColor: 'var(--streak-bg)',
+                    border: '1px solid var(--streak-border)',
+                  }}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <Flame
+                      size={15}
+                      weight="fill"
+                      style={{ color: 'var(--streak-icon)' }}
+                      aria-hidden="true"
+                    />
+                    <span
+                      className="font-mono text-base font-bold leading-none"
+                      style={{ color: 'var(--streak-text)' }}
+                    >
+                      {streak}d
+                    </span>
+                  </div>
+                  <p className="text-[10.5px] font-medium text-[var(--text-secondary)]">
+                    Streak
+                  </p>
+                </div>
+
+                <div
+                  className="rounded-xl p-2.5 flex flex-col gap-1"
+                  style={{
+                    backgroundColor: 'var(--xp-bg)',
+                    border: '1px solid var(--xp-border)',
+                  }}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <Lightning
+                      size={15}
+                      weight="fill"
+                      style={{ color: 'var(--xp-text)' }}
+                      aria-hidden="true"
+                    />
+                    <span
+                      className="font-mono text-base font-bold leading-none"
+                      style={{ color: 'var(--xp-text)' }}
+                    >
+                      {xp}
+                    </span>
+                  </div>
+                  <p className="text-[10.5px] font-medium text-[var(--text-secondary)]">
+                    Total XP
+                  </p>
+                </div>
+
+                <div
+                  className="rounded-xl p-2.5 flex flex-col gap-1"
+                  style={{
+                    backgroundColor: 'var(--success-tint)',
+                    border: '1px solid var(--success-border)',
+                  }}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <Certificate
+                      size={15}
+                      weight="duotone"
+                      style={{ color: 'var(--success)' }}
+                      aria-hidden="true"
+                    />
+                    <span
+                      className="font-mono text-base font-bold leading-none"
+                      style={{ color: 'var(--success-text)' }}
+                    >
+                      {certificates.length}
+                    </span>
+                  </div>
+                  <p className="text-[10.5px] font-medium text-[var(--text-secondary)]">
+                    {certificates.length === 1 ? 'Cert' : 'Certs'}
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* Earned Certificates / Achievements */}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-[15px] font-bold text-[var(--text-primary)]">
+                  Verified Certificates
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full font-mono text-xs font-semibold tabular-nums bg-[var(--accent-tint)] text-[var(--accent-text)] border border-[var(--accent-tint-border)]">
+                  {certificates.length} earned
+                </span>
+              </div>
+
+              {certificates.length === 0 ? (
+                <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-6 text-center space-y-3.5">
+                  <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] text-[var(--accent-primary)] flex items-center justify-center">
+                    <Certificate size={28} weight="duotone" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+                      Your first certificate is within reach
+                    </h3>
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                      Finish any course assessment with 100% to unlock a shareable UUM CoPED credential.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={enrolledCount > 0 ? onGoCourses : onGoCatalog}
+                    className="pressable w-full min-h-[46px] rounded-xl bg-[var(--accent-primary)] text-white font-display text-sm font-semibold"
+                  >
+                    Start learning now
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {certificates.map((cert) => (
+                    <article
+                      key={cert.id}
+                      className="rounded-2xl p-4 space-y-3"
+                      style={{
+                        backgroundColor: certTokens.bg,
+                        border: `1px solid ${certTokens.border}`,
+                        borderLeft: `4px solid ${certTokens.accent}`,
+                      }}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 space-y-0.5">
+                          <h3
+                            className="font-display text-sm font-bold leading-snug"
+                            style={{ color: certTokens.title }}
+                          >
+                            {cert.title}
+                          </h3>
+                          <p className="text-xs font-medium text-[var(--text-secondary)]">
+                            {cert.issuer}
+                          </p>
+                          <p className="font-mono text-[11px] text-[var(--text-muted)] pt-0.5">
+                            ID: {cert.verifyCode}
+                          </p>
+                        </div>
+                        <div
+                          className="w-11 h-11 rounded-xl flex items-center justify-center text-white shrink-0"
+                          style={{ backgroundColor: certTokens.accent }}
+                        >
+                          <Certificate size={22} weight="bold" aria-hidden="true" />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--bg-surface)] text-[var(--success-text)] border border-[var(--success-border)] font-semibold">
+                          <CheckCircle size={14} weight="fill" aria-hidden="true" />
+                          <span>Completed {cert.completedAt}</span>
+                        </span>
+                        <span className="px-2.5 py-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-mono font-semibold tabular-nums">
+                          Grade: {cert.grade}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewCert(cert)}
+                          className="pressable min-h-[42px] rounded-xl text-white font-display text-xs font-semibold"
+                          style={{ backgroundColor: certTokens.accent }}
+                        >
+                          View certificate
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleShare(cert)}
+                          className="pressable min-h-[42px] rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-display text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                        >
+                          <ShareNetwork size={15} weight="bold" aria-hidden="true" />
+                          <span>Share</span>
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
 
       {/* Certificate Preview Sheet */}
       {previewCert && (
         <div
-          className="fixed inset-0 z-50 max-w-[460px] mx-auto bg-slate-900/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 max-w-[430px] mx-auto bg-slate-900/50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Certificate Preview"
@@ -437,18 +434,18 @@ export function ProfileTab({
                     navigator.clipboard?.writeText(previewCert.verifyCode);
                     showToast(`Copied ID: ${previewCert.verifyCode}`);
                   }}
-                  className="min-h-[42px] rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] font-display text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                  className="pressable min-h-[42px] rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] font-display text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                 >
                   <Copy size={14} weight="bold" />
-                  Copy ID
+                  <span>Copy ID</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleShare(previewCert)}
-                  className="min-h-[42px] rounded-xl bg-[#1D4ED8] text-white font-display text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                  className="pressable min-h-[42px] rounded-xl bg-[#1D4ED8] text-white font-display text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                 >
                   <ShareNetwork size={14} weight="bold" />
-                  Share
+                  <span>Share</span>
                 </button>
               </div>
             </div>

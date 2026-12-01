@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowCounterClockwise,
   ArrowRight,
@@ -8,6 +8,7 @@ import {
   CheckCircle,
   Code,
   FileText,
+  GraduationCap,
   Info,
   Lightbulb,
   Play,
@@ -43,17 +44,50 @@ function buildParabolaPath(a, c) {
 export function LessonPlayer({
   course,
   node,
+  initialStage,
+  isAuthenticated = false,
+  isEnrolled = true,
   ftueActive,
   ftueStep,
   onFtueNext,
   onFtueSkip,
   onReplayTutorial,
+  onStageChange,
+  onEnrollFromTopic,
+  onOpenCourseIntro,
   onClose,
   onCompleteNode,
   onOpenProfileCerts,
 }) {
-  const [stage, setStage] = useState(node?.stage ?? 0);
+  const [stage, setStage] = useState(initialStage ?? node?.stage ?? 0);
+  const [showCommercialConfirm, setShowCommercialConfirm] = useState(false);
   const [teachingStyle, setTeachingStyle] = useState('visual');
+
+  useEffect(() => {
+    setStage(initialStage ?? node?.stage ?? 0);
+    setFeedback(null);
+    setShowCommercialConfirm(false);
+  }, [course?.id, node?.id, initialStage]);
+
+  const isCommercial = course.billingType !== 'free' && Number(course.price || 0) > 0;
+
+  const updateStage = (nextStage) => {
+    setStage(nextStage);
+    setFeedback(null);
+    onStageChange?.(nextStage);
+  };
+
+  const handleEnrollClick = () => {
+    if (!isAuthenticated) {
+      onEnrollFromTopic?.(course, node, stage);
+      return;
+    }
+    if (isCommercial) {
+      setShowCommercialConfirm(true);
+      return;
+    }
+    onEnrollFromTopic?.(course, node, stage);
+  };
 
   // Python Runner Sandbox state
   const [pyLimit, setPyLimit] = useState(4);
@@ -132,15 +166,13 @@ export function LessonPlayer({
 
   const handlePrimaryAction = () => {
     if (stage === 0) {
-      setStage(1);
-      setFeedback(null);
+      updateStage(1);
       return;
     }
 
     if (stage === 1) {
       if (sandboxSolved) {
-        setStage(2);
-        setFeedback(null);
+        updateStage(2);
       } else {
         setFeedback({
           ok: false,
@@ -159,8 +191,7 @@ export function LessonPlayer({
     }
 
     if (stage === 2) {
-      setStage(3);
-      setFeedback(null);
+      updateStage(3);
       return;
     }
 
@@ -240,10 +271,7 @@ export function LessonPlayer({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => {
-                  setStage(tab.key);
-                  setFeedback(null);
-                }}
+                onClick={() => updateStage(tab.key)}
                 className="flex flex-col items-center gap-1 py-1"
               >
                 <span
@@ -268,6 +296,24 @@ export function LessonPlayer({
             );
           })}
         </div>
+
+        {/* Un-enrolled Preview Banner (Visible across every media tab) */}
+        {!isEnrolled && (
+          <div className="rounded-xl bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] px-3 py-2 flex items-center justify-between gap-2">
+            <span className="text-[11px] font-display font-semibold text-[var(--accent-text)] truncate">
+              Topic preview · Not enrolled yet
+            </span>
+            {onOpenCourseIntro && (
+              <button
+                type="button"
+                onClick={() => onOpenCourseIntro(course.id)}
+                className="text-[11px] font-display font-bold text-[var(--accent-primary)] underline shrink-0"
+              >
+                Course info
+              </button>
+            )}
+          </div>
+        )}
       </header>
 
       {/* Main Scrollable Lesson Body */}
@@ -928,59 +974,152 @@ print("Total =", total)`}
 
             {feedback.isFinal && (
               <div className="pt-2 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onCompleteNode(course.id, node?.id || 'n4', node?.xp || 50, true);
-                    onClose();
-                  }}
-                  className="flex-1 min-h-[44px] rounded-xl bg-[var(--success)] text-white font-display text-xs font-semibold"
-                >
-                  Save progress
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onCompleteNode(course.id, node?.id || 'n5', node?.xp || 100, true);
-                    onClose();
-                    onOpenProfileCerts();
-                  }}
-                  className="flex-1 min-h-[44px] rounded-xl bg-[var(--accent-primary)] text-white font-display text-xs font-semibold inline-flex items-center justify-center gap-1"
-                >
-                  <Sparkle size={14} weight="fill" />
-                  <span>View certificate</span>
-                </button>
+                {!isEnrolled ? (
+                  <button
+                    type="button"
+                    onClick={handleEnrollClick}
+                    className="w-full min-h-[46px] rounded-xl bg-[var(--accent-primary)] text-white font-display text-xs font-semibold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+                  >
+                    <GraduationCap size={16} weight="bold" />
+                    <span>
+                      {isCommercial
+                        ? `Enroll in Course (RM ${course.price}) to save progress`
+                        : 'Enroll in Course to save progress'}
+                    </span>
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onCompleteNode(course.id, node?.id || 'n4', node?.xp || 50, true);
+                        onClose();
+                      }}
+                      className="flex-1 min-h-[44px] rounded-xl bg-[var(--success)] text-white font-display text-xs font-semibold"
+                    >
+                      Save progress
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onCompleteNode(course.id, node?.id || 'n5', node?.xp || 100, true);
+                        onClose();
+                        onOpenProfileCerts();
+                      }}
+                      className="flex-1 min-h-[44px] rounded-xl bg-[var(--accent-primary)] text-white font-display text-xs font-semibold inline-flex items-center justify-center gap-1"
+                    >
+                      <Sparkle size={14} weight="fill" />
+                      <span>View certificate</span>
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
         )}
       </div>
 
-      {/* Bottom Sticky Primary CTA */}
+      {/* Bottom Sticky Primary CTA (Always shows Enroll CTA across every media stage if not enrolled) */}
       {!feedback?.isFinal && (
         <footer
-          className="px-4 pt-3 bg-[var(--bg-surface)] border-t border-[var(--border-hairline)] shrink-0"
+          className="px-4 pt-3 bg-[var(--bg-surface)] border-t border-[var(--border-hairline)] shrink-0 space-y-2"
           style={{ paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom, 0.875rem))' }}
         >
-          <button
-            type="button"
-            onClick={handlePrimaryAction}
-            className="w-full min-h-[48px] rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
-          >
-            <span>
-              {stage === 0
-                ? 'Try interactive lab'
-                : stage === 1
-                ? sandboxSolved
-                  ? 'Continue to notes'
-                  : 'Check lab progress'
-                : stage === 2
-                ? 'Continue to quiz'
-                : 'Check answer'}
-            </span>
-            <ArrowRight size={16} weight="bold" />
-          </button>
+          {!isEnrolled ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleEnrollClick}
+                className="flex-1 min-h-[48px] px-3.5 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-sm font-semibold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+              >
+                <GraduationCap size={17} weight="bold" />
+                <span>
+                  {isCommercial ? `Enroll · RM ${course.price}` : 'Enroll in Course'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={handlePrimaryAction}
+                className="min-h-[48px] px-3.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)] font-display text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform shrink-0"
+              >
+                <span>
+                  {stage === 0
+                    ? 'Lab'
+                    : stage === 1
+                    ? 'Notes'
+                    : stage === 2
+                    ? 'Quiz'
+                    : 'Check'}
+                </span>
+                <ArrowRight size={14} weight="bold" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handlePrimaryAction}
+              className="w-full min-h-[48px] rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+            >
+              <span>
+                {stage === 0
+                  ? 'Try interactive lab'
+                  : stage === 1
+                  ? sandboxSolved
+                    ? 'Continue to notes'
+                    : 'Check lab progress'
+                  : stage === 2
+                  ? 'Continue to quiz'
+                  : 'Check answer'}
+              </span>
+              <ArrowRight size={16} weight="bold" />
+            </button>
+          )}
         </footer>
+      )}
+
+      {/* Commercial Course Enroll Confirmation Modal */}
+      {showCommercialConfirm && (
+        <div
+          className="fixed inset-0 z-50 max-w-[460px] mx-auto bg-slate-900/50 flex items-end justify-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm commercial course enrollment"
+          onClick={() => setShowCommercialConfirm(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full rounded-t-3xl bg-[var(--bg-surface)] border-t border-[var(--border-hairline)] p-5 space-y-4"
+            style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}
+          >
+            <div className="space-y-1">
+              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+                Confirm course enrollment
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                Enroll in <strong className="text-[var(--text-primary)]">{course.title}</strong> (RM {course.price} one-time fee) to save your progress and unlock certification.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowCommercialConfirm(false)}
+                className="min-h-[46px] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-display text-sm font-semibold text-[var(--text-primary)]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCommercialConfirm(false);
+                  onEnrollFromTopic?.(course, node, stage);
+                }}
+                className="min-h-[46px] rounded-xl bg-[var(--accent-primary)] font-display text-sm font-semibold text-white active:scale-[0.98] transition-transform"
+              >
+                Enroll · RM {course.price}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <SpotlightTutorial

@@ -7,7 +7,7 @@
 }
 
 :root {
-  --bg-canvas: #F8FAFC;
+  --bg-canvas: #F7F8FC;
   --bg-surface: #FFFFFF;
   --bg-subtle: #F1F5F9;
   --border-hairline: #E2E8F0;
@@ -36,6 +36,67 @@
   --danger: #DC2626;
   --danger-tint: #FEF2F2;
   --danger-border: #FECACA;
+
+  /* Learner vitality pills */
+  --streak-bg: #FFF1E0;
+  --streak-border: #FED7AA;
+  --streak-text: #C2410C;
+  --streak-icon: #EA580C;
+
+  --xp-bg: #EEF2FF;
+  --xp-border: #C7D2FE;
+  --xp-text: #3730A3;
+
+  /* Planar tinted course card colorways (Light mode) */
+  --planar-blue-bg: #EFF4FF;
+  --planar-blue-border: #DCE6FF;
+  --planar-blue-accent: #1D4ED8;
+  --planar-blue-pill-bg: #DCE6FF;
+  --planar-blue-pill-border: #C7D8FE;
+  --planar-blue-text: #1D4ED8;
+  --planar-blue-title: #0F172A;
+  --planar-blue-track: #D7E3FF;
+
+  --planar-emerald-bg: #ECFDF3;
+  --planar-emerald-border: #CDEFD9;
+  --planar-emerald-accent: #15803D;
+  --planar-emerald-pill-bg: #CDEFD9;
+  --planar-emerald-pill-border: #A7E4BC;
+  --planar-emerald-text: #15803D;
+  --planar-emerald-title: #064E3B;
+  --planar-emerald-track: #D1FAE5;
+
+  --planar-amber-bg: #FFF6E5;
+  --planar-amber-border: #F6E3B8;
+  --planar-amber-accent: #B45309;
+  --planar-amber-pill-bg: #F6E3B8;
+  --planar-amber-pill-border: #ECC98A;
+  --planar-amber-text: #B45309;
+  --planar-amber-title: #78350F;
+  --planar-amber-track: #FDE68A;
+
+  --planar-indigo-bg: #EEF2FF;
+  --planar-indigo-border: #DDE3FF;
+  --planar-indigo-accent: #4F46E5;
+  --planar-indigo-pill-bg: #DDE3FF;
+  --planar-indigo-pill-border: #C4CEFE;
+  --planar-indigo-text: #4338CA;
+  --planar-indigo-title: #1E1B4B;
+  --planar-indigo-track: #E0E7FF;
+
+  --planar-teal-bg: #F0FDFA;
+  --planar-teal-border: #CCFBF1;
+  --planar-teal-accent: #0F766E;
+  --planar-teal-pill-bg: #CCFBF1;
+  --planar-teal-pill-border: #99F6E4;
+  --planar-teal-text: #0F766E;
+  --planar-teal-title: #134E4A;
+  --planar-teal-track: #CCFBF1;
+
+  --mqf-bg: #ECFDF5;
+  --mqf-border: #D1FAE5;
+  --mqf-icon-bg: #D1FAE5;
+  --mqf-icon-color: #047857;
 }
 
 .theme-dark {
@@ -68,6 +129,67 @@
   --danger: #F87171;
   --danger-tint: #450A0A;
   --danger-border: #991B1B;
+
+  /* Learner vitality pills (Dark mode) */
+  --streak-bg: #431407;
+  --streak-border: #9A3412;
+  --streak-text: #FDBA74;
+  --streak-icon: #FB923C;
+
+  --xp-bg: #1E1B4B;
+  --xp-border: #3730A3;
+  --xp-text: #C7D2FE;
+
+  /* Planar tinted course card colorways (Dark mode, WCAG AA >= 4.5:1) */
+  --planar-blue-bg: #162241;
+  --planar-blue-border: #1E3A8A;
+  --planar-blue-accent: #3B82F6;
+  --planar-blue-pill-bg: #1E3A8A;
+  --planar-blue-pill-border: #2563EB;
+  --planar-blue-text: #93C5FD;
+  --planar-blue-title: #F8FAFC;
+  --planar-blue-track: #1E3A8A;
+
+  --planar-emerald-bg: #0D2922;
+  --planar-emerald-border: #065F46;
+  --planar-emerald-accent: #10B981;
+  --planar-emerald-pill-bg: #064E3B;
+  --planar-emerald-pill-border: #047857;
+  --planar-emerald-text: #6EE7B7;
+  --planar-emerald-title: #ECFDF5;
+  --planar-emerald-track: #065F46;
+
+  --planar-amber-bg: #2B1D0E;
+  --planar-amber-border: #78350F;
+  --planar-amber-accent: #F59E0B;
+  --planar-amber-pill-bg: #451A03;
+  --planar-amber-pill-border: #92400E;
+  --planar-amber-text: #FCD34D;
+  --planar-amber-title: #FEF3C7;
+  --planar-amber-track: #78350F;
+
+  --planar-indigo-bg: #1B1D42;
+  --planar-indigo-border: #3730A3;
+  --planar-indigo-accent: #6366F1;
+  --planar-indigo-pill-bg: #312E81;
+  --planar-indigo-pill-border: #4338CA;
+  --planar-indigo-text: #C7D2FE;
+  --planar-indigo-title: #EEF2FF;
+  --planar-indigo-track: #312E81;
+
+  --planar-teal-bg: #0F292B;
+  --planar-teal-border: #115E59;
+  --planar-teal-accent: #14B8A6;
+  --planar-teal-pill-bg: #134E4A;
+  --planar-teal-pill-border: #0F766E;
+  --planar-teal-text: #5EEAD4;
+  --planar-teal-title: #F0FDFA;
+  --planar-teal-track: #115E59;
+
+  --mqf-bg: #0D2922;
+  --mqf-border: #065F46;
+  --mqf-icon-bg: #064E3B;
+  --mqf-icon-color: #6EE7B7;
 }
 
 * {
@@ -135,6 +257,52 @@ a,
   font-variant-numeric: tabular-nums;
 }
 
+/* Academic Cobalt hero surface with crisp machined top highlight */
+.hero-cobalt {
+  background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.theme-dark .hero-cobalt {
+  background: linear-gradient(135deg, #1E40AF 0%, #1D4ED8 100%);
+  border: 1px solid rgba(147, 197, 253, 0.24);
+}
+
+/* Tactile press feedback */
+.pressable {
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    opacity 150ms ease;
+}
+
+.pressable:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift:hover {
+    border-color: var(--border-strong);
+  }
+}
+
+/* GPU-safe entrance & active-node pulse */
+@keyframes cardRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-card-rise {
+  animation: cardRise 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @keyframes gentlePulse {
   0%, 100% {
     transform: scale(1);
@@ -151,7 +319,11 @@ a,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-node-ring {
+  .animate-node-ring,
+  .animate-card-rise {
     animation: none;
+  }
+  .pressable {
+    transition: none;
   }
 }
