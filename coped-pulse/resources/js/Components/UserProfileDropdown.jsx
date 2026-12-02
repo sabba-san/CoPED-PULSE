@@ -167,7 +167,6 @@ export default function UserProfileDropdown() {
                             className="flex items-center justify-between px-3 py-2 text-xs font-bold text-gray-700 hover:text-[#111827] hover:bg-[#F3F4F6] rounded-md transition-colors"
                         >
                             <span>Account Settings &amp; Profile</span>
-                            <span className="text-gray-400 font-bold">→</span>
                         </Link>
 
                         <Link
@@ -177,7 +176,6 @@ export default function UserProfileDropdown() {
                             className="flex items-center justify-between px-3 py-2 text-xs font-bold text-gray-700 hover:text-[#111827] hover:bg-[#F3F4F6] rounded-md transition-colors"
                         >
                             <span>Change Password</span>
-                            <span className="text-gray-400 font-bold">→</span>
                         </Link>
                     </div>
 
@@ -195,7 +193,6 @@ export default function UserProfileDropdown() {
                             className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 hover:text-red-700 rounded-md transition-colors"
                         >
                             <span>Log Out</span>
-                            <span className="text-red-400 font-bold">→</span>
                         </Link>
                     </div>
                 </div>

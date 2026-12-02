@@ -67,6 +67,44 @@ class ProfileTest extends TestCase
         $this->assertSame('+60123456789', $user->phone);
     }
 
+    public function test_learner_can_change_course_group_preference_in_account_settings(): void
+    {
+        $learner = User::factory()->learner()->create([
+            'preferred_course_group' => 'primary',
+        ]);
+
+        $response = $this->actingAs($learner)->patch(route('profile.update'), [
+            'name' => $learner->name,
+            'email' => $learner->email,
+            'phone' => $learner->phone,
+            'preferred_course_group' => 'secondary',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('users', [
+            'id' => $learner->id,
+            'preferred_course_group' => 'secondary',
+        ]);
+    }
+
+    public function test_learner_cannot_save_an_invalid_course_group_preference_in_account_settings(): void
+    {
+        $learner = User::factory()->learner()->create();
+
+        $response = $this->actingAs($learner)->patch(route('profile.update'), [
+            'name' => $learner->name,
+            'email' => $learner->email,
+            'phone' => $learner->phone,
+            'preferred_course_group' => 'unknown',
+        ]);
+
+        $response->assertSessionHasErrors(['preferred_course_group']);
+        $this->assertDatabaseHas('users', [
+            'id' => $learner->id,
+            'preferred_course_group' => null,
+        ]);
+    }
+
     public function test_user_can_upload_and_view_profile_picture(): void
     {
         Storage::fake('public');

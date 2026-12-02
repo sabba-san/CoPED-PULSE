@@ -313,10 +313,9 @@ export default function Portal({ enrollments, lastSession, courseRatings = [] })
                                         </p>
                                         <Link
                                             href={route('learner.catalog')}
-                                            className="inline-flex items-center gap-2 bg-[#111827] hover:bg-gray-800 text-white font-bold text-xs px-5 py-2.5 rounded transition-transform active:scale-[0.98]"
+                                            className="inline-flex items-center bg-[#111827] hover:bg-gray-800 text-white font-bold text-xs px-5 py-2.5 rounded transition-transform active:scale-[0.98]"
                                         >
-                                            <span>Browse Course Catalog</span>
-                                            <ArrowRightIcon className="w-4 h-4" />
+                                            Browse Course Catalog
                                         </Link>
                                     </div>
                                 ) : (

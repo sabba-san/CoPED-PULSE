@@ -103,6 +103,7 @@ export default function Edit({ user, stats = {} }) {
         name: user?.name || '',
         email: user?.email || '',
         phone: user?.phone || '',
+        preferred_course_group: user?.preferred_course_group || 'all',
         profile_photo: null,
         _method: 'patch',
     });
@@ -703,7 +704,45 @@ export default function Edit({ user, stats = {} }) {
                                     </div>
                                 </div>
                             )}
+
                         </div>
+
+                        {user?.role === 'learner' && (
+                            <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-5 sm:p-6 space-y-4">
+                                <div className="pb-3 border-b-2 border-[#E5E7EB]">
+                                    <h3 className="font-display font-extrabold text-base text-[#111827]">
+                                        Course Preferences
+                                    </h3>
+                                    <p className="text-xs text-gray-600 mt-1">
+                                        Choose which courses you want to see first in Browse Catalog.
+                                    </p>
+                                </div>
+                                <div>
+                                    <label htmlFor="preferred_course_group" className="block text-xs font-bold text-[#111827] mb-1">
+                                        Preferred Course Group
+                                    </label>
+                                    <select
+                                        id="preferred_course_group"
+                                        value={profileData.preferred_course_group}
+                                        onChange={(e) => setProfileData('preferred_course_group', e.target.value)}
+                                        className="w-full text-xs font-medium border-2 border-[#E5E7EB] rounded-md px-3.5 py-2.5 min-h-[44px] text-[#111827] focus:outline-none focus:border-[#111827] bg-[#F9FAFB] focus:bg-white transition-colors"
+                                    >
+                                        <option value="professional">Professional Certificate</option>
+                                        <option value="primary">Primary School</option>
+                                        <option value="secondary">Secondary School</option>
+                                        <option value="all">All</option>
+                                    </select>
+                                    <p className="mt-1 text-[11px] text-gray-500">
+                                        Save your selection with the profile’s Save Changes button.
+                                    </p>
+                                    {profileErrors.preferred_course_group && (
+                                        <p className="mt-1 text-xs font-bold text-red-600">
+                                            {profileErrors.preferred_course_group}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        )}
 
                         {/* Card 4: Security Advisory Notice */}
                         <div className="bg-[#FEF3C7] border-2 border-[#F59E0B] p-4 rounded-lg space-y-2 text-xs text-[#111827]">

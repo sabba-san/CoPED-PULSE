@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Learner;
 
+use App\Enums\CourseGroup;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseRating;
@@ -13,6 +14,10 @@ class CatalogController extends Controller
     public function index(Request $request)
     {
         $q = trim((string) $request->query('q', ''));
+        $category = $request->query('category');
+        $category = is_string($category) && in_array($category, CourseGroup::values(), true)
+            ? $category
+            : null;
 
         $query = Course::with('instructor')
             ->withCount('modules')
@@ -34,6 +39,7 @@ class CatalogController extends Controller
                 : [],
             'filters' => [
                 'q' => (string) $request->query('q', ''),
+                'category' => $category,
             ],
         ]);
     }

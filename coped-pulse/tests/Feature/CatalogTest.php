@@ -122,6 +122,45 @@ class CatalogTest extends TestCase
         );
     }
 
+    public function test_catalog_preserves_a_valid_course_category_filter(): void
+    {
+        $learner = $this->learner();
+
+        $response = $this->actingAs($learner)->get(route('learner.catalog', ['category' => 'primary']));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('design_v1/Learner/Catalog', false)
+            ->where('filters.category', 'primary')
+        );
+    }
+
+    public function test_catalog_receives_the_learner_saved_course_group_preference(): void
+    {
+        $learner = $this->learner();
+        $learner->update(['preferred_course_group' => 'primary']);
+
+        $response = $this->actingAs($learner)->get(route('learner.catalog'));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('auth.user.preferred_course_group', 'primary')
+        );
+    }
+
+    public function test_catalog_ignores_an_invalid_course_category_filter(): void
+    {
+        $learner = $this->learner();
+
+        $response = $this->actingAs($learner)->get(route('learner.catalog', ['category' => 'unknown']));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('design_v1/Learner/Catalog', false)
+            ->where('filters.category', null)
+        );
+    }
+
     public function test_published_course_introduction_page_shows_course_details_and_enrollment_status(): void
     {
         $staff = $this->staff();

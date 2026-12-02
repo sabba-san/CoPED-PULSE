@@ -48,7 +48,7 @@ export default function SortMenu({ groups = [], label = 'Sort' }) {
             {open && (
                 <div
                     id={panelId}
-                    className="absolute right-0 mt-2 w-56 z-30 bg-white border-2 border-[#111827] rounded-md py-2"
+                    className="absolute right-0 mt-2 w-64 z-30 bg-white border-2 border-[#111827] rounded-md py-2"
                 >
                     {groups.map((group, gi) => (
                         <div

@@ -41,6 +41,6 @@ class RegisteredUserController extends Controller
             return redirect()->route('dashboard');
         }
 
-        return redirect()->route('portal');
+        return redirect()->route('learner.course-group-preference.create');
     }
 }

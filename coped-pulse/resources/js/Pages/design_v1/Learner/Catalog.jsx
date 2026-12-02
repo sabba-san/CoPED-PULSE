@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useState, useMemo } from 'react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
 import FlatButton from '@/Components/flat/FlatButton';
@@ -10,6 +10,7 @@ import {
     XMarkIcon,
     BookOpenIcon,
 } from '@/Components/flat/icons';
+import { COURSE_GROUPS, getCourseGroup } from '@/Utils/courseGroups';
 
 function distributeCoursesByColumn(courses, columnCount) {
     const columns = Array.from({ length: columnCount }, () => []);
@@ -18,15 +19,22 @@ function distributeCoursesByColumn(courses, columnCount) {
 }
 
 export default function Catalog({ courses = [], enrolledCourseIds = [], filters = { q: '' } }) {
+    const { auth } = usePage().props;
     const [searchQuery, setSearchQuery] = useState(filters.q || '');
     const [activeFilter, setActiveFilter] = useState('all'); // 'all', 'available', 'enrolled', 'free', 'subscription'
+    const [courseGroup, setCourseGroup] = useState(
+        filters.category || auth?.user?.preferred_course_group || 'all'
+    );
     const [sortOrder, setSortOrder] = useState('default'); // 'default', 'az', 'za'
     const [hoveredCourseId, setHoveredCourseId] = useState(null);
     const [pinnedCourseId, setPinnedCourseId] = useState(null);
 
     const handleSearchSubmit = (e) => {
         e.preventDefault();
-        router.get(route('learner.catalog'), searchQuery.trim() ? { q: searchQuery.trim() } : {}, {
+        router.get(route('learner.catalog'), {
+            ...(searchQuery.trim() ? { q: searchQuery.trim() } : {}),
+            category: courseGroup,
+        }, {
             preserveState: true,
             replace: true,
         });
@@ -34,11 +42,26 @@ export default function Catalog({ courses = [], enrolledCourseIds = [], filters 
 
     const handleClearSearch = () => {
         setSearchQuery('');
-        router.get(route('learner.catalog'), {}, { preserveState: true, replace: true });
+        router.get(route('learner.catalog'), { category: courseGroup }, { preserveState: true, replace: true });
+    };
+
+    const handleCourseGroupChange = (group) => {
+        setCourseGroup(group);
+        router.get(route('learner.catalog'), {
+            ...(searchQuery.trim() ? { q: searchQuery.trim() } : {}),
+            category: group,
+        }, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
     };
 
     const filteredCourses = useMemo(() => {
         let result = courses;
+        if (courseGroup !== 'all') {
+            result = result.filter((course) => getCourseGroup(course) === courseGroup);
+        }
         if (searchQuery.trim() !== '') {
             const q = searchQuery.toLowerCase().trim();
             result = result.filter(
@@ -63,7 +86,7 @@ export default function Catalog({ courses = [], enrolledCourseIds = [], filters 
             if (sortOrder === 'za') result.reverse();
         }
         return result;
-    }, [courses, searchQuery, activeFilter, sortOrder, enrolledCourseIds]);
+    }, [courses, courseGroup, searchQuery, activeFilter, sortOrder, enrolledCourseIds]);
 
     const isEnrolled = (courseId) => enrolledCourseIds.includes(courseId);
 
@@ -164,6 +187,14 @@ export default function Catalog({ courses = [], enrolledCourseIds = [], filters 
                         <SortMenu
                             groups={[
                                 {
+                                    id: 'course-group',
+                                    label: 'Course group',
+                                    value: courseGroup,
+                                    defaultValue: 'all',
+                                    onChange: handleCourseGroupChange,
+                                    options: COURSE_GROUPS,
+                                },
+                                {
                                     id: 'order',
                                     label: 'Order',
                                     value: sortOrder,
@@ -204,16 +235,19 @@ export default function Catalog({ courses = [], enrolledCourseIds = [], filters 
                         <p className="text-sm text-gray-600 mb-6 max-w-md mx-auto">
                             {searchQuery || activeFilter !== 'all'
                                 ? 'Try searching for another keyword or resetting the filter pills.'
+                                : courseGroup !== 'all'
+                                    ? 'Try selecting a different course group.'
                                 : 'Check back later as new published courses are added to the catalog.'}
                         </p>
-                        {(searchQuery || activeFilter !== 'all') && (
+                        {(searchQuery || activeFilter !== 'all' || courseGroup !== 'all') && (
                             <button
                                 type="button"
                                 onClick={() => {
                                     setSearchQuery('');
                                     setActiveFilter('all');
+                                    setCourseGroup('all');
                                     setSortOrder('default');
-                                    router.get(route('learner.catalog'), {}, { preserveState: true, replace: true });
+                                    router.get(route('learner.catalog'), { category: 'all' }, { preserveState: true, replace: true });
                                 }}
                                 className="inline-flex items-center gap-2 bg-[#111827] hover:bg-gray-800 text-white font-bold text-xs px-5 py-2.5 rounded transition-transform active:scale-[0.98]"
                             >
