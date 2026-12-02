@@ -42,7 +42,7 @@ const COURSE_MODES = [
         id: 'school',
         label: '🎮 School Interactive & Gamified (KSSR / KSSM)',
         description:
-            'Colourful student-friendly template with live XP/Level bar, Khan Academy mastery tiles, interactive manipulatives, in-video pop-up quizzes, and hybrid paper-scan worksheets.',
+            'Colourful student-friendly template with progress tracking, Khan Academy mastery tiles, interactive manipulatives, in-video pop-up quizzes, and hybrid paper-scan worksheets.',
     },
 ];
 

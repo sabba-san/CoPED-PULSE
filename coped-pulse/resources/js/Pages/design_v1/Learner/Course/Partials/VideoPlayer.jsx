@@ -22,7 +22,6 @@ export default function VideoPlayer({
     onEnded = null,
     popupQuiz = null,
     isKidTheme = false,
-    onCheckpointPass = null,
 }) {
     const safe = safeUrl(mediaUrl);
     if (!safe) return null;
@@ -487,9 +486,6 @@ export default function VideoPlayer({
                                                 if (isRightChoice && !checkpointDoneRef.current) {
                                                     setCheckpointDone(true);
                                                     checkpointDoneRef.current = true;
-                                                    if (onCheckpointPass) {
-                                                        onCheckpointPass(20, 'Kuiz Checkpoint Video Tepat! (+20 XP)');
-                                                    }
                                                 }
                                             }}
                                             className={`w-full text-left p-3 sm:p-3.5 rounded-xl transition-colors flex items-center gap-3 ${btnStyle} ${
@@ -508,7 +504,7 @@ export default function VideoPlayer({
                             {selectedOpt && isAnswerCorrect && (
                                 <div className="p-3.5 sm:p-4 rounded-xl bg-[#ECFDF5] border border-[#10B981] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                     <span className="text-sm sm:text-base font-extrabold text-[#065F46]">
-                                        🌟 Tahniah! Jawapan Tepat (+20 XP)! Teruskan menonton video.
+                                        🌟 Tahniah! Jawapan Tepat! Teruskan menonton video.
                                     </span>
                                     <button
                                         type="button"

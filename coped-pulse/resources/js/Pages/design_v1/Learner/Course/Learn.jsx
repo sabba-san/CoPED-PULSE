@@ -743,38 +743,6 @@ export default function Learn({
     const [showNotesDrawer, setShowNotesDrawer] = useState(false);
     const [quizSubTab, setQuizSubTab] = useState('mini'); // 'mini' | 'paper'
 
-    // Live Gamification XP, Level & Toast State
-    const [bonusXp, setBonusXp] = useState(0);
-    const [xpToast, setXpToast] = useState(null);
-    const xpToastTimerRef = useRef(null);
-
-    useEffect(() => {
-        try {
-            const savedXp = Number(localStorage.getItem(`coped_xp_${course.id}`) || 0);
-            if (!Number.isNaN(savedXp) && savedXp > 0) {
-                setBonusXp(savedXp);
-            }
-        } catch {}
-        return () => {
-            if (xpToastTimerRef.current) clearTimeout(xpToastTimerRef.current);
-        };
-    }, [course.id]);
-
-    const awardXp = (amount, label = '') => {
-        setBonusXp((prev) => {
-            const next = prev + amount;
-            try {
-                localStorage.setItem(`coped_xp_${course.id}`, String(next));
-            } catch {}
-            return next;
-        });
-        if (xpToastTimerRef.current) clearTimeout(xpToastTimerRef.current);
-        setXpToast({ amount, label });
-        xpToastTimerRef.current = setTimeout(() => {
-            setXpToast(null);
-        }, 3500);
-    };
-
     const goToStep = (step) => {
         setChapterStep(step);
         scrollToAnchor('course-stage-top');
@@ -991,9 +959,6 @@ export default function Learn({
             total: activeModuleQuizzes.length,
             score: activeModuleQuizzes.length > 0 ? Math.round((correct / activeModuleQuizzes.length) * 100) : 0,
         });
-        if (correct > 0) {
-            awardXp(correct * 15, `Kuiz Pantas: ${correct}/${activeModuleQuizzes.length} Betul!`);
-        }
         // Auto-tick only the currently viewed subtopic (or chapter if it has 0 subtopics)
         markCurrentSubtopicOrModuleComplete(false);
     };
@@ -1098,17 +1063,6 @@ export default function Learn({
     const [hybridSubmitted, setHybridSubmitted] = useState(false);
     const [hybridZoom, setHybridZoom] = useState(false);
 
-    // Live Total XP & Level Computation
-    const totalXp = useMemo(() => {
-        return (
-            completedModuleIds.length * 50 +
-            completedLessonIds.length * 25 +
-            (isQuizPassed ? 200 : 0) +
-            (hybridSubmitted ? 50 : 0) +
-            bonusXp
-        );
-    }, [completedModuleIds.length, completedLessonIds.length, isQuizPassed, hybridSubmitted, bonusXp]);
-
 
     const handleHybridFileChange = (e) => {
         const file = e.target.files?.[0];
@@ -1157,9 +1111,6 @@ export default function Learn({
             return;
         }
         setHybridError('');
-        if (!hybridSubmitted) {
-            awardXp(50, 'Imbasan Kertas Bentuk Lazim Disahkan! (+50 XP)');
-        }
         setHybridSubmitted(true);
         markCurrentSubtopicOrModuleComplete(false);
     };
@@ -1314,7 +1265,7 @@ export default function Learn({
                         🌟 Keputusan Penilaian Hibrid (Disahkan Sistem):
                     </p>
                     <p className="text-sm font-extrabold text-[#065F46]">
-                        ✓ Imbasan Kertas Kerja Diterima (Bentuk Lazim Disahkan) · +50 XP Bintang Matematik!
+                        ✓ Imbasan Kertas Kerja Diterima (Bentuk Lazim Disahkan)
                     </p>
                 </div>
             )}
@@ -1349,26 +1300,6 @@ export default function Learn({
                 </div>
             )}
 
-            {xpToast && (
-                <div
-                    role="status"
-                    aria-live="polite"
-                    className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-[#ECFDF5] border-2 border-[#10B981] text-[#065F46] flex items-center gap-3 animate-bounce"
-                >
-                    <span className="w-8 h-8 rounded-lg bg-[#10B981] text-white font-black text-xs flex items-center justify-center shrink-0">
-                        +{xpToast.amount}
-                    </span>
-                    <div>
-                        <p className="text-xs font-black uppercase tracking-wider text-[#047857]">
-                            ⭐ Ganjaran XP Diperoleh!
-                        </p>
-                        <p className="text-xs font-bold text-[#065F46]">
-                            {xpToast.label || `+${xpToast.amount} XP ditambah ke tahap anda!`}
-                        </p>
-                    </div>
-                </div>
-            )}
-
             <div className="space-y-4">
                 <CourseBackLink />
 
@@ -1377,11 +1308,14 @@ export default function Learn({
                     <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5 w-full min-w-0">
                         {/* Left Column: Back Link, Course Title & KPM PDF Pill */}
                         <div className="flex items-start gap-3 min-w-0 flex-1">
-                            {course.category_logo && (
-                                <div className="hidden md:block shrink-0">
-                                    <CourseLogoBadge category={course.category_logo} size="tile" className="!w-28 !py-3 rounded-lg" />
-                                </div>
-                            )}
+                            <div className="hidden md:block shrink-0">
+                                <CourseLogoBadge
+                                    category={course.category_logo || 'general'}
+                                    size="tile"
+                                    courseId={course.id}
+                                    className="!w-28 !py-3 rounded-lg"
+                                />
+                            </div>
                             <div className="min-w-0 flex-1 space-y-1">
                                 {isKssrCourse ? (
                                     <div className="space-y-1.5">
@@ -1435,22 +1369,8 @@ export default function Learn({
                             </div>
                         </div>
 
-                        {/* Right Column: XP (School Mode) + Progress % + Assessment / Certificate CTA */}
+                        {/* Right Column: Progress + Assessment / Certificate CTA */}
                         <div className="flex items-center gap-3 sm:gap-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 py-2.5 shrink-0">
-                            {isKssrCourse && (
-                                <div className="relative inline-flex items-center">
-                                    <span className="bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-lg text-xs font-extrabold inline-flex items-center gap-1">
-                                        <span>⭐</span>
-                                        <span>{totalXp} XP</span>
-                                    </span>
-                                    {xpToast && (
-                                        <span className="absolute -top-3 -right-2 bg-[#10B981] text-white text-[10px] font-black px-1.5 py-0.5 rounded-full border border-[#059669] animate-bounce pointer-events-none">
-                                            +{xpToast.amount} XP!
-                                        </span>
-                                    )}
-                                </div>
-                            )}
-
                             <div className="flex items-center gap-2">
                                 <div
                                     className="w-28 sm:w-36 h-2 bg-[#E2E8F0] rounded-full overflow-hidden"
@@ -1879,8 +1799,8 @@ export default function Learn({
                                                         <div>
                                                             <p className="font-extrabold text-xs text-[#065F46]">
                                                                 {autoCompletedNotice.lessonId
-                                                                    ? 'Subtopic Marked Complete! (+25 XP)'
-                                                                    : 'Chapter Marked Complete! (+50 XP)'}
+                                                                    ? 'Subtopic Marked Complete!'
+                                                                    : 'Chapter Marked Complete!'}
                                                             </p>
                                                             <p className="text-[11px] text-[#047857]">
                                                                 "{autoCompletedNotice.title}" has been ticked off.
@@ -1923,7 +1843,6 @@ export default function Learn({
                                                             contentType={activeContentType}
                                                             popupQuiz={activeModuleQuizzes[0] || assessments[0] || null}
                                                             isKidTheme={isKssrCourse}
-                                                            onCheckpointPass={(amt, lbl) => awardXp(amt, lbl)}
                                                             onEnded={() => handleAutoVideoComplete(activeModule)}
                                                         />
                                                     ) : (
@@ -1970,7 +1889,6 @@ export default function Learn({
                                                         yearLevel={kssrYearLevel}
                                                         moduleIndex={activeIndex}
                                                         moduleTitle={activeModule?.title || ''}
-                                                        onEarnXp={awardXp}
                                                         onCompleteStep={() => goToStep('guide')}
                                                     />
 
@@ -2143,7 +2061,7 @@ export default function Learn({
                                                                             : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#0F172A]'
                                                                     }`}
                                                                 >
-                                                                    <span>📷 Imbasan Kertas (+50 XP)</span>
+                                                                    <span>📷 Imbasan Kertas</span>
                                                                 </button>
                                                             </div>
                                                         </div>
@@ -2282,7 +2200,7 @@ export default function Learn({
                                                                     <span className="text-[11px] text-[#64748B]">
                                                                         {miniChecked
                                                                             ? 'Review the highlighted answers above, or click Retry to test again.'
-                                                                            : 'Practice quiz awards +15 XP per correct answer.'}
+                                                                            : 'Review the answers after submitting.'}
                                                                     </span>
                                                                     <div className="flex items-center gap-2">
                                                                         {miniChecked ? (

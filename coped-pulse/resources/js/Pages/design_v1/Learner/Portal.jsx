@@ -3,7 +3,7 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
 import { ArrowRightIcon, TrophyIcon } from '@/Components/flat/icons';
 import CourseActionsMenu from '@/Components/flat/CourseActionsMenu';
-import CourseLogoBadge, { LOGO_CONFIG } from '@/Components/flat/CourseLogoBadge';
+import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
 import SortMenu from '@/Components/flat/SortMenu';
 
 export default function Portal({ enrollments, lastSession, courseRatings = [] }) {
@@ -205,6 +205,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [] })
                                         category={lastSession.course.category_logo}
                                         size="tile"
                                         subtitle={`${progressPct(lastSession)}% Completed`}
+                                        courseId={lastSession.course.id}
                                         className="md:!border-r-0"
                                     />
                                     <div className="min-w-0 flex-1 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -294,7 +295,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [] })
                                     />
                                 </div>
                             </div>
-                            <div className={viewMode === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4' : 'space-y-6'}>
+                            <div className={viewMode === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 items-start gap-4' : 'space-y-6'}>
                                 {filteredEnrollments.length === 0 ? (
                                     <div className={`bg-white border-2 border-dashed border-[#E5E7EB] rounded-lg py-16 px-6 text-center ${
                                         viewMode === 'grid' ? 'sm:col-span-2 xl:col-span-3' : ''
@@ -325,8 +326,6 @@ export default function Portal({ enrollments, lastSession, courseRatings = [] })
                                         const pct = progressPct(enrollment);
                                         const enrolledAt = formatDate(enrollment.created_at);
                                         const unreadCount = unreadChatSummary?.by_course?.[course?.id] || 0;
-                                        const themeConfig = LOGO_CONFIG[course?.category_logo] || LOGO_CONFIG.charcoal || LOGO_CONFIG.general;
-                                        const EmblemIcon = themeConfig?.icon;
                                         const isKssrCourse = Boolean(
                                             course?.title?.includes('Tahun') ||
                                                 course?.title?.includes('KSSR') ||
@@ -343,7 +342,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [] })
                                                     router.visit(route('learner.course.learn', course.id));
                                                 }}
                                                 className={`rounded-lg overflow-hidden border-2 border-[#E5E7EB] bg-white transition-all duration-200 hover:border-[#111827] cursor-pointer ${
-                                                    viewMode === 'grid' ? 'relative h-full' : ''
+                                                    viewMode === 'grid' ? 'relative' : ''
                                                 }`}
                                             >
                                                 {/* Mobile View (< sm): Ultra-compact horizontal header + bottom progress row */}
@@ -352,10 +351,14 @@ export default function Portal({ enrollments, lastSession, courseRatings = [] })
                                                 }`}>
                                                     <div className="flex items-start gap-3">
                                                         {/* 56x56px Compact Emblem Badge */}
-                                                        <div className={`w-14 h-14 shrink-0 rounded-md ${themeConfig.bg} ${themeConfig.text} flex flex-col items-center justify-center border border-black/10`}>
-                                                            {EmblemIcon ? <EmblemIcon className="w-6 h-6" /> : <span className="text-sm font-black">🎓</span>}
-                                                            <span className="text-[8px] font-black uppercase tracking-wider opacity-85 leading-none mt-0.5">UUM</span>
-                                                        </div>
+                                                        <CourseLogoBadge
+                                                            category={course?.category_logo}
+                                                            size="tile"
+                                                            subtitle={`${pct}% Completed`}
+                                                            courseId={course?.id}
+                                                            artworkCompact
+                                                            className="!h-14 !w-14 !rounded-md !border-0 !p-0"
+                                                        />
 
                                                         <div className="min-w-0 flex-1">
                                                             <div className="flex flex-wrap items-center gap-1.5 mb-1">
@@ -448,14 +451,15 @@ export default function Portal({ enrollments, lastSession, courseRatings = [] })
 
                                                 {/* Desktop View (sm:): Full Poster Row & Passing Grade Strip */}
                                                 <div className="hidden sm:block">
-                                                    <div className={`flex items-stretch ${viewMode === 'grid' ? 'flex-col h-full' : 'flex-row'}`}>
+                                                    <div className={`flex items-stretch ${viewMode === 'grid' ? 'flex-col' : 'flex-row'}`}>
                                                         {/* Left Flat Graphic Block: CourseLogoBadge */}
                                                         <CourseLogoBadge
                                                             category={course?.category_logo}
                                                             size="tile"
                                                             subtitle={`${pct}% Completed`}
+                                                            courseId={course?.id}
                                                             className={viewMode === 'grid'
-                                                                ? '!w-full !border-r-0 !border-b-2'
+                                                                ? '!w-full !aspect-video !border-r-0 !border-b-2 !p-0'
                                                                 : '!w-44 shrink-0'}
                                                         />
                                                         {viewMode === 'grid' && (

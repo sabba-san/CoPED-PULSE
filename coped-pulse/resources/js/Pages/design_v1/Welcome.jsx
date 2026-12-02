@@ -34,7 +34,7 @@ export default function Welcome() {
                                 href={route('login')}
                                 className="rounded-md px-3 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#111827] transition-all duration-200 hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                             >
-                                Log in
+                                Sign In
                             </Link>
                             <Link
                                 href={route('register')}
@@ -67,7 +67,7 @@ export default function Welcome() {
                                     <ArrowRightIcon className="h-4 w-4" />
                                 </FlatButton>
                                 <FlatButton href={route('login')} variant="outlineWhite">
-                                    Log in
+                                    Sign In
                                 </FlatButton>
                             </div>
                         </div>

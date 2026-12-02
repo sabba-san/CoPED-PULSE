@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#087DD1"/>
+  <pattern id="diamonds" width="72" height="72" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect width="36" height="36" fill="#33A7EC" opacity=".55"/>
+    <rect x="36" y="36" width="36" height="36" fill="#005EA8" opacity=".48"/>
+    <path d="M36 0v72M0 36h72" stroke="#62BDF3" stroke-width="2" opacity=".35"/>
+  </pattern>
+  <path fill="url(#diamonds)" d="M0 0h640v360H0z"/>
+</svg>

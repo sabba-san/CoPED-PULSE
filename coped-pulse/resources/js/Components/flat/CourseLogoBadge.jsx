@@ -126,14 +126,33 @@ export const LOGO_CONFIG = {
     general: colorMap.charcoal,
 };
 
+const getCourseArtwork = (courseId, category) => {
+    const id = Number(courseId);
+    if (Number.isInteger(id) && id > 0) return `pattern-${((id - 1) % 8) + 1}`;
+
+    const fallbackPatterns = {
+        maritime: 3,
+        ai: 2,
+        child_protection: 6,
+        cybersecurity: 5,
+        capm: 4,
+    };
+
+    return `pattern-${fallbackPatterns[category] || 1}`;
+};
+
 export default function CourseLogoBadge({
     category = 'charcoal',
     size = 'tile', // 'tile' | 'badge' | 'icon'
     subtitle = null,
+    courseId = null,
+    artworkOnly = false,
+    artworkCompact = false,
     className = '',
 }) {
     const config = LOGO_CONFIG[category] || LOGO_CONFIG.charcoal || LOGO_CONFIG.general;
     const IconComponent = config.icon || BookIcon;
+    const artwork = courseId ? getCourseArtwork(courseId, category) : null;
 
     if (size === 'badge') {
         return (
@@ -160,17 +179,46 @@ export default function CourseLogoBadge({
     // Default: 'tile' (Used on left of course cards & top banners)
     return (
         <div
-            className={`${config.bg} ${config.text} p-5 flex flex-col justify-center items-center text-center w-full md:w-44 shrink-0 border-b-2 md:border-b-0 md:border-r-2 border-[#E5E7EB] ${className}`}
+            className={`relative isolate overflow-hidden ${config.bg} ${artwork ? 'text-white' : config.text} p-5 flex flex-col justify-center items-center text-center w-full md:w-44 shrink-0 border-b-2 md:border-b-0 md:border-r-2 border-[#E5E7EB] ${className}`}
         >
-            <div className="w-12 h-12 rounded-md bg-white/10 flex items-center justify-center mb-2.5 border border-white/20">
-                <IconComponent className="w-6 h-6" />
-            </div>
-            <span className="text-[10px] font-black uppercase tracking-widest opacity-80">
-                {config.label}
-            </span>
-            <span className="text-[11px] font-bold mt-1 leading-tight line-clamp-1">
-                {subtitle || config.title}
-            </span>
+            {artwork && (
+                <>
+                    <img
+                        src={`/images/course-headers/${artwork}.svg`}
+                        alt=""
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                    />
+                    {!artworkOnly && <div className="pointer-events-none absolute inset-0 bg-black/25" />}
+                </>
+            )}
+            {!artworkOnly && (
+                artworkCompact ? (
+                    <div className="relative z-10 flex flex-col items-center">
+                        <div className="mb-0.5 flex h-6 w-6 items-center justify-center rounded bg-white/10">
+                            <IconComponent className="h-4 w-4" />
+                        </div>
+                        <span className="text-[6px] font-black uppercase tracking-wide">
+                            {config.label}
+                        </span>
+                        <span className="text-[7px] font-bold leading-tight">
+                            {subtitle || config.title}
+                        </span>
+                    </div>
+                ) : (
+                    <>
+                        <div className="relative z-10 w-12 h-12 rounded-md bg-white/10 flex items-center justify-center mb-2.5 border border-white/20">
+                            <IconComponent className="w-6 h-6" />
+                        </div>
+                        <span className="relative z-10 text-[10px] font-black uppercase tracking-widest opacity-90">
+                            {config.label}
+                        </span>
+                        <span className="relative z-10 text-[11px] font-bold mt-1 leading-tight line-clamp-1">
+                            {subtitle || config.title}
+                        </span>
+                    </>
+                )
+            )}
         </div>
     );
 }
