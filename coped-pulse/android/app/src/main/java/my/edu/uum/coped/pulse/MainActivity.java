@@ -2,12 +2,21 @@ package my.edu.uum.coped.pulse;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.provider.MediaStore;
+import android.util.Base64;
+import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -16,6 +25,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -23,23 +33,41 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.WebViewAssetLoader;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
- * Main Android WebView host for CoPED PULSE with session cookie persistence,
- * camera/file upload support for Hybrid Paper-Scan worksheets, and server fallback.
+ * Main Android WebView host for CoPED PULSE with:
+ * - HTTPS asset origin via WebViewAssetLoader (valid Referer for YouTube embeds)
+ * - Native fullscreen video playback (onShowCustomView / onHideCustomView)
+ * - Camera/file upload support for Hybrid Paper-Scan worksheets
+ * - Session cookie persistence and hardware back-button routing
  */
 public class MainActivity extends AppCompatActivity {
 
     private static final String ASSET_HOST = "appassets.androidplatform.net";
     private static final String SHELL_ASSET_URL = "https://" + ASSET_HOST + "/assets/index.html";
+    private static final List<String> YOUTUBE_EMBED_DOMAINS = Arrays.asList(
+        "youtube.com",
+        "youtube-nocookie.com",
+        "ytimg.com",
+        "googlevideo.com"
+    );
 
+    private FrameLayout rootContainer;
     private WebView webView;
+    private View customView;
+    private WebChromeClient.CustomViewCallback customViewCallback;
     private ValueCallback<Uri[]> filePathCallback;
     private Uri cameraImageUri;
     private String activeHost;
@@ -79,13 +107,25 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        rootContainer = new FrameLayout(this);
+        rootContainer.setLayoutParams(new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+
         webView = new WebView(this);
-        setContentView(webView);
+        webView.setLayoutParams(new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+        rootContainer.addView(webView);
+        setContentView(rootContainer);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
+        settings.setLoadsImagesAutomatically(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         settings.setUseWideViewPort(true);
@@ -95,6 +135,8 @@ public class MainActivity extends AppCompatActivity {
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(webView, true);
 
+        webView.addJavascriptInterface(new CertificateBridge(), "CopedNative");
+
         final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
             .setDomain(ASSET_HOST)
             .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -103,30 +145,44 @@ public class MainActivity extends AppCompatActivity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return assetLoader.shouldInterceptRequest(request.getUrl());
+                if (request != null && request.getUrl() != null
+                    && ASSET_HOST.equalsIgnoreCase(request.getUrl().getHost())) {
+                    return assetLoader.shouldInterceptRequest(request.getUrl());
+                }
+                return super.shouldInterceptRequest(view, request);
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase() : "";
-                if ("file".equals(scheme)) {
-                    return false;
-                }
-                if (ASSET_HOST.equalsIgnoreCase(uri.getHost())) {
+                String host = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
+
+                if ("file".equals(scheme) || ASSET_HOST.equalsIgnoreCase(host)) {
                     return false;
                 }
                 if (!"http".equals(scheme) && !"https".equals(scheme)) {
                     openExternal(uri);
                     return true;
                 }
-                if (activeHost == null && uri.getHost() != null) {
-                    activeHost = uri.getHost();
-                }
-                if (uri.getHost() != null && uri.getHost().equalsIgnoreCase(activeHost)) {
+                // Allow embedded YouTube iframes to load in-frame; open user-clicked non-embed links externally
+                if (!request.isForMainFrame()) {
+                    if (isAllowedYouTubeHost(host)) {
+                        String path = uri.getPath() != null ? uri.getPath() : "";
+                        if (request.hasGesture() && !path.startsWith("/embed/")) {
+                            openExternal(uri);
+                            return true;
+                        }
+                        return false;
+                    }
+                    if (request.hasGesture()) {
+                        openExternal(uri);
+                        return true;
+                    }
                     return false;
                 }
-                if (!request.isForMainFrame()) {
+                // Explicit main-frame external links (e.g. "Open in YouTube" fallback) open externally
+                if (activeHost != null && host.equalsIgnoreCase(activeHost)) {
                     return false;
                 }
                 openExternal(uri);
@@ -156,6 +212,31 @@ public class MainActivity extends AppCompatActivity {
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
+            public void onShowCustomView(View view, CustomViewCallback callback) {
+                if (customView != null) {
+                    exitFullscreenVideo();
+                }
+                customView = view;
+                customViewCallback = callback;
+                customView.setBackgroundColor(Color.BLACK);
+
+                rootContainer.addView(
+                    customView,
+                    new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                );
+                webView.setVisibility(View.GONE);
+                setSystemBarsVisible(false);
+            }
+
+            @Override
+            public void onHideCustomView() {
+                exitFullscreenVideo();
+            }
+
+            @Override
             public boolean onShowFileChooser(
                 WebView webView,
                 ValueCallback<Uri[]> callback,
@@ -179,6 +260,10 @@ public class MainActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (customView != null) {
+                    exitFullscreenVideo();
+                    return;
+                }
                 webView.evaluateJavascript(
                     "(function(){ return window.__copedHandleBack ? window.__copedHandleBack() : false; })()",
                     value -> {
@@ -197,6 +282,48 @@ public class MainActivity extends AppCompatActivity {
         });
 
         webView.loadUrl(SHELL_ASSET_URL);
+    }
+
+    private boolean isAllowedYouTubeHost(String host) {
+        if (host == null || host.isEmpty()) {
+            return false;
+        }
+        for (String domain : YOUTUBE_EMBED_DOMAINS) {
+            if (host.equals(domain) || host.endsWith("." + domain)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void exitFullscreenVideo() {
+        if (customView == null) {
+            return;
+        }
+        rootContainer.removeView(customView);
+        customView = null;
+        webView.setVisibility(View.VISIBLE);
+        setSystemBarsVisible(true);
+        if (customViewCallback != null) {
+            customViewCallback.onCustomViewHidden();
+            customViewCallback = null;
+        }
+    }
+
+    private void setSystemBarsVisible(boolean visible) {
+        WindowInsetsControllerCompat controller =
+            WindowCompat.getInsetsController(getWindow(), rootContainer);
+        if (controller == null) {
+            return;
+        }
+        if (visible) {
+            controller.show(WindowInsetsCompat.Type.systemBars());
+        } else {
+            controller.setSystemBarsBehavior(
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            );
+            controller.hide(WindowInsetsCompat.Type.systemBars());
+        }
     }
 
     private void launchFileChooser() {
@@ -246,14 +373,107 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private final class CertificateBridge {
+        @JavascriptInterface
+        public boolean saveCertificatePng(String base64Png, String rawFileName) {
+            if (base64Png == null || base64Png.isEmpty() || base64Png.length() > 6_000_000) {
+                return false;
+            }
+            String cleanBase64 = base64Png;
+            int commaIdx = cleanBase64.indexOf(',');
+            if (commaIdx >= 0) {
+                cleanBase64 = cleanBase64.substring(commaIdx + 1);
+            }
+            byte[] pngBytes;
+            try {
+                pngBytes = Base64.decode(cleanBase64, Base64.DEFAULT);
+            } catch (IllegalArgumentException e) {
+                return false;
+            }
+            if (pngBytes == null || pngBytes.length == 0) {
+                return false;
+            }
+
+            String safeName = (rawFileName == null || rawFileName.trim().isEmpty())
+                ? "CoPED-PULSE-Certificate.png"
+                : rawFileName.trim().replaceAll("[^A-Za-z0-9._-]", "_");
+            if (!safeName.toLowerCase().endsWith(".png")) {
+                safeName = safeName + ".png";
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                try {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Images.Media.DISPLAY_NAME, safeName);
+                    values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                    values.put(
+                        MediaStore.Images.Media.RELATIVE_PATH,
+                        Environment.DIRECTORY_PICTURES + "/CoPED-PULSE"
+                    );
+                    ContentResolver resolver = getContentResolver();
+                    Uri uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                    if (uri != null) {
+                        try (OutputStream out = resolver.openOutputStream(uri)) {
+                            if (out != null) {
+                                out.write(pngBytes);
+                                out.flush();
+                                return true;
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+
+            // Fallback for Android 7-9: save to app cache and open share/save sheet
+            try {
+                File certFile = new File(getCacheDir(), safeName);
+                try (FileOutputStream fos = new FileOutputStream(certFile)) {
+                    fos.write(pngBytes);
+                    fos.flush();
+                }
+                Uri contentUri = FileProvider.getUriForFile(
+                    MainActivity.this,
+                    getPackageName() + ".fileprovider",
+                    certFile
+                );
+                runOnUiThread(() -> {
+                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                    shareIntent.setType("image/png");
+                    shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                    shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    try {
+                        startActivity(Intent.createChooser(shareIntent, "Save or Share Certificate"));
+                    } catch (Exception ignored) {
+                    }
+                });
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
+        if (webView != null) {
+            webView.onPause();
+        }
         CookieManager.getInstance().flush();
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) {
+            webView.onResume();
+        }
+    }
+
+    @Override
     protected void onDestroy() {
+        exitFullscreenVideo();
         if (webView != null) {
             webView.destroy();
         }

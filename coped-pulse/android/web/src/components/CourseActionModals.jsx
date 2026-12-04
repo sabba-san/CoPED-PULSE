@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Star, X } from '@phosphor-icons/react';
+import { Star, Warning, X } from '@phosphor-icons/react';
+import { useI18n } from '../i18n/I18nContext';
 
 export function RateCourseModal({
   course,
@@ -9,6 +10,7 @@ export function RateCourseModal({
   onEnrollFirst,
   onClose,
 }) {
+  const { t } = useI18n();
   const [rating, setRating] = useState(existingRating?.rating || 0);
   const [review, setReview] = useState(existingRating?.review || '');
 
@@ -28,48 +30,53 @@ export function RateCourseModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 max-w-[460px] mx-auto bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 max-w-[430px] mx-auto bg-[#283044]/45 flex items-end justify-center"
       role="dialog"
       aria-modal="true"
-      aria-label="Rate Course"
+      aria-label={t('rate.title')}
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full rounded-t-3xl sm:rounded-2xl bg-[var(--bg-surface)] border-t sm:border border-[var(--border-hairline)] p-5 space-y-4"
-        style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}
+        className="w-full rounded-t-3xl bg-[var(--bg-surface)] px-5 pt-3 flex flex-col gap-4"
+        style={{
+          paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom, 1.5rem))',
+          boxShadow: 'var(--sheet-shadow)',
+        }}
       >
+        <div className="w-10 h-1 rounded-full bg-[var(--border-strong)]/60 mx-auto" />
+
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-              {existingRating ? 'Update your rating' : 'Rate this course'}
+          <div className="min-w-0 flex flex-col gap-0.5">
+            <h2 className="font-display text-[18px] font-bold text-[var(--text-primary)]">
+              {existingRating ? t('rate.updateTitle') : t('rate.title')}
             </h2>
-            <p className="text-xs text-[var(--text-secondary)] line-clamp-2 mt-0.5">
+            <p className="text-[13px] text-[var(--text-secondary)] truncate">
               {course.title}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close rating dialog"
-            className="w-9 h-9 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--text-primary)] shrink-0"
+            aria-label={t('common.close')}
+            className="w-9 h-9 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--text-muted)] shrink-0"
           >
-            <X size={16} weight="bold" />
+            <X size={17} weight="bold" aria-hidden="true" />
           </button>
         </div>
 
         {!isEnrolled ? (
-          <div className="rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-hairline)] p-4 space-y-3">
+          <div className="rounded-2xl bg-[var(--bg-subtle)] p-4 space-y-3">
             <p className="text-sm font-medium text-[var(--text-primary)]">
-              Enroll in this course first to submit a verified learner rating.
+              {t('rate.enrollFirst')}
             </p>
-            <div className="flex gap-2">
+            <div className="flex gap-2.5">
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 min-h-[44px] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-display text-xs font-semibold text-[var(--text-primary)]"
+                className="flex-1 h-11 rounded-xl bg-[var(--bg-surface)] text-[var(--text-primary)] font-display text-xs font-semibold"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 type="button"
@@ -77,16 +84,16 @@ export function RateCourseModal({
                   onClose();
                   onEnrollFirst?.(course);
                 }}
-                className="flex-1 min-h-[44px] rounded-xl bg-[var(--accent-primary)] font-display text-xs font-semibold text-white"
+                className="flex-1 h-11 rounded-xl bg-[var(--accent-primary)] text-white font-display text-xs font-semibold"
               >
-                View Course Intro
+                {t('rate.viewIntro')}
               </button>
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSave} className="space-y-4">
-            <div className="space-y-2">
-              <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Course star rating">
+          <form onSubmit={handleSave} className="flex flex-col gap-4">
+            <div className="flex flex-col items-center gap-1.5 py-1">
+              <div className="flex items-center justify-center gap-2" role="radiogroup" aria-label={t('rate.title')}>
                 {[1, 2, 3, 4, 5].map((value) => {
                   const active = rating >= value;
                   return (
@@ -95,61 +102,40 @@ export function RateCourseModal({
                       type="button"
                       role="radio"
                       aria-checked={rating === value}
-                      aria-label={`${value} star${value === 1 ? '' : 's'}`}
+                      aria-label={`${value}★`}
                       onClick={() => setRating(value)}
-                      className="p-1.5 rounded-lg active:scale-95 transition-transform"
+                      className="p-1 active:scale-95 transition-transform"
                     >
                       <Star
-                        size={30}
+                        size={32}
                         weight={active ? 'fill' : 'regular'}
-                        className={active ? 'text-[#D97706]' : 'text-[var(--border-strong)]'}
+                        className={active ? 'text-[#f59e0b]' : 'text-[var(--border-strong)]'}
                       />
                     </button>
                   );
                 })}
-                <span className="ml-2 text-xs font-semibold text-[var(--text-secondary)]">
-                  {rating > 0 ? `${rating} out of 5` : 'Tap a star'}
-                </span>
               </div>
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                {rating > 0 ? t('rate.outOf5', { count: rating }) : t('rate.tapStar')}
+              </span>
             </div>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="modal-course-review"
-                className="block text-xs font-semibold text-[var(--text-primary)]"
-              >
-                Write a short review (optional)
-              </label>
-              <textarea
-                id="modal-course-review"
-                rows={3}
-                maxLength={500}
-                value={review}
-                onChange={(e) => setReview(e.target.value)}
-                placeholder="What helped you most in this course?"
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)]"
-              />
-              <p className="text-right text-[11px] text-[var(--text-muted)] tabular-nums">
-                {review.length}/500
-              </p>
-            </div>
+            <textarea
+              rows={3}
+              maxLength={500}
+              value={review}
+              onChange={(e) => setReview(e.target.value)}
+              placeholder={t('rate.placeholder')}
+              className="w-full rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-strong)]/40 p-3 text-base text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)]"
+            />
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={onClose}
-                className="min-h-[46px] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-display text-sm font-semibold text-[var(--text-primary)]"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={rating < 1}
-                className="min-h-[46px] rounded-xl bg-[var(--accent-primary)] font-display text-sm font-semibold text-white disabled:opacity-45 active:scale-[0.98] transition-transform"
-              >
-                {existingRating ? 'Update review' : 'Submit review'}
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={rating < 1}
+              className="pressable w-full h-12 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[14px] font-semibold disabled:opacity-45"
+            >
+              {existingRating ? t('rate.update') : t('rate.submit')}
+            </button>
           </form>
         )}
       </div>
@@ -158,37 +144,39 @@ export function RateCourseModal({
 }
 
 export function UnenrollConfirmModal({ course, onConfirm, onClose }) {
+  const { t } = useI18n();
   if (!course) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 max-w-[460px] mx-auto bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 max-w-[430px] mx-auto bg-[#283044]/45 flex items-center justify-center px-5"
       role="dialog"
       aria-modal="true"
-      aria-label="Confirm Unenroll"
+      aria-label={t('unenroll.title')}
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full rounded-t-3xl sm:rounded-2xl bg-[var(--bg-surface)] border-t sm:border border-[var(--border-hairline)] p-5 space-y-4"
-        style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}
+        className="w-full max-w-sm bg-[var(--bg-surface)] rounded-3xl p-5 shadow-2xl flex flex-col gap-4 text-center"
       >
-        <div className="space-y-1">
-          <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-            Unenroll from this course?
+        <div className="w-12 h-12 rounded-full bg-[var(--danger-tint)] text-[var(--danger)] flex items-center justify-center mx-auto">
+          <Warning size={24} weight="fill" aria-hidden="true" />
+        </div>
+        <div className="flex flex-col gap-1">
+          <h2 className="font-display text-[18px] font-bold text-[var(--text-primary)]">
+            {t('unenroll.title')}
           </h2>
-          <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-            You will remove <span className="font-semibold text-[var(--text-primary)]">{course.title}</span> from My Courses. You can always enroll again later from Catalog.
+          <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+            {t('unenroll.body', { course: course.title })}
           </p>
         </div>
-
-        <div className="grid grid-cols-2 gap-2.5 pt-1">
+        <div className="grid grid-cols-2 gap-3 pt-1">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[46px] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-display text-sm font-semibold text-[var(--text-primary)]"
+            className="pressable h-11 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] font-display text-[13px] font-medium"
           >
-            Cancel
+            {t('unenroll.keep')}
           </button>
           <button
             type="button"
@@ -196,9 +184,9 @@ export function UnenrollConfirmModal({ course, onConfirm, onClose }) {
               onConfirm(course.id);
               onClose();
             }}
-            className="min-h-[46px] rounded-xl bg-[var(--danger)] font-display text-sm font-semibold text-white active:scale-[0.98] transition-transform"
+            className="pressable h-11 rounded-xl bg-[var(--danger)] text-white font-display text-[13px] font-semibold"
           >
-            Unenroll
+            {t('unenroll.confirm')}
           </button>
         </div>
       </div>

@@ -1,29 +1,32 @@
 import React from 'react';
 import {
-  BookOpenText,
+  BookOpen,
   Compass,
   GraduationCap,
   MagnifyingGlass,
-  UserCircle,
+  User,
 } from '@phosphor-icons/react';
+import { useI18n } from '../i18n/I18nContext';
 
 const TABS = [
-  { id: 'catalog', label: 'Catalog', Icon: Compass },
-  { id: 'pathways', label: 'Pathways', Icon: GraduationCap },
-  { id: 'courses', label: 'My Courses', Icon: BookOpenText },
-  { id: 'search', label: 'Search', Icon: MagnifyingGlass },
-  { id: 'profile', label: 'Profile', Icon: UserCircle },
+  { id: 'catalog', key: 'nav.catalog', Icon: Compass },
+  { id: 'pathways', key: 'nav.pathways', Icon: GraduationCap },
+  { id: 'courses', key: 'nav.courses', Icon: BookOpen },
+  { id: 'search', key: 'nav.search', Icon: MagnifyingGlass },
+  { id: 'profile', key: 'nav.profile', Icon: User },
 ];
 
 export function BottomDock({ activeTab, onChangeTab }) {
+  const { t } = useI18n();
+
   return (
     <nav
-      aria-label="Primary Navigation"
-      className="fixed bottom-0 inset-x-0 z-30 max-w-[430px] mx-auto bg-[var(--bg-surface)] border-t border-[var(--border-hairline)]"
+      aria-label={t('nav.aria')}
+      className="fixed bottom-0 inset-x-0 z-30 max-w-[430px] mx-auto bar-translucent border-t border-[var(--border-hairline)]/70"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
-      <div className="grid grid-cols-5 h-16 px-2">
-        {TABS.map(({ id, label, Icon }) => {
+      <div className="flex justify-around items-center h-16 px-1.5">
+        {TABS.map(({ id, key, Icon }) => {
           const active = activeTab === id;
           return (
             <button
@@ -31,29 +34,19 @@ export function BottomDock({ activeTab, onChangeTab }) {
               type="button"
               onClick={() => onChangeTab(id)}
               aria-current={active ? 'page' : undefined}
-              className="pressable min-w-0 flex flex-col items-center justify-center gap-1 rounded-xl"
+              className={`pressable flex flex-col items-center justify-center min-w-[60px] h-12 px-2 rounded-xl transition-all gap-0.5 ${
+                active
+                  ? 'bg-[var(--bg-container-high)] text-[var(--accent-text)] font-semibold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
             >
-              <span
-                className={`flex items-center justify-center w-11 h-7 rounded-full transition-colors duration-150 ${
-                  active
-                    ? 'bg-[var(--accent-tint)] text-[var(--accent-primary)]'
-                    : 'text-[var(--text-muted)]'
-                }`}
-              >
-                <Icon
-                  size={20}
-                  weight={active ? 'fill' : 'regular'}
-                  aria-hidden="true"
-                />
-              </span>
-              <span
-                className={`text-[10.5px] leading-none font-display whitespace-nowrap ${
-                  active
-                    ? 'font-bold text-[var(--accent-primary)]'
-                    : 'font-medium text-[var(--text-muted)]'
-                }`}
-              >
-                {label}
+              <Icon
+                size={21}
+                weight={active ? 'fill' : 'regular'}
+                aria-hidden="true"
+              />
+              <span className="font-mono text-[10.5px] leading-tight whitespace-nowrap">
+                {t(key)}
               </span>
             </button>
           );

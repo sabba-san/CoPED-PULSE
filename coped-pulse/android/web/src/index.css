@@ -7,189 +7,210 @@
 }
 
 :root {
-  --bg-canvas: #F7F8FC;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #F1F5F9;
-  --border-hairline: #E2E8F0;
-  --border-strong: #CBD5E1;
+  /* APK 21 Daylight Surface System (#faf8ff canvas + M3 tonal containers) */
+  --bg-canvas: #faf8ff;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f2f3ff;
+  --bg-container: #eaedff;
+  --bg-container-high: #e2e7ff;
+  --bg-header: rgba(250, 248, 255, 0.86);
+  --bg-footer: rgba(255, 255, 255, 0.94);
 
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-muted: #64748B;
+  --border-hairline: #e4e6f5;
+  --border-strong: #c4c5d7;
 
-  --accent-primary: #1D4ED8;
-  --accent-hover: #1E40AF;
-  --accent-tint: #EFF6FF;
-  --accent-tint-border: #BFDBFE;
-  --accent-text: #1E40AF;
+  --text-primary: #131b2e;
+  --text-secondary: #434655;
+  --text-muted: #515f74;
+  --text-outline: #747686;
 
-  --success: #059669;
-  --success-tint: #ECFDF5;
-  --success-border: #A7F3D0;
-  --success-text: #065F46;
+  --accent-primary: #1d4ed8;
+  --accent-hover: #0037b0;
+  --accent-tint: #e2e7ff;
+  --accent-tint-border: #c4c5d7;
+  --accent-text: #0037b0;
 
-  --warm: #D97706;
-  --warm-tint: #FFFBEB;
-  --warm-border: #FDE68A;
-  --warm-text: #92400E;
+  --success: #006948;
+  --success-dark: #004f35;
+  --success-tint: #ecfdf5;
+  --success-border: #a7f3d0;
+  --success-text: #004f35;
 
-  --danger: #DC2626;
-  --danger-tint: #FEF2F2;
-  --danger-border: #FECACA;
+  --warm: #d97706;
+  --warm-tint: #fffbeb;
+  --warm-border: #fde68a;
+  --warm-text: #92400e;
+
+  --danger: #ba1a1a;
+  --danger-tint: #ffdad6;
+  --danger-border: #f8b4b4;
+
+  --inverse-surface: #283044;
+  --inverse-on-surface: #eef0ff;
+
+  --card-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  --bar-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
+  --sheet-shadow: 0 -8px 32px rgba(15, 23, 42, 0.14);
 
   /* Learner vitality pills */
-  --streak-bg: #FFF1E0;
-  --streak-border: #FED7AA;
-  --streak-text: #C2410C;
-  --streak-icon: #EA580C;
+  --streak-bg: #fff1e0;
+  --streak-border: #fed7aa;
+  --streak-text: #c2410c;
+  --streak-icon: #ea580c;
 
-  --xp-bg: #EEF2FF;
-  --xp-border: #C7D2FE;
-  --xp-text: #3730A3;
+  /* Subject-Tinted Cards (Light Mode — APK 21 Stitch palette) */
+  --planar-blue-bg: #eff6ff;
+  --planar-blue-border: #bfdbfe;
+  --planar-blue-accent: #2563eb;
+  --planar-blue-pill-bg: #dbeafe;
+  --planar-blue-pill-border: #bfdbfe;
+  --planar-blue-text: #1d4ed8;
+  --planar-blue-title: #131b2e;
+  --planar-blue-track: #dbeafe;
 
-  /* Planar tinted course card colorways (Light mode) */
-  --planar-blue-bg: #EFF4FF;
-  --planar-blue-border: #DCE6FF;
-  --planar-blue-accent: #1D4ED8;
-  --planar-blue-pill-bg: #DCE6FF;
-  --planar-blue-pill-border: #C7D8FE;
-  --planar-blue-text: #1D4ED8;
-  --planar-blue-title: #0F172A;
-  --planar-blue-track: #D7E3FF;
+  --planar-emerald-bg: #ecfdf5;
+  --planar-emerald-border: #a7f3d0;
+  --planar-emerald-accent: #059669;
+  --planar-emerald-pill-bg: #d1fae5;
+  --planar-emerald-pill-border: #a7f3d0;
+  --planar-emerald-text: #065f46;
+  --planar-emerald-title: #131b2e;
+  --planar-emerald-track: #d1fae5;
 
-  --planar-emerald-bg: #ECFDF3;
-  --planar-emerald-border: #CDEFD9;
-  --planar-emerald-accent: #15803D;
-  --planar-emerald-pill-bg: #CDEFD9;
-  --planar-emerald-pill-border: #A7E4BC;
-  --planar-emerald-text: #15803D;
-  --planar-emerald-title: #064E3B;
-  --planar-emerald-track: #D1FAE5;
+  --planar-amber-bg: #fffbeb;
+  --planar-amber-border: #fde68a;
+  --planar-amber-accent: #d97706;
+  --planar-amber-pill-bg: #fef3c7;
+  --planar-amber-pill-border: #fde68a;
+  --planar-amber-text: #92400e;
+  --planar-amber-title: #131b2e;
+  --planar-amber-track: #fde68a;
 
-  --planar-amber-bg: #FFF6E5;
-  --planar-amber-border: #F6E3B8;
-  --planar-amber-accent: #B45309;
-  --planar-amber-pill-bg: #F6E3B8;
-  --planar-amber-pill-border: #ECC98A;
-  --planar-amber-text: #B45309;
-  --planar-amber-title: #78350F;
-  --planar-amber-track: #FDE68A;
+  --planar-teal-bg: #f0fdfa;
+  --planar-teal-border: #99f6e4;
+  --planar-teal-accent: #0d9488;
+  --planar-teal-pill-bg: #ccfbf1;
+  --planar-teal-pill-border: #99f6e4;
+  --planar-teal-text: #115e59;
+  --planar-teal-title: #131b2e;
+  --planar-teal-track: #ccfbf1;
 
-  --planar-indigo-bg: #EEF2FF;
-  --planar-indigo-border: #DDE3FF;
-  --planar-indigo-accent: #4F46E5;
-  --planar-indigo-pill-bg: #DDE3FF;
-  --planar-indigo-pill-border: #C4CEFE;
-  --planar-indigo-text: #4338CA;
-  --planar-indigo-title: #1E1B4B;
-  --planar-indigo-track: #E0E7FF;
+  --planar-indigo-bg: #f0fdfa;
+  --planar-indigo-border: #99f6e4;
+  --planar-indigo-accent: #0d9488;
+  --planar-indigo-pill-bg: #ccfbf1;
+  --planar-indigo-pill-border: #99f6e4;
+  --planar-indigo-text: #115e59;
+  --planar-indigo-title: #131b2e;
+  --planar-indigo-track: #ccfbf1;
 
-  --planar-teal-bg: #F0FDFA;
-  --planar-teal-border: #CCFBF1;
-  --planar-teal-accent: #0F766E;
-  --planar-teal-pill-bg: #CCFBF1;
-  --planar-teal-pill-border: #99F6E4;
-  --planar-teal-text: #0F766E;
-  --planar-teal-title: #134E4A;
-  --planar-teal-track: #CCFBF1;
-
-  --mqf-bg: #ECFDF5;
-  --mqf-border: #D1FAE5;
-  --mqf-icon-bg: #D1FAE5;
-  --mqf-icon-color: #047857;
+  --mqf-bg: #f2f3ff;
+  --mqf-border: #dae2fd;
+  --mqf-icon-bg: #e2e7ff;
+  --mqf-icon-color: #0037b0;
 }
 
 .theme-dark {
-  --bg-canvas: #0F172A;
-  --bg-surface: #1E293B;
-  --bg-subtle: #273548;
+  --bg-canvas: #0f172a;
+  --bg-surface: #1e293b;
+  --bg-subtle: #253349;
+  --bg-container: #2a3952;
+  --bg-container-high: #1e3a8a;
+  --bg-header: rgba(15, 23, 42, 0.88);
+  --bg-footer: rgba(30, 41, 59, 0.94);
+
   --border-hairline: #334155;
   --border-strong: #475569;
 
-  --text-primary: #F8FAFC;
-  --text-secondary: #CBD5E1;
-  --text-muted: #94A3B8;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-outline: #64748b;
 
-  --accent-primary: #3B82F6;
-  --accent-hover: #2563EB;
+  --accent-primary: #3b82f6;
+  --accent-hover: #2563eb;
   --accent-tint: #172554;
-  --accent-tint-border: #1E3A8A;
-  --accent-text: #93C5FD;
+  --accent-tint-border: #1e3a8a;
+  --accent-text: #93c5fd;
 
-  --success: #10B981;
-  --success-tint: #064E3B;
+  --success: #10b981;
+  --success-dark: #059669;
+  --success-tint: #064e3b;
   --success-border: #047857;
-  --success-text: #6EE7B7;
+  --success-text: #6ee7b7;
 
-  --warm: #F59E0B;
-  --warm-tint: #451A03;
-  --warm-border: #92400E;
-  --warm-text: #FCD34D;
+  --warm: #f59e0b;
+  --warm-tint: #451a03;
+  --warm-border: #92400e;
+  --warm-text: #fcd34d;
 
-  --danger: #F87171;
-  --danger-tint: #450A0A;
-  --danger-border: #991B1B;
+  --danger: #f87171;
+  --danger-tint: #450a0a;
+  --danger-border: #991b1b;
+
+  --inverse-surface: #0b1120;
+  --inverse-on-surface: #f1f5f9;
+
+  --card-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  --bar-shadow: 0 1px 8px rgba(0, 0, 0, 0.28);
+  --sheet-shadow: 0 -8px 32px rgba(0, 0, 0, 0.45);
 
   /* Learner vitality pills (Dark mode) */
   --streak-bg: #431407;
-  --streak-border: #9A3412;
-  --streak-text: #FDBA74;
-  --streak-icon: #FB923C;
+  --streak-border: #9a3412;
+  --streak-text: #fdba74;
+  --streak-icon: #fb923c;
 
-  --xp-bg: #1E1B4B;
-  --xp-border: #3730A3;
-  --xp-text: #C7D2FE;
+  /* Subject-Tinted Cards (Dark mode, WCAG AA >= 4.5:1) */
+  --planar-blue-bg: #152240;
+  --planar-blue-border: #1e3a8a;
+  --planar-blue-accent: #3b82f6;
+  --planar-blue-pill-bg: #1e3a8a;
+  --planar-blue-pill-border: #2563eb;
+  --planar-blue-text: #93c5fd;
+  --planar-blue-title: #f8fafc;
+  --planar-blue-track: #1e3a8a;
 
-  /* Planar tinted course card colorways (Dark mode, WCAG AA >= 4.5:1) */
-  --planar-blue-bg: #162241;
-  --planar-blue-border: #1E3A8A;
-  --planar-blue-accent: #3B82F6;
-  --planar-blue-pill-bg: #1E3A8A;
-  --planar-blue-pill-border: #2563EB;
-  --planar-blue-text: #93C5FD;
-  --planar-blue-title: #F8FAFC;
-  --planar-blue-track: #1E3A8A;
-
-  --planar-emerald-bg: #0D2922;
-  --planar-emerald-border: #065F46;
-  --planar-emerald-accent: #10B981;
-  --planar-emerald-pill-bg: #064E3B;
+  --planar-emerald-bg: #0c2921;
+  --planar-emerald-border: #065f46;
+  --planar-emerald-accent: #10b981;
+  --planar-emerald-pill-bg: #064e3b;
   --planar-emerald-pill-border: #047857;
-  --planar-emerald-text: #6EE7B7;
-  --planar-emerald-title: #ECFDF5;
-  --planar-emerald-track: #065F46;
+  --planar-emerald-text: #6ee7b7;
+  --planar-emerald-title: #ecfdf5;
+  --planar-emerald-track: #065f46;
 
-  --planar-amber-bg: #2B1D0E;
-  --planar-amber-border: #78350F;
-  --planar-amber-accent: #F59E0B;
-  --planar-amber-pill-bg: #451A03;
-  --planar-amber-pill-border: #92400E;
-  --planar-amber-text: #FCD34D;
-  --planar-amber-title: #FEF3C7;
-  --planar-amber-track: #78350F;
+  --planar-amber-bg: #2b1d0d;
+  --planar-amber-border: #78350f;
+  --planar-amber-accent: #f59e0b;
+  --planar-amber-pill-bg: #451a03;
+  --planar-amber-pill-border: #92400e;
+  --planar-amber-text: #fcd34d;
+  --planar-amber-title: #fef3c7;
+  --planar-amber-track: #78350f;
 
-  --planar-indigo-bg: #1B1D42;
-  --planar-indigo-border: #3730A3;
-  --planar-indigo-accent: #6366F1;
-  --planar-indigo-pill-bg: #312E81;
-  --planar-indigo-pill-border: #4338CA;
-  --planar-indigo-text: #C7D2FE;
-  --planar-indigo-title: #EEF2FF;
-  --planar-indigo-track: #312E81;
+  --planar-teal-bg: #0d2a2b;
+  --planar-teal-border: #115e59;
+  --planar-teal-accent: #14b8a6;
+  --planar-teal-pill-bg: #134e4a;
+  --planar-teal-pill-border: #0f766e;
+  --planar-teal-text: #5eead4;
+  --planar-teal-title: #f0fdfa;
+  --planar-teal-track: #115e59;
 
-  --planar-teal-bg: #0F292B;
-  --planar-teal-border: #115E59;
-  --planar-teal-accent: #14B8A6;
-  --planar-teal-pill-bg: #134E4A;
-  --planar-teal-pill-border: #0F766E;
-  --planar-teal-text: #5EEAD4;
-  --planar-teal-title: #F0FDFA;
-  --planar-teal-track: #115E59;
+  --planar-indigo-bg: #0d2a2b;
+  --planar-indigo-border: #115e59;
+  --planar-indigo-accent: #14b8a6;
+  --planar-indigo-pill-bg: #134e4a;
+  --planar-indigo-pill-border: #0f766e;
+  --planar-indigo-text: #5eead4;
+  --planar-indigo-title: #f0fdfa;
+  --planar-indigo-track: #115e59;
 
-  --mqf-bg: #0D2922;
-  --mqf-border: #065F46;
-  --mqf-icon-bg: #064E3B;
-  --mqf-icon-color: #6EE7B7;
+  --mqf-bg: #162241;
+  --mqf-border: #1e3a8a;
+  --mqf-icon-bg: #1e3a8a;
+  --mqf-icon-color: #93c5fd;
 }
 
 * {
@@ -257,16 +278,22 @@ a,
   font-variant-numeric: tabular-nums;
 }
 
-/* Academic Cobalt hero surface with crisp machined top highlight */
-.hero-cobalt {
-  background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+.card-elevated {
+  box-shadow: var(--card-shadow);
 }
 
-.theme-dark .hero-cobalt {
-  background: linear-gradient(135deg, #1E40AF 0%, #1D4ED8 100%);
-  border: 1px solid rgba(147, 197, 253, 0.24);
+.bar-translucent {
+  background-color: var(--bg-header);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--bar-shadow);
+}
+
+.footer-translucent {
+  background-color: var(--bg-footer);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.05);
 }
 
 /* Tactile press feedback */
@@ -278,16 +305,10 @@ a,
 }
 
 .pressable:active {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .hover-lift:hover {
-    border-color: var(--border-strong);
-  }
-}
-
-/* GPU-safe entrance & active-node pulse */
+/* GPU-safe animations */
 @keyframes cardRise {
   from {
     opacity: 0;
@@ -300,27 +321,25 @@ a,
 }
 
 .animate-card-rise {
-  animation: cardRise 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: cardRise 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@keyframes gentlePulse {
+@keyframes pulse-bar {
   0%, 100% {
-    transform: scale(1);
-    opacity: 0.9;
+    transform: translateX(-40%);
   }
   50% {
-    transform: scale(1.06);
-    opacity: 0.45;
+    transform: translateX(120%);
   }
 }
 
-.animate-node-ring {
-  animation: gentlePulse 2.2s ease-in-out infinite;
+.animate-loading-bar {
+  animation: pulse-bar 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-node-ring,
-  .animate-card-rise {
+  .animate-card-rise,
+  .animate-loading-bar {
     animation: none;
   }
   .pressable {

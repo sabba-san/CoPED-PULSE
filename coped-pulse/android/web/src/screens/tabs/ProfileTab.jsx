@@ -3,30 +3,28 @@ import {
   Certificate,
   CheckCircle,
   Copy,
-  Flame,
-  GearSix,
-  Lightning,
-  Phone,
+  DownloadSimple,
+  GraduationCap,
+  SealCheck,
   ShareNetwork,
   SignIn,
   UserCircle,
-  X,
 } from '@phosphor-icons/react';
-import { BrandMark } from '../../components/BrandMark';
-import { getPlanarTokens } from '../../components/PlanarCourseCard';
+import { UserAvatar } from '../../components/AppTopBar';
+import { useI18n } from '../../i18n/I18nContext';
 
 export function ProfileTab({
   isAuthenticated = false,
   user = null,
   streak = 0,
-  xp = 0,
+  completedChaptersCount = 0,
   enrolledCount = 0,
   certificates = [],
   onOpenSignIn,
-  onOpenSettings,
   onGoCatalog,
   onGoCourses,
 }) {
+  const { t } = useI18n();
   const [previewCert, setPreviewCert] = useState(null);
   const [toast, setToast] = useState('');
 
@@ -36,80 +34,183 @@ export function ProfileTab({
   };
 
   const handleShare = async (cert) => {
-    const shareText = `Verified Certificate: ${cert.title} (${cert.issuer}) · Verify ID: ${cert.verifyCode}`;
+    const shareText = `${cert.title} (${cert.issuer}) · ID: ${cert.verifyCode}`;
     try {
       if (typeof navigator.share === 'function') {
-        await navigator.share({
-          title: cert.title,
-          text: shareText,
-        });
+        await navigator.share({ title: cert.title, text: shareText });
       } else if (navigator.clipboard) {
         await navigator.clipboard.writeText(shareText);
-        showToast('Certificate link copied to clipboard.');
+        showToast(t('profile.toastCopied'));
       } else {
-        showToast(`Verification ID: ${cert.verifyCode}`);
+        showToast(t('profile.toastIdCopied', { code: cert.verifyCode }));
       }
     } catch (err) {
       if (err?.name !== 'AbortError') {
-        showToast(`Verification ID: ${cert.verifyCode}`);
+        showToast(t('profile.toastIdCopied', { code: cert.verifyCode }));
       }
     }
   };
 
-  const initials = (user?.name || 'CP')
-    .split(' ')
-    .map((w) => w[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+  const handleDownloadCertificate = (cert) => {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1600;
+      canvas.height = 1130;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        showToast(t('profile.toastPdf'));
+        return;
+      }
 
-  const certTokens = getPlanarTokens('emerald');
+      // Background & double-line official border
+      ctx.fillStyle = '#faf8ff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = '#0037b0';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(42, 42, canvas.width - 84, canvas.height - 84);
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(68, 68, canvas.width - 136, canvas.height - 136);
+
+      // Top accent ribbon
+      ctx.fillStyle = '#0037b0';
+      ctx.fillRect(68, 68, canvas.width - 136, 12);
+
+      // Header institution
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0037b0';
+      ctx.font = '700 32px sans-serif';
+      ctx.fillText('UNIVERSITI UTARA MALAYSIA · CoPED PULSE', 800, 175);
+
+      ctx.fillStyle = '#434655';
+      ctx.font = '600 22px sans-serif';
+      ctx.fillText('OFFICIAL DIGITAL MICRO-CREDENTIAL CERTIFICATE', 800, 222);
+
+      // Divider
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(680, 255, 240, 4);
+
+      // Awarded to
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 24px sans-serif';
+      ctx.fillText('This certifies that', 800, 340);
+
+      ctx.fillStyle = '#131b2e';
+      ctx.font = '700 56px sans-serif';
+      ctx.fillText(user?.name || 'CoPED PULSE Learner', 800, 420);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 24px sans-serif';
+      ctx.fillText('has successfully completed all required modules and assessments for', 800, 495);
+
+      // Wrap course title neatly up to 2 lines
+      ctx.fillStyle = '#0037b0';
+      ctx.font = '700 40px sans-serif';
+      const words = String(cert.title || '').split(' ');
+      const lines = [];
+      let current = '';
+      for (const word of words) {
+        const next = current ? `${current} ${word}` : word;
+        if (ctx.measureText(next).width > 1220 && current) {
+          lines.push(current);
+          current = word;
+        } else {
+          current = next;
+        }
+      }
+      if (current) lines.push(current);
+      const displayLines = lines.slice(0, 2);
+      displayLines.forEach((line, idx) => {
+        ctx.fillText(line, 800, 575 + idx * 54);
+      });
+
+      // Metadata card box
+      const boxY = 740;
+      ctx.fillStyle = '#f2f3ff';
+      ctx.fillRect(220, boxY, 1160, 150);
+      ctx.strokeStyle = '#dbe2f5';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(220, boxY, 1160, 150);
+
+      const cols = [
+        { label: 'CERTIFICATE ID', value: cert.verifyCode || 'UUM-COPED' },
+        { label: 'ISSUED DATE', value: cert.completedAt || '' },
+        { label: 'RESULT', value: cert.grade || '100%' },
+      ];
+      cols.forEach((col, i) => {
+        const cx = 413 + i * 387;
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 18px sans-serif';
+        ctx.fillText(col.label, cx, boxY + 55);
+        ctx.fillStyle = i === 2 ? '#006948' : '#131b2e';
+        ctx.font = '700 26px monospace';
+        ctx.fillText(col.value, cx, boxY + 102);
+      });
+
+      // Footer
+      ctx.fillStyle = '#434655';
+      ctx.font = '500 20px sans-serif';
+      ctx.fillText(
+        `${cert.issuer || 'Universiti Utara Malaysia · CoPED PULSE'} · Verified Digital Credential`,
+        800,
+        990
+      );
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const safeCode = String(cert.verifyCode || 'certificate').replace(/[^A-Za-z0-9_-]/g, '_');
+      const fileName = `CoPED_PULSE_${safeCode}.png`;
+
+      if (window.CopedNative && typeof window.CopedNative.saveCertificatePng === 'function') {
+        const ok = window.CopedNative.saveCertificatePng(dataUrl, fileName);
+        if (ok) {
+          showToast(t('profile.toastPdf'));
+          setTimeout(() => setPreviewCert(null), 900);
+          return;
+        }
+      }
+
+      // Browser fallback download
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast(t('profile.toastPdf'));
+      setTimeout(() => setPreviewCert(null), 900);
+    } catch {
+      showToast(t('profile.toastPdf'));
+      setTimeout(() => setPreviewCert(null), 900);
+    }
+  };
+
+  const studyHours = Math.max(0, completedChaptersCount * 2);
 
   return (
     <div
-      className="h-full overflow-y-auto scroll-contain no-scrollbar px-4 pb-28 space-y-5 bg-[var(--bg-canvas)]"
-      style={{ paddingTop: 'max(1.25rem, env(safe-area-inset-top, 1.25rem))' }}
+      className="h-full overflow-y-auto scroll-contain no-scrollbar px-4 bg-[var(--bg-canvas)]"
+      style={{
+        paddingTop: 'calc(4.5rem + env(safe-area-inset-top, 0px))',
+        paddingBottom: 'calc(6rem + env(safe-area-inset-bottom, 0px))',
+      }}
     >
-      {/* Frameless Top Profile Header + Clean Settings Pill */}
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-[23px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none">
-          Profile
-        </h1>
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          aria-label={isAuthenticated ? 'Open Account Settings' : 'Open App Settings'}
-          className="pressable inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-xs font-display font-semibold text-[var(--text-primary)]"
-        >
-          <GearSix size={16} weight="regular" aria-hidden="true" />
-          <span>Settings</span>
-        </button>
-      </header>
-
-      {toast && (
-          <div
-            role="status"
-            className="px-3.5 py-2.5 rounded-xl bg-[var(--success-tint)] border border-[var(--success-border)] text-xs font-semibold text-[var(--success-text)]"
-          >
-            {toast}
-          </div>
-        )}
-
+      <div className="flex flex-col w-full space-y-5">
         {!isAuthenticated ? (
           /* Guest Profile */
           <>
-            <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5 space-y-4">
-              <div className="flex items-center gap-3.5">
-                <div className="w-14 h-14 rounded-2xl bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] text-[var(--accent-primary)] flex items-center justify-center shrink-0">
+            <section className="w-full bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-14 h-14 rounded-full bg-[var(--bg-subtle)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
                   <UserCircle size={32} weight="duotone" aria-hidden="true" />
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-                    Sign in to CoPED PULSE
-                  </h2>
-                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed mt-0.5">
-                    Save your day streak, continue enrolled courses, and unlock official UUM CoPED certificates.
+                <div className="min-w-0">
+                  <h1 className="font-display text-[17px] font-bold text-[var(--text-primary)] truncate">
+                    {t('profile.guestTitle')}
+                  </h1>
+                  <p className="text-[12.5px] text-[var(--text-secondary)] leading-snug mt-0.5">
+                    {t('profile.guestDesc')}
                   </p>
                 </div>
               </div>
@@ -117,339 +218,235 @@ export function ProfileTab({
               <button
                 type="button"
                 onClick={onOpenSignIn}
-                className="pressable w-full min-h-[48px] rounded-xl bg-[var(--accent-primary)] text-white font-display text-sm font-semibold inline-flex items-center justify-center gap-2"
+                className="pressable w-full h-11 rounded-xl bg-[var(--accent-primary)] text-white font-display text-sm font-semibold inline-flex items-center justify-center gap-2"
               >
-                <SignIn size={18} weight="bold" aria-hidden="true" />
-                <span>Sign in or create account</span>
+                <SignIn size={17} weight="bold" aria-hidden="true" />
+                <span>{t('myCourses.signInCta')}</span>
               </button>
             </section>
 
-            <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-6 text-center space-y-3">
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-muted)] flex items-center justify-center">
-                <Certificate size={28} weight="duotone" aria-hidden="true" />
+            <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)]/60 p-6 text-center space-y-3 card-elevated">
+              <div className="w-12 h-12 mx-auto rounded-full bg-[var(--bg-subtle)] text-[var(--text-muted)] flex items-center justify-center">
+                <Certificate size={24} weight="duotone" aria-hidden="true" />
               </div>
-              <div className="space-y-1">
-                <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-                  Your credentials live here
-                </h2>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  Completed courses and verifiable UUM CoPED certificates will appear here once you sign in and finish a course.
-                </p>
-              </div>
+              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
+                {t('profile.guestCredsTitle')}
+              </h2>
+              <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                {t('profile.guestCredsDesc')}
+              </p>
               <button
                 type="button"
                 onClick={onGoCatalog}
-                className="pressable min-h-[44px] px-5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)] font-display text-xs font-semibold"
+                className="pressable h-10 px-4 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] font-display text-xs font-semibold"
               >
-                Explore Course Catalog
+                {t('myCourses.browseCatalog')}
               </button>
             </section>
           </>
         ) : (
-          /* Signed-In Profile */
+          /* Signed-In Profile (Matches code_apk_21.md) */
           <>
-            <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-4">
-              <div className="flex items-center justify-between gap-3.5">
-                <div className="min-w-0 flex-1">
-                  <h2 className="font-display text-lg font-bold text-[var(--text-primary)] truncate">
-                    {user.name}
-                  </h2>
-                  <p className="text-xs text-[var(--text-secondary)] truncate mt-0.5">
-                    {user.email}
-                  </p>
-                  {user.roleLabel && (
-                    <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
-                      {user.roleLabel}
-                    </p>
-                  )}
-                  {user.phone && (
-                    <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5 inline-flex items-center gap-1">
-                      <Phone size={12} aria-hidden="true" />
-                      <span>{user.phone}</span>
-                    </p>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={onOpenSettings}
-                  aria-label="Edit profile picture in Settings"
-                  className="pressable w-14 h-14 rounded-full overflow-hidden bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] flex items-center justify-center font-display text-lg font-bold text-[var(--accent-primary)] shrink-0"
-                >
-                  {user?.photoDataUrl ? (
-                    <img
-                      src={user.photoDataUrl}
-                      alt={`${user.name} profile`}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span>{initials}</span>
-                  )}
-                </button>
-              </div>
-
-              {/* 3-Metric Vitality Strip: Streak, XP, Certificates */}
-              <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[var(--border-hairline)] tabular-nums">
-                <div
-                  className="rounded-xl p-2.5 flex flex-col gap-1"
-                  style={{
-                    backgroundColor: 'var(--streak-bg)',
-                    border: '1px solid var(--streak-border)',
-                  }}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <Flame
-                      size={15}
-                      weight="fill"
-                      style={{ color: 'var(--streak-icon)' }}
-                      aria-hidden="true"
-                    />
-                    <span
-                      className="font-mono text-base font-bold leading-none"
-                      style={{ color: 'var(--streak-text)' }}
-                    >
-                      {streak}d
-                    </span>
-                  </div>
-                  <p className="text-[10.5px] font-medium text-[var(--text-secondary)]">
-                    Streak
-                  </p>
-                </div>
-
-                <div
-                  className="rounded-xl p-2.5 flex flex-col gap-1"
-                  style={{
-                    backgroundColor: 'var(--xp-bg)',
-                    border: '1px solid var(--xp-border)',
-                  }}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <Lightning
-                      size={15}
-                      weight="fill"
-                      style={{ color: 'var(--xp-text)' }}
-                      aria-hidden="true"
-                    />
-                    <span
-                      className="font-mono text-base font-bold leading-none"
-                      style={{ color: 'var(--xp-text)' }}
-                    >
-                      {xp}
-                    </span>
-                  </div>
-                  <p className="text-[10.5px] font-medium text-[var(--text-secondary)]">
-                    Total XP
-                  </p>
-                </div>
-
-                <div
-                  className="rounded-xl p-2.5 flex flex-col gap-1"
-                  style={{
-                    backgroundColor: 'var(--success-tint)',
-                    border: '1px solid var(--success-border)',
-                  }}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <Certificate
-                      size={15}
-                      weight="duotone"
-                      style={{ color: 'var(--success)' }}
-                      aria-hidden="true"
-                    />
-                    <span
-                      className="font-mono text-base font-bold leading-none"
-                      style={{ color: 'var(--success-text)' }}
-                    >
-                      {certificates.length}
-                    </span>
-                  </div>
-                  <p className="text-[10.5px] font-medium text-[var(--text-secondary)]">
-                    {certificates.length === 1 ? 'Cert' : 'Certs'}
-                  </p>
-                </div>
+            {/* Clean Profile Identity Card (Settings entry moved to top-right avatar) */}
+            <section className="w-full bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex items-center gap-3.5">
+              <UserAvatar user={user} isAuthenticated={true} size="lg" />
+              <div className="min-w-0 flex flex-col">
+                <h1 className="font-display text-[18px] leading-6 font-bold text-[var(--text-primary)] truncate">
+                  {user.name}
+                </h1>
+                <p className="text-[13px] text-[var(--text-secondary)] truncate">
+                  {user.email}
+                </p>
               </div>
             </section>
 
-            {/* Earned Certificates / Achievements */}
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-[15px] font-bold text-[var(--text-primary)]">
-                  Verified Certificates
-                </h2>
-                <span className="px-2.5 py-0.5 rounded-full font-mono text-xs font-semibold tabular-nums bg-[var(--accent-tint)] text-[var(--accent-text)] border border-[var(--accent-tint-border)]">
-                  {certificates.length} earned
+            {/* Clean 3-Stat Row */}
+            <section
+              aria-label="Learning statistics"
+              className="w-full grid grid-cols-3 gap-3 tabular-nums"
+            >
+              <div className="bg-[var(--bg-surface)] rounded-2xl p-3.5 flex flex-col items-center text-center card-elevated border border-[var(--border-hairline)]/60">
+                <span className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                  {t(streak === 1 ? 'common.daySingle' : 'common.days', { count: streak })}
+                </span>
+                <span className="text-[12.5px] text-[var(--text-secondary)]">
+                  {t('profile.statStreak')}
                 </span>
               </div>
+              <div className="bg-[var(--bg-surface)] rounded-2xl p-3.5 flex flex-col items-center text-center card-elevated border border-[var(--border-hairline)]/60">
+                <span className="font-display text-[17px] font-bold text-[var(--accent-text)]">
+                  {certificates.length}
+                </span>
+                <span className="text-[12.5px] text-[var(--text-secondary)]">
+                  {t('profile.statCerts')}
+                </span>
+              </div>
+              <div className="bg-[var(--bg-surface)] rounded-2xl p-3.5 flex flex-col items-center text-center card-elevated border border-[var(--border-hairline)]/60">
+                <span className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                  {t('common.hours', { count: studyHours })}
+                </span>
+                <span className="text-[12.5px] text-[var(--text-secondary)]">
+                  {t('profile.statHours')}
+                </span>
+              </div>
+            </section>
+
+            {/* Official Certificates Section */}
+            <section className="flex flex-col gap-3">
+              <h2 className="font-display text-[18px] leading-6 font-bold text-[var(--text-primary)]">
+                {t('profile.certsHeading', { count: certificates.length })}
+              </h2>
 
               {certificates.length === 0 ? (
-                <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-6 text-center space-y-3.5">
-                  <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] text-[var(--accent-primary)] flex items-center justify-center">
-                    <Certificate size={28} weight="duotone" aria-hidden="true" />
+                <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)]/60 p-6 text-center space-y-3 card-elevated">
+                  <div className="w-12 h-12 mx-auto rounded-full bg-[var(--bg-subtle)] text-[var(--accent-text)] flex items-center justify-center">
+                    <Certificate size={24} weight="duotone" aria-hidden="true" />
                   </div>
-                  <div className="space-y-1">
-                    <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                      Your first certificate is within reach
-                    </h3>
-                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                      Finish any course assessment with 100% to unlock a shareable UUM CoPED credential.
-                    </p>
-                  </div>
+                  <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+                    {t('profile.emptyCertsTitle')}
+                  </h3>
+                  <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                    {t('profile.emptyCertsDesc')}
+                  </p>
                   <button
                     type="button"
                     onClick={enrolledCount > 0 ? onGoCourses : onGoCatalog}
-                    className="pressable w-full min-h-[46px] rounded-xl bg-[var(--accent-primary)] text-white font-display text-sm font-semibold"
+                    className="pressable w-full h-11 rounded-xl bg-[var(--accent-primary)] text-white font-display text-sm font-semibold"
                   >
-                    Start learning now
+                    {t('profile.startLearning')}
                   </button>
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {certificates.map((cert) => (
-                    <article
-                      key={cert.id}
-                      className="rounded-2xl p-4 space-y-3"
-                      style={{
-                        backgroundColor: certTokens.bg,
-                        border: `1px solid ${certTokens.border}`,
-                        borderLeft: `4px solid ${certTokens.accent}`,
-                      }}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 space-y-0.5">
-                          <h3
-                            className="font-display text-sm font-bold leading-snug"
-                            style={{ color: certTokens.title }}
-                          >
-                            {cert.title}
-                          </h3>
-                          <p className="text-xs font-medium text-[var(--text-secondary)]">
-                            {cert.issuer}
-                          </p>
-                          <p className="font-mono text-[11px] text-[var(--text-muted)] pt-0.5">
-                            ID: {cert.verifyCode}
-                          </p>
-                        </div>
-                        <div
-                          className="w-11 h-11 rounded-xl flex items-center justify-center text-white shrink-0"
-                          style={{ backgroundColor: certTokens.accent }}
-                        >
-                          <Certificate size={22} weight="bold" aria-hidden="true" />
-                        </div>
-                      </div>
+                certificates.map((cert) => (
+                  <article
+                    key={cert.id}
+                    className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3"
+                  >
+                    <div className="flex flex-col gap-1">
+                      <h3 className="font-display text-[15px] font-semibold text-[var(--text-primary)] leading-snug">
+                        {cert.title}
+                      </h3>
+                      <p className="text-[13px] text-[var(--text-secondary)]">
+                        {t('profile.completedOn', { date: cert.completedAt })} ·{' '}
+                        <span className="text-[var(--success)] font-medium">{cert.grade}</span>
+                      </p>
+                    </div>
 
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--bg-surface)] text-[var(--success-text)] border border-[var(--success-border)] font-semibold">
-                          <CheckCircle size={14} weight="fill" aria-hidden="true" />
-                          <span>Completed {cert.completedAt}</span>
-                        </span>
-                        <span className="px-2.5 py-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-mono font-semibold tabular-nums">
-                          Grade: {cert.grade}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => setPreviewCert(cert)}
-                          className="pressable min-h-[42px] rounded-xl text-white font-display text-xs font-semibold"
-                          style={{ backgroundColor: certTokens.accent }}
-                        >
-                          View certificate
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleShare(cert)}
-                          className="pressable min-h-[42px] rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-display text-xs font-semibold inline-flex items-center justify-center gap-1.5"
-                        >
-                          <ShareNetwork size={15} weight="bold" aria-hidden="true" />
-                          <span>Share</span>
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewCert(cert)}
+                        className="pressable flex-1 h-10 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[13px] font-medium flex items-center justify-center gap-1.5"
+                      >
+                        <SealCheck size={17} weight="fill" aria-hidden="true" />
+                        <span>{t('profile.viewCert')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={t('profile.shareCertAria')}
+                        onClick={() => handleShare(cert)}
+                        className="pressable w-10 h-10 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] text-[var(--text-primary)] flex items-center justify-center shrink-0"
+                      >
+                        <ShareNetwork size={18} weight="regular" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </article>
+                ))
               )}
             </section>
           </>
         )}
+      </div>
 
-      {/* Certificate Preview Sheet */}
+      {/* Interactive Certificate Viewer Modal */}
       {previewCert && (
         <div
-          className="fixed inset-0 z-50 max-w-[430px] mx-auto bg-slate-900/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 max-w-[430px] mx-auto bg-[#283044]/45 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Certificate Preview"
+          aria-label={t('profile.certModalBadge')}
+          onClick={() => setPreviewCert(null)}
         >
-          <div className="w-full rounded-2xl bg-[#FFFFFF] text-[#0F172A] border border-[#CBD5E1] overflow-hidden">
-            <div className="bg-[#EFF6FF] border-b border-[#BFDBFE] p-4 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <BrandMark size="sm" />
-                <div>
-                  <p className="font-display text-xs font-bold text-[#1E40AF]">
-                    Certificate of Completion
-                  </p>
-                  <p className="text-[11px] text-[#475569]">{previewCert.issuer}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewCert(null)}
-                aria-label="Close certificate preview"
-                className="w-8 h-8 rounded-full bg-white border border-[#E2E8F0] flex items-center justify-center text-[#0F172A]"
-              >
-                <X size={15} weight="bold" />
-              </button>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-[var(--bg-surface)] text-[var(--text-primary)] p-6 shadow-2xl flex flex-col items-center text-center space-y-4 animate-card-rise"
+          >
+            <div className="w-12 h-12 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--accent-text)]">
+              <GraduationCap size={26} weight="fill" aria-hidden="true" />
             </div>
 
-            <div className="p-5 space-y-4 text-center">
-              <p className="text-xs text-[#64748B]">This certifies that</p>
-              <h3 className="font-display text-2xl font-bold text-[#0F172A]">
-                {user.name}
-              </h3>
-              <p className="text-xs text-[#475569]">
-                has successfully completed all modules and final assessment for
-              </p>
-              <p className="font-display text-base font-bold text-[#1D4ED8] leading-snug">
+            <div>
+              <span className="text-[11px] text-[var(--accent-text)] uppercase font-display font-bold tracking-wider">
+                {t('profile.certModalBadge')}
+              </span>
+              <h4 className="font-display text-[17px] font-bold text-[var(--text-primary)] mt-1 leading-snug">
                 {previewCert.title}
+              </h4>
+              <p className="text-[13px] text-[var(--text-secondary)] mt-1">
+                {user?.name}
               </p>
+            </div>
 
-              <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-left text-xs">
-                <div>
-                  <p className="text-[#64748B]">Issued</p>
-                  <p className="font-semibold text-[#0F172A]">{previewCert.completedAt}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-[#64748B]">Verification ID</p>
-                  <p className="font-mono font-semibold text-[#0F172A]">
-                    {previewCert.verifyCode}
-                  </p>
-                </div>
+            <div className="w-full bg-[var(--bg-subtle)] rounded-xl p-3.5 flex flex-col space-y-2 text-[13px] text-left">
+              <div className="flex justify-between gap-2">
+                <span className="text-[var(--text-secondary)]">{t('profile.certId')}</span>
+                <span className="font-mono font-semibold text-[var(--text-primary)]">
+                  {previewCert.verifyCode}
+                </span>
               </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[var(--text-secondary)]">{t('profile.certDate')}</span>
+                <span className="text-[var(--text-primary)]">{previewCert.completedAt}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[var(--text-secondary)]">{t('profile.certGrade')}</span>
+                <span className="text-[var(--success)] font-semibold">{previewCert.grade}</span>
+              </div>
+            </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-2">
+            <div className="w-full flex flex-col gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => handleDownloadCertificate(previewCert)}
+                className="pressable h-11 w-full rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[13.5px] font-medium flex items-center justify-center gap-1.5"
+              >
+                <DownloadSimple size={17} weight="bold" aria-hidden="true" />
+                <span>{t('profile.downloadPdf')}</span>
+              </button>
+
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     navigator.clipboard?.writeText(previewCert.verifyCode);
-                    showToast(`Copied ID: ${previewCert.verifyCode}`);
+                    showToast(t('profile.toastIdCopied', { code: previewCert.verifyCode }));
                   }}
-                  className="pressable min-h-[42px] rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] font-display text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                  className="pressable h-10 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] font-display text-[13px] font-medium flex items-center justify-center gap-1.5"
                 >
-                  <Copy size={14} weight="bold" />
-                  <span>Copy ID</span>
+                  <Copy size={15} weight="bold" aria-hidden="true" />
+                  <span>{t('profile.copyId')}</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleShare(previewCert)}
-                  className="pressable min-h-[42px] rounded-xl bg-[#1D4ED8] text-white font-display text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                  onClick={() => setPreviewCert(null)}
+                  className="pressable h-10 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] font-display text-[13px] font-medium flex items-center justify-center"
                 >
-                  <ShareNetwork size={14} weight="bold" />
-                  <span>Share</span>
+                  {t('common.close')}
                 </button>
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Interactive Feedback Toast */}
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-[var(--inverse-surface)] text-[var(--inverse-on-surface)] text-[13px] px-4 py-2 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap"
+        >
+          <CheckCircle size={17} weight="fill" className="text-[#68dba9]" aria-hidden="true" />
+          <span>{toast}</span>
         </div>
       )}
     </div>

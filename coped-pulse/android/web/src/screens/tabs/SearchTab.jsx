@@ -1,8 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight,
   ArrowsDownUp,
-  Certificate,
+  CaretRight,
   Clock,
   FileText,
   ListChecks,
@@ -12,31 +11,25 @@ import {
   TrendUp,
   X,
 } from '@phosphor-icons/react';
-import {
-  getPlanarTokens,
-  SearchPathwayPlanarCard,
-  SearchResultPlanarCard,
-} from '../../components/PlanarCourseCard';
+import { CourseTileThumb } from '../../components/CourseThumb';
+import { getPlanarTokens } from '../../components/PlanarCourseCard';
 import {
   COURSES,
   PATHWAY_ROLES,
   POPULAR_SEARCH_TERMS,
   SEARCHABLE_TOPICS,
 } from '../../data/curriculum';
+import { useI18n } from '../../i18n/I18nContext';
 import { getCourseRatingStats } from './DiscoverTab';
 
 function TopicMediaIcon({ mediaKind }) {
-  if (mediaKind === 'sandbox') return <SlidersHorizontal size={18} weight="bold" />;
-  if (mediaKind === 'notes') return <FileText size={18} weight="regular" />;
-  if (mediaKind === 'quiz') return <ListChecks size={18} weight="bold" />;
-  return <Play size={16} weight="fill" />;
+  if (mediaKind === 'sandbox') return <SlidersHorizontal size={17} weight="bold" />;
+  if (mediaKind === 'notes') return <FileText size={17} weight="regular" />;
+  if (mediaKind === 'quiz') return <ListChecks size={17} weight="bold" />;
+  return <Play size={15} weight="fill" />;
 }
 
-const SORT_MODES = [
-  { id: 'relevant', label: 'Relevant' },
-  { id: 'free', label: 'Free first' },
-  { id: 'rated', label: 'Top rated' },
-];
+const SORT_IDS = ['relevant', 'free', 'rated'];
 
 export function SearchTab({
   enrolledIds = [],
@@ -49,9 +42,9 @@ export function SearchTab({
   onOpenTopic,
   onOpenPathway,
 }) {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
-  const [isFocused, setIsFocused] = useState(false);
-  const [scope, setScope] = useState('all'); // 'all' | 'courses' | 'pathways' | 'topics' | 'certificates'
+  const [scope, setScope] = useState('all'); // 'all' | 'courses' | 'free' | 'pathways' | 'topics'
   const [sortMode, setSortMode] = useState('relevant');
   const inputRef = useRef(null);
 
@@ -59,11 +52,14 @@ export function SearchTab({
 
   const matchingCourses = useMemo(() => {
     if (!normalized) return [];
-    const list = COURSES.filter((course) => {
+    let list = COURSES.filter((course) => {
       const haystack =
         `${course.title} ${course.unitTitle} ${course.topic} ${course.institution} ${course.faculty || ''} ${course.instructor} ${course.shortDesc} ${course.keywords} ${course.academicYear} ${course.courseCode || ''} ${course.badgeCode} ${course.certTitle || ''}`.toLowerCase();
       return haystack.includes(normalized);
     });
+    if (scope === 'free') {
+      list = list.filter((c) => Number(c.price || 0) === 0);
+    }
 
     if (sortMode === 'free') {
       return [...list].sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
@@ -76,7 +72,7 @@ export function SearchTab({
       });
     }
     return list;
-  }, [normalized, sortMode, courseRatings]);
+  }, [normalized, scope, sortMode, courseRatings]);
 
   const matchingPathways = useMemo(() => {
     if (!normalized) return [];
@@ -92,47 +88,32 @@ export function SearchTab({
     return SEARCHABLE_TOPICS.filter((topic) => topic.keywords.includes(normalized));
   }, [normalized]);
 
-  const matchingCertificates = useMemo(() => {
-    if (!normalized) return [];
-    return COURSES.filter((course) => {
-      const haystack =
-        `${course.certTitle || ''} ${course.title} ${course.institution} ${course.courseCode || ''} ${course.keywords}`.toLowerCase();
-      return Boolean(course.certTitle) && haystack.includes(normalized);
-    });
-  }, [normalized]);
-
   const scopeTabs = [
-    {
-      id: 'all',
-      label: 'All',
-      count:
-        matchingCourses.length +
-        matchingPathways.length +
-        matchingTopics.length,
-    },
-    { id: 'courses', label: 'Courses', count: matchingCourses.length },
-    { id: 'pathways', label: 'Pathways', count: matchingPathways.length },
-    { id: 'topics', label: 'Topics', count: matchingTopics.length },
-    { id: 'certificates', label: 'Certificates', count: matchingCertificates.length },
+    { id: 'all', label: t('search.filterAll') },
+    { id: 'courses', label: t('search.filterCourses') },
+    { id: 'free', label: t('search.filterFree') },
+    { id: 'pathways', label: t('search.filterPathways') },
+    { id: 'topics', label: t('search.filterTopics') },
   ];
 
-  const showCourses = scope === 'all' || scope === 'courses';
+  const showCourses = scope === 'all' || scope === 'courses' || scope === 'free';
   const showPathways = scope === 'all' || scope === 'pathways';
   const showTopics = scope === 'all' || scope === 'topics';
-  const showCertificates = scope === 'certificates';
 
   const visibleCount =
     (showCourses ? matchingCourses.length : 0) +
     (showPathways ? matchingPathways.length : 0) +
-    (showTopics ? matchingTopics.length : 0) +
-    (showCertificates ? matchingCertificates.length : 0);
+    (showTopics ? matchingTopics.length : 0);
 
-  const currentSortLabel =
-    SORT_MODES.find((s) => s.id === sortMode)?.label || 'Relevant';
+  const sortLabelMap = {
+    relevant: t('search.sortRelevant'),
+    free: t('search.sortFree'),
+    rated: t('search.sortRated'),
+  };
 
   const cycleSort = () => {
-    const idx = SORT_MODES.findIndex((s) => s.id === sortMode);
-    setSortMode(SORT_MODES[(idx + 1) % SORT_MODES.length].id);
+    const idx = SORT_IDS.indexOf(sortMode);
+    setSortMode(SORT_IDS[(idx + 1) % SORT_IDS.length]);
   };
 
   const applySearchTerm = (term) => {
@@ -150,31 +131,20 @@ export function SearchTab({
 
   return (
     <div
-      className="h-full overflow-y-auto scroll-contain no-scrollbar px-4 pb-28 space-y-4 bg-[var(--bg-canvas)]"
-      style={{ paddingTop: 'max(1.25rem, env(safe-area-inset-top, 1.25rem))' }}
+      className="h-full overflow-y-auto scroll-contain no-scrollbar px-4 bg-[var(--bg-canvas)]"
+      style={{
+        paddingTop: 'calc(4.5rem + env(safe-area-inset-top, 0px))',
+        paddingBottom: 'calc(6rem + env(safe-area-inset-bottom, 0px))',
+      }}
     >
-      {/* Frameless Canvas Header */}
-      <header>
-        <h1 className="font-display text-[23px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none">
-          Search
-        </h1>
-      </header>
-
-      {/* Search Input Row (Frame A Focused & Frame B Active) */}
-        <form onSubmit={handleSubmit} className="flex items-center gap-2">
-          <div
-            className={`relative flex-1 flex items-center h-12 rounded-xl bg-[var(--bg-surface)] transition-all ${
-              isFocused
-                ? 'border-2 border-[var(--accent-primary)] ring-4 ring-[var(--accent-tint)]'
-                : 'border border-[var(--border-strong)]'
-            }`}
-          >
+      <div className="flex flex-col w-full space-y-5">
+        {/* Clean Search Input */}
+        <form onSubmit={handleSubmit} className="w-full">
+          <div className="relative flex items-center w-full h-12 bg-[var(--bg-surface)] rounded-xl card-elevated border border-[var(--border-hairline)]/70 focus-within:ring-2 focus-within:ring-[var(--accent-primary)]/20 transition-all">
             <MagnifyingGlass
               size={19}
               weight="bold"
-              className={`ml-3.5 mr-2 shrink-0 pointer-events-none transition-colors ${
-                isFocused ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'
-              }`}
+              className="text-[var(--text-muted)] ml-3.5 mr-2 shrink-0 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -183,99 +153,72 @@ export function SearchTab({
               inputMode="search"
               enterKeyHint="search"
               value={query}
-              onFocus={() => setIsFocused(true)}
-              onBlur={() => setIsFocused(false)}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search courses, pathways, certificates"
-              aria-label="Search courses, pathways, and certificates"
-              className="w-full h-full bg-transparent pr-10 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
+              placeholder={t('search.placeholder')}
+              aria-label={t('search.placeholder')}
+              className="w-full h-full bg-transparent text-[15px] text-[var(--text-primary)] placeholder:text-[var(--text-outline)] focus:outline-none pr-10"
             />
             {query && (
               <button
                 type="button"
-                aria-label="Clear search query"
+                aria-label={t('search.clear')}
                 onClick={() => {
                   setQuery('');
                   inputRef.current?.focus();
                 }}
-                className="pressable absolute right-2 w-8 h-8 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--text-secondary)]"
+                className="absolute right-2.5 w-7 h-7 flex items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
               >
                 <X size={15} weight="bold" aria-hidden="true" />
               </button>
             )}
           </div>
-
-          {(isFocused || Boolean(query)) && (
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                setQuery('');
-                setScope('all');
-                setIsFocused(false);
-                inputRef.current?.blur();
-              }}
-              className="pressable shrink-0 min-h-[44px] px-2 font-display text-sm font-semibold text-[var(--accent-primary)]"
-            >
-              Cancel
-            </button>
-          )}
         </form>
 
-        {/* FRAME A: Empty / Focused Discovery State */}
+        {/* Empty State: Recent & Popular Searches */}
         {!normalized ? (
-          <div className="space-y-6 pt-1">
-            {/* Section 1: Recent Searches */}
-            <section className="space-y-2.5" aria-label="Recent searches">
+          <div className="space-y-6">
+            <section className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-[15px] font-bold text-[var(--text-primary)]">
-                  Recent searches
+                <h2 className="font-display text-[16px] font-bold text-[var(--text-primary)]">
+                  {t('search.recentTitle')}
                 </h2>
                 {recentSearches.length > 0 && (
                   <button
                     type="button"
                     onClick={onClearRecentSearches}
-                    className="pressable min-h-[32px] px-1 text-xs font-display font-semibold text-[var(--accent-primary)]"
+                    className="text-xs font-display font-semibold text-[var(--accent-text)]"
                   >
-                    Clear all
+                    {t('search.clearAll')}
                   </button>
                 )}
               </div>
 
-              <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] overflow-hidden">
+              <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)]/60 card-elevated overflow-hidden">
                 {recentSearches.length === 0 ? (
-                  <div className="px-4 py-6 text-center text-xs text-[var(--text-muted)]">
-                    No recent searches
-                  </div>
+                  <p className="px-4 py-6 text-center text-xs text-[var(--text-muted)]">
+                    {t('search.noRecent')}
+                  </p>
                 ) : (
-                  <div className="divide-y divide-[var(--border-hairline)]">
+                  <div className="divide-y divide-[var(--border-hairline)]/70">
                     {recentSearches.map((term) => (
-                      <div
-                        key={term}
-                        className="flex items-center justify-between min-h-[48px] pl-4 pr-2"
-                      >
+                      <div key={term} className="flex items-center justify-between min-h-[46px] pl-4 pr-2">
                         <button
                           type="button"
                           onClick={() => applySearchTerm(term)}
                           className="flex items-center gap-3 flex-1 min-w-0 text-left py-2.5"
                         >
-                          <Clock
-                            size={18}
-                            weight="regular"
-                            className="text-[var(--text-muted)] shrink-0"
-                            aria-hidden="true"
-                          />
+                          <Clock size={17} className="text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                           <span className="text-sm font-medium text-[var(--text-primary)] truncate">
                             {term}
                           </span>
                         </button>
                         <button
                           type="button"
-                          aria-label={`Remove ${term} from recent searches`}
+                          aria-label={t('common.remove')}
                           onClick={() => onRemoveRecentSearch?.(term)}
-                          className="pressable w-9 h-9 rounded-full flex items-center justify-center text-[var(--text-muted)] shrink-0"
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] shrink-0"
                         >
-                          <X size={16} weight="bold" aria-hidden="true" />
+                          <X size={14} weight="bold" aria-hidden="true" />
                         </button>
                       </div>
                     ))}
@@ -284,10 +227,9 @@ export function SearchTab({
               </div>
             </section>
 
-            {/* Section 2: Trending Chips */}
-            <section className="space-y-2.5" aria-label="Trending searches">
-              <h2 className="font-display text-[15px] font-bold text-[var(--text-primary)]">
-                Trending
+            <section className="space-y-2.5">
+              <h2 className="font-display text-[16px] font-bold text-[var(--text-primary)]">
+                {t('search.popularTitle')}
               </h2>
               <div className="flex flex-wrap gap-2">
                 {POPULAR_SEARCH_TERMS.map((term) => (
@@ -295,98 +237,74 @@ export function SearchTab({
                     key={term}
                     type="button"
                     onClick={() => applySearchTerm(term)}
-                    className="pressable inline-flex items-center min-h-[40px] px-3.5 py-2 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)]"
+                    className="pressable inline-flex items-center h-9 px-3.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)]/70 card-elevated text-[var(--text-primary)]"
                   >
-                    <TrendUp
-                      size={16}
-                      weight="bold"
-                      className="text-[var(--accent-primary)] mr-1.5 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span className="text-xs font-display font-semibold">{term}</span>
+                    <TrendUp size={15} weight="bold" className="text-[var(--accent-primary)] mr-1.5 shrink-0" aria-hidden="true" />
+                    <span className="text-xs font-display font-medium">{term}</span>
                   </button>
                 ))}
               </div>
             </section>
           </div>
         ) : (
-          /* FRAME B: Search Results State */
-          <div className="space-y-3.5">
-            {/* Horizontally Scrollable Filter Tabs with Live Counts */}
-            <div
-              className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 -mx-4 px-4"
-              role="tablist"
-              aria-label="Search result filters"
-            >
+          /* Active Search Results */
+          <div className="space-y-4">
+            {/* Clean Filter Chips */}
+            <div className="w-full overflow-x-auto no-scrollbar -mx-4 px-4 flex items-center gap-2 py-0.5">
               {scopeTabs.map((tab) => {
                 const active = scope === tab.id;
                 return (
                   <button
                     key={tab.id}
                     type="button"
-                    role="tab"
-                    aria-selected={active}
                     onClick={() => setScope(tab.id)}
-                    className={`pressable shrink-0 flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-full font-display text-xs font-semibold border tabular-nums ${
+                    className={`pressable px-4 h-9 rounded-full font-display text-[13px] font-medium shrink-0 transition-all ${
                       active
-                        ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]'
-                        : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
+                        ? 'bg-[var(--accent-primary)] text-white'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border border-[var(--border-hairline)]/70'
                     }`}
                   >
-                    <span>{tab.label}</span>
-                    {tab.count > 0 && (
-                      <span
-                        className={`font-mono text-[10.5px] px-1.5 py-0.5 rounded-full leading-none ${
-                          active
-                            ? 'bg-white/20 text-white'
-                            : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
-                        }`}
-                      >
-                        {tab.count}
-                      </span>
-                    )}
+                    {tab.label}
                   </button>
                 );
               })}
             </div>
 
-            {/* Results Count & Sort Line */}
-            <div className="flex items-center justify-between px-0.5">
-              <p className="text-xs text-[var(--text-secondary)] tabular-nums">
-                {visibleCount} {visibleCount === 1 ? 'result' : 'results'} for &lsquo;
-                <span className="font-display font-semibold text-[var(--text-primary)]">
-                  {query.trim()}
-                </span>
-                &rsquo;
+            {/* Result Count & Sort */}
+            <div className="flex items-center justify-between">
+              <p className="text-[13px] text-[var(--text-secondary)] tabular-nums">
+                {t(visibleCount === 1 ? 'search.resultSingle' : 'search.resultsCount', {
+                  count: visibleCount,
+                  query: query.trim(),
+                })}
               </p>
               <button
                 type="button"
                 onClick={cycleSort}
-                aria-label={`Sort results, currently ${currentSortLabel}`}
-                className="pressable inline-flex items-center gap-1 min-h-[32px] px-2 rounded-lg font-mono text-[11px] font-medium text-[var(--text-secondary)]"
+                className="pressable inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-[var(--bg-subtle)] font-mono text-[11px] font-medium text-[var(--text-secondary)]"
               >
                 <ArrowsDownUp size={13} weight="bold" aria-hidden="true" />
-                <span>{currentSortLabel}</span>
+                <span>{sortLabelMap[sortMode]}</span>
               </button>
             </div>
 
-            {/* Zero Results State */}
+            {/* Zero Results */}
             {visibleCount === 0 ? (
-              <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-6 text-center space-y-3">
+              <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)]/70 p-6 text-center space-y-3 card-elevated">
                 <p className="font-display text-base font-bold text-[var(--text-primary)]">
-                  No matches for &ldquo;{query.trim()}&rdquo;
+                  {t('search.noMatchesTitle', { query: query.trim() })}
                 </p>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  Try searching for Python, LLM, CAPM, KSSM, Kuadratik, or switch back to All.
+                  {t('search.noMatchesDesc')}
                 </p>
                 <div className="flex items-center justify-center gap-2 pt-1">
                   {scope !== 'all' && (
                     <button
                       type="button"
                       onClick={() => setScope('all')}
-                      className="pressable min-h-[42px] px-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)] font-display text-xs font-semibold"
+                      className="h-10 px-4 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] font-display text-xs font-semibold"
                     >
-                      Show All
+                      {t('search.showAll')}
                     </button>
                   )}
                   <button
@@ -395,121 +313,133 @@ export function SearchTab({
                       setQuery('');
                       inputRef.current?.focus();
                     }}
-                    className="pressable min-h-[42px] px-4 rounded-xl bg-[var(--accent-primary)] text-white font-display text-xs font-semibold"
+                    className="h-10 px-4 rounded-xl bg-[var(--accent-primary)] text-white font-display text-xs font-semibold"
                   >
-                    Clear search
+                    {t('search.clear')}
                   </button>
                 </div>
               </div>
             ) : (
               <div className="flex flex-col gap-3">
-                {/* Courses Results */}
+                {/* Course Results */}
                 {showCourses &&
-                  matchingCourses.map((course, idx) => (
-                    <SearchResultPlanarCard
-                      key={course.id}
-                      course={course}
-                      isEnrolled={enrolledIds.includes(course.id)}
-                      animDelayMs={Math.min(idx * 40, 200)}
-                      onClick={() => {
-                        onAddRecentSearch?.(query.trim());
-                        onOpenCourseIntro(course.id);
-                      }}
-                    />
-                  ))}
+                  matchingCourses.map((course) => {
+                    const tok = getPlanarTokens(course.colorKey);
+                    const isEnrolled = enrolledIds.includes(course.id);
+                    const isCommercial =
+                      course.billingType !== 'free' && Number(course.price || 0) > 0;
+                    const modCount = course.syllabusModules?.length || 3;
 
-                {/* Pathways Results */}
-                {showPathways &&
-                  matchingPathways.map((role, idx) => (
-                    <SearchPathwayPlanarCard
-                      key={role.id}
-                      role={role}
-                      animDelayMs={Math.min(idx * 40, 200)}
-                      onClick={() => {
-                        onAddRecentSearch?.(query.trim());
-                        onOpenPathway?.(role.id);
-                      }}
-                    />
-                  ))}
-
-                {/* Certificates Results (when Certificates tab is active) */}
-                {showCertificates &&
-                  matchingCertificates.map((course, idx) => {
-                    const t = getPlanarTokens(course.colorKey);
                     return (
-                      <button
-                        key={`cert-${course.id}`}
-                        type="button"
+                      <article
+                        key={course.id}
                         onClick={() => {
                           onAddRecentSearch?.(query.trim());
                           onOpenCourseIntro(course.id);
                         }}
-                        className="animate-card-rise pressable w-full p-3.5 rounded-[14px] flex flex-col text-left"
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            onAddRecentSearch?.(query.trim());
+                            onOpenCourseIntro(course.id);
+                          }
+                        }}
+                        className="pressable flex items-center gap-3.5 rounded-2xl p-3.5 card-elevated cursor-pointer"
                         style={{
-                          backgroundColor: t.bg,
-                          border: `1px solid ${t.border}`,
-                          borderLeft: `4px solid ${t.accent}`,
-                          animationDelay: `${Math.min(idx * 40, 200)}ms`,
+                          backgroundColor: tok.bg,
+                          border: `1px solid ${tok.border}`,
                         }}
                       >
-                        <div className="flex items-start justify-between gap-2.5 w-full">
-                          <div
-                            className="w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0"
-                            style={{ backgroundColor: t.accent }}
-                          >
-                            <Certificate size={20} weight="bold" aria-hidden="true" />
-                          </div>
-                          <div className="flex-1 min-w-0 pr-1">
-                            <h3
-                              className="font-display text-[15px] font-bold leading-snug line-clamp-2"
-                              style={{ color: t.title }}
+                        <CourseTileThumb course={course} />
+                        <div className="flex flex-col min-w-0 flex-1 gap-1">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className="px-2 py-0.5 rounded-full text-[10px] font-display font-semibold"
+                              style={{ backgroundColor: tok.pillBg, color: tok.text }}
                             >
-                              {course.certTitle}
-                            </h3>
+                              {course.topic || course.badgeCode}
+                            </span>
+                            {isEnrolled && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-display font-semibold bg-[var(--success-tint)] text-[var(--success-text)]">
+                                {t('common.enrolled')}
+                              </span>
+                            )}
                           </div>
-                          <span
-                            className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-display font-semibold"
-                            style={{
-                              backgroundColor: t.pillBg,
-                              color: t.text,
-                              border: `1px solid ${t.pillBorder}`,
-                            }}
+                          <h3
+                            className="font-display text-[15px] font-semibold truncate"
+                            style={{ color: tok.title }}
                           >
-                            Certificate
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between w-full mt-2.5 pt-0.5 pl-[50px] gap-2">
-                          <p className="text-[12px] text-[var(--text-secondary)] truncate">
-                            {course.institution} · {course.courseCode}
+                            {course.title}
+                          </h3>
+                          <p className="text-[12.5px] text-[var(--text-secondary)] truncate">
+                            {t(modCount === 1 ? 'common.moduleSingle' : 'common.modules', { count: modCount })} · {course.duration} ·{' '}
+                            <span className="font-semibold" style={{ color: tok.text }}>
+                              {isCommercial ? `RM ${course.price}` : t('common.free')}
+                            </span>
                           </p>
-                          <span
-                            className="inline-flex items-center gap-0.5 font-display text-[12px] font-semibold shrink-0"
-                            style={{ color: t.text }}
-                          >
-                            <span>View</span>
-                            <ArrowRight size={14} weight="bold" aria-hidden="true" />
-                          </span>
                         </div>
+                        <CaretRight size={18} weight="bold" style={{ color: tok.accent }} className="shrink-0" />
+                      </article>
+                    );
+                  })}
+
+                {/* Pathway Results */}
+                {showPathways &&
+                  matchingPathways.map((role) => {
+                    const tok = getPlanarTokens('teal');
+                    return (
+                      <button
+                        key={role.id}
+                        type="button"
+                        onClick={() => {
+                          onAddRecentSearch?.(query.trim());
+                          onOpenPathway?.(role.id);
+                        }}
+                        className="pressable w-full rounded-2xl p-4 card-elevated flex items-center justify-between gap-3 text-left"
+                        style={{
+                          backgroundColor: tok.bg,
+                          border: `1px solid ${tok.border}`,
+                        }}
+                      >
+                        <div className="flex flex-col gap-1 min-w-0">
+                          <span
+                            className="self-start px-2 py-0.5 rounded-full text-[10px] font-display font-semibold"
+                            style={{ backgroundColor: tok.pillBg, color: tok.text }}
+                          >
+                            {t('search.pathwayBadge')}
+                          </span>
+                          <h3 className="font-display text-[15px] font-semibold truncate" style={{ color: tok.title }}>
+                            {role.title}
+                          </h3>
+                          <p className="text-[12.5px] text-[var(--text-secondary)] truncate">
+                            {role.credentialLabel} ·{' '}
+                            {t(role.courseIds.length === 1 ? 'common.courseSingle' : 'common.courses', {
+                              count: role.courseIds.length,
+                            })}
+                          </p>
+                        </div>
+                        <CaretRight size={18} weight="bold" style={{ color: tok.accent }} className="shrink-0" />
                       </button>
                     );
                   })}
 
-                {/* Direct Lesson Topics Results */}
+                {/* Direct Lesson Topics */}
                 {showTopics && matchingTopics.length > 0 && (
                   <div className="space-y-2.5 pt-1">
                     {scope === 'all' && (
                       <div className="flex items-center justify-between px-0.5">
                         <h3 className="font-display text-xs font-bold text-[var(--text-secondary)]">
-                          Direct lessons &amp; labs ({matchingTopics.length})
+                          {t('search.directLessons', { count: matchingTopics.length })}
                         </h3>
                         <span className="text-[11px] text-[var(--text-muted)]">
-                          Opens lesson directly
+                          {t('search.opensDirectly')}
                         </span>
                       </div>
                     )}
-                    {matchingTopics.slice(0, scope === 'all' ? 4 : 20).map((topic, idx) => {
-                      const t = getPlanarTokens(topic.colorKey);
+                    {matchingTopics.slice(0, scope === 'all' ? 4 : 20).map((topic) => {
+                      const tok = getPlanarTokens(topic.colorKey);
                       return (
                         <button
                           key={topic.id}
@@ -518,50 +448,29 @@ export function SearchTab({
                             onAddRecentSearch?.(query.trim());
                             onOpenTopic(topic);
                           }}
-                          className="animate-card-rise pressable w-full p-3.5 rounded-[14px] flex items-center justify-between gap-3 text-left"
+                          className="pressable w-full p-3.5 rounded-2xl flex items-center justify-between gap-3 text-left card-elevated"
                           style={{
-                            backgroundColor: t.bg,
-                            border: `1px solid ${t.border}`,
-                            borderLeft: `4px solid ${t.accent}`,
-                            animationDelay: `${Math.min(idx * 35, 180)}ms`,
+                            backgroundColor: tok.bg,
+                            border: `1px solid ${tok.border}`,
                           }}
                         >
-                          <div className="flex items-start gap-3 min-w-0">
+                          <div className="flex items-center gap-3 min-w-0">
                             <span
                               className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white"
-                              style={{ backgroundColor: t.accent }}
+                              style={{ backgroundColor: tok.accent }}
                             >
                               <TopicMediaIcon mediaKind={topic.mediaKind} />
                             </span>
                             <div className="min-w-0">
-                              <span
-                                className="inline-block px-2 py-0.5 rounded-full text-[10px] font-display font-semibold mb-1"
-                                style={{
-                                  backgroundColor: t.pillBg,
-                                  color: t.text,
-                                  border: `1px solid ${t.pillBorder}`,
-                                }}
-                              >
-                                {topic.mediaLabel}
-                              </span>
-                              <p
-                                className="font-display text-sm font-bold leading-snug line-clamp-2"
-                                style={{ color: t.title }}
-                              >
+                              <p className="font-display text-sm font-semibold truncate" style={{ color: tok.title }}>
                                 {topic.title}
                               </p>
-                              <p className="text-xs text-[var(--text-secondary)] truncate mt-0.5">
+                              <p className="text-xs text-[var(--text-secondary)] truncate">
                                 {topic.courseTitle} · {topic.duration}
                               </p>
                             </div>
                           </div>
-                          <ArrowRight
-                            size={15}
-                            weight="bold"
-                            style={{ color: t.accent }}
-                            className="shrink-0"
-                            aria-hidden="true"
-                          />
+                          <CaretRight size={17} weight="bold" style={{ color: tok.accent }} className="shrink-0" />
                         </button>
                       );
                     })}
@@ -571,6 +480,7 @@ export function SearchTab({
             )}
           </div>
         )}
+      </div>
     </div>
   );
 }

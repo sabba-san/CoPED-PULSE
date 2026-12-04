@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
-  BookOpenText,
-  Flame,
-  SealCheck,
-  Star,
+  CaretRight,
+  MagnifyingGlass,
+  X,
 } from '@phosphor-icons/react';
-import { CatalogPlanarCard } from '../../components/PlanarCourseCard';
-import { CATALOG_FILTERS, COURSES } from '../../data/curriculum';
+import { CourseSpotlightBanner, CourseTileThumb } from '../../components/CourseThumb';
+import { getPlanarTokens } from '../../components/PlanarCourseCard';
+import { COURSES } from '../../data/curriculum';
+import { useI18n } from '../../i18n/I18nContext';
 
 export function getCourseRatingStats(course, userRating) {
   const all = [...(course.baseReviews || [])];
@@ -27,54 +28,56 @@ export function getCourseRatingStats(course, userRating) {
   return { count, average, reviews: all };
 }
 
+function getCourseCategory(course) {
+  if (course.audience === 'school') return 'kssm';
+  if (course.subjectKey === 'ai' || course.subjectKey === 'python') return 'ai';
+  if (course.subjectKey === 'business') return 'lead';
+  return 'data';
+}
+
+const FILTER_CHIPS = [
+  { id: 'all', key: 'catalog.filterAll', tone: 'primary' },
+  { id: 'ai', key: 'catalog.filterAi', tone: 'blue' },
+  { id: 'data', key: 'catalog.filterData', tone: 'teal' },
+  { id: 'lead', key: 'catalog.filterLead', tone: 'amber' },
+  { id: 'kssm', key: 'catalog.filterKssm', tone: 'emerald' },
+  { id: 'free', key: 'catalog.filterFree', tone: 'primary' },
+];
+
 export function DiscoverTab({
   isAuthenticated = false,
-  streak = 0,
-  xp = 0,
   enrolledIds = [],
-  completedNodeIds = {},
-  courseRatings = {},
   onOpenCourseIntro,
   onResumeCourse,
-  onRateCourse,
-  onShareCourse,
-  onUnenrollCourse,
 }) {
+  const { t } = useI18n();
   const [activeFilter, setActiveFilter] = useState('all');
-  const [showAllCourses, setShowAllCourses] = useState(false);
-
-  const visibleFilters = useMemo(
-    () =>
-      isAuthenticated
-        ? CATALOG_FILTERS
-        : CATALOG_FILTERS.filter((filter) => filter.id !== 'enrolled'),
-    [isAuthenticated]
-  );
-
-  const effectiveFilter = visibleFilters.some((f) => f.id === activeFilter)
-    ? activeFilter
-    : 'all';
+  const [searchQuery, setSearchQuery] = useState('');
 
   const spotlightCourse = useMemo(
     () => COURSES.find((c) => c.isSpotlight) || COURSES[0],
     []
   );
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
   const filteredCourses = useMemo(() => {
     return COURSES.filter((course) => {
-      const enrolled = enrolledIds.includes(course.id);
-      if (effectiveFilter === 'enrolled' && !enrolled) return false;
-      if (effectiveFilter === 'school' && course.audience !== 'school') return false;
-      if (effectiveFilter === 'career' && course.audience !== 'career') return false;
-      if (effectiveFilter === 'professional') {
-        return course.audience === 'career' && course.billingType !== 'free';
+      if (normalizedQuery) {
+        const hay = `${course.title} ${course.topic} ${course.instructor} ${course.keywords} ${course.courseCode}`.toLowerCase();
+        if (!hay.includes(normalizedQuery)) return false;
       }
-      if (effectiveFilter === 'free' && Number(course.price || 0) > 0) return false;
-      return true;
+      if (activeFilter === 'all') return true;
+      if (activeFilter === 'free') return Number(course.price || 0) === 0;
+      return getCourseCategory(course) === activeFilter;
     });
-  }, [enrolledIds, effectiveFilter]);
+  }, [activeFilter, normalizedQuery]);
 
-  const showSpotlight = effectiveFilter === 'all' && Boolean(spotlightCourse);
+  const showSpotlight =
+    !normalizedQuery &&
+    (activeFilter === 'all' || activeFilter === 'ai') &&
+    Boolean(spotlightCourse) &&
+    filteredCourses.some((c) => c.id === spotlightCourse.id);
 
   const listCourses = useMemo(() => {
     if (showSpotlight && spotlightCourse) {
@@ -83,254 +86,254 @@ export function DiscoverTab({
     return filteredCourses;
   }, [filteredCourses, showSpotlight, spotlightCourse]);
 
-  const INITIAL_VISIBLE_COUNT = 4;
-  const visibleListCourses =
-    effectiveFilter === 'all' && !showAllCourses
-      ? listCourses.slice(0, INITIAL_VISIBLE_COUNT)
-      : listCourses;
-  const hiddenCount = Math.max(0, listCourses.length - visibleListCourses.length);
-
-  const spotlightStats = spotlightCourse
-    ? getCourseRatingStats(spotlightCourse, courseRatings[spotlightCourse.id])
-    : { average: 4.9, count: 3 };
-  const isSpotlightEnrolled = spotlightCourse
-    ? enrolledIds.includes(spotlightCourse.id)
-    : false;
+  const spotlightEnrolled =
+    isAuthenticated && spotlightCourse && enrolledIds.includes(spotlightCourse.id);
+  const spotlightTokens = getPlanarTokens(spotlightCourse?.colorKey || 'blue');
 
   return (
     <div
-      className="h-full overflow-y-auto scroll-contain no-scrollbar px-4 pb-28 space-y-4 bg-[var(--bg-canvas)]"
-      style={{ paddingTop: 'max(1.25rem, env(safe-area-inset-top, 1.25rem))' }}
+      className="h-full overflow-y-auto scroll-contain no-scrollbar px-4 bg-[var(--bg-canvas)]"
+      style={{
+        paddingTop: 'calc(4.5rem + env(safe-area-inset-top, 0px))',
+        paddingBottom: 'calc(6rem + env(safe-area-inset-bottom, 0px))',
+      }}
     >
-      {/* 1. Frameless Canvas Header & Vitality Pills */}
-      <header className="flex items-center justify-between gap-2 flex-wrap">
-        <h1 className="font-display text-[23px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none">
-          Catalog
-        </h1>
+      <div className="flex flex-col w-full space-y-5">
+        {/* Subtitle (Main heading lives in compact top header) */}
+        <p className="text-[13px] leading-5 text-[var(--text-secondary)]">
+          {t('catalog.subtitle')}
+        </p>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {isAuthenticated ? (
-            <>
-              <div
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-display font-semibold tabular-nums"
-                style={{
-                  backgroundColor: 'var(--streak-bg)',
-                  color: 'var(--streak-text)',
-                  border: '1px solid var(--streak-border)',
-                }}
-              >
-                <Flame
-                  size={13}
-                  weight="fill"
-                  style={{ color: 'var(--streak-icon)' }}
-                  aria-hidden="true"
-                />
-                <span>{streak}d streak</span>
-              </div>
-
-              <div
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-mono text-xs font-bold tabular-nums"
-                style={{
-                  backgroundColor: 'var(--xp-bg)',
-                  color: 'var(--xp-text)',
-                  border: '1px solid var(--xp-border)',
-                }}
-              >
-                <span>{xp}</span>
-                <span className="text-[10.5px] font-medium opacity-85">XP</span>
-              </div>
-            </>
-          ) : (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-display font-semibold tabular-nums bg-[var(--accent-tint)] text-[var(--accent-text)] border border-[var(--accent-tint-border)]">
-              <BookOpenText size={14} weight="duotone" aria-hidden="true" />
-              <span>{COURSES.length} Courses</span>
-            </div>
+        {/* Clean Search Input */}
+        <div className="relative flex items-center w-full">
+          <MagnifyingGlass
+            size={19}
+            weight="bold"
+            className="absolute left-3.5 text-[var(--text-muted)] pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('catalog.searchPlaceholder')}
+            aria-label={t('catalog.searchPlaceholder')}
+            className="w-full h-11 pl-11 pr-10 rounded-xl bg-[var(--bg-surface)] text-[var(--text-primary)] placeholder:text-[var(--text-outline)] text-[15px] card-elevated border border-[var(--border-hairline)]/70 outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20 transition-all"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label={t('search.clear')}
+              className="absolute right-2.5 w-7 h-7 rounded-full bg-[var(--bg-subtle)] text-[var(--text-secondary)] flex items-center justify-center"
+            >
+              <X size={14} weight="bold" aria-hidden="true" />
+            </button>
           )}
         </div>
-      </header>
 
-        {/* 2. Horizontally Scrollable Filter Chips */}
-        <div
-          className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 -mx-4 px-4"
-          role="tablist"
-          aria-label="Course catalog filters"
-        >
-          {visibleFilters.map((filter) => {
-            const active = effectiveFilter === filter.id;
+        {/* Subject-Colored Filter Chips */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 no-scrollbar select-none">
+          {FILTER_CHIPS.map((chip) => {
+            const active = activeFilter === chip.id;
+            const tok = chip.tone === 'primary' ? null : getPlanarTokens(chip.tone);
+
+            const style = active
+              ? {
+                  backgroundColor: tok ? tok.accent : 'var(--accent-primary)',
+                  color: '#ffffff',
+                  borderColor: tok ? tok.accent : 'var(--accent-primary)',
+                }
+              : tok
+              ? {
+                  backgroundColor: tok.bg,
+                  color: tok.text,
+                  borderColor: tok.border,
+                }
+              : {
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-muted)',
+                  borderColor: 'var(--border-hairline)',
+                };
+
             return (
               <button
-                key={filter.id}
+                key={chip.id}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  setActiveFilter(filter.id);
-                  setShowAllCourses(false);
-                }}
-                className={`pressable shrink-0 min-h-[40px] px-4 py-2 rounded-full font-display text-xs font-semibold border ${
-                  active
-                    ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]'
-                    : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
-                }`}
+                aria-pressed={active}
+                onClick={() => setActiveFilter(chip.id)}
+                style={style}
+                className="pressable shrink-0 px-4 h-9 rounded-full border font-display text-[13px] font-medium transition-all"
               >
-                {filter.label}
+                {t(chip.key)}
               </button>
             );
           })}
         </div>
 
-        {/* 3. Spotlight Hero Card (shown on All) */}
+        {/* Spotlight Featured Course Card */}
         {showSpotlight && spotlightCourse && (
-          <section
-            aria-label="Spotlight course"
-            className="animate-card-rise hero-cobalt w-full rounded-2xl p-4 text-white flex flex-col relative overflow-hidden"
+          <article
+            onClick={() => onOpenCourseIntro(spotlightCourse.id)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.target.closest('button')) return;
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onOpenCourseIntro(spotlightCourse.id);
+              }
+            }}
+            className="animate-card-rise pressable flex flex-col rounded-2xl p-4 gap-3.5 cursor-pointer card-elevated"
+            style={{
+              backgroundColor: spotlightTokens.bg,
+              border: `1px solid ${spotlightTokens.border}`,
+            }}
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="bg-white/20 px-2.5 py-0.5 rounded-full font-display text-[11px] font-bold uppercase tracking-wider text-white">
-                  Spotlight
-                </span>
-                <span className="font-mono text-xs font-semibold text-white/85 truncate">
-                  {spotlightCourse.courseCode}
-                </span>
-              </div>
-              <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-white tabular-nums shrink-0">
-                <Star size={13} weight="fill" className="text-amber-300" aria-hidden="true" />
-                <span>{spotlightStats.average.toFixed(1)}</span>
-                <span className="text-white/75">({spotlightStats.count})</span>
-              </span>
-            </div>
+            <CourseSpotlightBanner
+              course={spotlightCourse}
+              badgeText={`${spotlightCourse.badgeCode} · ${t('catalog.spotlightBadge')}`}
+            />
 
-            <h2 className="font-display text-[18px] font-bold leading-snug text-white mt-2.5">
-              {spotlightCourse.title}
-            </h2>
-            <p className="text-xs text-white/85 mt-1">
-              {spotlightCourse.faculty || spotlightCourse.institution}
-            </p>
-
-            <div className="flex flex-wrap gap-1.5 mt-3">
-              {(spotlightCourse.metaPills || []).map((pill) => (
-                <span
-                  key={pill}
-                  className="bg-white/15 px-2.5 py-1 rounded-full text-[11px] font-medium text-white"
-                >
-                  {pill}
+            <div className="flex flex-col gap-1">
+              <h2
+                className="font-display text-[18px] leading-6 font-bold tracking-tight line-clamp-2"
+                style={{ color: spotlightTokens.title }}
+              >
+                {spotlightCourse.title}
+              </h2>
+              <p className="text-[13px] leading-5 text-[var(--text-secondary)]">
+                {spotlightCourse.instructor} · {spotlightCourse.duration} ·{' '}
+                <span className="font-semibold" style={{ color: spotlightTokens.text }}>
+                  {Number(spotlightCourse.price || 0) > 0
+                    ? `RM ${spotlightCourse.price}`
+                    : t('common.free')}
                 </span>
-              ))}
+              </p>
             </div>
 
             <button
               type="button"
-              onClick={() =>
-                isSpotlightEnrolled && onResumeCourse
-                  ? onResumeCourse(spotlightCourse)
-                  : onOpenCourseIntro(spotlightCourse.id)
-              }
-              className="pressable w-full min-h-[44px] mt-4 rounded-xl bg-white text-[#1D4ED8] font-display text-sm font-bold flex items-center justify-center gap-1.5"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (spotlightEnrolled && onResumeCourse) {
+                  onResumeCourse(spotlightCourse);
+                } else {
+                  onOpenCourseIntro(spotlightCourse.id);
+                }
+              }}
+              className="pressable w-full h-11 rounded-xl text-white font-display text-[13.5px] font-semibold flex items-center justify-center gap-1.5"
+              style={{ backgroundColor: spotlightTokens.accent }}
             >
               <span>
-                {isSpotlightEnrolled ? 'Continue Spotlight Course' : 'View Details & Enroll'}
+                {spotlightEnrolled ? t('catalog.continueCourse') : t('catalog.viewCourse')}
               </span>
               <ArrowRight size={16} weight="bold" aria-hidden="true" />
             </button>
-          </section>
+          </article>
         )}
 
-        {/* 4. Section Header */}
-        <div className="flex items-center justify-between pt-1">
-          <h3 className="font-display text-[15px] font-bold text-[var(--text-primary)]">
-            {effectiveFilter === 'all'
-              ? 'Explore Pathways & Courses'
-              : `${visibleFilters.find((f) => f.id === effectiveFilter)?.label || 'Filtered'} Courses`}
+        {/* Popular / Filtered Courses Section */}
+        <section className="flex flex-col gap-3">
+          <h3 className="font-display text-[18px] leading-6 font-bold tracking-tight text-[var(--text-primary)]">
+            {activeFilter === 'all' && !normalizedQuery
+              ? t('catalog.popularTitle')
+              : t('catalog.allCoursesTitle')}
           </h3>
-          <span className="px-2.5 py-0.5 rounded-full font-mono text-xs font-semibold tabular-nums bg-[var(--accent-tint)] text-[var(--accent-text)] border border-[var(--accent-tint-border)]">
-            {filteredCourses.length} available
-          </span>
-        </div>
 
-        {/* 5. Planar Tinted Course Cards */}
-        {visibleListCourses.length === 0 ? (
-          <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-6 text-center space-y-3">
-            <p className="font-display text-base font-bold text-[var(--text-primary)]">
-              No courses in this category
-            </p>
-            <p className="text-sm text-[var(--text-secondary)]">
-              Switch to another category or view the full UUM CoPED catalog.
-            </p>
-            <button
-              type="button"
-              onClick={() => setActiveFilter('all')}
-              className="pressable min-h-[44px] px-5 rounded-xl bg-[var(--accent-primary)] text-white font-display text-xs font-semibold"
-            >
-              Show all courses
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3.5">
-            {visibleListCourses.map((course, idx) => {
-              const isEnrolled = enrolledIds.includes(course.id);
-              const doneCount = (completedNodeIds[course.id] || []).length;
-              const pct = Math.round((doneCount / course.nodes.length) * 100);
-
-              return (
-                <CatalogPlanarCard
-                  key={course.id}
-                  course={course}
-                  isEnrolled={isEnrolled}
-                  progressPct={pct}
-                  animDelayMs={Math.min(idx * 45, 220)}
-                  onOpenCourseIntro={onOpenCourseIntro}
-                  onPrimaryAction={(target) =>
-                    isEnrolled && onResumeCourse
-                      ? onResumeCourse(target)
-                      : onOpenCourseIntro(target.id)
-                  }
-                  onRateCourse={onRateCourse}
-                  onShareCourse={onShareCourse}
-                  onUnenrollCourse={onUnenrollCourse}
-                />
-              );
-            })}
-
-            {effectiveFilter === 'all' && (hiddenCount > 0 || showAllCourses) && (
+          {listCourses.length === 0 ? (
+            <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-6 text-center space-y-3 card-elevated">
+              <p className="font-display text-sm font-bold text-[var(--text-primary)]">
+                {t('catalog.emptyTitle')}
+              </p>
               <button
                 type="button"
-                onClick={() => setShowAllCourses((prev) => !prev)}
-                className="pressable w-full min-h-[42px] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-display text-xs font-semibold text-center"
+                onClick={() => {
+                  setActiveFilter('all');
+                  setSearchQuery('');
+                }}
+                className="pressable h-10 px-4 rounded-xl bg-[var(--accent-primary)] text-white font-display text-xs font-semibold"
               >
-                {showAllCourses ? 'Show fewer courses' : `Show ${hiddenCount} more`}
+                {t('catalog.emptyCta')}
               </button>
-            )}
-          </div>
-        )}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {listCourses.map((course, idx) => {
+                const tok = getPlanarTokens(course.colorKey);
+                const isEnrolled = isAuthenticated && enrolledIds.includes(course.id);
+                const modCount = course.syllabusModules?.length || 3;
+                const isCommercial =
+                  course.billingType !== 'free' && Number(course.price || 0) > 0;
 
-        {/* 6. Academic Credit Transfer Note */}
-        <section
-          aria-label="Academic Credit Transfer"
-          className="w-full rounded-2xl p-3.5 flex items-center gap-3"
-          style={{
-            backgroundColor: 'var(--mqf-bg)',
-            border: '1px solid var(--mqf-border)',
-          }}
-        >
-          <div
-            className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: 'var(--mqf-icon-bg)',
-              color: 'var(--mqf-icon-color)',
-            }}
-          >
-            <SealCheck size={20} weight="duotone" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <p className="font-display text-xs font-bold text-[var(--text-primary)]">
-              Academic Credit Transfer
-            </p>
-            <p className="text-[11.5px] text-[var(--text-secondary)] leading-snug mt-0.5">
-              CoPED micro-credentials align with the Malaysian Qualifications Framework (MQF).
-            </p>
-          </div>
+                return (
+                  <article
+                    key={course.id}
+                    onClick={() => onOpenCourseIntro(course.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onOpenCourseIntro(course.id);
+                      }
+                    }}
+                    className="animate-card-rise pressable flex items-center gap-3.5 rounded-2xl p-3.5 cursor-pointer card-elevated"
+                    style={{
+                      backgroundColor: tok.bg,
+                      border: `1px solid ${tok.border}`,
+                      animationDelay: `${Math.min(idx * 35, 180)}ms`,
+                    }}
+                  >
+                    <CourseTileThumb course={course} />
+
+                    <div className="flex flex-col min-w-0 flex-1 gap-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span
+                          className="px-2 py-0.5 rounded-full text-[10px] font-display font-semibold"
+                          style={{
+                            backgroundColor: tok.pillBg,
+                            color: tok.text,
+                          }}
+                        >
+                          {course.topic || course.badgeCode}
+                        </span>
+                        {isEnrolled && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-display font-semibold bg-[var(--success-tint)] text-[var(--success-text)]">
+                            {t('common.enrolled')}
+                          </span>
+                        )}
+                      </div>
+
+                      <h4
+                        className="font-display text-[15px] leading-snug font-semibold truncate"
+                        style={{ color: tok.title }}
+                      >
+                        {course.title}
+                      </h4>
+
+                      <p className="text-[12.5px] leading-5 text-[var(--text-secondary)] truncate tabular-nums">
+                        {t(modCount === 1 ? 'common.moduleSingle' : 'common.modules', { count: modCount })} · {course.duration} ·{' '}
+                        <span className="font-semibold" style={{ color: tok.text }}>
+                          {isCommercial ? `RM ${course.price}` : t('common.free')}
+                        </span>
+                      </p>
+                    </div>
+
+                    <CaretRight
+                      size={18}
+                      weight="bold"
+                      style={{ color: tok.accent }}
+                      className="shrink-0"
+                      aria-hidden="true"
+                    />
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
+      </div>
     </div>
   );
 }

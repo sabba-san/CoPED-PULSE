@@ -1,99 +1,53 @@
 import React from 'react';
-import { ArrowRight, Sparkle, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
+import { useI18n } from '../i18n/I18nContext';
 
-const STEPS = [
-  {
-    step: '1 of 3',
-    title: 'Switch teaching styles anytime',
-    body: 'If an explanation feels dense, switch between Step-by-step, Real-life story, and Exam shortcut right inside the chapter.',
-  },
-  {
-    step: '2 of 3',
-    title: 'Experiment in the interactive lab',
-    body: 'Run real Python code, balance algebra scales, or drag parabola sliders before taking any graded quiz.',
-  },
-  {
-    step: '3 of 3',
-    title: 'Verify working and earn your cert',
-    body: 'Check your practice steps, finish the short quiz, and unlock a verifiable UUM CoPED certificate in your Profile.',
-  },
-];
-
-export function SpotlightTutorial({ active, step, onNext, onSkip }) {
+export function SpotlightTutorial({ active, onNext, onSkip }) {
+  const { t } = useI18n();
   if (!active) return null;
-
-  const current = STEPS[step] || STEPS[0];
-  const isLast = step >= STEPS.length - 1;
 
   return (
     <div
-      className="fixed inset-0 z-50 max-w-[460px] mx-auto bg-slate-900/45 flex items-end p-4"
+      className="fixed inset-0 z-50 max-w-[430px] mx-auto bg-[#283044]/60 flex items-center justify-center px-5"
       role="dialog"
       aria-modal="true"
-      aria-label="Quick Lesson Guide"
+      aria-label={t('lesson.guideBadge')}
+      onClick={onSkip}
     >
       <div
-        className="w-full rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-5 space-y-4"
-        style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-sm bg-[var(--bg-surface)] rounded-2xl p-5 shadow-2xl flex flex-col gap-4 animate-card-rise"
       >
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--accent-tint)] text-xs font-display font-semibold text-[var(--accent-text)]">
-            <Sparkle size={14} weight="fill" />
-            <span>Quick guide · {current.step}</span>
+          <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--accent-text)] text-[11px] font-display font-semibold">
+            {t('lesson.guideBadge')}
           </span>
           <button
             type="button"
             onClick={onSkip}
-            aria-label="Skip guide"
-            className="w-8 h-8 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--text-secondary)]"
+            aria-label={t('common.close')}
+            className="w-8 h-8 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--text-muted)]"
           >
-            <X size={16} weight="bold" />
+            <X size={16} weight="bold" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="space-y-1.5">
-          <h2 className="font-display text-lg font-bold text-[var(--text-primary)] leading-snug">
-            {current.title}
-          </h2>
-          <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-            {current.body}
+        <div className="flex flex-col gap-1.5">
+          <h3 className="font-display text-[18px] leading-6 font-bold text-[var(--text-primary)]">
+            {t('lesson.guideTitle')}
+          </h3>
+          <p className="text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
+            {t('lesson.guideBody')}
           </p>
         </div>
 
-        <div className="flex items-center justify-between pt-1 gap-3">
-          <div className="flex items-center gap-1.5">
-            {STEPS.map((_, idx) => (
-              <span
-                key={idx}
-                className={`h-1.5 rounded-full transition-all ${
-                  idx === step
-                    ? 'w-6 bg-[var(--accent-primary)]'
-                    : 'w-1.5 bg-[var(--border-strong)]'
-                }`}
-              />
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2">
-            {!isLast && (
-              <button
-                type="button"
-                onClick={onSkip}
-                className="min-h-[42px] px-3 text-xs font-display font-semibold text-[var(--text-secondary)]"
-              >
-                Skip
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onNext}
-              className="min-h-[42px] px-4 rounded-xl bg-[var(--accent-primary)] text-white text-xs font-display font-semibold inline-flex items-center gap-1.5 active:scale-[0.97] transition-transform"
-            >
-              <span>{isLast ? 'Start learning' : 'Next'}</span>
-              <ArrowRight size={14} weight="bold" />
-            </button>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={onNext || onSkip}
+          className="pressable w-full h-11 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[13.5px] font-semibold"
+        >
+          {t('lesson.guideCta')}
+        </button>
       </div>
     </div>
   );

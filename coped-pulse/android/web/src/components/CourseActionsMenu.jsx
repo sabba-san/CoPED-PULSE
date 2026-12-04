@@ -1,72 +1,26 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState } from 'react';
 import {
+  BookmarkSimple,
   DotsThree,
   ShareNetwork,
   SignOut,
   Star,
 } from '@phosphor-icons/react';
-
-const MENU_WIDTH = 188;
-const MENU_HEIGHT = 152;
-const VIEWPORT_GAP = 10;
+import { BottomSheet } from './BottomSheet';
+import { useI18n } from '../i18n/I18nContext';
 
 export function CourseActionsMenu({
   course,
   isEnrolled = false,
+  isSaved = false,
+  onToggleSave,
   onRate,
   onShare,
   onUnenroll,
   compact = false,
 }) {
+  const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
-  const [position, setPosition] = useState(null);
-  const triggerRef = useRef(null);
-  const menuRef = useRef(null);
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-
-    const updatePosition = () => {
-      const rect = triggerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const left = Math.max(
-        VIEWPORT_GAP,
-        Math.min(rect.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - VIEWPORT_GAP)
-      );
-      let top = rect.bottom + 6;
-      if (top + MENU_HEIGHT > window.innerHeight - VIEWPORT_GAP) {
-        top = Math.max(VIEWPORT_GAP, rect.top - MENU_HEIGHT - 6);
-      }
-      setPosition({ top, left });
-    };
-
-    const handleOutside = (event) => {
-      if (
-        !triggerRef.current?.contains(event.target) &&
-        !menuRef.current?.contains(event.target)
-      ) {
-        setIsOpen(false);
-      }
-    };
-
-    const handleEscape = (event) => {
-      if (event.key === 'Escape') setIsOpen(false);
-    };
-
-    updatePosition();
-    document.addEventListener('pointerdown', handleOutside);
-    document.addEventListener('keydown', handleEscape);
-    window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', updatePosition, true);
-
-    return () => {
-      document.removeEventListener('pointerdown', handleOutside);
-      document.removeEventListener('keydown', handleEscape);
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
-    };
-  }, [isOpen]);
 
   const runAction = (fn) => (event) => {
     event.stopPropagation();
@@ -77,84 +31,86 @@ export function CourseActionsMenu({
   return (
     <>
       <button
-        ref={triggerRef}
         type="button"
-        aria-label={`More actions for ${course.title}`}
-        aria-haspopup="menu"
+        aria-label={`${t('actions.title')} · ${course.title}`}
+        aria-haspopup="dialog"
         aria-expanded={isOpen}
         onClick={(event) => {
           event.stopPropagation();
-          setIsOpen((prev) => !prev);
+          setIsOpen(true);
         }}
-        className={`inline-flex shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] active:scale-[0.94] transition-transform ${
-          compact ? 'w-9 h-9' : 'w-10 h-10'
+        className={`pressable inline-flex shrink-0 items-center justify-center rounded-xl bg-[var(--bg-surface)]/80 border border-[var(--border-hairline)]/80 text-[var(--text-secondary)] ${
+          compact ? 'w-8 h-8' : 'w-10 h-10'
         }`}
       >
         <DotsThree size={20} weight="bold" aria-hidden="true" />
       </button>
 
-      {isOpen &&
-        position &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            ref={menuRef}
-            role="menu"
-            aria-label={`Actions for ${course.title}`}
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              position: 'fixed',
-              top: `${position.top}px`,
-              left: `${position.left}px`,
-              width: `${MENU_WIDTH}px`,
-              zIndex: 90,
-            }}
-            className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1.5 shadow-lg"
+      <BottomSheet
+        open={isOpen}
+        onClose={() => setIsOpen(false)}
+        title={course.title}
+        ariaLabel={t('actions.title')}
+      >
+        <div className="flex flex-col gap-2.5">
+          <button
+            type="button"
+            onClick={runAction(onRate)}
+            className="pressable w-full p-3.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] flex items-center gap-3 text-left"
           >
+            <Star size={19} weight="duotone" className="text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+            <span className="text-[13.5px] font-display font-semibold text-[var(--text-primary)]">
+              {t('actions.rate')}
+            </span>
+          </button>
+
+          {onToggleSave && (
             <button
               type="button"
-              role="menuitem"
-              onClick={runAction(onRate)}
-              className="w-full min-h-[42px] rounded-lg px-3 py-2 text-left text-sm font-display font-medium text-[var(--text-primary)] flex items-center gap-2.5 active:bg-[var(--bg-subtle)] transition-colors"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsOpen(false);
+                onToggleSave(course.id);
+              }}
+              className="pressable w-full p-3.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] flex items-center gap-3 text-left"
             >
-              <Star size={16} weight="duotone" className="text-[#D97706] shrink-0" />
-              <span>Rate</span>
-            </button>
-
-            <button
-              type="button"
-              role="menuitem"
-              onClick={runAction(onShare)}
-              className="w-full min-h-[42px] rounded-lg px-3 py-2 text-left text-sm font-display font-medium text-[var(--text-primary)] flex items-center gap-2.5 active:bg-[var(--bg-subtle)] transition-colors"
-            >
-              <ShareNetwork size={16} weight="duotone" className="text-[var(--accent-primary)] shrink-0" />
-              <span>Share</span>
-            </button>
-
-            <div className="my-1 border-t border-[var(--border-hairline)]" />
-
-            <button
-              type="button"
-              role="menuitem"
-              disabled={!isEnrolled}
-              onClick={runAction(onUnenroll)}
-              className={`w-full min-h-[42px] rounded-lg px-3 py-2 text-left text-sm font-display font-medium flex items-center justify-between gap-2 transition-colors ${
-                isEnrolled
-                  ? 'text-[var(--danger)] active:bg-[var(--danger-tint)]'
-                  : 'text-[var(--text-muted)] opacity-55 cursor-not-allowed'
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <SignOut size={16} weight="regular" className="shrink-0" />
-                <span>Unenroll</span>
+              <BookmarkSimple
+                size={19}
+                weight={isSaved ? 'fill' : 'regular'}
+                className="text-[var(--accent-primary)] shrink-0"
+                aria-hidden="true"
+              />
+              <span className="text-[13.5px] font-display font-semibold text-[var(--text-primary)]">
+                {isSaved ? t('actions.unsave') : t('actions.save')}
               </span>
-              {!isEnrolled && (
-                <span className="text-[10px] font-sans">Not enrolled</span>
-              )}
             </button>
-          </div>,
-          document.body
-        )}
+          )}
+
+          <button
+            type="button"
+            onClick={runAction(onShare)}
+            className="pressable w-full p-3.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] flex items-center gap-3 text-left"
+          >
+            <ShareNetwork size={19} weight="duotone" className="text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+            <span className="text-[13.5px] font-display font-semibold text-[var(--text-primary)]">
+              {t('actions.share')}
+            </span>
+          </button>
+
+          {isEnrolled && (
+            <button
+              type="button"
+              onClick={runAction(onUnenroll)}
+              className="pressable w-full p-3.5 rounded-xl bg-[var(--danger-tint)]/60 hover:bg-[var(--danger-tint)] flex items-center gap-3 text-left"
+            >
+              <SignOut size={19} weight="bold" className="text-[var(--danger)] shrink-0" aria-hidden="true" />
+              <span className="text-[13.5px] font-display font-semibold text-[var(--danger)]">
+                {t('actions.unenroll')}
+              </span>
+            </button>
+          )}
+        </div>
+      </BottomSheet>
     </>
   );
 }

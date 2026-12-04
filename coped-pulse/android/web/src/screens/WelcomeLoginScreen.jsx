@@ -3,19 +3,17 @@ import {
   ArrowLeft,
   ArrowRight,
   Certificate,
-  EnvelopeSimple,
   Eye,
   EyeSlash,
   Info,
   Lightning,
-  LockSimple,
   Scan,
   SlidersHorizontal,
-  User,
 } from '@phosphor-icons/react';
 import { BottomSheet } from '../components/BottomSheet';
-import { BrandMark } from '../components/BrandMark';
+import { LanguageToggle } from '../components/LanguageToggle';
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../data/demoAccounts';
+import { useI18n } from '../i18n/I18nContext';
 
 // TODO(security): Demo quick access is enabled by default for QA testing.
 // Build with VITE_DEMO_MODE=false before production release to disable demo accounts.
@@ -23,18 +21,12 @@ const DEMO_MODE = import.meta.env.VITE_DEMO_MODE !== 'false';
 const MIN_PASSWORD_LENGTH = 6;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const ABOUT_HIGHLIGHTS = [
-  { Icon: SlidersHorizontal, text: 'KSSM Interactive 3D/2D Math' },
-  { Icon: Certificate, text: 'UUM Career Certificates' },
-  { Icon: Scan, text: 'Hybrid Paper Scan & Quiz' },
-];
-
 export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
+  const { t } = useI18n();
   const [tab, setTab] = useState('login'); // 'login' | 'register'
   const [aboutOpen, setAboutOpen] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
 
-  // Login state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
@@ -42,7 +34,6 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
   const [loginStatus, setLoginStatus] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  // Streamlined Create account state (course focus picker opens right after registration)
   const [fullName, setFullName] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
@@ -50,13 +41,11 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
   const [signupErrors, setSignupErrors] = useState({});
   const [isCreating, setIsCreating] = useState(false);
 
-  // Demo quick login state
   const [demoLoadingId, setDemoLoadingId] = useState(null);
   const [demoError, setDemoError] = useState('');
 
   const scrollRegionRef = useRef(null);
 
-  // Keep focused input and primary CTA reachable when the Android soft keyboard resizes visualViewport
   useEffect(() => {
     const vv = typeof window !== 'undefined' ? window.visualViewport : null;
     if (!vv) return undefined;
@@ -91,11 +80,8 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
   };
 
   const handleForgotPassword = () => {
-    // TODO: connect backend password reset endpoint (e.g. POST /forgot-password) once live API auth is wired
     setLoginErrors({});
-    setLoginStatus(
-      'Password reset is not connected to a server yet. Contact UUM CoPED support to reset your account.'
-    );
+    setLoginStatus(t('auth.forgotNotice'));
   };
 
   const handleLoginSubmit = async (event) => {
@@ -105,10 +91,10 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
     const trimmedEmail = loginEmail.trim();
 
     if (!EMAIL_PATTERN.test(trimmedEmail)) {
-      nextErrors.email = 'Enter a valid email address.';
+      nextErrors.email = t('auth.errEmail');
     }
     if (loginPassword.length < MIN_PASSWORD_LENGTH) {
-      nextErrors.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+      nextErrors.password = t('auth.errPassword', { min: MIN_PASSWORD_LENGTH });
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -125,7 +111,7 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
       });
       if (!result?.ok) {
         setLoginErrors({
-          form: result?.message || 'Unable to sign in. Check your credentials and try again.',
+          form: result?.messageKey ? t(result.messageKey) : result?.message || t('auth.errGeneric'),
         });
       }
     } finally {
@@ -141,13 +127,13 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
     const trimmedEmail = signupEmail.trim();
 
     if (!trimmedName) {
-      nextErrors.name = 'Enter your full name.';
+      nextErrors.name = t('auth.errName');
     }
     if (!EMAIL_PATTERN.test(trimmedEmail)) {
-      nextErrors.email = 'Enter a valid email address.';
+      nextErrors.email = t('auth.errEmail');
     }
     if (signupPassword.length < MIN_PASSWORD_LENGTH) {
-      nextErrors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
+      nextErrors.password = t('auth.errPassword', { min: MIN_PASSWORD_LENGTH });
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -165,13 +151,12 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
       });
 
       if (!result?.ok) {
+        const msg = result?.messageKey ? t(result.messageKey) : result?.message || t('auth.errRegister');
         const field = result?.field;
         if (field === 'name' || field === 'email' || field === 'password') {
-          setSignupErrors({ [field]: result.message });
+          setSignupErrors({ [field]: msg });
         } else {
-          setSignupErrors({
-            form: result?.message || 'Could not create your account. Please try again.',
-          });
+          setSignupErrors({ form: msg });
         }
       }
     } finally {
@@ -192,202 +177,192 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
       if (result?.ok) {
         setDemoOpen(false);
       } else {
-        setDemoError(result?.message || 'Demo sign in failed. Please try again.');
+        setDemoError(result?.message || t('auth.demoFailed'));
       }
     } catch {
-      setDemoError('Demo sign in failed. Please try again.');
+      setDemoError(t('auth.demoFailed'));
     } finally {
       setDemoLoadingId(null);
     }
   };
 
+  const aboutHighlights = [
+    { Icon: SlidersHorizontal, text: t('auth.aboutHighlight1') },
+    { Icon: Certificate, text: t('auth.aboutHighlight2') },
+    { Icon: Scan, text: t('auth.aboutHighlight3') },
+  ];
+
   return (
     <div className="h-[100dvh] max-w-[430px] mx-auto overflow-hidden flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* 1. Compact Bordered Top Header */}
+      {/* Top Action Row: Back + Language Toggle + About */}
       <header
-        className="px-4 pb-3 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center justify-between gap-2.5 shrink-0"
-        style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0.75rem))' }}
+        className="px-5 pb-2 flex items-center justify-between gap-2 shrink-0"
+        style={{ paddingTop: 'max(0.875rem, env(safe-area-inset-top, 0.875rem))' }}
       >
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <div className="flex items-center gap-2">
           {onClose && (
             <button
               type="button"
               onClick={onClose}
-              aria-label="Continue exploring without signing in"
-              className="w-9 h-9 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex items-center justify-center text-[var(--text-primary)] shrink-0 active:scale-[0.95] transition-transform"
+              aria-label={t('auth.continueGuest')}
+              className="pressable w-10 h-10 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] flex items-center justify-center text-[var(--text-primary)] shrink-0"
             >
-              <ArrowLeft size={16} weight="bold" aria-hidden="true" />
+              <ArrowLeft size={18} weight="bold" aria-hidden="true" />
             </button>
           )}
-          <BrandMark size="sm" />
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-[15px] font-bold tracking-tight text-[var(--text-primary)] leading-tight truncate">
-              CoPED PULSE
-            </p>
-            <p className="text-[11px] font-medium text-[var(--text-muted)] leading-tight truncate mt-0.5">
-              One Stop Learn Center · KSSM &amp; UUM
-            </p>
-          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setAboutOpen(true)}
-          aria-label="About CoPED PULSE"
-          className="relative shrink-0 min-h-[36px] px-3 rounded-full border border-[var(--accent-tint-border)] bg-[var(--accent-tint)] text-xs font-display font-semibold text-[var(--accent-text)] inline-flex items-center gap-1.5 active:translate-y-[2px] transition-transform before:content-[''] before:absolute before:-inset-1"
-        >
-          <Info size={14} weight="bold" aria-hidden="true" />
-          <span>About</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <LanguageToggle compact />
+          <button
+            type="button"
+            onClick={() => setAboutOpen(true)}
+            aria-label={t('auth.aboutTitle')}
+            className="pressable h-9 px-3 rounded-xl bg-[var(--bg-subtle)] text-[var(--accent-text)] text-xs font-display font-semibold inline-flex items-center gap-1.5"
+          >
+            <Info size={15} weight="bold" aria-hidden="true" />
+            <span>{t('auth.aboutBtn')}</span>
+          </button>
+        </div>
       </header>
 
-      {/* Main Content Region (top-anchored rhythm, zero scroll at rest, scrolls cleanly when soft keyboard opens) */}
+      {/* Main Scrollable Content */}
       <div
         ref={scrollRegionRef}
-        className="flex-1 min-h-0 overflow-y-auto scroll-contain no-scrollbar px-4 pt-4 pb-2 flex flex-col"
+        className="flex-1 min-h-0 overflow-y-auto scroll-contain no-scrollbar px-5 pt-4 pb-6 flex flex-col justify-between gap-6"
       >
-        <div className="w-full space-y-3">
+        <div className="flex flex-col gap-5 w-full max-w-md mx-auto">
+          {/* Brand Header */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-1.5">
+              <span className="font-display text-[22px] font-bold tracking-tight text-[var(--accent-text)]">
+                CoPED
+              </span>
+              <span className="font-display text-[22px] font-bold tracking-tight text-[var(--text-primary)]">
+                PULSE
+              </span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] mb-3" />
+            </div>
+            <h1 className="font-display text-[24px] leading-8 font-bold tracking-tight text-[var(--text-primary)]">
+              {t('auth.welcomeTitle')}
+            </h1>
+            <p className="text-[13px] leading-5 text-[var(--text-secondary)]">
+              {t('auth.welcomeSubtitle')}
+            </p>
+          </div>
+
           {/* Segmented Switcher */}
           <div
             role="tablist"
             aria-label="Authentication mode"
-            className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]"
+            className="grid grid-cols-2 p-1 rounded-xl bg-[var(--bg-subtle)]"
           >
             <button
               type="button"
               role="tab"
               aria-selected={tab === 'login'}
               onClick={() => handleSwitchTab('login')}
-              className={`min-h-[44px] rounded-lg font-display text-sm font-semibold transition-colors active:translate-y-[2px] ${
+              className={`py-2.5 rounded-lg text-[13px] font-display transition-all ${
                 tab === 'login'
-                  ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] border border-[var(--border-strong)]'
-                  : 'text-[var(--text-secondary)] border border-transparent'
+                  ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
+                  : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
               }`}
             >
-              Log in
+              {t('auth.signInTab')}
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={tab === 'register'}
               onClick={() => handleSwitchTab('register')}
-              className={`min-h-[44px] rounded-lg font-display text-sm font-semibold transition-colors active:translate-y-[2px] ${
+              className={`py-2.5 rounded-lg text-[13px] font-display transition-all ${
                 tab === 'register'
-                  ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] border border-[var(--border-strong)]'
-                  : 'text-[var(--text-secondary)] border border-transparent'
+                  ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
+                  : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
               }`}
             >
-              Create account
+              {t('auth.signUpTab')}
             </button>
           </div>
 
-          {/* Framed Surface Card */}
-          <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4">
-            {/* 2. STREAMLINED LOG IN TAB */}
-            {tab === 'login' && (
-              <form onSubmit={handleLoginSubmit} noValidate className="space-y-4">
-                <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] leading-tight">
-                  Welcome back
-                </h1>
+          {/* Auth Form Card */}
+          <section className="bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60">
+            {tab === 'login' ? (
+              <form onSubmit={handleLoginSubmit} noValidate className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="login-email" className="text-[13px] font-medium text-[var(--text-primary)]">
+                    {t('auth.email')}
+                  </label>
+                  <input
+                    id="login-email"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    value={loginEmail}
+                    onFocus={handleFieldFocus}
+                    onChange={(e) => {
+                      setLoginEmail(e.target.value);
+                      if (loginErrors.email || loginErrors.form) setLoginErrors({});
+                    }}
+                    placeholder={t('auth.emailPlaceholder')}
+                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-all"
+                  />
+                  {loginErrors.email && (
+                    <p role="alert" className="text-xs font-semibold text-[var(--danger)]">
+                      {loginErrors.email}
+                    </p>
+                  )}
+                </div>
 
-                <div className="space-y-3.5">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="login-email"
-                      className="block font-display text-[13px] font-semibold text-[var(--text-primary)]"
-                    >
-                      Email
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="login-password" className="text-[13px] font-medium text-[var(--text-primary)]">
+                      {t('auth.password')}
                     </label>
-                    <div className="relative">
-                      <EnvelopeSimple
-                        size={18}
-                        className="text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                        aria-hidden="true"
-                      />
-                      <input
-                        id="login-email"
-                        type="email"
-                        inputMode="email"
-                        autoComplete="email"
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        value={loginEmail}
-                        onFocus={handleFieldFocus}
-                        onChange={(e) => {
-                          setLoginEmail(e.target.value);
-                          if (loginErrors.email || loginErrors.form) setLoginErrors({});
-                        }}
-                        placeholder="you@uum.edu.my or moe-dl.edu.my"
-                        className="w-full min-h-[48px] pl-10 pr-3.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)]"
-                      />
-                    </div>
-                    {loginErrors.email && (
-                      <p role="alert" className="text-xs font-semibold text-[var(--danger)]">
-                        {loginErrors.email}
-                      </p>
-                    )}
+                    <button
+                      type="button"
+                      onClick={handleForgotPassword}
+                      className="text-[13px] font-medium text-[var(--accent-text)] hover:underline"
+                    >
+                      {t('auth.forgotPassword')}
+                    </button>
                   </div>
-
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <label
-                        htmlFor="login-password"
-                        className="block font-display text-[13px] font-semibold text-[var(--text-primary)]"
-                      >
-                        Password
-                      </label>
-                      <button
-                        type="button"
-                        onClick={handleForgotPassword}
-                        className="text-xs font-display font-semibold text-[var(--accent-primary)] active:translate-y-[2px] transition-transform"
-                      >
-                        Forgot password?
-                      </button>
-                    </div>
-                    <div className="relative">
-                      <LockSimple
-                        size={18}
-                        className="text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                        aria-hidden="true"
-                      />
-                      <input
-                        id="login-password"
-                        type={showLoginPassword ? 'text' : 'password'}
-                        autoComplete="current-password"
-                        value={loginPassword}
-                        onFocus={handleFieldFocus}
-                        onChange={(e) => {
-                          setLoginPassword(e.target.value);
-                          if (loginErrors.password || loginErrors.form) setLoginErrors({});
-                        }}
-                        placeholder="Enter your password"
-                        className="w-full min-h-[48px] pl-10 pr-12 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowLoginPassword((prev) => !prev)}
-                        aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[var(--text-secondary)] active:translate-y-[2px] transition-transform"
-                      >
-                        {showLoginPassword ? (
-                          <EyeSlash size={18} aria-hidden="true" />
-                        ) : (
-                          <Eye size={18} aria-hidden="true" />
-                        )}
-                      </button>
-                    </div>
-                    {loginErrors.password && (
-                      <p role="alert" className="text-xs font-semibold text-[var(--danger)]">
-                        {loginErrors.password}
-                      </p>
-                    )}
+                  <div className="relative flex items-center">
+                    <input
+                      id="login-password"
+                      type={showLoginPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      value={loginPassword}
+                      onFocus={handleFieldFocus}
+                      onChange={(e) => {
+                        setLoginPassword(e.target.value);
+                        if (loginErrors.password || loginErrors.form) setLoginErrors({});
+                      }}
+                      placeholder={t('auth.passwordPlaceholder')}
+                      className="w-full h-11 pl-3.5 pr-11 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginPassword((v) => !v)}
+                      aria-label={showLoginPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                      className="absolute right-2 w-8 h-8 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    >
+                      {showLoginPassword ? <Eye size={19} /> : <EyeSlash size={19} />}
+                    </button>
                   </div>
+                  {loginErrors.password && (
+                    <p role="alert" className="text-xs font-semibold text-[var(--danger)]">
+                      {loginErrors.password}
+                    </p>
+                  )}
                 </div>
 
                 {loginStatus && (
                   <p
                     role="status"
-                    className="px-3 py-2.5 rounded-xl border border-[var(--accent-tint-border)] bg-[var(--accent-tint)] text-xs font-medium text-[var(--accent-text)] leading-relaxed"
+                    className="px-3 py-2.5 rounded-xl bg-[var(--bg-subtle)] text-xs font-medium text-[var(--accent-text)] leading-relaxed"
                   >
                     {loginStatus}
                   </p>
@@ -396,7 +371,7 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
                 {loginErrors.form && (
                   <p
                     role="alert"
-                    className="px-3 py-2.5 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-tint)] text-xs font-semibold text-[var(--danger)]"
+                    className="px-3 py-2.5 rounded-xl bg-[var(--danger-tint)] text-xs font-semibold text-[var(--danger)]"
                   >
                     {loginErrors.form}
                   </p>
@@ -405,150 +380,109 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
                 <button
                   type="submit"
                   disabled={isLoggingIn}
-                  className="w-full min-h-[48px] rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[15px] font-semibold inline-flex items-center justify-center gap-2 border border-[var(--accent-primary)] active:translate-y-[2px] transition-transform disabled:opacity-60"
+                  className="pressable w-full h-12 mt-1 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[15px] font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  <span>{isLoggingIn ? 'Logging in...' : 'Log in'}</span>
+                  <span>{isLoggingIn ? t('auth.signingIn') : t('auth.signInCta')}</span>
                   {!isLoggingIn && <ArrowRight size={17} weight="bold" aria-hidden="true" />}
                 </button>
               </form>
-            )}
+            ) : (
+              <form onSubmit={handleSignupSubmit} noValidate className="flex flex-col gap-3.5">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="signup-name" className="text-[13px] font-medium text-[var(--text-primary)]">
+                    {t('auth.fullName')}
+                  </label>
+                  <input
+                    id="signup-name"
+                    type="text"
+                    autoComplete="name"
+                    value={fullName}
+                    onFocus={handleFieldFocus}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      if (signupErrors.name || signupErrors.form) {
+                        setSignupErrors((prev) => ({ ...prev, name: '', form: '' }));
+                      }
+                    }}
+                    placeholder={t('auth.fullNamePlaceholder')}
+                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-all"
+                  />
+                  {signupErrors.name && (
+                    <p role="alert" className="text-xs font-semibold text-[var(--danger)]">
+                      {signupErrors.name}
+                    </p>
+                  )}
+                </div>
 
-            {/* 3. STREAMLINED CREATE ACCOUNT FLOW */}
-            {tab === 'register' && (
-              <form onSubmit={handleSignupSubmit} noValidate className="space-y-3">
-                <h1 className="font-display text-[22px] font-bold tracking-tight text-[var(--text-primary)] leading-tight">
-                  Create your account
-                </h1>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="signup-email" className="text-[13px] font-medium text-[var(--text-primary)]">
+                    {t('auth.email')}
+                  </label>
+                  <input
+                    id="signup-email"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    value={signupEmail}
+                    onFocus={handleFieldFocus}
+                    onChange={(e) => {
+                      setSignupEmail(e.target.value);
+                      if (signupErrors.email || signupErrors.form) {
+                        setSignupErrors((prev) => ({ ...prev, email: '', form: '' }));
+                      }
+                    }}
+                    placeholder={t('auth.emailPlaceholder')}
+                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-all"
+                  />
+                  {signupErrors.email && (
+                    <p role="alert" className="text-xs font-semibold text-[var(--danger)]">
+                      {signupErrors.email}
+                    </p>
+                  )}
+                </div>
 
-                <div className="space-y-2.5">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="signup-name"
-                      className="block font-display text-[13px] font-semibold text-[var(--text-primary)]"
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="signup-password" className="text-[13px] font-medium text-[var(--text-primary)]">
+                    {t('auth.password')}
+                  </label>
+                  <div className="relative flex items-center">
+                    <input
+                      id="signup-password"
+                      type={showSignupPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={signupPassword}
+                      onFocus={handleFieldFocus}
+                      onChange={(e) => {
+                        setSignupPassword(e.target.value);
+                        if (signupErrors.password || signupErrors.form) {
+                          setSignupErrors((prev) => ({ ...prev, password: '', form: '' }));
+                        }
+                      }}
+                      placeholder={t('auth.passwordMinPlaceholder')}
+                      className="w-full h-11 pl-3.5 pr-11 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowSignupPassword((v) => !v)}
+                      aria-label={showSignupPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                      className="absolute right-2 w-8 h-8 flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     >
-                      Full name
-                    </label>
-                    <div className="relative">
-                      <User
-                        size={18}
-                        className="text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                        aria-hidden="true"
-                      />
-                      <input
-                        id="signup-name"
-                        type="text"
-                        autoComplete="name"
-                        value={fullName}
-                        onFocus={handleFieldFocus}
-                        onChange={(e) => {
-                          setFullName(e.target.value);
-                          if (signupErrors.name || signupErrors.form) {
-                            setSignupErrors((prev) => ({ ...prev, name: '', form: '' }));
-                          }
-                        }}
-                        placeholder="Your full name"
-                        className="w-full min-h-[48px] pl-10 pr-3.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)]"
-                      />
-                    </div>
-                    {signupErrors.name && (
-                      <p role="alert" className="text-xs font-semibold text-[var(--danger)]">
-                        {signupErrors.name}
-                      </p>
-                    )}
+                      {showSignupPassword ? <Eye size={19} /> : <EyeSlash size={19} />}
+                    </button>
                   </div>
-
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="signup-email"
-                      className="block font-display text-[13px] font-semibold text-[var(--text-primary)]"
-                    >
-                      Email address
-                    </label>
-                    <div className="relative">
-                      <EnvelopeSimple
-                        size={18}
-                        className="text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                        aria-hidden="true"
-                      />
-                      <input
-                        id="signup-email"
-                        type="email"
-                        inputMode="email"
-                        autoComplete="email"
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        value={signupEmail}
-                        onFocus={handleFieldFocus}
-                        onChange={(e) => {
-                          setSignupEmail(e.target.value);
-                          if (signupErrors.email || signupErrors.form) {
-                            setSignupErrors((prev) => ({ ...prev, email: '', form: '' }));
-                          }
-                        }}
-                        placeholder="you@uum.edu.my or moe-dl.edu.my"
-                        className="w-full min-h-[48px] pl-10 pr-3.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)]"
-                      />
-                    </div>
-                    {signupErrors.email && (
-                      <p role="alert" className="text-xs font-semibold text-[var(--danger)]">
-                        {signupErrors.email}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="signup-password"
-                      className="block font-display text-[13px] font-semibold text-[var(--text-primary)]"
-                    >
-                      Password
-                    </label>
-                    <div className="relative">
-                      <LockSimple
-                        size={18}
-                        className="text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                        aria-hidden="true"
-                      />
-                      <input
-                        id="signup-password"
-                        type={showSignupPassword ? 'text' : 'password'}
-                        autoComplete="new-password"
-                        value={signupPassword}
-                        onFocus={handleFieldFocus}
-                        onChange={(e) => {
-                          setSignupPassword(e.target.value);
-                          if (signupErrors.password || signupErrors.form) {
-                            setSignupErrors((prev) => ({ ...prev, password: '', form: '' }));
-                          }
-                        }}
-                        placeholder="Minimum 6 characters"
-                        className="w-full min-h-[48px] pl-10 pr-12 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowSignupPassword((prev) => !prev)}
-                        aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[var(--text-secondary)] active:translate-y-[2px] transition-transform"
-                      >
-                        {showSignupPassword ? (
-                          <EyeSlash size={18} aria-hidden="true" />
-                        ) : (
-                          <Eye size={18} aria-hidden="true" />
-                        )}
-                      </button>
-                    </div>
-                    {signupErrors.password && (
-                      <p role="alert" className="text-xs font-semibold text-[var(--danger)]">
-                        {signupErrors.password}
-                      </p>
-                    )}
-                  </div>
+                  {signupErrors.password && (
+                    <p role="alert" className="text-xs font-semibold text-[var(--danger)]">
+                      {signupErrors.password}
+                    </p>
+                  )}
                 </div>
 
                 {signupErrors.form && (
                   <p
                     role="alert"
-                    className="px-3 py-2.5 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-tint)] text-xs font-semibold text-[var(--danger)]"
+                    className="px-3 py-2.5 rounded-xl bg-[var(--danger-tint)] text-xs font-semibold text-[var(--danger)]"
                   >
                     {signupErrors.form}
                   </p>
@@ -557,37 +491,43 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
                 <button
                   type="submit"
                   disabled={isCreating}
-                  className="w-full min-h-[48px] rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[15px] font-semibold inline-flex items-center justify-center gap-2 border border-[var(--accent-primary)] active:translate-y-[2px] transition-transform disabled:opacity-60"
+                  className="pressable w-full h-12 mt-1 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[15px] font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  <span>{isCreating ? 'Creating account...' : 'Create account'}</span>
+                  <span>{isCreating ? t('auth.creatingAccount') : t('auth.signUpCta')}</span>
                   {!isCreating && <ArrowRight size={17} weight="bold" aria-hidden="true" />}
                 </button>
               </form>
             )}
           </section>
+
+          {/* Demo Quick Access */}
+          {DEMO_MODE && (
+            <div className="flex flex-col items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setDemoError('');
+                  setDemoOpen(true);
+                }}
+                className="pressable w-full h-11 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)]/70 text-[var(--text-primary)] text-[13px] font-medium flex items-center justify-center gap-2 hover:bg-[var(--bg-subtle)] transition-colors"
+              >
+                <Lightning size={16} weight="fill" className="text-[var(--accent-primary)]" aria-hidden="true" />
+                <span>{t('auth.demoQuickAccess')}</span>
+              </button>
+              <p className="text-[12.5px] text-[var(--text-secondary)] text-center">
+                {t('auth.demoSubtext')}
+              </p>
+            </div>
+          )}
         </div>
 
-        {/* Bottom Quiet Institutional Anchor + Pinned Demo Trigger */}
         <footer
-          className="mt-auto pt-3 flex flex-col items-center gap-1.5 shrink-0"
-          style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom, 0.5rem))' }}
+          className="text-center pt-2"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
-          {DEMO_MODE && (
-            <button
-              type="button"
-              onClick={() => {
-                setDemoError('');
-                setDemoOpen(true);
-              }}
-              className="min-h-[44px] px-4 rounded-full border border-[var(--accent-tint-border)] bg-[var(--accent-tint)] text-xs font-display font-semibold text-[var(--accent-text)] inline-flex items-center justify-center gap-1.5 active:translate-y-[2px] transition-transform"
-            >
-              <Lightning size={14} weight="fill" className="text-[var(--warm)]" aria-hidden="true" />
-              <span>Demo Quick Access</span>
-            </button>
-          )}
-          <p className="text-[11px] font-medium text-[var(--text-muted)]">
-            Universiti Utara Malaysia · CoPED
-          </p>
+          <span className="font-mono text-[11px] tracking-wider text-[var(--text-outline)]">
+            {t('brand.footerFull')}
+          </span>
         </footer>
       </div>
 
@@ -595,23 +535,20 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
       <BottomSheet
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
-        title="About CoPED PULSE"
+        title={t('auth.aboutTitle')}
       >
         <div className="space-y-4">
           <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-            <strong className="text-[var(--text-primary)]">
-              UUM&apos;s Platform for Ubiquitous Learning &amp; Skills Enhancement
-            </strong>{' '}
-            brings KSSM school study and accredited career courses into one mobile app.
+            {t('auth.aboutDesc')}
           </p>
 
           <ul className="space-y-2">
-            {ABOUT_HIGHLIGHTS.map(({ Icon, text }) => (
+            {aboutHighlights.map(({ Icon, text }) => (
               <li
                 key={text}
-                className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-sm font-display font-semibold text-[var(--text-primary)]"
+                className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[var(--bg-subtle)] text-sm font-display font-semibold text-[var(--text-primary)]"
               >
-                <span className="w-8 h-8 rounded-lg bg-[var(--accent-tint)] text-[var(--accent-primary)] flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-lg bg-[var(--bg-surface)] text-[var(--accent-primary)] flex items-center justify-center shrink-0">
                   <Icon size={17} weight="duotone" aria-hidden="true" />
                 </span>
                 <span className="truncate">{text}</span>
@@ -622,24 +559,24 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
           <button
             type="button"
             onClick={() => setAboutOpen(false)}
-            className="w-full min-h-[48px] rounded-xl bg-[var(--accent-primary)] text-white font-display text-sm font-semibold border border-[var(--accent-primary)] active:translate-y-[2px] transition-transform"
+            className="pressable w-full h-12 rounded-xl bg-[var(--accent-primary)] text-white font-display text-sm font-semibold"
           >
-            Got it
+            {t('auth.gotIt')}
           </button>
         </div>
       </BottomSheet>
 
-      {/* Demo Quick Access Bottom Sheet (excluded completely when VITE_DEMO_MODE is off) */}
+      {/* Demo Quick Access Bottom Sheet */}
       {DEMO_MODE && (
         <BottomSheet
           open={demoOpen}
           onClose={() => {
             if (!demoLoadingId) setDemoOpen(false);
           }}
-          title="Demo Quick Access"
+          title={t('auth.demoSheetTitle')}
           headerExtra={
-            <span className="px-2.5 py-0.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] font-mono text-[11px] font-medium text-[var(--text-secondary)]">
-              Password: {DEMO_PASSWORD}
+            <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] font-mono text-[11px] font-medium text-[var(--text-secondary)]">
+              {t('auth.demoPasswordLabel', { password: DEMO_PASSWORD })}
             </span>
           }
         >
@@ -647,7 +584,7 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
             {demoError && (
               <p
                 role="alert"
-                className="px-3 py-2 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-tint)] text-xs font-semibold text-[var(--danger)]"
+                className="px-3 py-2 rounded-xl bg-[var(--danger-tint)] text-xs font-semibold text-[var(--danger)]"
               >
                 {demoError}
               </p>
@@ -662,18 +599,19 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
                     type="button"
                     disabled={Boolean(demoLoadingId)}
                     onClick={() => handleDemoTap(account)}
-                    className="w-full min-h-[48px] px-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-left flex items-center justify-between gap-3 active:translate-y-[2px] transition-transform disabled:opacity-60"
+                    className="pressable w-full min-h-[52px] px-4 py-2.5 rounded-xl bg-[var(--bg-subtle)]/80 hover:bg-[var(--bg-container)] text-left flex items-center justify-between gap-3 disabled:opacity-60"
                   >
                     <div className="min-w-0">
                       <p className="font-display text-sm font-bold text-[var(--text-primary)] truncate">
-                        {account.label}
+                        {account.name} · {account.label}
                       </p>
-                      <p className="text-[11px] text-[var(--text-muted)] truncate">
+                      <p className="text-[11.5px] text-[var(--text-secondary)] truncate">
                         {account.email}
                       </p>
                     </div>
-                    <span className="text-xs font-display font-semibold text-[var(--accent-primary)] shrink-0">
-                      {loading ? 'Signing in...' : 'Enter →'}
+                    <span className="text-xs font-display font-semibold text-[var(--accent-text)] shrink-0 inline-flex items-center gap-1">
+                      <span>{loading ? t('auth.signingIn') : t('auth.demoEnter')}</span>
+                      {!loading && <ArrowRight size={13} weight="bold" aria-hidden="true" />}
                     </span>
                   </button>
                 );

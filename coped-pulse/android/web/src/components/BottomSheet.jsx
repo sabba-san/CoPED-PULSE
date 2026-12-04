@@ -4,24 +4,35 @@ import { X } from '@phosphor-icons/react';
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-// Global LIFO stack so Android hardware back (window.__copedHandleBack) closes the topmost sheet first.
+// Global LIFO stack that chains cleanly with App.jsx's window.__copedHandleBack
 const backHandlers = [];
+let previousGlobalBack = null;
 
 function registerBackHandler(fn) {
+  if (typeof window !== 'undefined' && backHandlers.length === 0) {
+    previousGlobalBack = window.__copedHandleBack || null;
+  }
   backHandlers.push(fn);
   if (typeof window !== 'undefined') {
     window.__copedHandleBack = () => {
       const top = backHandlers[backHandlers.length - 1];
-      if (!top) return false;
-      top();
-      return true;
+      if (top) {
+        top();
+        return true;
+      }
+      return previousGlobalBack ? previousGlobalBack() : false;
     };
   }
   return () => {
     const idx = backHandlers.lastIndexOf(fn);
     if (idx !== -1) backHandlers.splice(idx, 1);
     if (typeof window !== 'undefined' && backHandlers.length === 0) {
-      delete window.__copedHandleBack;
+      if (previousGlobalBack) {
+        window.__copedHandleBack = previousGlobalBack;
+      } else {
+        delete window.__copedHandleBack;
+      }
+      previousGlobalBack = null;
     }
   };
 }
@@ -42,7 +53,6 @@ export function BottomSheet({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  // Mount & animate slide-up via transform + transition only
   useEffect(() => {
     if (open) {
       previousFocusRef.current = document.activeElement;
@@ -65,7 +75,6 @@ export function BottomSheet({
     return () => clearTimeout(timer);
   }, [open]);
 
-  // Focus trap, Escape key, and Android hardware back handler
   useEffect(() => {
     if (!open) return undefined;
 
@@ -119,29 +128,29 @@ export function BottomSheet({
       className="fixed inset-0 z-50 max-w-[430px] mx-auto flex items-end"
       role="presentation"
     >
-      {/* Solid overlay backdrop, zero blur */}
       <div
         aria-hidden="true"
         onClick={onClose}
-        className={`fixed inset-0 bg-black/40 transition-opacity duration-200 ${
+        className={`fixed inset-0 bg-[#283044]/45 transition-opacity duration-200 ${
           visible ? 'opacity-100' : 'opacity-0'
         }`}
       />
 
-      {/* Slide-up dialog sheet */}
       <div
         ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel || title}
-        className={`relative z-10 w-full rounded-t-3xl bg-[var(--bg-surface)] border-t border-x border-[var(--border-hairline)] px-5 pt-4 transition-transform duration-200 ease-out ${
+        className={`relative z-10 w-full rounded-t-3xl bg-[var(--bg-surface)] px-5 pt-3 transition-transform duration-200 ease-out ${
           visible ? 'translate-y-0' : 'translate-y-full'
         }`}
-        style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom, 1.25rem))' }}
+        style={{
+          paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom, 1.25rem))',
+          boxShadow: 'var(--sheet-shadow)',
+        }}
       >
-        {/* Drag handle bar */}
         <div
-          className="w-10 h-1 rounded-full bg-[var(--border-strong)] mx-auto mb-3"
+          className="w-10 h-1 rounded-full bg-[var(--border-strong)]/60 mx-auto mb-3"
           aria-hidden="true"
         />
 
@@ -157,9 +166,9 @@ export function BottomSheet({
             type="button"
             onClick={onClose}
             aria-label={`Close ${title}`}
-            className="min-h-[44px] min-w-[44px] rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-primary)] flex items-center justify-center shrink-0 active:translate-y-[2px] transition-transform"
+            className="w-9 h-9 rounded-full bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center shrink-0 active:scale-95 transition-transform"
           >
-            <X size={18} weight="bold" aria-hidden="true" />
+            <X size={17} weight="bold" aria-hidden="true" />
           </button>
         </div>
 

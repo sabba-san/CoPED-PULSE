@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { BrandMark } from '../components/BrandMark';
+import { GraduationCap } from '@phosphor-icons/react';
+import { useI18n } from '../i18n/I18nContext';
 
 export function SplashScreen({ onComplete }) {
+  const { t } = useI18n();
   const [fading, setFading] = useState(false);
 
   useEffect(() => {
-    const fadeTimer = setTimeout(() => setFading(true), 420);
-    const doneTimer = setTimeout(() => onComplete(), 650);
+    const fadeTimer = setTimeout(() => setFading(true), 680);
+    const doneTimer = setTimeout(() => onComplete(), 900);
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(doneTimer);
@@ -17,26 +19,49 @@ export function SplashScreen({ onComplete }) {
     <button
       type="button"
       onClick={onComplete}
-      className={`w-full h-full bg-[var(--bg-canvas)] flex flex-col items-center justify-center px-6 text-center transition-opacity duration-200 ${
+      className={`w-full h-full bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col justify-between items-center px-6 py-12 text-center transition-opacity duration-200 ${
         fading ? 'opacity-0' : 'opacity-100'
       }`}
       aria-label="CoPED PULSE Splash Screen"
     >
-      <div className="flex flex-col items-center gap-4">
-        <BrandMark size="lg" />
-        <div className="space-y-1">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            CoPED PULSE
-          </h1>
-          <p className="text-sm font-medium text-[var(--text-secondary)]">
-            Learn at your own pace, anywhere.
+      <div className="h-8" />
+
+      <main className="flex flex-col items-center text-center gap-5 max-w-xs">
+        <div className="w-16 h-16 rounded-2xl bg-[var(--accent-primary)] text-white flex items-center justify-center shadow-[0_6px_20px_rgba(29,78,216,0.22)]">
+          <GraduationCap size={34} weight="fill" aria-hidden="true" />
+        </div>
+
+        <div className="flex flex-col items-center gap-1.5">
+          <div className="flex items-center gap-1.5">
+            <span className="font-display text-[24px] leading-8 tracking-tight font-bold text-[var(--accent-text)]">
+              CoPED
+            </span>
+            <span className="font-display text-[24px] leading-8 tracking-tight font-bold text-[var(--text-primary)]">
+              PULSE
+            </span>
+            <span className="w-2 h-2 rounded-full bg-[var(--accent-primary)] mb-3" />
+          </div>
+          <p className="text-[13px] leading-5 text-[var(--text-secondary)]">
+            {t('brand.tagline')}
           </p>
         </div>
-      </div>
 
-      <p className="mt-10 text-xs font-medium text-[var(--text-muted)]">
-        Universiti Utara Malaysia · KSSM, KSSR &amp; Professional Certificates
-      </p>
+        <div className="w-32 h-1 rounded-full bg-[var(--bg-container)] overflow-hidden mt-2">
+          <div className="w-14 h-full rounded-full bg-[var(--accent-primary)] animate-loading-bar" />
+        </div>
+      </main>
+
+      <footer
+        className="flex flex-col items-center gap-1 text-center"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      >
+        <span className="text-[13px] font-medium text-[var(--text-primary)]">
+          {t('brand.footer')}
+        </span>
+        <span className="font-mono text-[11px] tracking-wider text-[var(--text-outline)]">
+          {t('brand.version')}
+        </span>
+      </footer>
     </button>
   );
 }

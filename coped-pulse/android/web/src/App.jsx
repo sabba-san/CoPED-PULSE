@@ -1,17 +1,23 @@
 import React, { useEffect, useState } from 'react';
+import { Bell, CheckCircle } from '@phosphor-icons/react';
+import { AppTopBar } from './components/AppTopBar';
 import { BottomDock } from './components/BottomDock';
+import { BottomSheet } from './components/BottomSheet';
 import { RateCourseModal, UnenrollConfirmModal } from './components/CourseActionModals';
 import { SettingsModal } from './components/SettingsModal';
 import {
   COURSES,
   DEFAULT_RECENT_SEARCHES,
   INITIAL_CERTIFICATES,
+  normalizeCourseId,
   ORGANIZATIONS,
   PATHWAY_ROLES,
 } from './data/curriculum';
 import { DEMO_ACCOUNTS } from './data/demoAccounts';
+import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { CourseFocusOnboardingScreen } from './screens/CourseFocusOnboardingScreen';
 import { CourseIntroductionScreen } from './screens/CourseIntroductionScreen';
+import { EnrollmentSuccessScreen } from './screens/EnrollmentSuccessScreen';
 import { LessonPlayer } from './screens/LessonPlayer';
 import { SplashScreen } from './screens/SplashScreen';
 import { WelcomeLoginScreen } from './screens/WelcomeLoginScreen';
@@ -35,25 +41,56 @@ const LEARNER_STATE_STORAGE_KEY = 'coped_pulse_learner_state_v2';
 const USER_SESSIONS_STORAGE_KEY = 'coped_pulse_user_sessions_v2';
 const PATHWAY_STORAGE_KEY = 'coped_pulse_pathway_v2';
 const RECENT_SEARCHES_STORAGE_KEY = 'coped_pulse_recent_searches_v2';
+const SAVED_COURSES_STORAGE_KEY = 'coped_pulse_saved_v2';
 
 const DEFAULT_LEARNER_STATE = {
-  enrolledIds: ['uum-cs-python', 'kssm-t1-math', 'uum-capm-prep'],
+  enrolledIds: ['web-18', 'web-22', 'web-16'],
   completedNodeIds: {
-    'uum-cs-python': ['n1', 'n2'],
-    'kssm-t1-math': ['n1'],
-    'uum-capm-prep': [],
+    'web-18': ['m-23'],
+    'web-22': ['m-35'],
+    'web-16': [],
   },
-  xp: 240,
   streak: 5,
   certificates: INITIAL_CERTIFICATES,
   lastSession: {
-    courseId: 'uum-cs-python',
-    nodeId: 'n3',
-    stage: 1,
-    topicTitle: 'Interactive Python Runner',
-    updatedAt: '2026-11-30T08:00:00.000Z',
+    courseId: 'web-18',
+    nodeId: 'm-23',
+    stage: 0,
+    topicTitle: 'Modul 1: Mekanik LLM & Kejuruteraan Prompt Lanjutan',
+    updatedAt: '2026-12-01T08:00:00.000Z',
   },
 };
+
+function migrateLearnerState(state) {
+  if (!state || typeof state !== 'object') return DEFAULT_LEARNER_STATE;
+  const validSet = new Set(COURSES.map((c) => c.id));
+  const migratedEnrolled = Array.from(
+    new Set(
+      (state.enrolledIds || [])
+        .map((id) => normalizeCourseId(id))
+        .filter((id) => validSet.has(id))
+    )
+  );
+  const migratedCompleted = {};
+  Object.entries(state.completedNodeIds || {}).forEach(([cid, nodes]) => {
+    const nextId = normalizeCourseId(cid);
+    if (validSet.has(nextId)) {
+      migratedCompleted[nextId] = Array.from(new Set([...(migratedCompleted[nextId] || []), ...(nodes || [])]));
+    }
+  });
+  const nextLastCourse = state.lastSession?.courseId
+    ? normalizeCourseId(state.lastSession.courseId)
+    : null;
+  return {
+    ...state,
+    enrolledIds: migratedEnrolled,
+    completedNodeIds: migratedCompleted,
+    lastSession:
+      nextLastCourse && validSet.has(nextLastCourse)
+        ? { ...state.lastSession, courseId: nextLastCourse }
+        : null,
+  };
+}
 
 function readJson(key, fallback) {
   try {
@@ -68,13 +105,30 @@ function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export default function App() {
+function generateReceiptRef() {
+  const num = Math.floor(1000 + Math.random() * 9000);
+  return `#CP-2026-${num}`;
+}
+
+function getLocalDateKey(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function AppShell() {
+  const { t } = useI18n();
+
   const [session, setSession] = useState(() => readJson(SESSION_STORAGE_KEY, null));
   const [phase, setPhase] = useState('splash');
   const [activeTab, setActiveTab] = useState('catalog');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [hasUnreadNotif, setHasUnreadNotif] = useState(true);
 
-  // Dismissible Sign-In overlay + pending action resume for Explore-First guest mode
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pendingAuthAction, setPendingAuthAction] = useState(null);
   const [initialFocusIds, setInitialFocusIds] = useState([]);
@@ -94,7 +148,6 @@ export default function App() {
 
   const [activeOrgId, setActiveOrgId] = useState(ORGANIZATIONS[0].id);
 
-  // Selected pathway role & view mode (starts unselected so no chip is pre-highlighted)
   const [selectedPathwayId, setSelectedPathwayId] = useState(() => {
     try {
       const saved = localStorage.getItem(PATHWAY_STORAGE_KEY);
@@ -106,12 +159,10 @@ export default function App() {
   });
   const [pathwayViewMode, setPathwayViewMode] = useState('picker');
 
-  // Local registered accounts directory for offline email uniqueness and login check
   const [registeredAccounts, setRegisteredAccounts] = useState(() =>
     readJson(ACCOUNTS_STORAGE_KEY, [])
   );
 
-  // Persisted active user profile
   const [user, setUser] = useState(() =>
     readJson(PROFILE_STORAGE_KEY, {
       name: 'Nadia Rahman',
@@ -123,19 +174,26 @@ export default function App() {
     })
   );
 
-  // Persisted per-account session store { [email]: { user, learnerState } }
   const [userSessions, setUserSessions] = useState(() =>
     readJson(USER_SESSIONS_STORAGE_KEY, {})
   );
 
-  // Persisted learner progress (only surfaced when authenticated)
   const [learnerState, setLearnerState] = useState(() =>
-    readJson(LEARNER_STATE_STORAGE_KEY, DEFAULT_LEARNER_STATE)
+    migrateLearnerState(readJson(LEARNER_STATE_STORAGE_KEY, DEFAULT_LEARNER_STATE))
+  );
+
+  const [savedIds, setSavedIds] = useState(() =>
+    Array.from(
+      new Set(
+        readJson(SAVED_COURSES_STORAGE_KEY, [])
+          .map((id) => normalizeCourseId(id))
+          .filter((id) => COURSES.some((c) => c.id === id))
+      )
+    )
   );
 
   const enrolledIds = learnerState.enrolledIds || [];
   const completedNodeIds = learnerState.completedNodeIds || {};
-  const xp = learnerState.xp ?? 0;
   const streak = learnerState.streak ?? 0;
   const certificates = learnerState.certificates || [];
   const lastSession = learnerState.lastSession || null;
@@ -144,16 +202,15 @@ export default function App() {
     readJson(RECENT_SEARCHES_STORAGE_KEY, DEFAULT_RECENT_SEARCHES)
   );
 
-  // Persisted course ratings { [courseId]: { rating, review, updatedAt } }
   const [courseRatings, setCourseRatings] = useState(() =>
     readJson(RATINGS_STORAGE_KEY, {})
   );
 
-  // Navigation overlays & shared modals
+  // Overlays & shared modals
   const [introCourseId, setIntroCourseId] = useState(null);
+  const [enrollmentReceipt, setEnrollmentReceipt] = useState(null);
   const [activeLesson, setActiveLesson] = useState(null);
   const [ftueActive, setFtueActive] = useState(false);
-  const [ftueStep, setFtueStep] = useState(0);
   const [courseToRate, setCourseToRate] = useState(null);
   const [courseToUnenroll, setCourseToUnenroll] = useState(null);
   const [globalNotice, setGlobalNotice] = useState('');
@@ -164,10 +221,13 @@ export default function App() {
   );
   const visibleEnrolledIds = isAuthenticated ? enrolledIds : [];
   const visibleCompletedNodeIds = isAuthenticated ? completedNodeIds : {};
-  const visibleXp = isAuthenticated ? xp : 0;
   const visibleStreak = isAuthenticated ? streak : 0;
   const visibleCertificates = isAuthenticated ? certificates : [];
   const visibleLastSession = isAuthenticated ? lastSession : null;
+  const visibleCompletedChaptersCount = Object.values(visibleCompletedNodeIds).reduce(
+    (sum, list) => sum + (Array.isArray(list) ? list.length : 0),
+    0
+  );
 
   const showNotice = (msg) => {
     setGlobalNotice(msg);
@@ -197,7 +257,7 @@ export default function App() {
     }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', isDarkTheme ? '#0F172A' : '#F8FAFC');
+      meta.setAttribute('content', isDarkTheme ? '#0f172a' : '#faf8ff');
     }
   }, [appearance, isDarkTheme]);
 
@@ -245,7 +305,14 @@ export default function App() {
     }
   }, [learnerState]);
 
-  // Persist active user's full session snapshot per email so switching/reopening restores it
+  useEffect(() => {
+    try {
+      localStorage.setItem(SAVED_COURSES_STORAGE_KEY, JSON.stringify(savedIds));
+    } catch {
+      // ignore
+    }
+  }, [savedIds]);
+
   useEffect(() => {
     if (!session?.authenticated || !session?.email) return;
     const key = session.email.trim().toLowerCase();
@@ -290,6 +357,14 @@ export default function App() {
     }
   }, [recentSearches]);
 
+  const handleToggleSaveCourse = (courseId) => {
+    setSavedIds((prev) => {
+      const exists = prev.includes(courseId);
+      showNotice(exists ? t('toast.removedSaved') : t('toast.savedCourse'));
+      return exists ? prev.filter((id) => id !== courseId) : [courseId, ...prev];
+    });
+  };
+
   const handleAddRecentSearch = (term) => {
     const cleaned = (term || '').trim();
     if (!cleaned) return;
@@ -315,6 +390,14 @@ export default function App() {
       if (authModalOpen) {
         setAuthModalOpen(false);
         setPendingAuthAction(null);
+        return true;
+      }
+      if (notificationsOpen) {
+        setNotificationsOpen(false);
+        return true;
+      }
+      if (enrollmentReceipt) {
+        setEnrollmentReceipt(null);
         return true;
       }
       if (isFocusOnboardingOpen) {
@@ -361,6 +444,8 @@ export default function App() {
     };
   }, [
     authModalOpen,
+    notificationsOpen,
+    enrollmentReceipt,
     isFocusOnboardingOpen,
     courseToRate,
     courseToUnenroll,
@@ -372,6 +457,7 @@ export default function App() {
   ]);
 
   const executeEnrolledCourse = (courseId) => {
+    const target = COURSES.find((c) => c.id === courseId) || null;
     setLearnerState((prev) => ({
       ...prev,
       enrolledIds: prev.enrolledIds.includes(courseId)
@@ -379,8 +465,12 @@ export default function App() {
         : [courseId, ...prev.enrolledIds],
     }));
     setIntroCourseId(null);
-    setActiveTab('courses');
-    showNotice('Enrolled in course.');
+    if (target) {
+      setEnrollmentReceipt({ course: target, refCode: generateReceiptRef() });
+    } else {
+      setActiveTab('courses');
+      showNotice(t('toast.enrolledCourse'));
+    }
   };
 
   const executeEnrollTrack = (courseIds) => {
@@ -388,8 +478,9 @@ export default function App() {
       ...prev,
       enrolledIds: Array.from(new Set([...courseIds, ...prev.enrolledIds])),
     }));
+    setPathwayViewMode('picker');
     setActiveTab('courses');
-    showNotice('Enrolled in pathway courses.');
+    showNotice(t('toast.enrolledPathway'));
   };
 
   const completeSessionEntry = (
@@ -432,7 +523,6 @@ export default function App() {
       setLearnerState({
         enrolledIds: [],
         completedNodeIds: {},
-        xp: loggedUser.xp ?? 50,
         streak: loggedUser.streak ?? 1,
         certificates: [],
         lastSession: null,
@@ -448,7 +538,6 @@ export default function App() {
             ? [loggedUser.defaultCourseId]
             : DEFAULT_LEARNER_STATE.enrolledIds,
           completedNodeIds: DEFAULT_LEARNER_STATE.completedNodeIds,
-          xp: loggedUser.xp ?? 120,
           streak: loggedUser.streak ?? 1,
           certificates: INITIAL_CERTIFICATES,
           lastSession: loggedUser.defaultCourseId
@@ -496,7 +585,6 @@ export default function App() {
       enrolledIds: Array.from(
         new Set([...extraIds, ...baseState.enrolledIds, ...defaultIds])
       ),
-      xp: baseState.xp ?? loggedUser.xp ?? 120,
       streak: baseState.streak || loggedUser.streak || 1,
       lastSession: nextTopicSession,
     });
@@ -514,19 +602,25 @@ export default function App() {
           topicTitle: action.topicTitle || targetNode.label,
         });
       }
-      showNotice('Signed in and enrolled. Progress is now saved.');
+      showNotice(t('toast.enrolledProgressSaved'));
     } else if (action?.type === 'enroll-course') {
+      const target = COURSES.find((c) => c.id === action.courseId) || null;
       setIntroCourseId(null);
-      setActiveTab('courses');
-      showNotice('Signed in and enrolled in course.');
+      if (target) {
+        setEnrollmentReceipt({ course: target, refCode: generateReceiptRef() });
+      } else {
+        setActiveTab('courses');
+        showNotice(t('toast.enrolledCourse'));
+      }
     } else if (action?.type === 'enroll-track') {
+      setPathwayViewMode('picker');
       setActiveTab('courses');
-      showNotice('Signed in and enrolled in pathway.');
+      showNotice(t('toast.enrolledPathway'));
     } else if (action?.type === 'rate-course') {
       const targetCourse = COURSES.find((c) => c.id === action.courseId);
       if (targetCourse) setCourseToRate(targetCourse);
     } else {
-      showNotice(`Welcome back, ${loggedUser.name.split(' ')[0]}.`);
+      showNotice(t('toast.welcomeBack', { name: loggedUser.name.split(' ')[0] }));
     }
   };
 
@@ -563,7 +657,7 @@ export default function App() {
     );
     setInitialFocusIds([]);
     setActiveTab('courses');
-    showNotice('Courses added to My Courses.');
+    showNotice(t('toast.coursesAdded'));
   };
 
   const handleSkipCourseFocus = () => {
@@ -575,7 +669,7 @@ export default function App() {
   };
 
   const handleAuthenticate = async ({ email, password, demoAccount = null }) => {
-    await delay(220);
+    await delay(200);
 
     if (DEMO_MODE && demoAccount) {
       completeSessionEntry(demoAccount, { isDemoAccount: true });
@@ -584,26 +678,24 @@ export default function App() {
 
     const normalized = email.trim().toLowerCase();
 
-    // Check locally registered accounts first
     const savedAcc = registeredAccounts.find(
       (acc) => acc.email.toLowerCase() === normalized
     );
     if (savedAcc) {
       if (savedAcc.password && savedAcc.password !== password) {
-        return { ok: false, message: 'Incorrect password for this account.' };
+        return { ok: false, messageKey: 'auth.errIncorrectPassword' };
       }
       completeSessionEntry(savedAcc);
       return { ok: true };
     }
 
-    // Check demo accounts only when VITE_DEMO_MODE is enabled
     if (DEMO_MODE) {
       const matchedDemo = DEMO_ACCOUNTS.find(
         (acc) => acc.email.toLowerCase() === normalized
       );
       if (matchedDemo) {
         if (matchedDemo.password !== password) {
-          return { ok: false, message: 'Incorrect password for this demo account.' };
+          return { ok: false, messageKey: 'auth.errIncorrectPassword' };
         }
         completeSessionEntry(matchedDemo);
         return { ok: true };
@@ -621,15 +713,14 @@ export default function App() {
       phone: '',
       password,
       roleLabel: 'Enrolled Learner · UUM CoPED',
-      defaultCourseId: 'uum-cs-python',
-      xp: 120,
+      defaultCourseId: 'web-18',
       streak: 1,
     });
     return { ok: true };
   };
 
   const handleRegister = async ({ name, email, password }) => {
-    await delay(260);
+    await delay(220);
     const normalized = email.trim().toLowerCase();
 
     const existsInLocal = registeredAccounts.some(
@@ -643,7 +734,7 @@ export default function App() {
       return {
         ok: false,
         field: 'email',
-        message: 'This email address is already registered. Try logging in instead.',
+        messageKey: 'auth.errEmailExists',
       };
     }
 
@@ -654,7 +745,6 @@ export default function App() {
       password,
       roleLabel: 'Enrolled Learner · UUM CoPED',
       defaultCourseId: null,
-      xp: 50,
       streak: 1,
     };
 
@@ -707,7 +797,7 @@ export default function App() {
       lastSession:
         prev.lastSession?.courseId === courseId ? null : prev.lastSession,
     }));
-    showNotice('Unenrolled from course.');
+    showNotice(t('toast.unenrolled'));
   };
 
   const handleSaveCourseRating = (courseId, { rating, review }) => {
@@ -719,23 +809,23 @@ export default function App() {
         updatedAt: new Date().toISOString().slice(0, 10),
       },
     }));
-    showNotice('Rating submitted.');
+    showNotice(t('toast.ratingSubmitted'));
   };
 
   const handleShareCourse = async (course) => {
-    const shareText = `${course.title} (${course.institution}) · Learn on CoPED PULSE`;
+    const shareText = `${course.title} (${course.institution}) · CoPED PULSE`;
     try {
       if (typeof navigator.share === 'function') {
         await navigator.share({ title: course.title, text: shareText });
       } else if (navigator.clipboard) {
         await navigator.clipboard.writeText(shareText);
-        showNotice('Course link copied to clipboard.');
+        showNotice(t('toast.linkCopied'));
       } else {
-        showNotice(`Ready to share: ${course.title}`);
+        showNotice(t('toast.readyShare', { title: course.title }));
       }
     } catch (err) {
       if (err?.name !== 'AbortError') {
-        showNotice('Could not share right now. Please try again.');
+        showNotice(t('toast.shareFailed'));
       }
     }
   };
@@ -777,24 +867,36 @@ export default function App() {
       }));
     }
 
-    if (forceTutorial || !done) {
-      setFtueStep(0);
-      setFtueActive(true);
-    } else {
-      setFtueActive(false);
-    }
+    setFtueActive(Boolean(forceTutorial || !done));
   };
 
-  const handleLessonStageChange = (nextStage) => {
+  const handleLessonStageChange = (nextStage, overrideModule = null) => {
     if (!activeLesson || !isAuthenticated) return;
     if (!enrolledIds.includes(activeLesson.course.id)) return;
+    const resolvedNodeId =
+      overrideModule?.id || activeLesson.node?.id || activeLesson.course.nodes[0].id;
+    const resolvedTitle =
+      overrideModule?.title ||
+      activeLesson.topicTitle ||
+      activeLesson.node?.label ||
+      activeLesson.course.unitTitle;
+    if (overrideModule) {
+      const matchedNode =
+        activeLesson.course.nodes.find((n) => n.id === overrideModule.id) ||
+        activeLesson.node;
+      setActiveLesson((prev) =>
+        prev
+          ? { ...prev, node: matchedNode, topicTitle: resolvedTitle }
+          : prev
+      );
+    }
     setLearnerState((prev) => ({
       ...prev,
       lastSession: {
         courseId: activeLesson.course.id,
-        nodeId: activeLesson.node?.id || activeLesson.course.nodes[0].id,
+        nodeId: resolvedNodeId,
         stage: nextStage,
-        topicTitle: activeLesson.topicTitle || activeLesson.node?.label || activeLesson.course.unitTitle,
+        topicTitle: resolvedTitle,
         updatedAt: new Date().toISOString(),
       },
     }));
@@ -837,44 +939,58 @@ export default function App() {
         updatedAt: new Date().toISOString(),
       },
     }));
-    showNotice('Enrolled in course. Progress is now saved.');
+    showNotice(t('toast.enrolledProgressSaved'));
   };
 
-  const handleFtueNext = () => {
-    if (ftueStep >= 2) {
-      try {
-        localStorage.setItem(FTUE_STORAGE_KEY, 'true');
-      } catch {
-        // ignore
-      }
-      setFtueActive(false);
-      setFtueStep(0);
-      return;
-    }
-    setFtueStep((prev) => prev + 1);
-  };
-
-  const handleFtueSkip = () => {
+  const closeFtue = () => {
     try {
       localStorage.setItem(FTUE_STORAGE_KEY, 'true');
     } catch {
       // ignore
     }
     setFtueActive(false);
-    setFtueStep(0);
   };
 
-  const handleCompleteNode = (courseId, nodeId, gainedXp, grantCertificate = false) => {
+  const handleCompleteNode = (courseId, nodeId) => {
     const course = COURSES.find((c) => c.id === courseId);
+    if (!course || !nodeId) return;
+
+    const validNodeIds = new Set(course.nodes.map((n) => n.id));
+    if (!validNodeIds.has(nodeId)) return;
+
+    const prevNodes = learnerState.completedNodeIds[courseId] || [];
+    const nextNodes = Array.from(new Set([...prevNodes, nodeId]));
+    const allCompleted =
+      course.nodes.length > 0 &&
+      course.nodes.every((n) => nextNodes.includes(n.id));
+    const alreadyHasCert = (learnerState.certificates || []).some(
+      (c) => c.courseId === course.id || c.title === course.title
+    );
 
     setLearnerState((prev) => {
       const existingNodes = prev.completedNodeIds[courseId] || [];
-      const toAdd =
-        grantCertificate && course ? course.nodes.map((n) => n.id) : [nodeId];
-      const mergedNodes = Array.from(new Set([...existingNodes, ...toAdd]));
+      const mergedNodes = Array.from(new Set([...existingNodes, nodeId]));
+      const allDone =
+        course.nodes.length > 0 &&
+        course.nodes.every((n) => mergedNodes.includes(n.id));
+
+      // Update streak at most once per calendar day (prevents duplicate quiz-resubmit farming)
+      const todayKey = getLocalDateKey(0);
+      const yesterdayKey = getLocalDateKey(-1);
+      const prevDate = prev.lastActivityDate || null;
+      let nextStreak = prev.streak || 0;
+      if (prevDate === todayKey) {
+        nextStreak = Math.max(1, prev.streak || 1);
+      } else if (prevDate === yesterdayKey) {
+        nextStreak = (prev.streak || 0) + 1;
+      } else if (!prevDate && (prev.streak || 0) > 0) {
+        nextStreak = prev.streak;
+      } else {
+        nextStreak = 1;
+      }
 
       let nextCertificates = prev.certificates || [];
-      if (grantCertificate && course) {
+      if (allDone) {
         const alreadyEarned = nextCertificates.some(
           (c) => c.courseId === course.id || c.title === course.title
         );
@@ -904,8 +1020,8 @@ export default function App() {
 
       return {
         ...prev,
-        xp: (prev.xp || 0) + gainedXp,
-        streak: Math.max(1, prev.streak || 0),
+        streak: nextStreak,
+        lastActivityDate: todayKey,
         completedNodeIds: {
           ...prev.completedNodeIds,
           [courseId]: mergedNodes,
@@ -913,13 +1029,24 @@ export default function App() {
         certificates: nextCertificates,
       };
     });
+
+    if (allCompleted && !alreadyHasCert) {
+      showNotice(t('toast.certUnlocked'));
+    } else if (!prevNodes.includes(nodeId)) {
+      showNotice(
+        t('toast.chapterCompleted', {
+          done: nextNodes.length,
+          total: course.nodes.length,
+        })
+      );
+    }
   };
 
   const handleCycleOrganization = () => {
     setActiveOrgId((prev) => {
       const idx = ORGANIZATIONS.findIndex((o) => o.id === prev);
       const nextOrg = ORGANIZATIONS[(idx + 1) % ORGANIZATIONS.length];
-      showNotice(`Workspace: ${nextOrg.shortLabel}`);
+      showNotice(t('toast.workspaceSwitched', { name: nextOrg.shortLabel }));
       return nextOrg.id;
     });
   };
@@ -950,6 +1077,9 @@ export default function App() {
       )
     : 0;
 
+  const showMainTopBar =
+    !(activeTab === 'pathways' && pathwayViewMode === 'detail');
+
   return (
     <div
       className={`${
@@ -963,14 +1093,30 @@ export default function App() {
 
         {phase === 'shell' && (
           <>
-            {/* Transient Floating Notice (1px border, zero shadow) */}
+            {/* Compact Contextual Top Header on 5 Main Tabs */}
+            {showMainTopBar && (
+              <AppTopBar
+                activeTab={activeTab}
+                user={user}
+                isAuthenticated={isAuthenticated}
+                hasUnreadNotif={hasUnreadNotif}
+                onOpenNotifications={() => {
+                  setHasUnreadNotif(false);
+                  setNotificationsOpen(true);
+                }}
+                onOpenProfile={() => setActiveTab('profile')}
+                onOpenSettings={() => setSettingsOpen(true)}
+              />
+            )}
+
+            {/* Floating Notice Toast */}
             {globalNotice && (
               <div
                 role="status"
-                className="fixed top-3 left-1/2 -translate-x-1/2 z-[80] w-[calc(100%-2rem)] max-w-[398px] px-4 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--accent-tint-border)] text-xs font-display font-semibold text-[var(--text-primary)] text-center"
-                style={{ marginTop: 'env(safe-area-inset-top, 0px)' }}
+                className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[80] max-w-[390px] px-4 py-2 rounded-full bg-[var(--inverse-surface)] text-[var(--inverse-on-surface)] text-[13px] font-display font-medium shadow-lg flex items-center gap-2 whitespace-nowrap"
               >
-                {globalNotice}
+                <CheckCircle size={16} weight="fill" className="text-[#68dba9] shrink-0" aria-hidden="true" />
+                <span className="truncate">{globalNotice}</span>
               </div>
             )}
 
@@ -978,16 +1124,9 @@ export default function App() {
               {activeTab === 'catalog' && (
                 <DiscoverTab
                   isAuthenticated={isAuthenticated}
-                  streak={visibleStreak}
-                  xp={visibleXp}
                   enrolledIds={visibleEnrolledIds}
-                  completedNodeIds={visibleCompletedNodeIds}
-                  courseRatings={courseRatings}
                   onOpenCourseIntro={(courseId) => setIntroCourseId(courseId)}
                   onResumeCourse={handleResumeCourseDirect}
-                  onRateCourse={handleRequestRateCourse}
-                  onShareCourse={handleShareCourse}
-                  onUnenrollCourse={(course) => setCourseToUnenroll(course)}
                 />
               )}
 
@@ -1008,18 +1147,18 @@ export default function App() {
               {activeTab === 'courses' && (
                 <LearnTab
                   isAuthenticated={isAuthenticated}
-                  streak={visibleStreak}
-                  xp={visibleXp}
-                  activeOrgId={activeOrgId}
                   enrolledIds={visibleEnrolledIds}
+                  savedIds={savedIds}
                   lastSession={visibleLastSession}
                   onOpenSignIn={() => openSignIn(null)}
                   onOpenCourseIntro={(courseId) => setIntroCourseId(courseId)}
+                  onToggleSaveCourse={handleToggleSaveCourse}
                   onRateCourse={handleRequestRateCourse}
                   onShareCourse={handleShareCourse}
                   onUnenrollCourse={(course) => setCourseToUnenroll(course)}
                   completedNodeIds={visibleCompletedNodeIds}
                   onGoCatalog={() => setActiveTab('catalog')}
+                  onGoProfile={() => setActiveTab('profile')}
                   onStartNode={(course, node, initialStage, topicTitle) =>
                     openLessonWithOptionalFtue(
                       course,
@@ -1054,11 +1193,10 @@ export default function App() {
                   isAuthenticated={isAuthenticated}
                   user={user}
                   streak={visibleStreak}
-                  xp={visibleXp}
+                  completedChaptersCount={visibleCompletedChaptersCount}
                   enrolledCount={visibleEnrolledIds.length}
                   certificates={visibleCertificates}
                   onOpenSignIn={() => openSignIn(null)}
-                  onOpenSettings={() => setSettingsOpen(true)}
                   onGoCatalog={() => setActiveTab('catalog')}
                   onGoCourses={() => setActiveTab('courses')}
                 />
@@ -1067,40 +1205,95 @@ export default function App() {
 
             <BottomDock activeTab={activeTab} onChangeTab={setActiveTab} />
 
-            {/* Dedicated Course Introduction Screen */}
+            {/* Notifications Bottom Sheet */}
+            <BottomSheet
+              open={notificationsOpen}
+              onClose={() => setNotificationsOpen(false)}
+              title={t('notif.title')}
+            >
+              <div className="space-y-2.5">
+                {[1, 2, 3].map((n) => (
+                  <div
+                    key={n}
+                    className="p-3.5 rounded-2xl bg-[var(--bg-subtle)] flex items-start gap-3"
+                  >
+                    <span className="w-9 h-9 rounded-xl bg-[var(--bg-surface)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
+                      <Bell size={18} weight="duotone" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-display text-[13.5px] font-semibold text-[var(--text-primary)] truncate">
+                          {t(`notif.item${n}.title`)}
+                        </p>
+                        <span className="text-[11px] text-[var(--text-muted)] shrink-0">
+                          {t(`notif.item${n}.time`)}
+                        </span>
+                      </div>
+                      <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
+                        {t(`notif.item${n}.body`)}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </BottomSheet>
+
+            {/* Course Detail Screen */}
             {introCourse && (
               <CourseIntroductionScreen
                 course={introCourse}
                 isAuthenticated={isAuthenticated}
                 isEnrolled={visibleEnrolledIds.includes(introCourse.id)}
+                isSaved={savedIds.includes(introCourse.id)}
                 progressPct={introProgressPct}
                 userRating={courseRatings[introCourse.id]}
                 onBack={() => setIntroCourseId(null)}
+                onToggleSave={handleToggleSaveCourse}
                 onEnroll={handleEnrollCourse}
                 onEnterCourse={handleEnterCourseFromIntro}
+                onOpenModule={(courseObj, modIdx) => {
+                  const targetNode = courseObj.nodes[modIdx] || courseObj.nodes[0];
+                  setIntroCourseId(null);
+                  openLessonWithOptionalFtue(courseObj, targetNode, false, 0, targetNode?.label);
+                }}
                 onSubmitRating={handleSaveCourseRating}
-                onRateModal={handleRequestRateCourse}
-                onShare={handleShareCourse}
-                onUnenroll={(course) => setCourseToUnenroll(course)}
               />
             )}
 
-            {/* Lesson Studio Player */}
+            {/* Enrollment Success Receipt Screen */}
+            {enrollmentReceipt && (
+              <EnrollmentSuccessScreen
+                course={enrollmentReceipt.course}
+                refCode={enrollmentReceipt.refCode}
+                onStartLearning={() => {
+                  const target = enrollmentReceipt.course;
+                  setEnrollmentReceipt(null);
+                  handleResumeCourseDirect(target);
+                }}
+                onViewMyCourses={() => {
+                  setEnrollmentReceipt(null);
+                  setActiveTab('courses');
+                }}
+                onClose={() => {
+                  setEnrollmentReceipt(null);
+                  setActiveTab('courses');
+                }}
+              />
+            )}
+
+            {/* 4-Stage Lesson Player */}
             {activeLesson && (
               <LessonPlayer
                 course={activeLesson.course}
                 node={activeLesson.node}
                 initialStage={activeLesson.initialStage}
+                completedNodeIds={visibleCompletedNodeIds[activeLesson.course.id] || []}
                 isAuthenticated={isAuthenticated}
                 isEnrolled={visibleEnrolledIds.includes(activeLesson.course.id)}
                 ftueActive={ftueActive}
-                ftueStep={ftueStep}
-                onFtueNext={handleFtueNext}
-                onFtueSkip={handleFtueSkip}
-                onReplayTutorial={() => {
-                  setFtueStep(0);
-                  setFtueActive(true);
-                }}
+                onFtueNext={closeFtue}
+                onFtueSkip={closeFtue}
+                onReplayTutorial={() => setFtueActive(true)}
                 onStageChange={handleLessonStageChange}
                 onEnrollFromTopic={handleEnrollFromTopic}
                 onOpenCourseIntro={(courseId) => {
@@ -1117,7 +1310,7 @@ export default function App() {
               />
             )}
 
-            {/* Account / App Settings Modal */}
+            {/* Account Settings Modal */}
             {settingsOpen && (
               <SettingsModal
                 isAuthenticated={isAuthenticated}
@@ -1163,15 +1356,16 @@ export default function App() {
                   setSession(null);
                   setSettingsOpen(false);
                   setIntroCourseId(null);
+                  setEnrollmentReceipt(null);
                   setActiveLesson(null);
                   setActiveTab('profile');
-                  showNotice('Signed out. You can still explore as a guest.');
+                  showNotice(t('toast.signedOut'));
                 }}
                 onClose={() => setSettingsOpen(false)}
               />
             )}
 
-            {/* One-Time Post-Registration Course Focus Picker */}
+            {/* Course Focus Onboarding */}
             {isFocusOnboardingOpen && (
               <CourseFocusOnboardingScreen
                 learnerName={user.name}
@@ -1181,7 +1375,7 @@ export default function App() {
               />
             )}
 
-            {/* Dismissible Sign-In / Create Account Overlay */}
+            {/* Sign In / Create Account Overlay */}
             {authModalOpen && (
               <div className="fixed inset-0 z-[60] bg-[var(--bg-canvas)]">
                 <WelcomeLoginScreen
@@ -1195,7 +1389,7 @@ export default function App() {
               </div>
             )}
 
-            {/* Shared Course Actions Modals (Rate & Unenroll) */}
+            {/* Shared Course Actions Modals */}
             <RateCourseModal
               course={courseToRate}
               isEnrolled={
@@ -1218,5 +1412,13 @@ export default function App() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <I18nProvider>
+      <AppShell />
+    </I18nProvider>
   );
 }

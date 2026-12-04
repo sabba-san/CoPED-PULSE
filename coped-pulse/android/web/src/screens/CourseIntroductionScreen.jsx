@@ -1,63 +1,99 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
-  Certificate,
+  BookmarkSimple,
+  CaretDown,
   CheckCircle,
-  Clock,
-  GraduationCap,
+  Lock,
+  PlayCircle,
+  SealCheck,
   Star,
+  TerminalWindow,
   X,
 } from '@phosphor-icons/react';
-import { CourseActionsMenu } from '../components/CourseActionsMenu';
 import { getPlanarTokens } from '../components/PlanarCourseCard';
-import { SubjectIcon } from '../components/SubjectVisual';
+import { PATHWAY_ROLES } from '../data/curriculum';
+import { useI18n } from '../i18n/I18nContext';
 import { getCourseRatingStats } from './tabs/DiscoverTab';
 
-const INTRO_SECTIONS = [
-  { id: 'about', label: 'About' },
-  { id: 'outcomes', label: 'Outcomes' },
-  { id: 'modules', label: 'Modules' },
-  { id: 'reviews', label: 'Reviews' },
-];
+const TAB_ORDER = ['about', 'outcomes', 'modules', 'reviews'];
 
 export function CourseIntroductionScreen({
   course,
   isAuthenticated = false,
-  isEnrolled,
+  isEnrolled = false,
+  isSaved = false,
   progressPct = 0,
   userRating,
   onBack,
+  onToggleSave,
   onEnroll,
   onEnterCourse,
+  onOpenModule,
   onSubmitRating,
-  onRateModal,
-  onShare,
-  onUnenroll,
 }) {
+  const { t } = useI18n();
   const [activeSection, setActiveSection] = useState('about');
-  const [showCommercialConfirm, setShowCommercialConfirm] = useState(false);
+  const [expandedModuleIdx, setExpandedModuleIdx] = useState(0);
+  const [showEnrollConfirm, setShowEnrollConfirm] = useState(false);
   const [inlineRating, setInlineRating] = useState(userRating?.rating || 0);
   const [inlineReview, setInlineReview] = useState(userRating?.review || '');
   const [reviewSavedNotice, setReviewSavedNotice] = useState(false);
+
+  const touchStartRef = useRef(null);
+
+  const relatedPathways = useMemo(() => {
+    if (!course) return [];
+    const matches = PATHWAY_ROLES.filter((r) => r.courseIds.includes(course.id));
+    return matches.length > 0 ? matches.slice(0, 3) : PATHWAY_ROLES.slice(0, 2);
+  }, [course]);
 
   if (!course) return null;
 
   const isCommercial = course.billingType !== 'free' && Number(course.price || 0) > 0;
   const stats = getCourseRatingStats(course, userRating);
-  const t = getPlanarTokens(course.colorKey);
+  const tok = getPlanarTokens(course.colorKey);
+  const modules = course.syllabusModules || [];
+  const totalLessons = modules.reduce((acc, m) => acc + (m.lessonsCount || m.lessons?.length || 1), 0);
 
-  const handleEnrollClick = () => {
+  const instructorInitials = (course.instructor || 'UUM')
+    .replace(/^(Dr\.|Prof\.|Madya|Ir\.|Ts\.)\s*/gi, '')
+    .split(' ')
+    .map((w) => w[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
+  const handleTouchStart = (e) => {
+    const touch = e.touches?.[0];
+    if (!touch) return;
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleTouchEnd = (e) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    const touch = e.changedTouches?.[0];
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    const idx = TAB_ORDER.indexOf(activeSection);
+    if (dx < 0 && idx < TAB_ORDER.length - 1) {
+      setActiveSection(TAB_ORDER[idx + 1]);
+    } else if (dx > 0 && idx > 0) {
+      setActiveSection(TAB_ORDER[idx - 1]);
+    }
+  };
+
+  const handleEnrollButtonClick = () => {
     if (!isAuthenticated) {
       onEnroll(course.id);
       return;
     }
-    if (isCommercial) {
-      setShowCommercialConfirm(true);
-      return;
-    }
-    onEnroll(course.id);
+    setShowEnrollConfirm(true);
   };
 
   const handleInlineReviewSubmit = (e) => {
@@ -70,517 +106,655 @@ export function CourseIntroductionScreen({
 
   const primaryCtaLabel = isEnrolled
     ? progressPct >= 100
-      ? 'Review Course'
+      ? t('detail.reviewCta')
       : progressPct > 0
-      ? 'Resume Course'
-      : 'Begin Course'
-    : 'Enroll in Course';
+      ? t('detail.resumeCta')
+      : t('detail.beginCta')
+    : t('detail.enrollCta');
+
+  const tabItems = [
+    { id: 'about', label: t('detail.tabAbout') },
+    { id: 'outcomes', label: t('detail.tabOutcomes') },
+    { id: 'modules', label: t('detail.tabModules') },
+    { id: 'reviews', label: t('detail.tabReviews') },
+  ];
 
   return (
-    <div className="fixed inset-0 z-40 max-w-[460px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col overflow-hidden">
-      {/* Top Bar */}
+    <div className="fixed inset-0 z-40 max-w-[430px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col overflow-hidden">
+      {/* Minimal Contextual Top Bar */}
       <header
-        className="px-4 pb-3 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 shrink-0"
-        style={{ paddingTop: 'max(0.875rem, env(safe-area-inset-top, 0.875rem))' }}
+        className="sticky top-0 z-30 bar-translucent border-b border-[var(--border-hairline)]/60 shrink-0"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-2 min-h-[40px] pr-2 text-sm font-display font-semibold text-[var(--text-primary)] active:opacity-70"
-        >
-          <ArrowLeft size={18} weight="bold" />
-          <span>Back</span>
-        </button>
-
-        <CourseActionsMenu
-          course={course}
-          isEnrolled={isEnrolled}
-          onRate={onRateModal}
-          onShare={onShare}
-          onUnenroll={onUnenroll}
-          compact
-        />
-      </header>
-
-      {/* Scrollable Course Intro Body */}
-      <div className="flex-1 overflow-y-auto scroll-contain no-scrollbar">
-        {/* Course Identity Header (Theme-Aware Planar Surface) */}
-        <section
-          className="px-4 py-5 border-b space-y-3"
-          style={{
-            backgroundColor: t.bg,
-            borderColor: t.border,
-            borderLeft: `4px solid ${t.accent}`,
-          }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div
-                className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-white"
-                style={{ backgroundColor: t.accent }}
-              >
-                <SubjectIcon subjectKey={course.subjectKey} size={22} weight="bold" />
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span
-                  className="px-2.5 py-0.5 rounded-full font-mono text-[11px] font-semibold"
-                  style={{
-                    backgroundColor: t.pillBg,
-                    border: `1px solid ${t.pillBorder}`,
-                    color: t.text,
-                  }}
-                >
-                  {course.courseCode || course.academicYear}
-                </span>
-                {isEnrolled && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--success-tint)] border border-[var(--success-border)] text-[11px] font-display font-semibold text-[var(--success-text)]">
-                    <CheckCircle size={12} weight="fill" />
-                    Enrolled
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <h1
-            className="font-display text-xl font-bold leading-snug"
-            style={{ color: t.title }}
+        <div className="h-16 px-4 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label={t('common.back')}
+            className="pressable w-10 h-10 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] flex items-center justify-center text-[var(--text-primary)] shrink-0"
           >
-            {course.title}
+            <ArrowLeft size={19} weight="bold" aria-hidden="true" />
+          </button>
+
+          <h1 className="font-display text-[17px] font-bold text-[var(--text-primary)] truncate">
+            {t('detail.topTitle')}
           </h1>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
-            <span>
-              Instructor: <strong className="text-[var(--text-primary)]">{course.instructor}</strong>
-            </span>
-            <span className="inline-flex items-center gap-1 tabular-nums">
-              <Star size={14} weight="fill" className="text-[#D97706]" />
-              <strong className="text-[var(--text-primary)]">
-                {stats.count > 0 ? stats.average.toFixed(1) : 'New'}
-              </strong>
-              <span>({stats.count} {stats.count === 1 ? 'review' : 'reviews'})</span>
-            </span>
+          <button
+            type="button"
+            onClick={() => onToggleSave?.(course.id)}
+            aria-label={isSaved ? t('detail.bookmarkRemove') : t('detail.bookmarkAdd')}
+            aria-pressed={isSaved}
+            className={`pressable w-10 h-10 rounded-xl flex items-center justify-center transition-colors shrink-0 ${
+              isSaved
+                ? 'bg-[var(--accent-tint)] text-[var(--accent-text)]'
+                : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-text)]'
+            }`}
+          >
+            <BookmarkSimple size={20} weight={isSaved ? 'fill' : 'regular'} aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+
+      {/* Scrollable Body */}
+      <div
+        className="flex-1 overflow-y-auto scroll-contain no-scrollbar px-4 pt-4 space-y-5"
+        style={{ paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))' }}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        {/* Clean Compact Hero */}
+        <section className="flex flex-col gap-2.5 pt-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span
+                className="px-2.5 py-0.5 rounded-full text-[11px] font-display font-semibold"
+                style={{ backgroundColor: tok.pillBg, color: tok.text }}
+              >
+                {course.topic || course.badgeCode}
+              </span>
+              {isEnrolled && (
+                <span className="px-2.5 py-0.5 rounded-full bg-[var(--success-tint)] text-[var(--success-text)] text-[11px] font-display font-semibold">
+                  {t('common.enrolled')}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1 text-[13px] font-semibold text-[var(--text-primary)] tabular-nums shrink-0">
+              <Star size={15} weight="fill" className="text-[#d97706]" aria-hidden="true" />
+              <span>{stats.count > 0 ? stats.average.toFixed(1) : t('common.new')}</span>
+              <span className="text-[var(--text-secondary)] font-normal">({stats.count})</span>
+            </div>
           </div>
 
-          {course.metaPills?.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 pt-0.5">
-              {course.metaPills.map((pill) => (
-                <span
-                  key={pill}
-                  className="px-2.5 py-0.5 rounded-full text-[11px] font-medium"
-                  style={{
-                    backgroundColor: t.pillBg,
-                    color: t.text,
-                    border: `1px solid ${t.pillBorder}`,
-                  }}
-                >
-                  {pill}
-                </span>
-              ))}
-            </div>
-          )}
+          <h2 className="font-display text-[21px] leading-7 font-bold tracking-tight text-[var(--text-primary)]">
+            {course.title}
+          </h2>
+
+          <div className="flex items-center gap-2">
+            <span
+              className="w-6 h-6 rounded-full font-display text-[10px] font-bold flex items-center justify-center shrink-0"
+              style={{ backgroundColor: tok.pillBg, color: tok.text }}
+              aria-hidden="true"
+            >
+              {instructorInitials}
+            </span>
+            <span className="text-[13px] text-[var(--text-secondary)] truncate">
+              {course.instructor} · {course.duration}
+            </span>
+          </div>
         </section>
 
-        {/* Sticky 4-Tab Bar (matching website Introduction.jsx) */}
+        {/* Clean 4-Tab Bar */}
         <nav
-          aria-label="Course introduction sections"
-          className="sticky top-0 z-10 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] px-4"
+          aria-label={t('detail.topTitle')}
+          className="flex items-center gap-1 p-1 bg-[var(--bg-subtle)] rounded-xl sticky top-2 z-20"
         >
-          <div className="grid grid-cols-4 gap-1">
-            {INTRO_SECTIONS.map((section) => {
-              const active = activeSection === section.id;
-              return (
-                <button
-                  key={section.id}
-                  type="button"
-                  aria-current={active ? 'page' : undefined}
-                  onClick={() => setActiveSection(section.id)}
-                  className={`min-h-[44px] border-b-2 text-xs font-display font-semibold transition-colors ${
-                    active
-                      ? 'border-[var(--accent-primary)] text-[var(--accent-primary)]'
-                      : 'border-transparent text-[var(--text-muted)]'
-                  }`}
-                >
-                  {section.label}
-                  {section.id === 'reviews' && stats.count > 0 && (
-                    <span className="ml-1 text-[11px] opacity-80">({stats.count})</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          {tabItems.map((tab) => {
+            const active = activeSection === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-selected={active}
+                onClick={() => setActiveSection(tab.id)}
+                className={`flex-1 py-2 rounded-lg text-[12.5px] font-display text-center transition-all ${
+                  active
+                    ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
+                    : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </nav>
 
-        {/* Active Section Content */}
-        <div className="px-4 py-5 space-y-5 pb-8">
-          {activeSection === 'about' && (
-            <div className="space-y-5">
-              <section className="space-y-1.5">
-                <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-                  About this course
-                </h2>
-                <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                  {course.shortDesc}
-                </p>
-              </section>
+        {/* TAB 1: ABOUT */}
+        {activeSection === 'about' && (
+          <div className="flex flex-col gap-4 animate-card-rise">
+            <section className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-2">
+              <h3 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                {t('detail.aboutHeading')}
+              </h3>
+              <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
+                {course.shortDesc}
+              </p>
+            </section>
 
-              <section className="space-y-2.5">
-                <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-                  What you&apos;ll learn
-                </h2>
-                <ul className="space-y-2">
-                  {(course.outcomes || []).map((item, idx) => (
-                    <li
-                      key={idx}
-                      className="flex items-start gap-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-3.5 text-sm text-[var(--text-secondary)] leading-relaxed"
-                    >
-                      <CheckCircle
-                        size={18}
-                        weight="fill"
-                        className="text-[var(--success)] shrink-0 mt-0.5"
-                      />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
-              <section className="space-y-2.5">
-                <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-                  Details to know
-                </h2>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-3.5 space-y-1">
-                    <GraduationCap size={18} className="text-[var(--accent-primary)]" />
-                    <p className="font-display text-xs font-bold text-[var(--text-primary)]">
-                      Passing standard
-                    </p>
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      100% on final assessment
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-3.5 space-y-1">
-                    <BookOpen size={18} className="text-[var(--accent-primary)]" />
-                    <p className="font-display text-xs font-bold text-[var(--text-primary)]">
-                      Curriculum
-                    </p>
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      {(course.syllabusModules || []).length} modules · {course.duration}
-                    </p>
-                  </div>
-                  <div className="col-span-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-3.5 flex items-start gap-3">
-                    <Certificate size={20} weight="duotone" className="text-[var(--success)] shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-display text-xs font-bold text-[var(--text-primary)]">
-                        Shareable Certificate
-                      </p>
-                      <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                        {course.certTitle || 'Official UUM CoPED Certificate of Completion'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </section>
-            </div>
-          )}
-
-          {activeSection === 'outcomes' && (
-            <section className="space-y-3">
-              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-                Learning outcomes
-              </h2>
-              <div className="space-y-2.5">
-                {(course.syllabusModules || []).map((mod) => (
-                  <div
-                    key={mod.id}
-                    className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 flex items-start gap-3"
-                  >
+            <section className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-3">
+              <h3 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                {t('detail.whatYouLearn')}
+              </h3>
+              <ul className="space-y-2.5">
+                {(course.outcomes || []).map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5">
                     <CheckCircle
                       size={18}
                       weight="fill"
                       className="text-[var(--success)] shrink-0 mt-0.5"
+                      aria-hidden="true"
                     />
-                    <div className="space-y-1">
-                      <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
-                        {mod.title}
-                      </h3>
-                      <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                        {mod.desc}
-                      </p>
-                    </div>
+                    <span className="text-[13.5px] text-[var(--text-primary)] leading-relaxed">
+                      {item}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            {/* Minimal 2x2 Details Grid */}
+            <section className="grid grid-cols-2 gap-3">
+              <div className="bg-[var(--bg-surface)] rounded-2xl p-3.5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-0.5">
+                <span className="text-[12px] text-[var(--text-secondary)]">
+                  {t('detail.passingStandard')}
+                </span>
+                <span className="text-[13.5px] font-display font-semibold text-[var(--text-primary)]">
+                  {t('detail.passingValue')}
+                </span>
+              </div>
+              <div className="bg-[var(--bg-surface)] rounded-2xl p-3.5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-0.5">
+                <span className="text-[12px] text-[var(--text-secondary)]">
+                  {t('detail.curriculum')}
+                </span>
+                <span className="text-[13.5px] font-display font-semibold text-[var(--text-primary)]">
+                  {t(modules.length === 1 ? 'common.moduleSingle' : 'common.modules', { count: modules.length })} · {course.duration}
+                </span>
+              </div>
+              <div className="bg-[var(--bg-surface)] rounded-2xl p-3.5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-0.5">
+                <span className="text-[12px] text-[var(--text-secondary)]">
+                  {t('detail.certificate')}
+                </span>
+                <span className="text-[13.5px] font-display font-semibold text-[var(--text-primary)]">
+                  {t('detail.certificateValue')}
+                </span>
+              </div>
+              <div className="bg-[var(--bg-surface)] rounded-2xl p-3.5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-0.5">
+                <span className="text-[12px] text-[var(--text-secondary)]">
+                  {t('detail.accreditation')}
+                </span>
+                <span className="text-[13.5px] font-display font-semibold text-[var(--text-primary)]">
+                  {t('detail.accreditationValue')}
+                </span>
+              </div>
+            </section>
+
+            {/* Instructor Card */}
+            <section className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex items-center gap-3.5">
+              <div
+                className="w-12 h-12 rounded-full font-display text-sm font-bold flex items-center justify-center shrink-0"
+                style={{ backgroundColor: tok.pillBg, color: tok.text }}
+                aria-hidden="true"
+              >
+                {instructorInitials}
+              </div>
+              <div className="flex flex-col min-w-0">
+                <h4 className="font-display text-[15px] font-semibold text-[var(--text-primary)] truncate">
+                  {course.instructor}
+                </h4>
+                <p className="text-[13px] text-[var(--text-secondary)] truncate">
+                  {t('detail.instructorRole', { institution: course.institution })}
+                </p>
+              </div>
+            </section>
+
+            {/* Before you enroll */}
+            <section className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-1.5">
+              <h3 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                {t('detail.beforeEnroll')}
+              </h3>
+              <p className="text-[13px] text-[var(--text-secondary)]">· {t('detail.prereq1')}</p>
+              <p className="text-[13px] text-[var(--text-secondary)]">· {t('detail.prereq2')}</p>
+            </section>
+          </div>
+        )}
+
+        {/* TAB 2: OUTCOMES */}
+        {activeSection === 'outcomes' && (
+          <div className="flex flex-col gap-5 animate-card-rise">
+            <section className="flex flex-col gap-3">
+              <h3 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                {t('detail.outcomesHeading')}
+              </h3>
+
+              {modules.map((mod, idx) => (
+                <article
+                  key={mod.id}
+                  className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-2.5"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-7 h-7 rounded-lg bg-[var(--bg-subtle)] text-[var(--accent-text)] flex items-center justify-center text-[12px] font-mono font-bold shrink-0">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <h4 className="font-display text-[15px] font-semibold text-[var(--text-primary)] leading-snug">
+                      {mod.title}
+                    </h4>
+                  </div>
+                  <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                    {mod.desc}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <span className="px-2.5 py-0.5 bg-[var(--bg-subtle)] rounded-full text-[11px] text-[var(--text-secondary)] font-medium">
+                      {course.topic}
+                    </span>
+                    <span className="px-2.5 py-0.5 bg-[var(--bg-subtle)] rounded-full text-[11px] text-[var(--text-secondary)] font-medium">
+                      {mod.duration}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </section>
+
+            {/* Career Pathways */}
+            <section className="flex flex-col gap-3">
+              <h3 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                {t('detail.careerPathways')}
+              </h3>
+              <div className="bg-[var(--bg-surface)] rounded-2xl card-elevated border border-[var(--border-hairline)]/60 divide-y divide-[var(--border-hairline)]/70 overflow-hidden">
+                {relatedPathways.map((role) => (
+                  <div key={role.id} className="p-3.5 flex flex-col gap-0.5">
+                    <span className="text-[13.5px] font-display font-semibold text-[var(--text-primary)]">
+                      {role.title}
+                    </span>
+                    <span className="text-[12px] text-[var(--text-secondary)]">
+                      {role.credentialLabel} · {role.durationLabel}
+                    </span>
                   </div>
                 ))}
               </div>
             </section>
-          )}
 
-          {activeSection === 'modules' && (
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-                  Course contents
-                </h2>
-                <span className="text-xs font-medium text-[var(--text-muted)]">
-                  {(course.syllabusModules || []).length} modules
+            {/* Accreditation Note */}
+            <div className="bg-[var(--bg-subtle)] rounded-2xl p-4 flex items-center gap-3">
+              <SealCheck size={22} weight="fill" className="text-[var(--accent-text)] shrink-0" aria-hidden="true" />
+              <div className="flex flex-col">
+                <span className="text-[13px] font-display font-semibold text-[var(--text-primary)]">
+                  {t('detail.accreditationNoteTitle')}
+                </span>
+                <span className="text-[12px] text-[var(--text-secondary)]">
+                  {t('detail.accreditationNoteSub')}
                 </span>
               </div>
-              <ol className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)] overflow-hidden">
-                {(course.syllabusModules || []).map((mod, idx) => (
-                  <li key={mod.id} className="p-4 flex items-start gap-3">
-                    <span className="w-7 h-7 rounded-full bg-[var(--accent-tint)] text-[var(--accent-text)] font-display text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
-                      {idx + 1}
-                    </span>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
-                        {mod.title}
-                      </h3>
-                      <p className="text-xs text-[var(--text-secondary)]">{mod.desc}</p>
-                      <p className="text-[11px] text-[var(--text-muted)] inline-flex items-center gap-2 pt-0.5">
-                        <span>{mod.lessons} lessons</span>
-                        <span>·</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock size={12} />
-                          {mod.duration}
-                        </span>
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
+            </div>
+          </div>
+        )}
 
-          {activeSection === 'reviews' && (
-            <section className="space-y-4">
-              {/* Rating Summary Card */}
-              <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 flex items-center gap-5">
-                <div className="text-center shrink-0">
-                  <p className="font-display text-3xl font-bold text-[var(--text-primary)] tabular-nums">
-                    {stats.count > 0 ? stats.average.toFixed(1) : '-'}
+        {/* TAB 3: MODULES */}
+        {activeSection === 'modules' && (
+          <div className="flex flex-col gap-3 animate-card-rise">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                {t('detail.modulesHeading')}
+              </h3>
+              <span className="text-[12.5px] text-[var(--text-secondary)] tabular-nums">
+                {t(modules.length === 1 ? 'common.moduleSingle' : 'common.modules', { count: modules.length })} ·{' '}
+                {t('common.lessons', { count: totalLessons })}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              {modules.map((mod, idx) => {
+                const expanded = expandedModuleIdx === idx;
+                const modLessons = mod.lessons || [];
+
+                return (
+                  <div
+                    key={mod.id}
+                    className="bg-[var(--bg-surface)] rounded-2xl card-elevated border border-[var(--border-hairline)]/60 overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      onClick={() => setExpandedModuleIdx(expanded ? -1 : idx)}
+                      className="w-full text-left p-4 flex items-center justify-between gap-3 hover:bg-[var(--bg-subtle)]/40 transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-8 h-8 rounded-full bg-[var(--bg-subtle)] text-[var(--accent-text)] flex items-center justify-center font-mono font-bold text-[13px] shrink-0">
+                          {idx + 1}
+                        </span>
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-display text-[14px] text-[var(--text-primary)] font-semibold truncate">
+                            {mod.title}
+                          </span>
+                          <span className="text-[12px] text-[var(--text-secondary)]">
+                            {t('common.lessons', { count: modLessons.length || 1 })} · {mod.duration}
+                          </span>
+                        </div>
+                      </div>
+                      <CaretDown
+                        size={18}
+                        weight="bold"
+                        className={`text-[var(--text-outline)] shrink-0 transition-transform duration-200 ${
+                          expanded ? 'rotate-180' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    {expanded && (
+                      <div className="px-4 pb-4 space-y-2">
+                        {mod.desc && <p className="text-xs text-[var(--text-secondary)] pb-1">{mod.desc}</p>}
+                        {modLessons.map((les) => {
+                          const isVideo = les.contentType === 'video';
+                          return (
+                            <button
+                              key={les.id}
+                              type="button"
+                              onClick={() => onOpenModule?.(course, idx)}
+                              className="pressable w-full flex items-center justify-between p-2.5 rounded-xl gap-2 bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] text-left"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {isVideo ? (
+                                  <PlayCircle size={17} weight="duotone" className="text-[var(--accent-text)] shrink-0" />
+                                ) : (
+                                  <TerminalWindow size={17} weight="duotone" className="text-[var(--accent-text)] shrink-0" />
+                                )}
+                                <span className="text-[13px] text-[var(--text-primary)] font-medium truncate">
+                                  {les.title}
+                                </span>
+                              </div>
+                              <span className="text-[12px] text-[var(--text-secondary)] shrink-0 tabular-nums">
+                                {les.duration}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: REVIEWS */}
+        {activeSection === 'reviews' && (
+          <div className="flex flex-col gap-4 animate-card-rise">
+            {/* Rating Summary Card */}
+            <div className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex items-center gap-5">
+              <div className="text-center shrink-0">
+                <p className="font-display text-3xl font-bold text-[var(--text-primary)] tabular-nums">
+                  {stats.count > 0 ? stats.average.toFixed(1) : '-'}
+                </p>
+                <div className="flex items-center justify-center gap-0.5 mt-1">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star
+                      key={s}
+                      size={13}
+                      weight={s <= Math.round(stats.average) ? 'fill' : 'regular'}
+                      className={
+                        s <= Math.round(stats.average)
+                          ? 'text-[#d97706]'
+                          : 'text-[var(--border-strong)]'
+                      }
+                    />
+                  ))}
+                </div>
+                <p className="text-[11px] text-[var(--text-secondary)] mt-1">
+                  {t(stats.count === 1 ? 'detail.reviewSingle' : 'detail.reviewsCount', {
+                    count: stats.count,
+                  })}
+                </p>
+              </div>
+
+              <div className="flex-1 space-y-1.5">
+                {[5, 4, 3, 2, 1].map((starNum) => {
+                  const c = stats.reviews.filter((r) => Math.round(r.rating) === starNum).length;
+                  const w = stats.count ? (c / stats.count) * 100 : 0;
+                  return (
+                    <div key={starNum} className="flex items-center gap-2 text-[11px] tabular-nums">
+                      <span className="w-6 text-[var(--text-secondary)] font-mono">{starNum}★</span>
+                      <div className="flex-1 h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[var(--accent-primary)]"
+                          style={{ width: `${w}%` }}
+                        />
+                      </div>
+                      <span className="w-4 text-right text-[var(--text-muted)]">{c}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Inline Review Form */}
+            {isEnrolled ? (
+              <form
+                onSubmit={handleInlineReviewSubmit}
+                className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-3"
+              >
+                <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
+                  {userRating ? t('detail.updateReview') : t('detail.shareExperience')}
+                </h3>
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setInlineRating(s)}
+                      aria-label={`${s}★`}
+                      className="p-1"
+                    >
+                      <Star
+                        size={24}
+                        weight={inlineRating >= s ? 'fill' : 'regular'}
+                        className={
+                          inlineRating >= s ? 'text-[#d97706]' : 'text-[var(--border-strong)]'
+                        }
+                      />
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  value={inlineReview}
+                  onChange={(e) => setInlineReview(e.target.value)}
+                  placeholder={t('detail.reviewPlaceholder')}
+                  className="w-full rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] px-3 py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-outline)] focus:outline-none focus:border-[var(--accent-primary)]"
+                />
+                {reviewSavedNotice && (
+                  <p className="text-xs font-semibold text-[var(--success-text)]">
+                    {t('detail.reviewSaved')}
                   </p>
-                  <div className="flex items-center justify-center gap-0.5 mt-1">
+                )}
+                <button
+                  type="submit"
+                  disabled={inlineRating < 1}
+                  className="pressable h-10 px-4 rounded-xl bg-[var(--accent-primary)] text-white font-display text-xs font-semibold disabled:opacity-45"
+                >
+                  {userRating ? t('detail.updateReview') : t('detail.submitReview')}
+                </button>
+              </form>
+            ) : (
+              <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)]/60 p-4 text-[13px] text-[var(--text-secondary)] card-elevated">
+                {t('detail.enrollToReview')}
+              </div>
+            )}
+
+            {/* Reviews List */}
+            <div className="space-y-3">
+              {stats.reviews.map((rev, idx) => (
+                <article
+                  key={`${rev.author}-${idx}`}
+                  className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-[13px] font-semibold text-[var(--text-primary)]">
+                      {rev.author}
+                    </span>
+                    <span className="text-[11px] text-[var(--text-muted)]">{rev.date}</span>
+                  </div>
+                  <div className="flex items-center gap-0.5">
                     {[1, 2, 3, 4, 5].map((s) => (
                       <Star
                         key={s}
                         size={13}
-                        weight={s <= Math.round(stats.average) ? 'fill' : 'regular'}
+                        weight={s <= rev.rating ? 'fill' : 'regular'}
                         className={
-                          s <= Math.round(stats.average)
-                            ? 'text-[#D97706]'
-                            : 'text-[var(--border-strong)]'
+                          s <= rev.rating ? 'text-[#d97706]' : 'text-[var(--border-strong)]'
                         }
                       />
                     ))}
                   </div>
-                  <p className="text-[11px] text-[var(--text-muted)] mt-1">
-                    {stats.count} {stats.count === 1 ? 'review' : 'reviews'}
-                  </p>
-                </div>
-
-                <div className="flex-1 space-y-1.5">
-                  {[5, 4, 3, 2, 1].map((starNum) => {
-                    const c = stats.reviews.filter((r) => Math.round(r.rating) === starNum).length;
-                    const w = stats.count ? (c / stats.count) * 100 : 0;
-                    return (
-                      <div key={starNum} className="flex items-center gap-2 text-[11px] tabular-nums">
-                        <span className="w-8 text-[var(--text-secondary)]">{starNum}★</span>
-                        <div className="flex-1 h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-[var(--accent-primary)]"
-                            style={{ width: `${w}%` }}
-                          />
-                        </div>
-                        <span className="w-4 text-right text-[var(--text-muted)]">{c}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Inline Review Form (when enrolled) */}
-              {isEnrolled ? (
-                <form
-                  onSubmit={handleInlineReviewSubmit}
-                  className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-3"
-                >
-                  <h3 className="font-display text-sm font-bold text-[var(--text-primary)]">
-                    {userRating ? 'Update your review' : 'Share your experience'}
-                  </h3>
-                  <div className="flex items-center gap-1">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => setInlineRating(s)}
-                        aria-label={`${s} star${s === 1 ? '' : 's'}`}
-                        className="p-1"
-                      >
-                        <Star
-                          size={24}
-                          weight={inlineRating >= s ? 'fill' : 'regular'}
-                          className={
-                            inlineRating >= s ? 'text-[#D97706]' : 'text-[var(--border-strong)]'
-                          }
-                        />
-                      </button>
-                    ))}
-                  </div>
-                  <textarea
-                    rows={2}
-                    maxLength={500}
-                    value={inlineReview}
-                    onChange={(e) => setInlineReview(e.target.value)}
-                    placeholder="What did you like about this course?"
-                    className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
-                  />
-                  {reviewSavedNotice && (
-                    <p className="text-xs font-semibold text-[var(--success-text)]">
-                      Review saved.
+                  {rev.review && (
+                    <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                      {rev.review}
                     </p>
                   )}
-                  <button
-                    type="submit"
-                    disabled={inlineRating < 1}
-                    className="min-h-[42px] px-4 rounded-xl bg-[var(--accent-primary)] text-white font-display text-xs font-semibold disabled:opacity-45"
-                  >
-                    {userRating ? 'Update review' : 'Submit review'}
-                  </button>
-                </form>
-              ) : (
-                <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-3.5 text-xs text-[var(--text-secondary)]">
-                  Enroll in this course to leave a star rating and review.
-                </div>
-              )}
-
-              {/* Reviews List */}
-              <div className="space-y-2.5">
-                {stats.reviews.map((rev, idx) => (
-                  <article
-                    key={`${rev.author}-${idx}`}
-                    className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-3.5 space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-xs font-bold text-[var(--text-primary)]">
-                        {rev.author}
-                      </span>
-                      <span className="text-[11px] text-[var(--text-muted)]">{rev.date}</span>
-                    </div>
-                    <div className="flex items-center gap-0.5">
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <Star
-                          key={s}
-                          size={13}
-                          weight={s <= rev.rating ? 'fill' : 'regular'}
-                          className={
-                            s <= rev.rating ? 'text-[#D97706]' : 'text-[var(--border-strong)]'
-                          }
-                        />
-                      ))}
-                    </div>
-                    {rev.review && (
-                      <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                        {rev.review}
-                      </p>
-                    )}
-                  </article>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Sticky Bottom Enroll / Resume Bar (matching website Introduction.jsx footer) */}
+      {/* Clean Sticky Bottom Bar */}
       <footer
-        className="px-4 pt-3 bg-[var(--bg-surface)] border-t border-[var(--border-hairline)] flex items-center justify-between gap-4 shrink-0"
+        className="fixed bottom-0 inset-x-0 z-40 max-w-[430px] mx-auto footer-translucent px-4 pt-3 border-t border-[var(--border-hairline)]/60"
         style={{ paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom, 0.875rem))' }}
       >
-        <div>
-          <p className="text-[11px] font-medium text-[var(--text-muted)]">Course fee</p>
-          <p className="font-display text-base font-bold text-[var(--text-primary)] tabular-nums">
-            {isCommercial ? `RM ${Number(course.price).toFixed(2)}` : 'Free'}
-          </p>
-        </div>
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col shrink-0">
+            <span className="text-[11px] text-[var(--text-secondary)] font-medium">
+              {t('detail.courseFee')}
+            </span>
+            <span
+              className={`font-display text-[18px] leading-6 font-bold tabular-nums ${
+                isCommercial ? 'text-[var(--text-primary)]' : 'text-[var(--success)]'
+              }`}
+            >
+              {isCommercial ? `RM ${Number(course.price).toFixed(0)}` : t('common.free')}
+            </span>
+          </div>
 
-        <button
-          type="button"
-          onClick={isEnrolled ? () => onEnterCourse(course.id) : handleEnrollClick}
-          className={`flex-1 max-w-[240px] min-h-[48px] px-5 rounded-xl font-display text-sm font-semibold text-white inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform ${
-            isEnrolled
-              ? 'bg-[var(--success)]'
-              : 'bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)]'
-          }`}
-        >
-          <span>{primaryCtaLabel}</span>
-          <ArrowRight size={16} weight="bold" />
-        </button>
+          <button
+            type="button"
+            onClick={isEnrolled ? () => onEnterCourse(course.id) : handleEnrollButtonClick}
+            className={`pressable flex-1 h-12 px-5 rounded-xl text-white font-display text-[14px] font-semibold flex items-center justify-center gap-1.5 ${
+              isEnrolled
+                ? 'bg-[var(--success)] hover:bg-[var(--success-dark)]'
+                : 'bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)]'
+            }`}
+          >
+            <span>{primaryCtaLabel}</span>
+            <ArrowRight size={17} weight="bold" aria-hidden="true" />
+          </button>
+        </div>
       </footer>
 
-      {/* Paid Course Enrollment Confirmation Modal */}
-      {showCommercialConfirm && isCommercial && (
+      {/* Enrollment Confirmation Bottom Sheet (Matches code_apk_21.md) */}
+      {showEnrollConfirm && (
         <div
-          className="fixed inset-0 z-50 max-w-[460px] mx-auto bg-slate-900/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 max-w-[430px] mx-auto bg-[#283044]/45 flex items-end justify-center"
           role="dialog"
           aria-modal="true"
-          aria-label="Enrollment Confirmation"
+          aria-label={t('enroll.confirmTitle')}
+          onClick={() => setShowEnrollConfirm(false)}
         >
-          <div
-            className="w-full rounded-t-3xl sm:rounded-2xl bg-[var(--bg-surface)] border-t sm:border border-[var(--border-hairline)] p-5 space-y-4"
-            style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}
+          <section
+            onClick={(e) => e.stopPropagation()}
+            className="w-full rounded-t-3xl bg-[var(--bg-surface)] px-5 pt-3 flex flex-col gap-5"
+            style={{
+              paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom, 1.5rem))',
+              boxShadow: 'var(--sheet-shadow)',
+            }}
           >
+            <div className="w-10 h-1 rounded-full bg-[var(--border-strong)]/60 mx-auto" />
+
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-display font-semibold text-[var(--success)]">
-                  Enrollment Confirmation
-                </p>
-                <h2 className="font-display text-base font-bold text-[var(--text-primary)] mt-0.5">
-                  {course.title}
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <h2 className="font-display text-[18px] font-bold text-[var(--text-primary)]">
+                  {t('enroll.confirmTitle')}
                 </h2>
+                <p className="text-[13px] text-[var(--text-secondary)] truncate">
+                  {course.title}
+                </p>
               </div>
               <button
                 type="button"
-                onClick={() => setShowCommercialConfirm(false)}
-                className="w-8 h-8 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center"
+                aria-label={t('common.close')}
+                onClick={() => setShowEnrollConfirm(false)}
+                className="w-9 h-9 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--text-muted)] shrink-0"
               >
-                <X size={15} weight="bold" />
+                <X size={17} weight="bold" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="rounded-xl border border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)] text-sm">
-              <div className="p-3 flex justify-between">
-                <span className="text-[var(--text-secondary)]">Plan</span>
-                <span className="font-display font-semibold text-[var(--text-primary)]">
-                  One-time access
+            <div className="bg-[var(--bg-subtle)] rounded-2xl p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] text-[var(--text-secondary)]">
+                  {t('enroll.feeLabel')}
+                </span>
+                <span
+                  className={`font-display text-[18px] font-bold tabular-nums ${
+                    isCommercial ? 'text-[var(--accent-text)]' : 'text-[var(--success)]'
+                  }`}
+                >
+                  {isCommercial ? `RM ${Number(course.price).toFixed(2)}` : t('common.free')}
                 </span>
               </div>
-              <div className="p-3 flex justify-between bg-[var(--warm-tint)]">
-                <span className="text-[var(--warm-text)] font-medium">Course fee</span>
-                <span className="font-display font-bold text-[var(--warm-text)] tabular-nums">
-                  RM {Number(course.price).toFixed(2)}
-                </span>
-              </div>
+              <div className="h-px bg-[var(--border-hairline)]" />
+              <ul className="flex flex-col gap-2">
+                {[
+                  t('enroll.benefit1', { count: modules.length || 3 }),
+                  t('enroll.benefit2'),
+                  t('enroll.benefit3'),
+                ].map((line, i) => (
+                  <li key={i} className="flex items-center gap-2 text-[13px] text-[var(--text-primary)]">
+                    <CheckCircle size={17} weight="fill" className="text-[var(--success)] shrink-0" aria-hidden="true" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setShowCommercialConfirm(false)}
-                className="min-h-[46px] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-display text-sm font-semibold text-[var(--text-primary)]"
-              >
-                Cancel
-              </button>
+            <div className="flex flex-col gap-2.5">
               <button
                 type="button"
                 onClick={() => {
-                  setShowCommercialConfirm(false);
+                  setShowEnrollConfirm(false);
                   onEnroll(course.id);
                 }}
-                className="min-h-[46px] rounded-xl bg-[var(--success)] text-white font-display text-sm font-semibold"
+                className="pressable w-full h-12 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[15px] font-semibold flex items-center justify-center gap-2"
               >
-                Confirm Enrollment
+                <Lock size={16} weight="bold" aria-hidden="true" />
+                <span>
+                  {isCommercial
+                    ? t('enroll.payAndEnroll', { price: course.price })
+                    : t('enroll.confirmFree')}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowEnrollConfirm(false)}
+                className="pressable w-full h-11 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] font-display text-[13px] font-medium hover:bg-[var(--bg-container)]"
+              >
+                {t('common.cancel')}
               </button>
             </div>
-          </div>
+          </section>
         </div>
       )}
     </div>

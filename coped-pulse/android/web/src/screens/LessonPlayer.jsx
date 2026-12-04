@@ -1,32 +1,34 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowCounterClockwise,
+  ArrowLeft,
   ArrowRight,
-  BookOpenText,
+  ArrowSquareOut,
+  BookOpen,
   Camera,
+  CaretDown,
   Check,
   CheckCircle,
-  Code,
   FileText,
   GraduationCap,
   Info,
-  Lightbulb,
   Play,
   Question,
+  SealCheck,
   Sparkle,
+  TerminalWindow,
   WarningCircle,
-  X,
 } from '@phosphor-icons/react';
+import { BottomSheet } from '../components/BottomSheet';
+import { MarkdownContent } from '../components/MarkdownContent';
 import { SpotlightTutorial } from '../components/SpotlightTutorial';
+import { VideoLectureCard } from '../components/VideoLectureCard';
+import { useI18n } from '../i18n/I18nContext';
+import { extractYouTubeVideoId } from '../utils/youtube';
 
-const STAGE_TABS = [
-  { key: 0, label: 'Concept' },
-  { key: 1, label: 'Lab' },
-  { key: 2, label: 'Notes' },
-  { key: 3, label: 'Quiz' },
-];
-
-const STYLE_KEYS = ['visual', 'story', 'shortcut'];
+const NOTES_STORAGE_PREFIX = 'coped_pulse_notes_v3_';
+const BIT_VALUES = [16, 8, 4, 2, 1];
+const BIT_POWERS = ['2⁴', '2³', '2²', '2¹', '2⁰'];
 
 function buildParabolaPath(a, c) {
   const pts = [];
@@ -45,10 +47,10 @@ export function LessonPlayer({
   course,
   node,
   initialStage,
+  completedNodeIds = [],
   isAuthenticated = false,
   isEnrolled = true,
   ftueActive,
-  ftueStep,
   onFtueNext,
   onFtueSkip,
   onReplayTutorial,
@@ -59,65 +61,171 @@ export function LessonPlayer({
   onCompleteNode,
   onOpenProfileCerts,
 }) {
+  const { t } = useI18n();
+  const modules = course?.syllabusModules || [];
+
+  const initialModuleIndex = useMemo(() => {
+    if (!modules.length) return 0;
+    if (typeof node?.moduleIndex === 'number' && modules[node.moduleIndex]) {
+      return node.moduleIndex;
+    }
+    const found = modules.findIndex((m) => m.id === node?.id);
+    return found >= 0 ? found : 0;
+  }, [modules, node?.id, node?.moduleIndex]);
+
+  const [moduleIndex, setModuleIndex] = useState(initialModuleIndex);
+  const [lessonIndex, setLessonIndex] = useState(0);
   const [stage, setStage] = useState(initialStage ?? node?.stage ?? 0);
+  const [moduleDrawerOpen, setModuleDrawerOpen] = useState(false);
+  const [showTranscript, setShowTranscript] = useState(false);
   const [showCommercialConfirm, setShowCommercialConfirm] = useState(false);
-  const [teachingStyle, setTeachingStyle] = useState('visual');
+
+  const activeModule = modules[moduleIndex] || modules[0] || null;
+  const moduleLessons = activeModule?.lessons || [];
+  const activeSubLesson = moduleLessons[lessonIndex] || moduleLessons[0] || null;
+
+  // Real chapter completion tracking (certificate unlocks ONLY when all chapters are done)
+  const completedSet = useMemo(() => new Set(completedNodeIds), [completedNodeIds]);
+  const totalChapters = Math.max(1, modules.length);
+  const completedCount = useMemo(
+    () => modules.filter((m) => completedSet.has(m.id)).length,
+    [modules, completedSet]
+  );
+  const remainingCount = Math.max(0, totalChapters - completedCount);
+  const willCompleteCourse = useMemo(
+    () =>
+      Boolean(
+        isEnrolled &&
+          activeModule &&
+          modules.length > 0 &&
+          modules.every((m) => m.id === activeModule.id || completedSet.has(m.id))
+      ),
+    [isEnrolled, activeModule, modules, completedSet]
+  );
+  const remainingAfterCurrent = useMemo(() => {
+    if (!activeModule) return remainingCount;
+    const afterSet = new Set(completedSet);
+    afterSet.add(activeModule.id);
+    return Math.max(0, modules.filter((m) => !afterSet.has(m.id)).length);
+  }, [activeModule, completedSet, modules, remainingCount]);
+  const nextIncompleteIndex = useMemo(() => {
+    if (!modules.length) return -1;
+    const isDoneOrCurrent = (idx) => {
+      const m = modules[idx];
+      return !m || m.id === activeModule?.id || completedSet.has(m.id);
+    };
+    for (let i = moduleIndex + 1; i < modules.length; i++) {
+      if (!isDoneOrCurrent(i)) return i;
+    }
+    for (let i = 0; i < moduleIndex; i++) {
+      if (!isDoneOrCurrent(i)) return i;
+    }
+    return -1;
+  }, [modules, moduleIndex, activeModule?.id, completedSet]);
+
+  // Build real quiz set: active module quizzes if any, else course final assessments
+  const activeQuizzes = useMemo(() => {
+    const modQs = activeModule?.quizzes || [];
+    if (modQs.length > 0) return modQs;
+    const finalQs = course?.finalAssessments || [];
+    if (finalQs.length > 0) return finalQs;
+    return modules.flatMap((m) => m.quizzes || []).slice(0, 5);
+  }, [activeModule, course?.finalAssessments, modules]);
+
+  const isUsingFinalAssessments =
+    (activeModule?.quizzes || []).length === 0 && (course?.finalAssessments || []).length > 0;
+  // Lock Final Assessment until all prior modules are completed so Chapter 1 cannot trigger it
+  const finalAssessmentLocked =
+    isUsingFinalAssessments && remainingCount > 0 && !willCompleteCourse;
+
+  // Personal notes persisted per course & module
+  const noteStorageKey = `${NOTES_STORAGE_PREFIX}${course?.id}_${activeModule?.id || 'm0'}`;
+  const [personalNote, setPersonalNote] = useState('');
+  const [noteSavedBadge, setNoteSavedBadge] = useState(false);
+
+  // Interactive Lab states
+  const [pyLimit, setPyLimit] = useState(4);
+  const [pyStep, setPyStep] = useState(1);
+  const [pyHasRun, setPyHasRun] = useState(false);
+  const [balance, setBalance] = useState({ a: 2, b: 5, r: 13, tilt: 0 });
+  const [quad, setQuad] = useState({ a: 1, c: 0 });
+  const [bits, setBits] = useState([0, 0, 0, 0, 0]);
+  const [bizPrice, setBizPrice] = useState(20);
+  const [bizUnits, setBizUnits] = useState(20);
+
+  // Paper-Scan & Quiz states
+  const [worksheetMode, setWorksheetMode] = useState('idle');
+  const [uploadedName, setUploadedName] = useState('');
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [answersByQId, setAnswersByQId] = useState({});
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
+
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
+    setModuleIndex(initialModuleIndex);
+    setLessonIndex(0);
     setStage(initialStage ?? node?.stage ?? 0);
-    setFeedback(null);
+    setShowTranscript(false);
     setShowCommercialConfirm(false);
-  }, [course?.id, node?.id, initialStage]);
+  }, [course?.id, initialModuleIndex, initialStage, node?.stage]);
+
+  useEffect(() => {
+    setLessonIndex(0);
+    setShowTranscript(false);
+    setQuizIndex(0);
+    setAnswersByQId({});
+    setQuizSubmitted(false);
+    setNoteSavedBadge(false);
+    try {
+      setPersonalNote(localStorage.getItem(noteStorageKey) || '');
+    } catch {
+      setPersonalNote('');
+    }
+  }, [noteStorageKey]);
+
+  const handleNoteChange = (val) => {
+    setPersonalNote(val);
+    setNoteSavedBadge(true);
+    try {
+      localStorage.setItem(noteStorageKey, val);
+    } catch {
+      // ignore
+    }
+  };
 
   const isCommercial = course.billingType !== 'free' && Number(course.price || 0) > 0;
 
-  const updateStage = (nextStage) => {
+  const updateStage = (nextStage, overrideMod = null) => {
     setStage(nextStage);
-    setFeedback(null);
-    onStageChange?.(nextStage);
+    onStageChange?.(nextStage, overrideMod);
+  };
+
+  const selectChapter = (idx) => {
+    const targetMod = modules[idx];
+    if (!targetMod) return;
+    setModuleIndex(idx);
+    updateStage(0, targetMod);
   };
 
   const handleEnrollClick = () => {
     if (!isAuthenticated) {
-      onEnrollFromTopic?.(course, node, stage);
+      onEnrollFromTopic?.(course, activeModule || node, stage);
       return;
     }
     if (isCommercial) {
       setShowCommercialConfirm(true);
       return;
     }
-    onEnrollFromTopic?.(course, node, stage);
+    onEnrollFromTopic?.(course, activeModule || node, stage);
   };
 
-  // Python Runner Sandbox state
-  const [pyLimit, setPyLimit] = useState(4);
-  const [pyStep, setPyStep] = useState(1);
-  const [pyHasRun, setPyHasRun] = useState(false);
-
-  // Linear Balance Scale state (2x + 5 = 13)
-  const [balance, setBalance] = useState({ a: 2, b: 5, r: 13, tilt: 0 });
-
-  // Quadratic Parabola state
-  const [quad, setQuad] = useState({ a: 1, c: 0 });
-
-  // Data / Business Break-even state
-  const [bizPrice, setBizPrice] = useState(20);
-  const [bizUnits, setBizUnits] = useState(20);
-
-  // Notes & Worksheet & Quiz state
-  const [noteUnderstood, setNoteUnderstood] = useState(false);
-  const [worksheetMode, setWorksheetMode] = useState('idle'); // 'idle' | 'sample' | 'uploaded'
-  const [uploadedName, setUploadedName] = useState('');
-  const [selectedOption, setSelectedOption] = useState(null);
-  const [feedback, setFeedback] = useState(null);
-
-  const fileInputRef = useRef(null);
+  // Interactive Lab computations
+  const labKind = activeModule?.interactiveKind || course.interactiveKind || 'python';
 
   const pyTerms = useMemo(() => {
     const items = [];
-    for (let i = 1; i <= pyLimit; i++) {
-      items.push(i * pyStep);
-    }
+    for (let i = 1; i <= pyLimit; i++) items.push(i * pyStep);
     return items;
   }, [pyLimit, pyStep]);
   const pyTotal = pyTerms.reduce((acc, v) => acc + v, 0);
@@ -126,33 +234,22 @@ export function LessonPlayer({
   const isBalanceSolved = balance.a === 1 && balance.b === 0 && balance.r === 4;
   const isQuadSolved = quad.a === -1 && quad.c === 4;
 
+  const bitsTarget = 13;
+  const bitsDecimal = bits.reduce((sum, bit, i) => sum + (bit ? BIT_VALUES[i] : 0), 0);
+  const bitsString = bits.join('');
+  const isBitsSolved = bitsDecimal === bitsTarget;
+
   const bizFixedCost = 400;
   const bizUnitCost = 10;
   const bizMargin = bizPrice - bizUnitCost;
   const bizProfit = bizMargin * bizUnits - bizFixedCost;
   const isDataSolved = bizProfit >= 200;
 
-  const sandboxSolved =
-    course.interactiveKind === 'python'
-      ? isPythonSolved
-      : course.interactiveKind === 'quadratic'
-      ? isQuadSolved
-      : course.interactiveKind === 'data'
-      ? isDataSolved
-      : isBalanceSolved;
-
   const handleBalanceOp = (op) => {
-    setFeedback(null);
     setBalance((prev) => {
-      if (op === 'sub5' && prev.b === 5) {
-        return { a: prev.a, b: 0, r: prev.r - 5, tilt: 0 };
-      }
-      if (op === 'div2' && prev.b === 0 && prev.a === 2) {
-        return { a: 1, b: 0, r: prev.r / 2, tilt: 0 };
-      }
-      if (op === 'div2' && prev.b !== 0) {
-        return { ...prev, tilt: -5 };
-      }
+      if (op === 'sub5' && prev.b === 5) return { a: prev.a, b: 0, r: prev.r - 5, tilt: 0 };
+      if (op === 'div2' && prev.b === 0 && prev.a === 2) return { a: 1, b: 0, r: prev.r / 2, tilt: 0 };
+      if (op === 'div2' && prev.b !== 0) return { ...prev, tilt: -5 };
       return { ...prev, tilt: 5 };
     });
   };
@@ -164,259 +261,425 @@ export function LessonPlayer({
     setWorksheetMode('uploaded');
   };
 
+  // Multi-question Quiz computations
+  const currentQuiz = activeQuizzes[quizIndex] || null;
+  const selectedKeyForCurrent = currentQuiz ? answersByQId[currentQuiz.id] : null;
+  const correctCount = activeQuizzes.filter((q) => answersByQId[q.id] === q.correctKey).length;
+  const allAnswered = activeQuizzes.length > 0 && activeQuizzes.every((q) => Boolean(answersByQId[q.id]));
+  const isPerfectQuiz = activeQuizzes.length > 0 && correctCount === activeQuizzes.length;
+
+  const handleSelectOption = (qId, optKey) => {
+    setAnswersByQId((prev) => ({ ...prev, [qId]: optKey }));
+  };
+
   const handlePrimaryAction = () => {
-    if (stage === 0) {
-      updateStage(1);
+    if (stage < 3) {
+      updateStage(stage + 1);
       return;
     }
 
-    if (stage === 1) {
-      if (sandboxSolved) {
-        updateStage(2);
+    // Stage 3: Quiz navigation & completion
+    if (finalAssessmentLocked || activeQuizzes.length === 0) {
+      if (!isEnrolled) {
+        handleEnrollClick();
+        return;
+      }
+      if (activeModule?.id) {
+        onCompleteNode(course.id, activeModule.id);
+      }
+      if (willCompleteCourse) {
+        onClose();
+        onOpenProfileCerts();
+      } else if (nextIncompleteIndex >= 0) {
+        selectChapter(nextIncompleteIndex);
       } else {
-        setFeedback({
-          ok: false,
-          title: 'Keep experimenting',
-          message:
-            course.interactiveKind === 'python'
-              ? 'Try limit = 5 and step = 2, then tap Run Python to reach Total = 30.'
-              : course.interactiveKind === 'quadratic'
-              ? 'Slide a to -1 and c to 4 to match f(x) = -x² + 4.'
-              : course.interactiveKind === 'data'
-              ? 'Increase selling price or units sold until Net Profit reaches RM 200.'
-              : 'Remove +5 from both pans first, then divide both sides by 2.',
-        });
+        onClose();
       }
       return;
     }
 
-    if (stage === 2) {
-      updateStage(3);
+    if (!quizSubmitted) {
+      if (quizIndex < activeQuizzes.length - 1) {
+        setQuizIndex((i) => i + 1);
+        return;
+      }
+      setQuizSubmitted(true);
       return;
     }
 
-    // Stage 3: Quiz validation
-    if (!selectedOption) {
-      setFeedback({
-        ok: false,
-        title: 'Choose an answer',
-        message: 'Select one option below before checking your answer.',
-      });
-      return;
-    }
-
-    if (selectedOption === course.lesson.quizAnswer) {
-      setFeedback({
-        ok: true,
-        title: `Correct · +${node?.xp || 50} XP earned`,
-        message: course.lesson.quizExplanation,
-        isFinal: true,
-      });
+    if (isPerfectQuiz) {
+      if (!isEnrolled) {
+        handleEnrollClick();
+        return;
+      }
+      if (activeModule?.id) {
+        onCompleteNode(course.id, activeModule.id);
+      }
+      if (willCompleteCourse) {
+        onClose();
+        onOpenProfileCerts();
+      } else if (nextIncompleteIndex >= 0) {
+        selectChapter(nextIncompleteIndex);
+      } else {
+        onClose();
+      }
     } else {
-      setFeedback({
-        ok: false,
-        title: 'Not quite yet',
-        message: 'Review the worked steps in Notes or switch Teaching Styles, then try again.',
-      });
+      // Retry quiz
+      setAnswersByQId({});
+      setQuizIndex(0);
+      setQuizSubmitted(false);
     }
   };
 
-  const activeStyle =
-    course.lesson.teachingStyles[teachingStyle] || course.lesson.teachingStyles.visual;
+  const stageTabs = [
+    { key: 0, label: t('lesson.stageConcept') },
+    { key: 1, label: t('lesson.stageLab') },
+    { key: 2, label: t('lesson.stageNotes') },
+    { key: 3, label: t('lesson.stageQuiz') },
+  ];
+
+  const progressWidth = `${((stage + 1) / 4) * 100}%`;
+
+  const primaryCtaLabel =
+    stage === 0
+      ? t('lesson.toLab')
+      : stage === 1
+      ? t('lesson.toNotes')
+      : stage === 2
+      ? t('lesson.toQuiz')
+      : finalAssessmentLocked || activeQuizzes.length === 0
+      ? !isEnrolled
+        ? t('lesson.enrollToSave')
+        : nextIncompleteIndex >= 0
+        ? t('lesson.nextChapter')
+        : t('lesson.finishChapter')
+      : !quizSubmitted
+      ? quizIndex < activeQuizzes.length - 1
+        ? t('lesson.quizNextQuestion')
+        : t('lesson.checkAnswer')
+      : isPerfectQuiz
+      ? !isEnrolled
+        ? t('lesson.enrollToSave')
+        : willCompleteCourse
+        ? t('lesson.finishCourseGetCert')
+        : nextIncompleteIndex >= 0
+        ? t('lesson.nextChapter')
+        : t('lesson.finishChapter')
+      : t('lesson.quizRetry');
+
+  // Resolve primary video URL for the active sub-lesson (or module)
+  const subLessonVideoUrl =
+    activeSubLesson && extractYouTubeVideoId(activeSubLesson.contentUrl)
+      ? activeSubLesson.contentUrl
+      : activeSubLesson?.contentType === 'video'
+      ? activeSubLesson.contentUrl
+      : '';
+  const activeTranscript = activeSubLesson?.transcript || activeModule?.transcript || '';
 
   return (
-    <div className="fixed inset-0 z-40 max-w-[460px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col overflow-hidden">
-      {/* Top Bar */}
+    <div className="fixed inset-0 z-40 max-w-[430px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col overflow-hidden">
+      {/* Contextual Top Bar */}
       <header
-        className="px-4 pb-3 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] shrink-0 space-y-3"
-        style={{ paddingTop: 'max(0.875rem, env(safe-area-inset-top, 0.875rem))' }}
+        className="sticky top-0 z-30 bar-translucent shrink-0"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="h-16 px-4 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close lesson"
-            className="w-10 h-10 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--text-primary)] active:scale-[0.95] transition-transform shrink-0"
+            aria-label={t('common.back')}
+            className="pressable w-10 h-10 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] flex items-center justify-center text-[var(--text-primary)] shrink-0"
           >
-            <X size={18} weight="bold" />
+            <ArrowLeft size={19} weight="bold" aria-hidden="true" />
           </button>
 
-          <div className="min-w-0 text-center">
-            <p className="text-[11px] font-medium text-[var(--text-muted)] truncate">
-              {course.unitCode}
-            </p>
-            <h1 className="font-display text-sm font-bold text-[var(--text-primary)] truncate">
-              {course.unitTitle}
-            </h1>
-          </div>
+          <button
+            type="button"
+            onClick={() => setModuleDrawerOpen(true)}
+            className="flex flex-col items-center min-w-0 flex-1 text-center px-1"
+          >
+            <span className="font-display text-[13.5px] font-semibold text-[var(--text-primary)] truncate max-w-full inline-flex items-center gap-1">
+              <span className="truncate">{activeModule?.title || course.title}</span>
+              {modules.length > 1 && <CaretDown size={13} weight="bold" className="shrink-0 text-[var(--accent-text)]" />}
+            </span>
+            <span className="text-[11px] text-[var(--text-secondary)] truncate">
+              {t('lesson.moduleSelect', { num: moduleIndex + 1, total: Math.max(1, modules.length) })} ·{' '}
+              {t('lesson.stageCounter', { current: stage + 1 })}
+            </span>
+          </button>
 
           <button
             type="button"
             onClick={onReplayTutorial}
-            aria-label="Show lesson guide"
-            className="w-10 h-10 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--accent-primary)] active:scale-[0.95] transition-transform shrink-0"
+            aria-label={t('lesson.guideAria')}
+            className="pressable w-10 h-10 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] flex items-center justify-center text-[var(--accent-text)] shrink-0"
           >
-            <Question size={18} weight="bold" />
+            <Question size={20} weight="bold" aria-hidden="true" />
           </button>
         </div>
 
-        {/* 4-Step Segmented Progress Bar */}
-        <div className="grid grid-cols-4 gap-1.5" role="tablist" aria-label="Lesson stages">
-          {STAGE_TABS.map((tab) => {
-            const active = stage === tab.key;
-            const passed = tab.key < stage;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => updateStage(tab.key)}
-                className="flex flex-col items-center gap-1 py-1"
-              >
-                <span
-                  className={`w-full h-1.5 rounded-full transition-colors ${
-                    active
-                      ? 'bg-[var(--accent-primary)]'
-                      : passed
-                      ? 'bg-[var(--success)]'
-                      : 'bg-[var(--border-hairline)]'
-                  }`}
-                />
-                <span
-                  className={`text-[11px] font-display ${
-                    active
-                      ? 'font-bold text-[var(--accent-primary)]'
-                      : 'font-medium text-[var(--text-muted)]'
-                  }`}
-                >
-                  {tab.label}
-                </span>
-              </button>
-            );
-          })}
+        {/* Subtle Stage Progress Track */}
+        <div className="w-full h-1 bg-[var(--bg-container)]">
+          <div
+            className={`h-full transition-all duration-300 ${
+              stage === 3 ? 'bg-[var(--success)]' : 'bg-[var(--accent-primary)]'
+            }`}
+            style={{ width: progressWidth }}
+          />
         </div>
+      </header>
 
-        {/* Un-enrolled Preview Banner (Visible across every media tab) */}
+      {/* Main Scrollable Lesson Body */}
+      <div
+        className="flex-1 overflow-y-auto scroll-contain no-scrollbar px-4 pt-4 flex flex-col gap-4"
+        style={{ paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))' }}
+      >
         {!isEnrolled && (
-          <div className="rounded-xl bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] px-3 py-2 flex items-center justify-between gap-2">
-            <span className="text-[11px] font-display font-semibold text-[var(--accent-text)] truncate">
-              Topic preview · Not enrolled yet
+          <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] px-3.5 py-2 flex items-center justify-between gap-2">
+            <span className="text-[11.5px] font-display font-semibold text-[var(--accent-text)] truncate">
+              {t('lesson.previewBanner')}
             </span>
             {onOpenCourseIntro && (
               <button
                 type="button"
                 onClick={() => onOpenCourseIntro(course.id)}
-                className="text-[11px] font-display font-bold text-[var(--accent-primary)] underline shrink-0"
+                className="text-[11.5px] font-display font-bold text-[var(--accent-primary)] underline shrink-0"
               >
-                Course info
+                {t('myCourses.courseInfo')}
               </button>
             )}
           </div>
         )}
-      </header>
 
-      {/* Main Scrollable Lesson Body */}
-      <div className="flex-1 overflow-y-auto scroll-contain no-scrollbar px-4 py-5 space-y-5">
-        {/* STAGE 0: CONCEPT + TEACHING STYLE SWITCHER */}
-        {stage === 0 && (
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-[var(--accent-primary)]">
-                {course.title}
-              </p>
-              <h2 className="font-display text-xl font-bold text-[var(--text-primary)] leading-snug">
-                {course.lesson.headline}
-              </h2>
-            </div>
+        {/* Compact Chapter Completion Indicator (All 4 Stages) */}
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setModuleDrawerOpen(true)}
+            className="pressable inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] text-[var(--accent-text)] text-[12px] font-display font-semibold transition-colors shrink-0"
+          >
+            <CheckCircle
+              size={16}
+              weight="fill"
+              className="text-[var(--success)] shrink-0"
+              aria-hidden="true"
+            />
+            <span className="tabular-nums">
+              {t('lesson.chaptersProgressPill', {
+                done: completedCount,
+                total: totalChapters,
+              })}
+            </span>
+            <CaretDown
+              size={14}
+              weight="bold"
+              className="text-[var(--text-secondary)] shrink-0"
+              aria-hidden="true"
+            />
+          </button>
 
-            {/* Signature Detail: Teaching Style Switcher */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[var(--text-secondary)]">
-                  Pick how you want this explained
-                </span>
-              </div>
-              <div
-                className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
-                role="tablist"
-                aria-label="Teaching style"
+          <span className="text-[11px] font-medium text-[var(--text-secondary)] inline-flex items-center gap-1 min-w-0">
+            <SealCheck
+              size={15}
+              weight={remainingCount === 0 ? 'fill' : 'duotone'}
+              className={
+                remainingCount === 0
+                  ? 'text-[var(--success)] shrink-0'
+                  : 'text-[var(--accent-text)] shrink-0'
+              }
+              aria-hidden="true"
+            />
+            <span className="truncate">
+              {remainingCount === 0
+                ? t('lesson.certUnlockedShort')
+                : t('lesson.chaptersLeftForCert', { count: remainingCount })}
+            </span>
+          </span>
+        </div>
+
+        {/* 4-Stage Tab Switcher */}
+        <nav
+          aria-label="Lesson stages"
+          className="grid grid-cols-4 gap-1 p-1 bg-[var(--bg-subtle)] rounded-xl"
+        >
+          {stageTabs.map((tab) => {
+            const active = stage === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                aria-selected={active}
+                onClick={() => updateStage(tab.key)}
+                className={`py-2 rounded-lg text-[12.5px] font-display text-center transition-all ${
+                  active
+                    ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
+                    : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
+                }`}
               >
-                {STYLE_KEYS.map((key) => {
-                  const styleObj = course.lesson.teachingStyles[key];
-                  const active = teachingStyle === key;
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* STAGE 0: CONCEPT (REAL WEB LESSONS, VIDEO, ARTICLES, TRANSCRIPTS) */}
+        {stage === 0 && (
+          <section className="flex flex-col gap-4 animate-card-rise">
+            {/* Sub-lesson switcher if module has multiple lessons */}
+            {moduleLessons.length > 1 && (
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-0.5">
+                {moduleLessons.map((les, idx) => {
+                  const active = idx === lessonIndex;
                   return (
                     <button
-                      key={key}
+                      key={les.id}
                       type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setTeachingStyle(key)}
-                      className={`min-h-[38px] px-2 rounded-lg text-xs font-display font-semibold transition-all ${
+                      onClick={() => {
+                        setLessonIndex(idx);
+                        setShowTranscript(false);
+                      }}
+                      className={`pressable shrink-0 max-w-[230px] px-3.5 h-9 rounded-full font-display text-[12px] font-semibold truncate border transition-all ${
                         active
-                          ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] border border-[var(--border-hairline)]'
-                          : 'text-[var(--text-secondary)]'
+                          ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]'
+                          : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
                       }`}
                     >
-                      {styleObj.label}
+                      {idx + 1}. {les.title}
                     </button>
                   );
                 })}
               </div>
-            </div>
+            )}
 
-            {/* Active Teaching Style Card */}
-            <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-4">
-              <div className="flex items-start gap-3">
-                <span className="w-9 h-9 rounded-xl bg-[var(--accent-tint)] text-[var(--accent-primary)] flex items-center justify-center shrink-0">
-                  <Lightbulb size={20} weight="duotone" />
-                </span>
-                <p className="text-sm font-medium text-[var(--text-primary)] leading-relaxed">
-                  {activeStyle.summary}
+            {/* Video Lecture Card (unmounts cleanly when stage !== 0 or lesson changes) */}
+            {subLessonVideoUrl && (
+              <VideoLectureCard
+                key={`${activeModule?.id}-${activeSubLesson?.id}`}
+                url={subLessonVideoUrl}
+                title={activeSubLesson?.title || activeModule?.title}
+                duration={activeSubLesson?.duration}
+              />
+            )}
+
+            {/* KPM Textbook Summary Card (No 702MB PDF bloat) */}
+            {activeSubLesson?.contentType === 'textbook_summary' && (
+              <div className="rounded-2xl bg-[var(--success-tint)] border border-[var(--success-border)] p-4 flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <BookOpen size={19} weight="duotone" className="text-[var(--success)] shrink-0" aria-hidden="true" />
+                  <span className="font-display text-[13px] font-bold text-[var(--success-text)]">
+                    {t('lesson.textbookSummary')}
+                  </span>
+                </div>
+                <p className="text-[12.5px] text-[var(--success-text)]/90 leading-relaxed">
+                  {t('lesson.textbookOfflineNote')}
                 </p>
               </div>
+            )}
 
-              <ol className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
-                {activeStyle.points.map((pt, idx) => (
-                  <li key={idx} className="flex items-start gap-3 text-sm text-[var(--text-secondary)] leading-relaxed">
-                    <span className="w-6 h-6 rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] font-display text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
-                      {idx + 1}
+            {/* External Reference Link Card (e.g. IMO, CISA, PMI, MQA) */}
+            {activeSubLesson?.contentType === 'link' && activeSubLesson?.contentUrl && !subLessonVideoUrl && (
+              <a
+                href={activeSubLesson.contentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pressable rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] p-4 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-[11px] font-display font-semibold text-[var(--accent-text)] uppercase">
+                    {t('lesson.openResource')}
+                  </p>
+                  <p className="font-display text-[14px] font-semibold text-[var(--text-primary)] truncate mt-0.5">
+                    {activeSubLesson.title}
+                  </p>
+                </div>
+                <ArrowSquareOut size={18} weight="bold" className="text-[var(--accent-text)] shrink-0" aria-hidden="true" />
+              </a>
+            )}
+
+            {/* Main Lesson Article & Module Overview Card */}
+            <article className="bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
+              <div className="space-y-1">
+                <p className="text-[11.5px] font-display font-semibold text-[var(--accent-text)]">
+                  {course.title}
+                </p>
+                <h2 className="font-display text-[18px] leading-6 font-bold text-[var(--text-primary)]">
+                  {activeSubLesson?.title || activeModule?.title}
+                </h2>
+              </div>
+
+              {activeSubLesson?.content ? (
+                <MarkdownContent text={activeSubLesson.content} />
+              ) : (
+                <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
+                  {activeModule?.desc || course.shortDesc}
+                </p>
+              )}
+
+              {activeModule?.desc && activeSubLesson?.content && !activeSubLesson.content.includes(activeModule.desc.slice(0, 30)) && (
+                <div className="pt-2 border-t border-[var(--border-hairline)]/70">
+                  <p className="text-[12.5px] text-[var(--text-muted)] leading-relaxed">
+                    {activeModule.desc}
+                  </p>
+                </div>
+              )}
+
+              {/* Expandable Lecture Transcript */}
+              {activeTranscript && (
+                <div className="pt-2 border-t border-[var(--border-hairline)]/70">
+                  <button
+                    type="button"
+                    onClick={() => setShowTranscript((v) => !v)}
+                    className="w-full py-2 flex items-center justify-between text-[13px] font-display font-semibold text-[var(--accent-text)]"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <FileText size={16} weight="duotone" aria-hidden="true" />
+                      <span>{showTranscript ? t('lesson.transcriptHide') : t('lesson.transcriptShow')}</span>
                     </span>
-                    <span>{pt}</span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          </div>
+                    <CaretDown
+                      size={16}
+                      weight="bold"
+                      className={`transition-transform ${showTranscript ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                  {showTranscript && (
+                    <div className="mt-2 rounded-xl bg-[var(--bg-subtle)] p-3.5">
+                      <MarkdownContent text={activeTranscript} />
+                    </div>
+                  )}
+                </div>
+              )}
+            </article>
+          </section>
         )}
 
-        {/* STAGE 1: SUBJECT-TRUE INTERACTIVE SANDBOX */}
+        {/* STAGE 1: INTERACTIVE LAB */}
         {stage === 1 && (
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-                Interactive lab
-              </h2>
-              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                {course.lesson.sandboxPrompt}
-              </p>
+          <section className="flex flex-col gap-4 animate-card-rise">
+            <div className="bg-[var(--bg-subtle)] rounded-2xl p-4 flex items-start gap-3">
+              <TerminalWindow size={20} weight="duotone" className="text-[var(--accent-text)] shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="font-display text-[13.5px] font-bold text-[var(--text-primary)]">
+                  {t('lesson.labTitle')}
+                </p>
+                <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed mt-0.5">
+                  {activeModule?.desc || course.shortDesc}
+                </p>
+              </div>
             </div>
 
-            {/* SANDBOX A: PYTHON LIVE RUNNER */}
-            {course.interactiveKind === 'python' && (
-              <div className="space-y-4">
-                <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] overflow-hidden">
-                  <div className="px-4 py-2.5 bg-[var(--bg-subtle)] border-b border-[var(--border-hairline)] flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--text-primary)]">
-                      <Code size={15} className="text-[var(--accent-primary)]" />
-                      score_loop.py
-                    </span>
-                    <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                      Target output: 30
-                    </span>
-                  </div>
+            {/* LAB A: PYTHON / AI BATCH RUNNER */}
+            {labKind === 'python' && (
+              <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                    Python &amp; AI Runner
+                  </h2>
+                  <span className="font-mono text-[11px] text-[var(--accent-text)] bg-[var(--bg-subtle)] px-2.5 py-1 rounded-full">
+                    main.py · {t('lesson.targetOutput')}
+                  </span>
+                </div>
 
-                  <pre className="p-4 font-mono text-xs sm:text-sm leading-relaxed text-[var(--text-primary)] overflow-x-auto bg-[var(--bg-surface)]">
+                <pre className="w-full rounded-xl bg-[var(--inverse-surface)] text-white font-mono text-[12.5px] leading-relaxed p-3.5 overflow-x-auto">
 {`limit = ${pyLimit}
 step = ${pyStep}
 total = 0
@@ -425,144 +688,88 @@ for n in range(1, limit + 1):
     total += n * step
 
 print("Total =", total)`}
-                  </pre>
+                </pre>
 
-                  <div className="p-4 bg-[var(--bg-canvas)] border-t border-[var(--border-hairline)] space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-3 space-y-2">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-mono font-semibold text-[var(--text-secondary)]">limit</span>
-                          <span className="font-mono font-bold text-[var(--accent-primary)] tabular-nums">{pyLimit}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPyLimit((v) => Math.max(1, v - 1));
-                              setPyHasRun(false);
-                              setFeedback(null);
-                            }}
-                            className="flex-1 min-h-[38px] rounded-lg bg-[var(--bg-subtle)] font-bold text-base"
-                          >
-                            −
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPyLimit((v) => Math.min(8, v + 1));
-                              setPyHasRun(false);
-                              setFeedback(null);
-                            }}
-                            className="flex-1 min-h-[38px] rounded-lg bg-[var(--bg-subtle)] font-bold text-base"
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-3 space-y-2">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-mono font-semibold text-[var(--text-secondary)]">step</span>
-                          <span className="font-mono font-bold text-[var(--accent-primary)] tabular-nums">{pyStep}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPyStep((v) => Math.max(1, v - 1));
-                              setPyHasRun(false);
-                              setFeedback(null);
-                            }}
-                            className="flex-1 min-h-[38px] rounded-lg bg-[var(--bg-subtle)] font-bold text-base"
-                          >
-                            −
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPyStep((v) => Math.min(5, v + 1));
-                              setPyHasRun(false);
-                              setFeedback(null);
-                            }}
-                            className="flex-1 min-h-[38px] rounded-lg bg-[var(--bg-subtle)] font-bold text-base"
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-xl bg-[var(--bg-subtle)] p-3 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-mono font-semibold text-[var(--text-secondary)]">limit</span>
+                      <span className="font-mono font-bold text-[var(--accent-text)] tabular-nums">{pyLimit}</span>
                     </div>
+                    <div className="flex items-center gap-2">
+                      <button type="button" onClick={() => { setPyLimit((v) => Math.max(1, v - 1)); setPyHasRun(false); }} className="flex-1 h-9 rounded-lg bg-[var(--bg-surface)] font-bold text-base text-[var(--text-primary)]">-</button>
+                      <button type="button" onClick={() => { setPyLimit((v) => Math.min(8, v + 1)); setPyHasRun(false); }} className="flex-1 h-9 rounded-lg bg-[var(--bg-surface)] font-bold text-base text-[var(--text-primary)]">+</button>
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[var(--bg-subtle)] p-3 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-mono font-semibold text-[var(--text-secondary)]">step</span>
+                      <span className="font-mono font-bold text-[var(--accent-text)] tabular-nums">{pyStep}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button type="button" onClick={() => { setPyStep((v) => Math.max(1, v - 1)); setPyHasRun(false); }} className="flex-1 h-9 rounded-lg bg-[var(--bg-surface)] font-bold text-base text-[var(--text-primary)]">-</button>
+                      <button type="button" onClick={() => { setPyStep((v) => Math.min(5, v + 1)); setPyHasRun(false); }} className="flex-1 h-9 rounded-lg bg-[var(--bg-surface)] font-bold text-base text-[var(--text-primary)]">+</button>
+                    </div>
+                  </div>
+                </div>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPyHasRun(true);
-                        setFeedback(null);
-                      }}
-                      className="w-full min-h-[44px] rounded-xl bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] text-[var(--accent-text)] font-display text-sm font-semibold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
-                    >
-                      <Play size={15} weight="fill" />
-                      <span>Run Python</span>
-                    </button>
+                <button
+                  type="button"
+                  onClick={() => setPyHasRun(true)}
+                  className="pressable w-full h-11 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[13.5px] font-semibold flex items-center justify-center gap-2"
+                >
+                  <Play size={16} weight="fill" aria-hidden="true" />
+                  <span>{t('lesson.runCode')}</span>
+                </button>
 
-                    {pyHasRun && (
-                      <div
-                        className={`rounded-xl p-3 border font-mono text-xs space-y-1 ${
-                          isPythonSolved
-                            ? 'bg-[var(--success-tint)] border-[var(--success-border)] text-[var(--success-text)]'
-                            : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-primary)]'
-                        }`}
-                      >
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                    {t('lesson.consoleOutput')}
+                  </span>
+                  <div
+                    className={`rounded-xl p-3 font-mono text-[12px] leading-relaxed ${
+                      isPythonSolved
+                        ? 'bg-[var(--success-tint)] text-[var(--success-text)] border border-[var(--success-border)]'
+                        : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {pyHasRun ? (
+                      <>
                         <p className="opacity-75">Trace: {pyTerms.join(' + ')}</p>
                         <p className="font-bold">Total = {pyTotal}</p>
-                        {isPythonSolved && (
-                          <p className="font-sans font-semibold pt-1">
-                            Target reached! Tap Continue below to review the cheat sheet.
-                          </p>
-                        )}
-                      </div>
+                        {isPythonSolved && <p className="font-sans font-semibold pt-1">{t('lesson.pythonSolved')}</p>}
+                      </>
+                    ) : (
+                      <p className="opacity-70">{'>'} main.py ready...</p>
                     )}
                   </div>
                 </div>
-              </div>
+              </article>
             )}
 
-            {/* SANDBOX B: 2D LINEAR BALANCE SCALE */}
-            {course.interactiveKind === 'balance' && (
-              <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-4">
+            {/* LAB B: 2D LINEAR BALANCE SCALE (KSSM T1 / KSSR) */}
+            {labKind === 'balance' && (
+              <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-4">
                 <div className="text-center">
-                  <span className="inline-block px-3.5 py-1.5 rounded-xl bg-[var(--accent-tint)] font-mono text-lg font-bold text-[var(--accent-text)] tabular-nums">
+                  <span className="inline-block px-3.5 py-1.5 rounded-xl bg-[var(--bg-subtle)] font-mono text-lg font-bold text-[var(--accent-text)] tabular-nums">
                     {balance.a === 1 ? 'x' : `${balance.a}x`}
                     {balance.b > 0 ? ` + ${balance.b}` : ''} = {balance.r}
                   </span>
                 </div>
 
-                {/* Visual Two-Pan Scale */}
-                <div className="py-5 px-2 flex flex-col items-center">
-                  <div
-                    className="w-full max-w-[290px] transition-transform duration-300 ease-out"
-                    style={{ transform: `rotate(${balance.tilt}deg)` }}
-                  >
+                <div className="py-4 px-2 flex flex-col items-center">
+                  <div className="w-full max-w-[290px] transition-transform duration-300 ease-out" style={{ transform: `rotate(${balance.tilt}deg)` }}>
                     <div className="grid grid-cols-2 gap-4 items-end px-2 pb-1">
                       <div className="min-h-[56px] rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-hairline)] p-2 flex flex-wrap items-center justify-center gap-1.5">
                         {Array.from({ length: balance.a }).map((_, idx) => (
-                          <span
-                            key={`x-${idx}`}
-                            className="w-8 h-8 rounded-lg bg-[var(--accent-primary)] text-white font-mono text-xs font-bold flex items-center justify-center"
-                          >
-                            x
-                          </span>
+                          <span key={`x-${idx}`} className="w-8 h-8 rounded-lg bg-[var(--accent-primary)] text-white font-mono text-xs font-bold flex items-center justify-center">x</span>
                         ))}
                         {balance.b > 0 && (
-                          <span className="px-2.5 h-8 rounded-lg bg-[var(--warm-tint)] border border-[var(--warm-border)] text-[var(--warm-text)] font-mono text-xs font-bold flex items-center justify-center">
-                            +{balance.b}
-                          </span>
+                          <span className="px-2.5 h-8 rounded-lg bg-[var(--warm-tint)] border border-[var(--warm-border)] text-[var(--warm-text)] font-mono text-xs font-bold flex items-center justify-center">+{balance.b}</span>
                         )}
                       </div>
-
                       <div className="min-h-[56px] rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-hairline)] p-2 flex items-center justify-center">
-                        <span className="px-3.5 h-9 rounded-lg bg-[var(--success-tint)] border border-[var(--success-border)] text-[var(--success-text)] font-mono text-sm font-bold flex items-center justify-center tabular-nums">
-                          {balance.r}
-                        </span>
+                        <span className="px-3.5 h-9 rounded-lg bg-[var(--success-tint)] border border-[var(--success-border)] text-[var(--success-text)] font-mono text-sm font-bold flex items-center justify-center tabular-nums">{balance.r}</span>
                       </div>
                     </div>
                     <div className="h-2 rounded-full bg-[var(--accent-primary)]" />
@@ -571,161 +778,141 @@ print("Total =", total)`}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleBalanceOp('sub5')}
-                    disabled={balance.b === 0}
-                    className="min-h-[44px] px-3 rounded-xl bg-[var(--bg-subtle)] text-xs font-display font-semibold text-[var(--text-primary)] disabled:opacity-40 active:scale-[0.98] transition-transform"
-                  >
-                    Subtract 5 (both sides)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleBalanceOp('div2')}
-                    disabled={balance.a === 1}
-                    className="min-h-[44px] px-3 rounded-xl bg-[var(--bg-subtle)] text-xs font-display font-semibold text-[var(--text-primary)] disabled:opacity-40 active:scale-[0.98] transition-transform"
-                  >
-                    Divide by 2 (both sides)
-                  </button>
+                  <button type="button" onClick={() => handleBalanceOp('sub5')} disabled={balance.b === 0} className="pressable min-h-[44px] px-3 rounded-xl bg-[var(--bg-subtle)] text-xs font-display font-semibold text-[var(--text-primary)] disabled:opacity-40">{t('lesson.balanceSub5')}</button>
+                  <button type="button" onClick={() => handleBalanceOp('div2')} disabled={balance.a === 1} className="pressable min-h-[44px] px-3 rounded-xl bg-[var(--bg-subtle)] text-xs font-display font-semibold text-[var(--text-primary)] disabled:opacity-40">{t('lesson.balanceDiv2')}</button>
                 </div>
 
                 <div className="flex items-center justify-between text-xs pt-1">
                   {isBalanceSolved ? (
                     <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--success-text)]">
                       <CheckCircle size={16} weight="fill" className="text-[var(--success)]" />
-                      Solved cleanly: x = 4
+                      {t('lesson.balanceSolved')}
                     </span>
                   ) : (
-                    <span className="text-[var(--text-muted)]">
-                      {balance.tilt !== 0
-                        ? 'Tip: Remove +5 before dividing by 2.'
-                        : 'Apply the same operation to both sides.'}
+                    <span className="text-[var(--text-secondary)]">
+                      {balance.tilt !== 0 ? t('lesson.balanceTipTilt') : t('lesson.balanceTipDefault')}
                     </span>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBalance({ a: 2, b: 5, r: 13, tilt: 0 });
-                      setFeedback(null);
-                    }}
-                    className="inline-flex items-center gap-1 font-semibold text-[var(--accent-primary)]"
-                  >
+                  <button type="button" onClick={() => setBalance({ a: 2, b: 5, r: 13, tilt: 0 })} className="inline-flex items-center gap-1 font-semibold text-[var(--accent-text)]">
                     <ArrowCounterClockwise size={14} />
-                    Reset
+                    {t('common.reset')}
                   </button>
                 </div>
-              </div>
+              </article>
             )}
 
-            {/* SANDBOX C: QUADRATIC PARABOLA GRAPH */}
-            {course.interactiveKind === 'quadratic' && (
-              <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-4">
+            {/* LAB C: QUADRATIC PARABOLA GRAPH (KSSM T4 / ADD MATH) */}
+            {labKind === 'quadratic' && (
+              <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-sm font-bold text-[var(--accent-text)] bg-[var(--accent-tint)] px-3 py-1 rounded-lg tabular-nums">
+                  <span className="font-mono text-sm font-bold text-[var(--accent-text)] bg-[var(--bg-subtle)] px-3 py-1 rounded-lg tabular-nums">
                     f(x) = {quad.a === 1 ? '' : quad.a === -1 ? '-' : quad.a}x²
                     {quad.c >= 0 ? ` + ${quad.c}` : ` - ${Math.abs(quad.c)}`}
                   </span>
-                  <span className="text-xs font-medium text-[var(--text-muted)]">
-                    {quad.a > 0 ? 'Minimum (∪)' : quad.a < 0 ? 'Maximum (∩)' : 'Flat line'}
+                  <span className="text-xs font-medium text-[var(--text-secondary)]">
+                    {quad.a > 0 ? t('lesson.quadMin') : quad.a < 0 ? t('lesson.quadMax') : t('lesson.quadFlat')}
                   </span>
                 </div>
 
                 <div className="rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-hairline)] p-2">
-                  <svg viewBox="0 0 280 200" className="w-full h-44" role="img" aria-label="Interactive quadratic parabola graph">
-                    <line x1="0" y1="100" x2="280" y2="100" stroke="#CBD5E1" strokeWidth="1.5" />
-                    <line x1="140" y1="0" x2="140" y2="200" stroke="#CBD5E1" strokeWidth="1.5" />
-                    <path
-                      d={buildParabolaPath(quad.a, quad.c)}
-                      fill="none"
-                      stroke="#1D4ED8"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                    />
-                    <circle
-                      cx="140"
-                      cy={Math.max(12, Math.min(188, 100 - quad.c * 14))}
-                      r="5.5"
-                      fill="#059669"
-                    />
+                  <svg viewBox="0 0 280 200" className="w-full h-44" role="img" aria-label="Parabola graph">
+                    <line x1="0" y1="100" x2="280" y2="100" stroke="#94a3b8" strokeWidth="1.2" />
+                    <line x1="140" y1="0" x2="140" y2="200" stroke="#94a3b8" strokeWidth="1.2" />
+                    <path d={buildParabolaPath(quad.a, quad.c)} fill="none" stroke="#1d4ed8" strokeWidth="3" strokeLinecap="round" />
+                    <circle cx="140" cy={Math.max(12, Math.min(188, 100 - quad.c * 14))} r="5.5" fill="#006948" />
                   </svg>
                 </div>
 
                 <div className="space-y-3">
                   <label className="block space-y-1">
                     <div className="flex justify-between text-xs font-semibold tabular-nums">
-                      <span>Curvature (a)</span>
-                      <span className="font-mono text-[var(--accent-primary)]">{quad.a}</span>
+                      <span>{t('lesson.quadCurvature')}</span>
+                      <span className="font-mono text-[var(--accent-text)]">{quad.a}</span>
                     </div>
-                    <input
-                      type="range"
-                      min="-2"
-                      max="2"
-                      step="0.5"
-                      value={quad.a}
-                      onChange={(e) => {
-                        setQuad((q) => ({ ...q, a: Number(e.target.value) }));
-                        setFeedback(null);
-                      }}
-                      className="w-full accent-[#1D4ED8]"
-                    />
+                    <input type="range" min="-2" max="2" step="0.5" value={quad.a} onChange={(e) => setQuad((q) => ({ ...q, a: Number(e.target.value) }))} className="w-full accent-[#1d4ed8]" />
                   </label>
 
                   <label className="block space-y-1">
                     <div className="flex justify-between text-xs font-semibold tabular-nums">
-                      <span>y-intercept (c)</span>
+                      <span>{t('lesson.quadIntercept')}</span>
                       <span className="font-mono text-[var(--success)]">{quad.c}</span>
                     </div>
-                    <input
-                      type="range"
-                      min="-4"
-                      max="5"
-                      step="1"
-                      value={quad.c}
-                      onChange={(e) => {
-                        setQuad((q) => ({ ...q, c: Number(e.target.value) }));
-                        setFeedback(null);
-                      }}
-                      className="w-full accent-[#059669]"
-                    />
+                    <input type="range" min="-4" max="5" step="1" value={quad.c} onChange={(e) => setQuad((q) => ({ ...q, c: Number(e.target.value) }))} className="w-full accent-[#006948]" />
                   </label>
                 </div>
 
                 {isQuadSolved && (
                   <p className="text-xs font-semibold text-[var(--success-text)] flex items-center gap-1.5">
                     <CheckCircle size={16} weight="fill" className="text-[var(--success)]" />
-                    Matched f(x) = -x² + 4! Arch peak sits at (0, 4).
+                    {t('lesson.quadSolved')}
                   </p>
                 )}
-              </div>
+              </article>
             )}
 
-            {/* SANDBOX D: DATA & BREAK-EVEN SIMULATOR */}
-            {course.interactiveKind === 'data' && (
-              <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-4">
+            {/* LAB D: KSSM NUMBER BASE BIT SWITCHER (Tingkatan 4 Bab 2 Asas Nombor) */}
+            {labKind === 'bits' && (
+              <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-4">
+                <div className="space-y-1">
+                  <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                    {t('lesson.bitsTitle')}
+                  </h2>
+                  <p className="text-[13px] text-[var(--text-secondary)]">
+                    {t('lesson.bitsPrompt', { target: bitsTarget })}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-5 gap-2">
+                  {BIT_VALUES.map((val, idx) => {
+                    const on = Boolean(bits[idx]);
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() =>
+                          setBits((prev) => prev.map((b, i) => (i === idx ? (b ? 0 : 1) : b)))
+                        }
+                        className={`pressable rounded-xl p-2.5 flex flex-col items-center gap-1 border transition-all ${
+                          on
+                            ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]'
+                            : 'bg-[var(--bg-subtle)] text-[var(--text-primary)] border-[var(--border-hairline)]'
+                        }`}
+                      >
+                        <span className="font-mono text-[10px] opacity-80">{BIT_POWERS[idx]}</span>
+                        <span className="font-mono text-lg font-bold">{on ? '1' : '0'}</span>
+                        <span className="font-mono text-[10px] opacity-85">{val}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="rounded-xl bg-[var(--bg-subtle)] p-3 flex items-center justify-between text-xs font-mono tabular-nums">
+                  <span className="text-[var(--text-secondary)]">{t('lesson.bitsCurrent')}:</span>
+                  <span className="font-bold text-[var(--text-primary)]">
+                    {bitsString}₂ = {bitsDecimal}₁₀
+                  </span>
+                </div>
+
+                {isBitsSolved && (
+                  <p className="text-xs font-semibold text-[var(--success-text)] flex items-center gap-1.5">
+                    <CheckCircle size={16} weight="fill" className="text-[var(--success)]" />
+                    {t('lesson.bitsSolved', { target: bitsTarget, binary: bitsString })}
+                  </p>
+                )}
+              </article>
+            )}
+
+            {/* LAB E: DATA & BUSINESS SIMULATOR */}
+            {labKind === 'data' && (
+              <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-4">
                 <div className="grid grid-cols-2 gap-2.5 tabular-nums">
-                  <div className="rounded-xl bg-[var(--bg-canvas)] p-3 border border-[var(--border-hairline)]">
-                    <p className="text-[11px] text-[var(--text-muted)]">Margin / unit</p>
-                    <p className="font-mono text-base font-bold text-[var(--text-primary)]">
-                      RM {bizMargin}
-                    </p>
+                  <div className="rounded-xl bg-[var(--bg-subtle)] p-3">
+                    <p className="text-[11px] text-[var(--text-secondary)]">{t('lesson.dataMargin')}</p>
+                    <p className="font-mono text-base font-bold text-[var(--text-primary)]">RM {bizMargin}</p>
                   </div>
-                  <div
-                    className={`rounded-xl p-3 border ${
-                      isDataSolved
-                        ? 'bg-[var(--success-tint)] border-[var(--success-border)]'
-                        : 'bg-[var(--bg-canvas)] border-[var(--border-hairline)]'
-                    }`}
-                  >
-                    <p className="text-[11px] text-[var(--text-muted)]">Net profit</p>
-                    <p
-                      className={`font-mono text-base font-bold ${
-                        bizProfit >= 200
-                          ? 'text-[var(--success-text)]'
-                          : bizProfit < 0
-                          ? 'text-[var(--danger)]'
-                          : 'text-[var(--text-primary)]'
-                      }`}
-                    >
+                  <div className={`rounded-xl p-3 ${isDataSolved ? 'bg-[var(--success-tint)] border border-[var(--success-border)]' : 'bg-[var(--bg-subtle)]'}`}>
+                    <p className="text-[11px] text-[var(--text-secondary)]">{t('lesson.dataProfit')}</p>
+                    <p className={`font-mono text-base font-bold ${bizProfit >= 200 ? 'text-[var(--success-text)]' : bizProfit < 0 ? 'text-[var(--danger)]' : 'text-[var(--text-primary)]'}`}>
                       RM {bizProfit}
                     </p>
                   </div>
@@ -734,126 +921,75 @@ print("Total =", total)`}
                 <div className="space-y-3">
                   <label className="block space-y-1">
                     <div className="flex justify-between text-xs font-semibold tabular-nums">
-                      <span>Selling price (cost RM 10)</span>
-                      <span className="font-mono text-[var(--accent-primary)]">RM {bizPrice}</span>
+                      <span>{t('lesson.dataPrice')}</span>
+                      <span className="font-mono text-[var(--accent-text)]">RM {bizPrice}</span>
                     </div>
-                    <input
-                      type="range"
-                      min="12"
-                      max="35"
-                      step="1"
-                      value={bizPrice}
-                      onChange={(e) => {
-                        setBizPrice(Number(e.target.value));
-                        setFeedback(null);
-                      }}
-                      className="w-full accent-[#1D4ED8]"
-                    />
+                    <input type="range" min="12" max="35" step="1" value={bizPrice} onChange={(e) => setBizPrice(Number(e.target.value))} className="w-full accent-[#1d4ed8]" />
                   </label>
-
                   <label className="block space-y-1">
                     <div className="flex justify-between text-xs font-semibold tabular-nums">
-                      <span>Units sold (fixed cost RM 400)</span>
-                      <span className="font-mono text-[var(--accent-primary)]">{bizUnits} units</span>
+                      <span>{t('lesson.dataUnits')}</span>
+                      <span className="font-mono text-[var(--accent-text)]">{t('lesson.dataUnitsVal', { count: bizUnits })}</span>
                     </div>
-                    <input
-                      type="range"
-                      min="10"
-                      max="60"
-                      step="5"
-                      value={bizUnits}
-                      onChange={(e) => {
-                        setBizUnits(Number(e.target.value));
-                        setFeedback(null);
-                      }}
-                      className="w-full accent-[#1D4ED8]"
-                    />
+                    <input type="range" min="10" max="60" step="5" value={bizUnits} onChange={(e) => setBizUnits(Number(e.target.value))} className="w-full accent-[#1d4ed8]" />
                   </label>
                 </div>
 
                 {isDataSolved && (
                   <p className="text-xs font-semibold text-[var(--success-text)] flex items-center gap-1.5">
                     <CheckCircle size={16} weight="fill" className="text-[var(--success)]" />
-                    Profitable model reached (RM {bizProfit} net profit).
+                    {t('lesson.dataSolved', { profit: bizProfit })}
                   </p>
                 )}
-              </div>
+              </article>
             )}
-          </div>
+          </section>
         )}
 
-        {/* STAGE 2: WORKED CHEAT SHEET */}
+        {/* STAGE 2: NOTES & PAPER-SCAN */}
         {stage === 2 && (
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-                {course.lesson.noteTitle}
+          <section className="flex flex-col gap-4 animate-card-rise">
+            <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
+              <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                {t('lesson.keyTakeaways')}
               </h2>
-              <p className="text-sm text-[var(--text-secondary)]">
-                Keep this summary handy before taking the quick check.
+
+              <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                {activeModule?.desc || course.shortDesc}
               </p>
-            </div>
 
-            <div className="rounded-2xl bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] p-4">
-              <pre className="font-mono text-xs sm:text-sm font-semibold text-[var(--accent-text)] whitespace-pre-wrap leading-relaxed">
-                {course.lesson.noteFormula}
-              </pre>
-            </div>
+              {moduleLessons.length > 0 && (
+                <ul className="flex flex-col gap-2">
+                  {moduleLessons.map((les) => (
+                    <li key={les.id} className="flex items-start gap-2 text-[13px] text-[var(--text-primary)]">
+                      <CheckCircle size={17} weight="fill" className="text-[var(--success)] shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{les.title}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
 
-            <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-3">
-              {course.lesson.noteSteps.map((stepText, idx) => (
-                <div key={idx} className="flex items-start gap-3 text-sm text-[var(--text-secondary)] leading-relaxed">
-                  <span className="w-6 h-6 rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] font-display text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
-                    {idx + 1}
-                  </span>
-                  <span>{stepText}</span>
-                </div>
-              ))}
-            </section>
-
-            <button
-              type="button"
-              onClick={() => setNoteUnderstood((v) => !v)}
-              className={`w-full min-h-[46px] px-4 rounded-xl border text-sm font-display font-semibold flex items-center justify-center gap-2 transition-colors ${
-                noteUnderstood
-                  ? 'bg-[var(--success-tint)] border-[var(--success-border)] text-[var(--success-text)]'
-                  : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-primary)]'
-              }`}
-            >
-              <Check size={16} weight="bold" />
-              <span>{noteUnderstood ? 'Marked as clear' : 'Mark notes as clear'}</span>
-            </button>
-          </div>
-        )}
-
-        {/* STAGE 3: HONEST WORKSHEET CHECK + MASTERY QUIZ */}
-        {stage === 3 && (
-          <div className="space-y-5">
-            {/* Optional Transparent Written Working Check */}
-            <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <FileText size={18} className="text-[var(--accent-primary)]" />
-                  <h2 className="font-display text-sm font-bold text-[var(--text-primary)]">
-                    Practice working check (optional)
-                  </h2>
-                </div>
-                {worksheetMode !== 'idle' && (
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                      worksheetMode === 'sample'
-                        ? 'bg-[var(--success-tint)] text-[var(--success-text)]'
-                        : 'bg-[var(--warm-tint)] text-[var(--warm-text)]'
-                    }`}
-                  >
-                    {worksheetMode === 'sample' ? 'Verified steps' : 'Needs self-review'}
+            {/* Personal Notes & Paper-Scan Card */}
+            <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3.5">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                  {t('lesson.notesPaperScan')}
+                </h2>
+                {noteSavedBadge && (
+                  <span className="text-[11px] font-semibold text-[var(--success-text)]">
+                    {t('lesson.notesSaved')}
                   </span>
                 )}
               </div>
 
-              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                Snap a photo of your notebook working or inspect the model worked sheet to compare each step.
-              </p>
+              <textarea
+                rows={4}
+                value={personalNote}
+                onChange={(e) => handleNoteChange(e.target.value)}
+                placeholder={t('lesson.notesPlaceholder')}
+                className="w-full rounded-xl bg-[var(--bg-subtle)]/80 p-3 text-base text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20"
+              />
 
               <input
                 ref={fileInputRef}
@@ -864,270 +1000,403 @@ print("Total =", total)`}
                 className="hidden"
               />
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="min-h-[42px] px-3 rounded-xl bg-[var(--bg-subtle)] text-xs font-display font-semibold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
-                >
-                  <Camera size={15} weight="bold" />
-                  <span>Scan working</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWorksheetMode('sample')}
-                  className="min-h-[42px] px-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-display font-semibold text-[var(--accent-primary)] inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
-                >
-                  <BookOpenText size={15} weight="bold" />
-                  <span>Model steps</span>
-                </button>
-              </div>
-
-              {worksheetMode === 'sample' && (
-                <div className="rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-hairline)] p-3 space-y-1 font-mono text-xs text-[var(--text-primary)]">
-                  {course.lesson.worksheetSample.map((line, i) => (
-                    <p key={i} className={i === 0 ? 'font-bold text-[var(--accent-text)]' : ''}>
-                      {line}
-                    </p>
-                  ))}
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="pressable w-full h-11 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] text-[var(--accent-text)] font-display text-[13px] font-semibold flex items-center justify-center gap-2"
+              >
+                <Camera size={18} weight="bold" aria-hidden="true" />
+                <span>{t('lesson.scanPaper')}</span>
+              </button>
 
               {worksheetMode === 'uploaded' && (
                 <div className="rounded-xl bg-[var(--warm-tint)] border border-[var(--warm-border)] p-3 text-xs text-[var(--warm-text)] space-y-1">
                   <p className="font-semibold flex items-center gap-1.5">
-                    <Info size={15} weight="fill" />
-                    Attached: {uploadedName}
+                    <Info size={15} weight="fill" aria-hidden="true" />
+                    {t('lesson.attachedFile', { name: uploadedName })}
                   </p>
-                  <p>
-                    Offline mode cannot OCR handwriting automatically — tap &ldquo;Model steps&rdquo; above to verify each line yourself.
-                  </p>
+                  <p>{t('lesson.offlineScanNote')}</p>
                 </div>
               )}
-            </section>
-
-            {/* Mastery Quiz */}
-            <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-3.5">
-              <div className="space-y-1">
-                <span className="text-xs font-display font-semibold text-[var(--accent-primary)]">
-                  Chapter mastery check
-                </span>
-                <h2 className="font-display text-base font-bold text-[var(--text-primary)] leading-snug">
-                  {course.lesson.quizQuestion}
-                </h2>
-              </div>
-
-              <div className="space-y-2">
-                {course.lesson.quizOptions.map((option) => {
-                  const selected = selectedOption === option;
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => {
-                        setSelectedOption(option);
-                        setFeedback(null);
-                      }}
-                      className={`w-full min-h-[48px] px-4 py-3 rounded-xl border text-left text-sm font-display font-semibold flex items-center justify-between gap-2 transition-all active:scale-[0.99] ${
-                        selected
-                          ? 'bg-[var(--accent-tint)] border-[var(--accent-primary)] text-[var(--accent-text)]'
-                          : 'bg-[var(--bg-canvas)] border-[var(--border-hairline)] text-[var(--text-primary)]'
-                      }`}
-                    >
-                      <span>{option}</span>
-                      <span
-                        className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
-                          selected
-                            ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
-                            : 'border-[var(--border-strong)]'
-                        }`}
-                      >
-                        {selected && <Check size={12} weight="bold" />}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          </div>
+            </article>
+          </section>
         )}
 
-        {/* Inline Feedback Banner */}
-        {feedback && (
-          <div
-            role="status"
-            className={`rounded-2xl p-4 border space-y-2 ${
-              feedback.ok
-                ? 'bg-[var(--success-tint)] border-[var(--success-border)] text-[var(--success-text)]'
-                : 'bg-[var(--warm-tint)] border-[var(--warm-border)] text-[var(--warm-text)]'
-            }`}
-          >
-            <div className="flex items-center gap-2 font-display text-sm font-bold">
-              {feedback.ok ? (
-                <CheckCircle size={18} weight="fill" />
-              ) : (
-                <WarningCircle size={18} weight="fill" />
-              )}
-              <span>{feedback.title}</span>
-            </div>
-            <p className="text-xs leading-relaxed">{feedback.message}</p>
+        {/* STAGE 3: REAL MULTI-QUESTION QUIZ FROM WEB DATABASE */}
+        {stage === 3 && (
+          <section className="flex flex-col gap-4 animate-card-rise">
+            {finalAssessmentLocked ? (
+              <article className="bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--accent-text)] text-[11px] font-display font-semibold">
+                    {t('lesson.finalAssessment')}
+                  </span>
+                  <span className="text-[12px] font-mono font-medium text-[var(--text-secondary)] tabular-nums">
+                    {t('lesson.chaptersProgressPill', {
+                      done: completedCount,
+                      total: totalChapters,
+                    })}
+                  </span>
+                </div>
 
-            {feedback.isFinal && (
-              <div className="pt-2 flex gap-2">
-                {!isEnrolled ? (
-                  <button
-                    type="button"
-                    onClick={handleEnrollClick}
-                    className="w-full min-h-[46px] rounded-xl bg-[var(--accent-primary)] text-white font-display text-xs font-semibold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+                <div className="flex items-start gap-3">
+                  <span className="w-11 h-11 rounded-2xl bg-[var(--bg-subtle)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
+                    <SealCheck size={24} weight="duotone" aria-hidden="true" />
+                  </span>
+                  <div className="space-y-1">
+                    <h3 className="font-display text-[15.5px] font-bold text-[var(--text-primary)]">
+                      {t('lesson.finalLockedTitle')}
+                    </h3>
+                    <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                      {remainingAfterCurrent === 1
+                        ? t('lesson.finalLockedBodySingle')
+                        : t('lesson.finalLockedBody', {
+                            count: remainingAfterCurrent,
+                            total: totalChapters,
+                          })}
+                    </p>
+                  </div>
+                </div>
+              </article>
+            ) : currentQuiz ? (
+              <article className="bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--accent-text)] text-[11px] font-display font-semibold">
+                    {isUsingFinalAssessments ? t('lesson.finalAssessment') : t('lesson.moduleQuiz')}
+                  </span>
+                  <span className="text-[12px] font-mono font-medium text-[var(--text-secondary)] tabular-nums">
+                    {t('lesson.quizCounter', { current: quizIndex + 1, total: activeQuizzes.length })}
+                  </span>
+                </div>
+
+                {/* Question Dots Switcher */}
+                {activeQuizzes.length > 1 && (
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {activeQuizzes.map((q, idx) => {
+                      const answered = Boolean(answersByQId[q.id]);
+                      const isCurrent = idx === quizIndex;
+                      const isRight = quizSubmitted && answersByQId[q.id] === q.correctKey;
+                      const isWrong = quizSubmitted && answersByQId[q.id] !== q.correctKey;
+                      return (
+                        <button
+                          key={q.id}
+                          type="button"
+                          onClick={() => setQuizIndex(idx)}
+                          className={`w-7 h-7 rounded-lg font-mono text-[11px] font-bold transition-all ${
+                            isRight
+                              ? 'bg-[var(--success)] text-white'
+                              : isWrong
+                              ? 'bg-[var(--danger)] text-white'
+                              : isCurrent
+                              ? 'bg-[var(--accent-primary)] text-white'
+                              : answered
+                              ? 'bg-[var(--accent-tint)] text-[var(--accent-text)]'
+                              : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
+                          }`}
+                        >
+                          {idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <p className="text-[15px] leading-relaxed font-medium text-[var(--text-primary)]">
+                  {currentQuiz.question}
+                </p>
+
+                <div className="flex flex-col gap-2.5">
+                  {currentQuiz.options.map((opt) => {
+                    const selected = selectedKeyForCurrent === opt.key;
+                    const isCorrectOpt = opt.key === currentQuiz.correctKey;
+                    const showCorrectHighlight = quizSubmitted && isCorrectOpt;
+                    const showWrongHighlight = quizSubmitted && selected && !isCorrectOpt;
+
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        disabled={quizSubmitted}
+                        onClick={() => handleSelectOption(currentQuiz.id, opt.key)}
+                        className={`pressable w-full p-3.5 rounded-xl flex items-center justify-between gap-2 text-left text-[13.5px] font-display transition-all ${
+                          showCorrectHighlight
+                            ? 'bg-[var(--success-tint)] ring-2 ring-[var(--success)] font-semibold text-[var(--text-primary)]'
+                            : showWrongHighlight
+                            ? 'bg-[var(--danger-tint)] ring-2 ring-[var(--danger)] font-semibold text-[var(--text-primary)]'
+                            : selected
+                            ? 'bg-[var(--accent-tint)] ring-2 ring-[var(--accent-primary)] font-semibold text-[var(--text-primary)]'
+                            : 'bg-[var(--bg-subtle)]/80 hover:bg-[var(--bg-container)] font-medium text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <span>
+                          {opt.key.toUpperCase()}. {opt.text}
+                        </span>
+                        {showCorrectHighlight && (
+                          <CheckCircle size={20} weight="fill" className="text-[var(--success)] shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Result Summary Banner after submit */}
+                {quizSubmitted && (
+                  <div
+                    role="status"
+                    className={`rounded-xl p-3.5 flex items-start gap-2.5 border ${
+                      isPerfectQuiz
+                        ? 'bg-[var(--success-tint)] border-[var(--success-border)] text-[var(--success-text)]'
+                        : 'bg-[var(--warm-tint)] border-[var(--warm-border)] text-[var(--warm-text)]'
+                    }`}
                   >
-                    <GraduationCap size={16} weight="bold" />
-                    <span>
-                      {isCommercial
-                        ? `Enroll in Course (RM ${course.price}) to save progress`
-                        : 'Enroll in Course to save progress'}
-                    </span>
-                  </button>
-                ) : (
-                  <>
+                    {isPerfectQuiz ? (
+                      <SealCheck size={19} weight="fill" className="shrink-0 mt-0.5" aria-hidden="true" />
+                    ) : (
+                      <WarningCircle size={19} weight="fill" className="shrink-0 mt-0.5" aria-hidden="true" />
+                    )}
+                    <div className="space-y-0.5 text-[13px]">
+                      <p className="font-display font-semibold">
+                        {isPerfectQuiz
+                          ? t('lesson.quizPerfectTitle')
+                          : t('lesson.quizPartialTitle', { score: correctCount, total: activeQuizzes.length })}
+                      </p>
+                      <p className="leading-relaxed opacity-90">
+                        {isPerfectQuiz
+                          ? t('lesson.quizPerfectBody', { total: activeQuizzes.length })
+                          : t('lesson.quizPartialBody')}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {quizSubmitted && isPerfectQuiz && isEnrolled && (
+                  willCompleteCourse || remainingCount === 0 ? (
                     <button
                       type="button"
                       onClick={() => {
-                        onCompleteNode(course.id, node?.id || 'n4', node?.xp || 50, true);
-                        onClose();
-                      }}
-                      className="flex-1 min-h-[44px] rounded-xl bg-[var(--success)] text-white font-display text-xs font-semibold"
-                    >
-                      Save progress
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onCompleteNode(course.id, node?.id || 'n5', node?.xp || 100, true);
+                        if (activeModule?.id) {
+                          onCompleteNode(course.id, activeModule.id);
+                        }
                         onClose();
                         onOpenProfileCerts();
                       }}
-                      className="flex-1 min-h-[44px] rounded-xl bg-[var(--accent-primary)] text-white font-display text-xs font-semibold inline-flex items-center justify-center gap-1"
+                      className="pressable w-full h-11 rounded-xl bg-[var(--bg-subtle)] text-[var(--accent-text)] font-display text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"
                     >
-                      <Sparkle size={14} weight="fill" />
-                      <span>View certificate</span>
+                      <Sparkle size={16} weight="fill" aria-hidden="true" />
+                      <span>{t('lesson.viewCert')}</span>
                     </button>
-                  </>
+                  ) : (
+                    <div className="rounded-xl bg-[var(--bg-subtle)] px-3.5 py-2.5 flex items-center gap-2 text-[12px] text-[var(--text-secondary)]">
+                      <SealCheck
+                        size={16}
+                        weight="duotone"
+                        className="text-[var(--accent-text)] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {remainingAfterCurrent === 1
+                          ? t('lesson.chapterCertProgressSingle')
+                          : t('lesson.chapterCertProgressBanner', {
+                              count: remainingAfterCurrent,
+                            })}
+                      </span>
+                    </div>
+                  )
                 )}
-              </div>
-            )}
-          </div>
+              </article>
+            ) : null}
+          </section>
         )}
       </div>
 
-      {/* Bottom Sticky Primary CTA (Always shows Enroll CTA across every media stage if not enrolled) */}
-      {!feedback?.isFinal && (
-        <footer
-          className="px-4 pt-3 bg-[var(--bg-surface)] border-t border-[var(--border-hairline)] shrink-0 space-y-2"
-          style={{ paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom, 0.875rem))' }}
-        >
-          {!isEnrolled ? (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleEnrollClick}
-                className="flex-1 min-h-[48px] px-3.5 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-sm font-semibold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
-              >
-                <GraduationCap size={17} weight="bold" />
-                <span>
-                  {isCommercial ? `Enroll · RM ${course.price}` : 'Enroll in Course'}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={handlePrimaryAction}
-                className="min-h-[48px] px-3.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)] font-display text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform shrink-0"
-              >
-                <span>
-                  {stage === 0
-                    ? 'Lab'
-                    : stage === 1
-                    ? 'Notes'
-                    : stage === 2
-                    ? 'Quiz'
-                    : 'Check'}
-                </span>
-                <ArrowRight size={14} weight="bold" />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={handlePrimaryAction}
-              className="w-full min-h-[48px] rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
-            >
-              <span>
-                {stage === 0
-                  ? 'Try interactive lab'
-                  : stage === 1
-                  ? sandboxSolved
-                    ? 'Continue to notes'
-                    : 'Check lab progress'
-                  : stage === 2
-                  ? 'Continue to quiz'
-                  : 'Check answer'}
-              </span>
-              <ArrowRight size={16} weight="bold" />
-            </button>
-          )}
-        </footer>
-      )}
+      {/* Sticky Bottom Navigation */}
+      <footer
+        className="fixed bottom-0 inset-x-0 z-40 max-w-[430px] mx-auto footer-translucent px-4 pt-3 border-t border-[var(--border-hairline)]/60"
+        style={{ paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom, 0.875rem))' }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            disabled={stage === 0}
+            onClick={() => updateStage(Math.max(0, stage - 1))}
+            className="pressable h-11 px-4 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] font-display text-[13px] font-medium disabled:opacity-40"
+          >
+            {t('lesson.prevStage')}
+          </button>
 
-      {/* Commercial Course Enroll Confirmation Modal */}
+          <button
+            type="button"
+            disabled={
+              stage === 3 &&
+              !finalAssessmentLocked &&
+              activeQuizzes.length > 0 &&
+              !quizSubmitted &&
+              quizIndex === activeQuizzes.length - 1 &&
+              !allAnswered
+            }
+            onClick={handlePrimaryAction}
+            className={`pressable flex-1 h-11 rounded-xl text-white font-display text-[13.5px] font-semibold flex items-center justify-center gap-1.5 disabled:opacity-45 ${
+              stage === 3 && quizSubmitted && isPerfectQuiz
+                ? 'bg-[var(--success)] hover:bg-[var(--success-dark)]'
+                : 'bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)]'
+            }`}
+          >
+            {stage === 3 && quizSubmitted && isPerfectQuiz && (
+              <Check size={17} weight="bold" aria-hidden="true" />
+            )}
+            <span>{primaryCtaLabel}</span>
+            {!(stage === 3 && quizSubmitted && isPerfectQuiz) && (
+              <ArrowRight size={16} weight="bold" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </footer>
+
+      {/* Chapter List Drawer with Completion Checkmarks */}
+      <BottomSheet
+        open={moduleDrawerOpen}
+        onClose={() => setModuleDrawerOpen(false)}
+        title={t('lesson.chapterListTitle', {
+          done: completedCount,
+          total: totalChapters,
+        })}
+      >
+        <div className="space-y-3 pb-2">
+          <div className="max-h-[50dvh] overflow-y-auto scroll-contain space-y-2 pr-0.5">
+            {modules.map((mod, idx) => {
+              const active = idx === moduleIndex;
+              const isDone = completedSet.has(mod.id);
+              return (
+                <button
+                  key={mod.id}
+                  type="button"
+                  onClick={() => {
+                    selectChapter(idx);
+                    setModuleDrawerOpen(false);
+                  }}
+                  className={`pressable w-full p-3 rounded-xl flex items-center gap-3 text-left transition-all ${
+                    active
+                      ? 'bg-[var(--accent-tint)] ring-2 ring-[var(--accent-primary)]'
+                      : isDone
+                      ? 'bg-[var(--success-tint)]/70 border border-[var(--success-border)]/70'
+                      : 'bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)]'
+                  }`}
+                >
+                  {isDone ? (
+                    <span className="w-7 h-7 rounded-lg bg-[var(--success)] text-white flex items-center justify-center shrink-0">
+                      <CheckCircle size={17} weight="fill" aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <span
+                      className={`w-7 h-7 rounded-lg font-mono text-xs font-bold flex items-center justify-center shrink-0 ${
+                        active
+                          ? 'bg-[var(--accent-primary)] text-white'
+                          : 'bg-[var(--bg-surface)] text-[var(--accent-text)]'
+                      }`}
+                    >
+                      {idx + 1}
+                    </span>
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-[13.5px] font-semibold text-[var(--text-primary)] truncate">
+                      {mod.title}
+                    </p>
+                    <p className="text-[11.5px] text-[var(--text-secondary)]">
+                      {t('common.lessons', {
+                        count: mod.lessonsCount || mod.lessons?.length || 1,
+                      })}{' '}
+                      · {mod.duration}
+                    </p>
+                  </div>
+
+                  {isDone ? (
+                    <span className="px-2 py-0.5 rounded-full bg-[var(--success-tint)] text-[var(--success-text)] text-[10.5px] font-display font-semibold shrink-0">
+                      {t('lesson.chapterStatusDone')}
+                    </span>
+                  ) : active ? (
+                    <span className="px-2 py-0.5 rounded-full bg-[var(--bg-surface)] text-[var(--accent-text)] text-[10.5px] font-display font-semibold shrink-0">
+                      {t('lesson.chapterStatusCurrent')}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            className={`rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-[12px] border ${
+              remainingCount === 0
+                ? 'bg-[var(--success-tint)] border-[var(--success-border)] text-[var(--success-text)]'
+                : 'bg-[var(--bg-subtle)] border-[var(--border-hairline)] text-[var(--text-secondary)]'
+            }`}
+          >
+            <SealCheck
+              size={17}
+              weight={remainingCount === 0 ? 'fill' : 'duotone'}
+              className={
+                remainingCount === 0
+                  ? 'text-[var(--success)] shrink-0'
+                  : 'text-[var(--accent-text)] shrink-0'
+              }
+              aria-hidden="true"
+            />
+            <span>
+              {remainingCount === 0
+                ? t('lesson.chapterCertUnlockedBanner')
+                : remainingCount === 1
+                ? t('lesson.chapterCertProgressSingle')
+                : t('lesson.chapterCertProgressBanner', {
+                    count: remainingCount,
+                  })}
+            </span>
+          </div>
+        </div>
+      </BottomSheet>
+
+      {/* Paid Course Enroll Confirmation from Preview */}
       {showCommercialConfirm && (
         <div
-          className="fixed inset-0 z-50 max-w-[460px] mx-auto bg-slate-900/50 flex items-end justify-center"
+          className="fixed inset-0 z-50 max-w-[430px] mx-auto bg-[#283044]/45 flex items-end justify-center"
           role="dialog"
           aria-modal="true"
-          aria-label="Confirm commercial course enrollment"
+          aria-label={t('enroll.confirmTitle')}
           onClick={() => setShowCommercialConfirm(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full rounded-t-3xl bg-[var(--bg-surface)] border-t border-[var(--border-hairline)] p-5 space-y-4"
-            style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}
+            className="w-full rounded-t-3xl bg-[var(--bg-surface)] px-5 pt-4 space-y-4"
+            style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom, 1.5rem))' }}
           >
             <div className="space-y-1">
               <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-                Confirm course enrollment
+                {t('enroll.confirmTitle')}
               </h2>
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                Enroll in <strong className="text-[var(--text-primary)]">{course.title}</strong> (RM {course.price} one-time fee) to save your progress and unlock certification.
+                {course.title} · RM {course.price}
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setShowCommercialConfirm(false)}
-                className="min-h-[46px] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] font-display text-sm font-semibold text-[var(--text-primary)]"
-              >
-                Cancel
+              <button type="button" onClick={() => setShowCommercialConfirm(false)} className="h-11 rounded-xl bg-[var(--bg-subtle)] font-display text-sm font-semibold text-[var(--text-primary)]">
+                {t('common.cancel')}
               </button>
               <button
                 type="button"
                 onClick={() => {
                   setShowCommercialConfirm(false);
-                  onEnrollFromTopic?.(course, node, stage);
+                  onEnrollFromTopic?.(course, activeModule || node, stage);
                 }}
-                className="min-h-[46px] rounded-xl bg-[var(--accent-primary)] font-display text-sm font-semibold text-white active:scale-[0.98] transition-transform"
+                className="h-11 rounded-xl bg-[var(--accent-primary)] font-display text-sm font-semibold text-white inline-flex items-center justify-center gap-1.5"
               >
-                Enroll · RM {course.price}
+                <GraduationCap size={16} weight="bold" aria-hidden="true" />
+                <span>RM {course.price}</span>
               </button>
             </div>
           </div>
         </div>
       )}
 
-      <SpotlightTutorial
-        active={ftueActive}
-        step={ftueStep}
-        onNext={onFtueNext}
-        onSkip={onFtueSkip}
-      />
+      <SpotlightTutorial active={ftueActive} onNext={onFtueNext} onSkip={onFtueSkip} />
     </div>
   );
 }
