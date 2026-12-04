@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Learner\CourseGroupPreferenceController;
 use App\Http\Controllers\ProfileController;
 use App\Models\Course;
 use App\Models\CourseRating;
@@ -83,6 +84,10 @@ Route::middleware('auth')->group(function () {
     })->middleware('role:learner')->name('portal');
 
     Route::middleware('role:learner')->prefix('learner')->name('learner.')->group(function () {
+        Route::get('course-group-preference', [CourseGroupPreferenceController::class, 'create'])
+            ->name('course-group-preference.create');
+        Route::post('course-group-preference', [CourseGroupPreferenceController::class, 'store'])
+            ->name('course-group-preference.store');
         Route::get('catalog', [\App\Http\Controllers\Learner\CatalogController::class, 'index'])->name('catalog');
         Route::get('catalog/{course}', [\App\Http\Controllers\Learner\CatalogController::class, 'show'])->name('catalog.show');
         Route::post('catalog/{course}/enroll', [\App\Http\Controllers\Learner\CatalogController::class, 'enroll'])->name('catalog.enroll');

@@ -24,7 +24,7 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
     const sections = [
         { id: 'about', label: 'About' },
         { id: 'outcomes', label: 'Outcomes' },
-        { id: 'courses', label: 'Courses' },
+        { id: 'courses', label: 'Syllabus' },
         { id: 'reviews', label: 'Reviews' },
     ];
 
@@ -62,6 +62,7 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
                         category={course.category_logo}
                         size="tile"
                         subtitle={`${course.modules_count ?? 0} modules`}
+                        courseId={course.id}
                         className="!w-full !border-b-2 !border-r-0 !py-8"
                     />
 
@@ -113,9 +114,12 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
                             </div>
                         </nav>
 
-                        <div className="min-h-64">
-                            {activeSection === 'about' && (
-                                <section aria-labelledby="course-about-heading">
+                        <div className="grid items-start">
+                                <section
+                                    aria-labelledby="course-about-heading"
+                                    aria-hidden={activeSection !== 'about'}
+                                    className={`col-start-1 row-start-1 ${activeSection === 'about' ? 'visible' : 'invisible'}`}
+                                >
                                     <h2 id="course-about-heading" className="text-lg font-extrabold text-[#111827] mb-2">
                                         About this course
                                     </h2>
@@ -189,10 +193,12 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
                                         </div>
                                     </div>
                                 </section>
-                            )}
 
-                            {activeSection === 'outcomes' && (
-                                <section aria-labelledby="course-outcomes-heading">
+                                <section
+                                    aria-labelledby="course-outcomes-heading"
+                                    aria-hidden={activeSection !== 'outcomes'}
+                                    className={`col-start-1 row-start-1 ${activeSection === 'outcomes' ? 'visible' : 'invisible'}`}
+                                >
                                     <h2 id="course-outcomes-heading" className="text-lg font-extrabold text-[#111827] mb-3">
                                         Learning outcomes
                                     </h2>
@@ -216,10 +222,12 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
                                         </p>
                                     )}
                                 </section>
-                            )}
 
-                            {activeSection === 'courses' && (
-                                <section aria-labelledby="course-list-heading">
+                                <section
+                                    aria-labelledby="course-list-heading"
+                                    aria-hidden={activeSection !== 'courses'}
+                                    className={`col-start-1 row-start-1 ${activeSection === 'courses' ? 'visible' : 'invisible'}`}
+                                >
                                     <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
                                         <div>
                                             <h2 id="course-list-heading" className="text-lg font-extrabold text-[#111827]">
@@ -257,10 +265,12 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
                                         </p>
                                     )}
                                 </section>
-                            )}
 
-                            {activeSection === 'reviews' && (
-                                <section aria-labelledby="course-reviews-heading">
+                                <section
+                                    aria-labelledby="course-reviews-heading"
+                                    aria-hidden={activeSection !== 'reviews'}
+                                    className={`col-start-1 row-start-1 ${activeSection === 'reviews' ? 'visible' : 'invisible'}`}
+                                >
                                     <h2 id="course-reviews-heading" className="text-lg font-extrabold text-[#111827] mb-4">
                                         Learner reviews
                                     </h2>
@@ -428,7 +438,6 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
                                         </div>
                                     </div>
                                 </section>
-                            )}
                         </div>
                     </div>
 

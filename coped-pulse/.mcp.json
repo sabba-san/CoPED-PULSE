@@ -1,0 +1,12 @@
+{
+    "mcpServers": {
+        "laravel-boost": {
+            "command": "wsl.exe",
+            "args": [
+                "/home/dinos_dilia/.config/herd-lite/bin/php",
+                "/home/dinos_dilia/coped_pulse/CoPED-PULSE/coped-pulse/artisan",
+                "boost:mcp"
+            ]
+        }
+    }
+}

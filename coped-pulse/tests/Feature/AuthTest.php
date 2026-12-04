@@ -19,7 +19,7 @@ class AuthTest extends TestCase
         $response->assertOk();
     }
 
-    public function test_new_users_can_register_as_learner(): void
+    public function test_new_learner_registration_redirects_to_course_group_preference(): void
     {
         $response = $this->post(route('register'), [
             'name' => 'Ahmad Learner',
@@ -30,10 +30,53 @@ class AuthTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('portal'));
+        $response->assertRedirect(route('learner.course-group-preference.create'));
         $this->assertDatabaseHas('users', [
             'email' => 'ahmad@example.com',
             'role' => 'learner',
+        ]);
+    }
+
+    public function test_learner_can_save_course_group_preference_after_registration(): void
+    {
+        $learner = User::factory()->learner()->create();
+
+        $response = $this->actingAs($learner)->post(route('learner.course-group-preference.store'), [
+            'preferred_course_group' => 'primary',
+        ]);
+
+        $response->assertRedirect(route('portal'));
+        $this->assertDatabaseHas('users', [
+            'id' => $learner->id,
+            'preferred_course_group' => 'primary',
+        ]);
+    }
+
+    public function test_learner_can_view_course_group_preference_page(): void
+    {
+        $learner = User::factory()->learner()->create();
+
+        $response = $this->actingAs($learner)->get(route('learner.course-group-preference.create'));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('design_v1/Learner/CourseGroupPreference')
+            ->where('preferredCourseGroup', null)
+        );
+    }
+
+    public function test_learner_cannot_save_an_invalid_course_group_preference(): void
+    {
+        $learner = User::factory()->learner()->create();
+
+        $response = $this->actingAs($learner)->post(route('learner.course-group-preference.store'), [
+            'preferred_course_group' => 'unknown',
+        ]);
+
+        $response->assertSessionHasErrors(['preferred_course_group']);
+        $this->assertDatabaseHas('users', [
+            'id' => $learner->id,
+            'preferred_course_group' => null,
         ]);
     }
 
@@ -92,7 +135,7 @@ class AuthTest extends TestCase
         $response->assertOk();
     }
 
-    public function test_users_can_authenticate_using_the_login_screen(): void
+    public function test_learner_login_shows_course_preference_prompt_when_no_preference_is_saved(): void
     {
         $user = User::factory()->learner()->create([
             'email' => 'learner@example.com',
@@ -105,7 +148,39 @@ class AuthTest extends TestCase
         ]);
 
         $this->assertAuthenticatedAs($user);
+        $response->assertRedirect(route('learner.course-group-preference.create'));
+    }
+
+    public function test_learner_with_a_saved_course_preference_goes_to_the_portal_on_login(): void
+    {
+        $user = User::factory()->learner()->create([
+            'email' => 'learner@example.com',
+            'password' => bcrypt('secret123'),
+            'preferred_course_group' => 'secondary',
+        ]);
+
+        $response = $this->post(route('login'), [
+            'email' => 'learner@example.com',
+            'password' => 'secret123',
+        ]);
+
+        $this->assertAuthenticatedAs($user);
         $response->assertRedirect(route('portal'));
+    }
+
+    public function test_learner_preference_prompt_takes_precedence_over_intended_destination(): void
+    {
+        $user = User::factory()->learner()->create([
+            'email' => 'learner@example.com',
+            'password' => bcrypt('secret123'),
+        ]);
+
+        $response = $this->withSession(['url.intended' => route('portal')])->post(route('login'), [
+            'email' => 'learner@example.com',
+            'password' => 'secret123',
+        ]);
+
+        $response->assertRedirect(route('learner.course-group-preference.create'));
     }
 
     public function test_staff_login_redirects_to_staff_dashboard(): void

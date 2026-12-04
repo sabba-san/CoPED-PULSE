@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import CourseLogoBadge, { LOGO_CONFIG } from '@/Components/flat/CourseLogoBadge';
+import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
 import {
     ArrowRightIcon,
     BookOpenIcon,
@@ -19,8 +19,6 @@ export default function CatalogCourseCard({
     onEnrollClick,
 }) {
     const isCommercial = course.billing_type !== 'free' && Number(course.price || 0) > 0;
-    const themeConfig = LOGO_CONFIG[course.category_logo] || LOGO_CONFIG.charcoal || LOGO_CONFIG.general;
-    const EmblemIcon = themeConfig?.icon;
     const isKssrCourse = Boolean(
         course.title?.includes('Tahun') ||
             course.title?.includes('KSSR') ||
@@ -45,10 +43,14 @@ export default function CatalogCourseCard({
         >
             <div className="block sm:hidden p-3.5 space-y-2.5">
                 <div className="flex items-start gap-3">
-                    <div className={`w-14 h-14 shrink-0 rounded-md ${themeConfig.bg} ${themeConfig.text} flex flex-col items-center justify-center border border-black/10`}>
-                        {EmblemIcon ? <EmblemIcon className="w-6 h-6" /> : <span className="text-sm font-black">🎓</span>}
-                        <span className="text-[8px] font-black uppercase tracking-wider opacity-85 leading-none mt-0.5">UUM</span>
-                    </div>
+                    <CourseLogoBadge
+                        category={course.category_logo}
+                        size="tile"
+                        subtitle={`${course.modules_count ?? 0} modules`}
+                        courseId={course.id}
+                        artworkCompact
+                        className="!h-14 !w-14 !rounded-md !border-0 !p-0"
+                    />
 
                     <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5 mb-1">
@@ -117,7 +119,9 @@ export default function CatalogCourseCard({
                     <CourseLogoBadge
                         category={course.category_logo}
                         size="tile"
-                        className="!w-full !border-b-2 !border-r-0 !py-6"
+                        subtitle={`${course.modules_count ?? 0} modules`}
+                        courseId={course.id}
+                        className="!w-full !aspect-video !border-b-2 !border-r-0 !p-0"
                     />
 
                     <div className="px-5 py-2 bg-[#F9FAFB] border-b-2 border-[#E5E7EB] flex items-center justify-end text-xs">

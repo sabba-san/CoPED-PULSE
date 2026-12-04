@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#705CEB"/>
+  <pattern id="checks" width="112" height="112" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <path fill="#A294FF" opacity=".55" d="M0 0h56v56H0zM56 56h56v56H56z"/>
+    <path fill="#4A36C8" opacity=".35" d="M56 0h56v56H56zM0 56h56v56H0z"/>
+    <path d="M56 0v112M0 56h112" stroke="#C2B9FF" stroke-width="2" opacity=".25"/>
+  </pattern>
+  <path fill="url(#checks)" d="M0 0h640v360H0z"/>
+</svg>

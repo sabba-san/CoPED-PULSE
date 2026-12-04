@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import logo from '@/images/logo.png';
 import FlatInput from '@/Components/flat/FlatInput';
 import { BookOpenIcon, CheckIcon, GraduationCapIcon } from '@/Components/flat/icons';
+import AuthShowcase from './Partials/AuthShowcase';
 
 const ROLES = [
     {
@@ -56,54 +57,8 @@ export default function Register() {
                 </div>
 
                 <div className="grid min-h-0 lg:min-h-[100dvh] grid-cols-1 lg:grid-cols-2">
-                    {/* Brand block: solid blue poster, geometric decoration only - Hidden on mobile (< lg) */}
-                    <div className="hidden lg:flex relative overflow-hidden bg-[#3B82F6] text-white flex-col justify-center">
-                        <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-white/10" aria-hidden="true" />
-                        <div className="pointer-events-none absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-white/10" aria-hidden="true" />
-                        <div className="pointer-events-none absolute bottom-16 right-10 hidden h-20 w-20 rotate-12 rounded-lg bg-[#F59E0B] lg:block" aria-hidden="true" />
-
-                        <div className="relative mx-auto flex h-full w-full max-w-xl flex-col justify-center gap-8 px-4 py-12 sm:px-8 lg:px-12 lg:py-16">
-                            <Link href={route('home')} className="flex items-center gap-2" aria-label="CoPED PULSE home">
-                                <img src={logo} alt="CoPED PULSE logo" className="h-9 w-auto rounded-md bg-white p-0.5" />
-                                <span className="font-display text-2xl font-extrabold tracking-tight">CoPED PULSE</span>
-                            </Link>
-
-                            <div>
-                                <h1 className="font-display text-4xl font-extrabold leading-none tracking-tight md:text-5xl">
-                                    Start today.
-                                </h1>
-                                <p className="mt-4 max-w-[65ch] text-base leading-relaxed text-blue-50">
-                                    One account. Learn as a learner or publish as an instructor.
-                                </p>
-                            </div>
-
-                            <div className="flex flex-col gap-4">
-                                <div className="flex items-center gap-4 rounded-lg bg-white p-4 text-[#111827]">
-                                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#3B82F6] text-white">
-                                        <BookOpenIcon className="h-6 w-6" />
-                                    </div>
-                                    <p className="text-sm leading-relaxed">
-                                        <span className="font-display font-bold">Learners</span> browse the catalog, enroll in one click, finish at 100 percent.
-                                    </p>
-                                </div>
-                                <div className="flex items-center gap-4 rounded-lg bg-white p-4 text-[#111827]">
-                                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#10B981] text-white">
-                                        <GraduationCapIcon className="h-6 w-6" />
-                                    </div>
-                                    <p className="text-sm leading-relaxed">
-                                        <span className="font-display font-bold">Instructors</span> create courses, add modules and quizzes, track progress.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <Link
-                                href={route('home')}
-                                className="w-fit rounded-md px-3 py-2 text-sm font-semibold text-white transition-colors duration-200 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#3B82F6]"
-                            >
-                                Back to home
-                            </Link>
-                        </div>
-                    </div>
+                    {/* Left-side interactive showcase carousel - Identical to Login page */}
+                    <AuthShowcase />
 
                     {/* Form block: crisp white, clean institutional layout */}
                     <div className="flex flex-col justify-center items-center px-4 py-8 sm:px-8 lg:py-12 lg:px-12">
@@ -114,7 +69,7 @@ export default function Register() {
                                     UUM CoPED · Learning Portal
                                 </span>
                                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827] mt-1 font-display">
-                                    Create an account
+                                    Register New Account
                                 </h1>
                                 <p className="text-sm text-[#4B5563] mt-1 leading-relaxed">
                                     Select your role and complete your profile to get started.
@@ -235,7 +190,7 @@ export default function Register() {
                                     disabled={form.processing}
                                     className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-sm py-3 px-4 rounded-lg transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
                                 >
-                                    {form.processing ? 'Creating account...' : 'Create account'}
+                                    {form.processing ? 'Registering...' : 'Register'}
                                 </button>
                             </form>
 
@@ -247,7 +202,7 @@ export default function Register() {
                                         href={route('login')}
                                         className="font-bold text-[#2563EB] hover:text-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                                     >
-                                        Log in
+                                        Sign In
                                     </Link>
                                 </p>
                             </div>

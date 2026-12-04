@@ -36,6 +36,10 @@ class AuthenticatedSessionController extends Controller
 
         $user = Auth::user();
 
+        if ($user->isLearner() && $user->preferred_course_group === null) {
+            return redirect()->route('learner.course-group-preference.create');
+        }
+
         if ($user->isStaffOrCoordinator()) {
             return redirect()->intended(route('dashboard'));
         }

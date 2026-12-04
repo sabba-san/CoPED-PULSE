@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CourseGroup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -43,6 +44,7 @@ class ProfileController extends Controller
                 'phone' => $user->phone,
                 'profile_photo_url' => $user->profile_photo_url,
                 'role' => $user->role,
+                'preferred_course_group' => $user->preferred_course_group,
                 'created_at' => $user->created_at,
             ],
             'stats' => $stats,
@@ -56,12 +58,22 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        $validated = $request->validate([
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:30'],
             'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-        ]);
+        ];
+
+        if ($user->isLearner()) {
+            $rules['preferred_course_group'] = [
+                'sometimes',
+                'required',
+                Rule::in(CourseGroup::values()),
+            ];
+        }
+
+        $validated = $request->validate($rules);
 
         $profilePhoto = $validated['profile_photo'] ?? null;
         unset($validated['profile_photo']);

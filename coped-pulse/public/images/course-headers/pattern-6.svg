@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#E4EAEC"/>
+  <pattern id="tiles" width="160" height="138.56" patternUnits="userSpaceOnUse">
+    <path d="M40 1h80l39 68-39 68H40L1 69 40 1Z" fill="#CDD5D8" stroke="#D8E0E2" stroke-width="2"/>
+    <path d="M120 139h80l39 68-39 68h-80l-39-68 39-68Z" fill="#F0F3F4" stroke="#D8E0E2" stroke-width="2"/>
+    <path d="M-40 139h80l39 68-39 68h-80l-39-68 39-68Z" fill="#F0F3F4" stroke="#D8E0E2" stroke-width="2"/>
+  </pattern>
+  <path fill="url(#tiles)" d="M0 0h640v360H0z"/>
+</svg>

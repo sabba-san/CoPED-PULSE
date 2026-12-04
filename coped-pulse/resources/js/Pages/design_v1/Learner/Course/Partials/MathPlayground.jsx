@@ -354,7 +354,6 @@ export default function MathPlayground({
     yearLevel = 1,
     moduleIndex = 0,
     moduleTitle = '',
-    onEarnXp = null,
     onCompleteStep = null,
 }) {
     // 'F1' / 'F4' / 'F4_ADD' are KSSM secondary levels; check them before any Number() coercion (would be NaN).
@@ -463,12 +462,9 @@ export default function MathPlayground({
                     ...prev,
                     [activeMode]: [...(prev[activeMode] || []), currentProblem.id],
                 }));
-                if (onEarnXp) {
-                    onEarnXp(20, 'Aktiviti Interaktif Tepat! (+20 XP)');
-                }
             }
             setCelebrationPopup({
-                title: 'Syabas! Jawapan Tepat! (+20 XP)',
+                title: 'Syabas! Jawapan Tepat!',
                 sub:
                     problemIdx < problems.length - 1
                         ? 'Teruskan ke aktiviti seterusnya.'
@@ -596,7 +592,7 @@ export default function MathPlayground({
                         </h3>
                         {modeCompletedSet.has(currentProblem.id) && (
                             <span className="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0] text-[11px] font-extrabold shrink-0">
-                                ✓ Selesai (+20 XP)
+                                ✓ Selesai
                             </span>
                         )}
                     </div>
