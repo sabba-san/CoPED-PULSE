@@ -6,6 +6,7 @@ import { useI18n } from '../i18n/I18nContext';
 export function EnrollmentSuccessScreen({
   course,
   refCode,
+  paymentInfo = null,
   onStartLearning,
   onViewMyCourses,
   onClose,
@@ -16,6 +17,11 @@ export function EnrollmentSuccessScreen({
   const tok = getPlanarTokens(course.colorKey);
   const isCommercial = course.billingType !== 'free' && Number(course.price || 0) > 0;
   const modCount = course.syllabusModules?.length || 3;
+  const paidAmount =
+    paymentInfo && typeof paymentInfo.amount === 'number'
+      ? paymentInfo.amount
+      : Number(course.price || 0);
+  const paymentMethodLabel = paymentInfo?.detail || (isCommercial ? t('checkout.fpx') : t('enroll.freeAccess'));
 
   return (
     <div
@@ -90,19 +96,29 @@ export function EnrollmentSuccessScreen({
 
           {/* Compact Receipt Details */}
           <div className="flex flex-col gap-2 text-[13px]">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[var(--text-secondary)]">{t('enroll.refNo')}</span>
               <span className="font-mono text-[12px] font-semibold text-[var(--text-primary)] tabular-nums">
                 {refCode}
               </span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--text-secondary)]">{t('enroll.paymentDone')}</span>
+            {(isCommercial || paymentInfo?.detail) && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[var(--text-secondary)]">{t('enroll.paymentMethod')}</span>
+                <span className="font-medium text-[var(--text-primary)] text-right truncate">
+                  {paymentMethodLabel}
+                </span>
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[var(--text-secondary)]">
+                {isCommercial ? t('enroll.amountPaid') : t('enroll.paymentDone')}
+              </span>
               <span className="font-semibold text-[var(--text-primary)] tabular-nums">
-                {isCommercial ? `RM ${Number(course.price).toFixed(2)}` : t('enroll.freeAccess')}
+                {isCommercial ? `RM ${paidAmount.toFixed(2)}` : t('enroll.freeAccess')}
               </span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[var(--text-secondary)]">{t('enroll.digitalCert')}</span>
               <span className="font-medium text-[var(--success-text)]">
                 {t('enroll.certIncluded')}

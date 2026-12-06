@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,6 +12,7 @@ import {
   TerminalWindow,
   X,
 } from '@phosphor-icons/react';
+import { CheckoutScreen } from '../components/CheckoutScreen';
 import { getPlanarTokens } from '../components/PlanarCourseCard';
 import { PATHWAY_ROLES } from '../data/curriculum';
 import { useI18n } from '../i18n/I18nContext';
@@ -26,6 +27,9 @@ export function CourseIntroductionScreen({
   isSaved = false,
   progressPct = 0,
   userRating,
+  initialOpenEnrollConfirm = false,
+  onConsumeInitialEnrollConfirm,
+  onRegisterBackHandler,
   onBack,
   onToggleSave,
   onEnroll,
@@ -37,11 +41,39 @@ export function CourseIntroductionScreen({
   const [activeSection, setActiveSection] = useState('about');
   const [expandedModuleIdx, setExpandedModuleIdx] = useState(0);
   const [showEnrollConfirm, setShowEnrollConfirm] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [inlineRating, setInlineRating] = useState(userRating?.rating || 0);
   const [inlineReview, setInlineReview] = useState(userRating?.review || '');
   const [reviewSavedNotice, setReviewSavedNotice] = useState(false);
 
   const touchStartRef = useRef(null);
+
+  useEffect(() => {
+    if (initialOpenEnrollConfirm && isAuthenticated && !isEnrolled && course) {
+      const commercial = course.billingType !== 'free' && Number(course.price || 0) > 0;
+      if (commercial) {
+        setShowEnrollConfirm(true);
+      }
+      onConsumeInitialEnrollConfirm?.();
+    }
+  }, [initialOpenEnrollConfirm, isAuthenticated, isEnrolled, course, onConsumeInitialEnrollConfirm]);
+
+  useEffect(() => {
+    if (!onRegisterBackHandler) return undefined;
+    const handler = () => {
+      if (isCheckoutOpen) {
+        setIsCheckoutOpen(false);
+        return true;
+      }
+      if (showEnrollConfirm) {
+        setShowEnrollConfirm(false);
+        return true;
+      }
+      return false;
+    };
+    onRegisterBackHandler(handler);
+    return () => onRegisterBackHandler(null);
+  }, [onRegisterBackHandler, isCheckoutOpen, showEnrollConfirm]);
 
   const relatedPathways = useMemo(() => {
     if (!course) return [];
@@ -93,7 +125,11 @@ export function CourseIntroductionScreen({
       onEnroll(course.id);
       return;
     }
-    setShowEnrollConfirm(true);
+    if (isCommercial) {
+      setShowEnrollConfirm(true);
+    } else {
+      onEnroll(course.id);
+    }
   };
 
   const handleInlineReviewSubmit = (e) => {
@@ -735,7 +771,11 @@ export function CourseIntroductionScreen({
                 type="button"
                 onClick={() => {
                   setShowEnrollConfirm(false);
-                  onEnroll(course.id);
+                  if (isCommercial) {
+                    setIsCheckoutOpen(true);
+                  } else {
+                    onEnroll(course.id);
+                  }
                 }}
                 className="pressable w-full h-12 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[15px] font-semibold flex items-center justify-center gap-2"
               >
@@ -756,6 +796,18 @@ export function CourseIntroductionScreen({
             </div>
           </section>
         </div>
+      )}
+
+      {/* Full-Screen Payment Checkout Overlay (Paid Courses) */}
+      {isCheckoutOpen && (
+        <CheckoutScreen
+          course={course}
+          onClose={() => setIsCheckoutOpen(false)}
+          onConfirmPayment={(paymentInfo) => {
+            setIsCheckoutOpen(false);
+            onEnroll(course.id, paymentInfo);
+          }}
+        />
       )}
     </div>
   );

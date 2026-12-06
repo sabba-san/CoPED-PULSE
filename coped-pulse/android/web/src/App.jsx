@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, CheckCircle } from '@phosphor-icons/react';
 import { AppTopBar } from './components/AppTopBar';
 import { BottomDock } from './components/BottomDock';
@@ -208,12 +208,20 @@ function AppShell() {
 
   // Overlays & shared modals
   const [introCourseId, setIntroCourseId] = useState(null);
+  const [autoOpenEnrollConfirm, setAutoOpenEnrollConfirm] = useState(false);
   const [enrollmentReceipt, setEnrollmentReceipt] = useState(null);
   const [activeLesson, setActiveLesson] = useState(null);
   const [ftueActive, setFtueActive] = useState(false);
   const [courseToRate, setCourseToRate] = useState(null);
   const [courseToUnenroll, setCourseToUnenroll] = useState(null);
   const [globalNotice, setGlobalNotice] = useState('');
+  const introBackHandlerRef = useRef(null);
+  const registerIntroBackHandler = useCallback((fn) => {
+    introBackHandlerRef.current = fn;
+  }, []);
+  const consumeAutoOpenEnrollConfirm = useCallback(() => {
+    setAutoOpenEnrollConfirm(false);
+  }, []);
 
   const isAuthenticated = Boolean(session?.authenticated);
   const isFocusOnboardingOpen = Boolean(
@@ -426,6 +434,9 @@ function AppShell() {
         return true;
       }
       if (introCourseId) {
+        if (introBackHandlerRef.current?.()) {
+          return true;
+        }
         setIntroCourseId(null);
         return true;
       }
@@ -456,7 +467,7 @@ function AppShell() {
     pathwayViewMode,
   ]);
 
-  const executeEnrolledCourse = (courseId) => {
+  const executeEnrolledCourse = (courseId, paymentInfo = null) => {
     const target = COURSES.find((c) => c.id === courseId) || null;
     setLearnerState((prev) => ({
       ...prev,
@@ -466,7 +477,11 @@ function AppShell() {
     }));
     setIntroCourseId(null);
     if (target) {
-      setEnrollmentReceipt({ course: target, refCode: generateReceiptRef() });
+      setEnrollmentReceipt({
+        course: target,
+        refCode: generateReceiptRef(),
+        paymentInfo,
+      });
     } else {
       setActiveTab('courses');
       showNotice(t('toast.enrolledCourse'));
@@ -558,8 +573,20 @@ function AppShell() {
         }
       : learnerState;
 
+    const pendingEnrollTarget =
+      action?.type === 'enroll-course'
+        ? COURSES.find((c) => c.id === action.courseId) || null
+        : null;
+    const isPendingPaidEnroll = Boolean(
+      pendingEnrollTarget &&
+        pendingEnrollTarget.billingType !== 'free' &&
+        Number(pendingEnrollTarget.price || 0) > 0
+    );
+
     const extraIds =
-      action?.type === 'enroll-course' || action?.type === 'enroll-topic'
+      action?.type === 'enroll-topic'
+        ? [action.courseId]
+        : action?.type === 'enroll-course' && !isPendingPaidEnroll
         ? [action.courseId]
         : action?.type === 'enroll-track'
         ? action.courseIds
@@ -604,13 +631,22 @@ function AppShell() {
       }
       showNotice(t('toast.enrolledProgressSaved'));
     } else if (action?.type === 'enroll-course') {
-      const target = COURSES.find((c) => c.id === action.courseId) || null;
-      setIntroCourseId(null);
-      if (target) {
-        setEnrollmentReceipt({ course: target, refCode: generateReceiptRef() });
+      const target = pendingEnrollTarget;
+      if (target && isPendingPaidEnroll) {
+        setIntroCourseId(target.id);
+        setAutoOpenEnrollConfirm(true);
       } else {
-        setActiveTab('courses');
-        showNotice(t('toast.enrolledCourse'));
+        setIntroCourseId(null);
+        if (target) {
+          setEnrollmentReceipt({
+            course: target,
+            refCode: generateReceiptRef(),
+            paymentInfo: null,
+          });
+        } else {
+          setActiveTab('courses');
+          showNotice(t('toast.enrolledCourse'));
+        }
       }
     } else if (action?.type === 'enroll-track') {
       setPathwayViewMode('picker');
@@ -753,12 +789,12 @@ function AppShell() {
     return { ok: true };
   };
 
-  const handleEnrollCourse = (courseId) => {
+  const handleEnrollCourse = (courseId, paymentInfo = null) => {
     if (!isAuthenticated) {
       openSignIn({ type: 'enroll-course', courseId });
       return;
     }
-    executeEnrolledCourse(courseId);
+    executeEnrolledCourse(courseId, paymentInfo);
   };
 
   const handleEnterCourseFromIntro = (courseId) => {
@@ -1247,6 +1283,9 @@ function AppShell() {
                 isSaved={savedIds.includes(introCourse.id)}
                 progressPct={introProgressPct}
                 userRating={courseRatings[introCourse.id]}
+                initialOpenEnrollConfirm={autoOpenEnrollConfirm}
+                onConsumeInitialEnrollConfirm={consumeAutoOpenEnrollConfirm}
+                onRegisterBackHandler={registerIntroBackHandler}
                 onBack={() => setIntroCourseId(null)}
                 onToggleSave={handleToggleSaveCourse}
                 onEnroll={handleEnrollCourse}
@@ -1265,6 +1304,7 @@ function AppShell() {
               <EnrollmentSuccessScreen
                 course={enrollmentReceipt.course}
                 refCode={enrollmentReceipt.refCode}
+                paymentInfo={enrollmentReceipt.paymentInfo}
                 onStartLearning={() => {
                   const target = enrollmentReceipt.course;
                   setEnrollmentReceipt(null);

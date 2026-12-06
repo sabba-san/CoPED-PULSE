@@ -10,7 +10,7 @@ android {
         applicationId "my.edu.uum.coped.pulse"
         minSdk 24
         targetSdk 34
-        versionCode 7
+        versionCode 30
         versionName "2.5.0"
     }
 
