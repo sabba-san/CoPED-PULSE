@@ -232,7 +232,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [] })
                                             href={route('learner.course.learn', lastSession.course.id)}
                                             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#10B981] hover:bg-emerald-600 text-white font-extrabold text-xs rounded-md shrink-0 transition-transform active:scale-[0.98]"
                                         >
-                                            <span>Resume Course →</span>
+                                            <span>Resume Course</span>
                                         </Link>
                                     </div>
                                 </div>

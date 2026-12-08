@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Staff;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseMessage;
+use App\Models\CourseRating;
+use App\Models\ModuleCompletion;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -72,13 +75,13 @@ class CourseController extends Controller
         ]);
 
         $themeColors = collect(['blue', 'emerald', 'amber', 'navy', 'rose', 'charcoal']);
-        $validated['course_mode'] = !empty($validated['course_mode']) ? $validated['course_mode'] : 'certification';
-        $validated['academic_year'] = !empty($validated['academic_year']) ? $validated['academic_year'] : '2026 / 2027';
-        $validated['category_logo'] = !empty($validated['category_logo']) ? $validated['category_logo'] : $themeColors->random();
-        $validated['billing_type'] = !empty($validated['billing_type']) ? $validated['billing_type'] : 'free';
+        $validated['course_mode'] = ! empty($validated['course_mode']) ? $validated['course_mode'] : 'certification';
+        $validated['academic_year'] = ! empty($validated['academic_year']) ? $validated['academic_year'] : '2026 / 2027';
+        $validated['category_logo'] = ! empty($validated['category_logo']) ? $validated['category_logo'] : $themeColors->random();
+        $validated['billing_type'] = ! empty($validated['billing_type']) ? $validated['billing_type'] : 'free';
         $validated['price'] = isset($validated['price']) && $validated['price'] !== '' ? $validated['price'] : 0.00;
 
-        if (!Schema::hasColumn('courses', 'course_mode')) {
+        if (! Schema::hasColumn('courses', 'course_mode')) {
             unset($validated['course_mode']);
         }
 
@@ -111,7 +114,7 @@ class CourseController extends Controller
 
         $course->load([
             'instructor:id,name,email,role',
-            'modules' => function($q) {
+            'modules' => function ($q) {
                 $q->orderBy('order');
             },
             'modules.lessons',
@@ -120,8 +123,8 @@ class CourseController extends Controller
         ]);
 
         $enrolledCount = $course->enrollments()->count();
-        $rawModuleCompletions = \Illuminate\Support\Facades\Schema::hasTable('module_completions')
-            ? \App\Models\ModuleCompletion::where('course_id', $course->id)->get()
+        $rawModuleCompletions = Schema::hasTable('module_completions')
+            ? ModuleCompletion::where('course_id', $course->id)->get()
             : collect();
 
         $userCompletions = $rawModuleCompletions->groupBy('user_id');
@@ -157,7 +160,7 @@ class CourseController extends Controller
 
         $course->load([
             'instructor:id,name,email,role,phone',
-            'modules' => function($q) {
+            'modules' => function ($q) {
                 $q->orderBy('order');
             },
             'modules.lessons',
@@ -166,8 +169,8 @@ class CourseController extends Controller
         ]);
 
         $enrolledCount = $course->enrollments()->count();
-        $rawModuleCompletions = \Illuminate\Support\Facades\Schema::hasTable('module_completions')
-            ? \App\Models\ModuleCompletion::where('course_id', $course->id)->get()
+        $rawModuleCompletions = Schema::hasTable('module_completions')
+            ? ModuleCompletion::where('course_id', $course->id)->get()
             : collect();
 
         $userCompletions = $rawModuleCompletions->groupBy('user_id');
@@ -187,6 +190,11 @@ class CourseController extends Controller
                 ->get()
             : collect();
 
+        $reviews = CourseRating::where('course_id', $course->id)
+            ->with('user:id,name')
+            ->latest()
+            ->get(['id', 'user_id', 'course_id', 'rating', 'review', 'created_at']);
+
         return Inertia::render('design_v1/Staff/Courses/Edit', [
             'course' => $course,
             'enrolledCount' => $enrolledCount,
@@ -194,6 +202,7 @@ class CourseController extends Controller
             'instructors' => $instructors,
             'isCoordinator' => auth()->user()->isCoordinator(),
             'chatMessages' => $chatMessages,
+            'reviews' => $reviews,
         ]);
     }
 
@@ -218,16 +227,16 @@ class CourseController extends Controller
         ]);
 
         if (array_key_exists('course_mode', $validated)) {
-            $validated['course_mode'] = !empty($validated['course_mode']) ? $validated['course_mode'] : ($course->course_mode ?: 'certification');
+            $validated['course_mode'] = ! empty($validated['course_mode']) ? $validated['course_mode'] : ($course->course_mode ?: 'certification');
         }
         if (array_key_exists('academic_year', $validated)) {
-            $validated['academic_year'] = !empty($validated['academic_year']) ? $validated['academic_year'] : '2026 / 2027';
+            $validated['academic_year'] = ! empty($validated['academic_year']) ? $validated['academic_year'] : '2026 / 2027';
         }
         if (array_key_exists('category_logo', $validated)) {
-            $validated['category_logo'] = !empty($validated['category_logo']) ? $validated['category_logo'] : 'charcoal';
+            $validated['category_logo'] = ! empty($validated['category_logo']) ? $validated['category_logo'] : 'charcoal';
         }
         if (array_key_exists('billing_type', $validated)) {
-            $validated['billing_type'] = !empty($validated['billing_type']) ? $validated['billing_type'] : 'free';
+            $validated['billing_type'] = ! empty($validated['billing_type']) ? $validated['billing_type'] : 'free';
         }
         if (array_key_exists('price', $validated)) {
             $validated['price'] = isset($validated['price']) && $validated['price'] !== '' ? $validated['price'] : 0.00;
@@ -242,7 +251,7 @@ class CourseController extends Controller
         }
         unset($validated['instructor_id']);
 
-        if (!Schema::hasColumn('courses', 'course_mode')) {
+        if (! Schema::hasColumn('courses', 'course_mode')) {
             unset($validated['course_mode']);
         }
 
@@ -250,6 +259,26 @@ class CourseController extends Controller
 
         return redirect()->route('staff.courses.index')
             ->with('success', 'Course updated successfully.');
+    }
+
+    public function uploadBundle(Request $request, Course $course): RedirectResponse
+    {
+        $this->authorize('update', $course);
+
+        $validated = $request->validate([
+            'bundle_file' => ['required', 'file', 'mimes:pdf', 'extensions:pdf', 'max:15360'],
+        ]);
+
+        $file = $validated['bundle_file'];
+        $path = $file->store('course-materials', 'public');
+        $title = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+
+        $course->update([
+            'bundle_title' => Str::limit($title ?: 'Buku Teks PDF', 255, ''),
+            'bundle_url' => '/storage/'.$path,
+        ]);
+
+        return back()->with('success', 'Buku teks PDF uploaded successfully.');
     }
 
     public function assignInstructor(Request $request, Course $course): RedirectResponse

@@ -179,7 +179,7 @@ A clean 3-step wizard with a real-time progress bar:
 
 ### 1. Course Catalog (`Learner/Catalog.jsx`)
 - Public or authenticated course browsing with category filtering, keyword search, and instructor attribution.
-- Instant modal checkout for paid commercial courses and one-click enrollment for institutional courses.
+- Paid commercial courses continue to a clearly labeled sandbox checkout before enrollment; institutional courses keep one-click enrollment.
 
 ### 2. Learner Portal (`Learner/Portal.jsx`)
 - Unified student dashboard displaying active enrollments, percentage progress bars, and direct `[Resume Learning →]` CTAs.

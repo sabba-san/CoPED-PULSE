@@ -87,9 +87,13 @@ class CatalogController extends Controller
     {
         abort_if($course->status !== 'published', 404);
 
+        if ($course->isCommercial()) {
+            return redirect()->route('learner.payment.create', $course);
+        }
+
         $alreadyEnrolled = $request->user()->enrollments()->where('course_id', $course->id)->exists();
 
-        if (!$alreadyEnrolled) {
+        if (! $alreadyEnrolled) {
             $request->user()->enrollments()->create([
                 'course_id' => $course->id,
             ]);

@@ -2,6 +2,7 @@ import { Head, Link, useForm, router, usePage } from '@inertiajs/react';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import StaffLayout from '@/Layouts/design_v1/StaffLayout';
 import ModuleCard from './Partials/ModuleCard';
+import CourseBackLink from '@/Components/flat/CourseBackLink';
 import {
     formatEmbedUrl,
     getYouTubeId,
@@ -35,6 +36,7 @@ export default function Edit({
     instructors = [],
     isCoordinator = false,
     chatMessages = [],
+    reviews = [],
 }) {
     const { flash } = usePage().props;
     const modules = course.modules || [];
@@ -46,7 +48,7 @@ export default function Edit({
     // Workspace Mode: 'editor' (Curriculum & Studio Editor) | 'preview' (Learner Preview Mode)
     const [mode, setMode] = useState(initialMode);
 
-    // 5-Tab Navigation: 'curriculum' | 'settings' | 'participants' | 'grades' | 'chat'
+    // Course workspace tabs
     const [courseTab, setCourseTab] = useState('curriculum');
 
     // Chat State
@@ -62,13 +64,14 @@ export default function Edit({
 
     // Mobile Responsive Viewport States
     const [mobileIndexOpen, setMobileIndexOpen] = useState(false);
+    const [expandedCourseIndexModuleId, setExpandedCourseIndexModuleId] = useState(modules[0]?.id ?? null);
     const [mobileChatView, setMobileChatView] = useState('list'); // 'list' | 'thread'
 
     // Read ?tab=... query parameter from URL on load
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
         const tabParam = params.get('tab');
-        if (tabParam && ['curriculum', 'settings', 'participants', 'grades', 'chat'].includes(tabParam)) {
+        if (tabParam && ['curriculum', 'settings', 'participants', 'grades', 'chat', 'reviews'].includes(tabParam)) {
             setCourseTab(tabParam);
         }
     }, []);
@@ -283,6 +286,8 @@ export default function Edit({
         cert_url: course.cert_url || '',
         instructor_id: course.instructor_id || '',
     });
+    const bundleUploadForm = useForm({ bundle_file: null });
+    const bundleFileInputRef = useRef(null);
 
     const pickRandomColor = () => {
         const others = RANDOM_THEME_KEYS.filter((k) => k !== data.category_logo);
@@ -294,6 +299,19 @@ export default function Edit({
         e.preventDefault();
         put(route('staff.courses.update', course), {
             preserveScroll: true,
+        });
+    };
+
+    const submitBundleUpload = (e) => {
+        e.preventDefault();
+        bundleUploadForm.post(route('staff.courses.bundle.upload', course.id), {
+            preserveScroll: true,
+            onSuccess: () => {
+                bundleUploadForm.reset();
+                if (bundleFileInputRef.current) {
+                    bundleFileInputRef.current.value = '';
+                }
+            },
         });
     };
 
@@ -413,47 +431,57 @@ export default function Edit({
         <StaffLayout>
             <Head title={`${course.title} · Course Management`} />
 
-            {/* Moodle 4 Course Header & Secondary Navigation Container */}
-            <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded mb-6 overflow-hidden">
-                <div className="p-4 sm:p-5">
-                    {/* Breadcrumb */}
-                    <div className="flex items-center flex-wrap gap-1.5 text-xs text-gray-500 mb-2">
-                        <Link href={route('dashboard')} className="hover:text-[#111827] hover:underline">
-                            Dashboard
-                        </Link>
-                        <span>/</span>
-                        <Link href={route('staff.courses.index')} className="hover:text-[#111827] hover:underline">
-                            My courses
-                        </Link>
-                        <span>/</span>
-                        <span className="text-[#111827] font-medium truncate max-w-xs">{course.title}</span>
-                    </div>
+            <div className="mb-6 space-y-4">
+                <CourseBackLink href={route('staff.courses.index')} label="Back to My Courses" />
 
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            <CourseLogoBadge category={data.category_logo} size="badge" />
-                            <h1 className="text-xl sm:text-2xl font-bold text-[#111827] tracking-tight font-display">
-                                {course.title}
-                            </h1>
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
-                                course.status === 'published'
-                                    ? 'bg-[#ECFDF5] text-[#065F46] border-[#10B981]'
-                                    : 'bg-[#F3F4F6] text-gray-700 border-[#D1D5DB]'
-                            }`}>
-                                {course.status === 'published' ? 'Published' : 'Draft'}
-                            </span>
-                            <span className="inline-flex items-center bg-[#F3F4F6] border border-[#D1D5DB] text-[11px] font-medium text-gray-700 px-2 py-0.5 rounded">
-                                {data.academic_year || '2026 / 2027'}
-                            </span>
-                        </div>
+                {/* Course Header */}
+                <div className="overflow-hidden rounded-lg border-2 border-[#E5E7EB] bg-white">
+                    <div className="p-4 sm:p-5">
+                        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                            <div className="flex min-w-0 flex-1 items-start gap-3">
+                                <CourseLogoBadge
+                                    category={data.category_logo || 'general'}
+                                    size="tile"
+                                    courseId={course.id}
+                                    className="hidden !h-28 !w-28 !shrink-0 !rounded-lg !border-0 !p-0 md:flex"
+                                />
+                                <div className="min-w-0 flex-1 space-y-1.5">
+                                    <div className="flex flex-wrap items-center gap-2.5">
+                                        <h1 className="break-words font-display text-xl font-extrabold leading-snug text-[#111827] sm:text-2xl">
+                                            {course.title}
+                                        </h1>
+                                    </div>
 
-                        {/* Right Controls: Publish, Learner Preview, and Moodle 4 "Edit mode" Switch */}
-                        <div className="flex flex-wrap items-center gap-2.5">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="text-[11px] font-bold text-[#64748B]">
+                                            {course.instructor?.name
+                                                ? `Instructed by ${course.instructor.name}`
+                                                : 'Instructed by Faculty Instructor'}
+                                        </span>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                                            course.status === 'published'
+                                                ? 'border-[#10B981] bg-[#ECFDF5] text-[#065F46]'
+                                                : 'border-[#D1D5DB] bg-[#F3F4F6] text-gray-700'
+                                        }`}>
+                                            {course.status === 'published' ? 'Published' : 'Draft'}
+                                        </span>
+                                        <span className="inline-flex items-center rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-bold text-[#1E40AF]">
+                                            {data.academic_year || '2026 / 2027'}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                        {/* Right Controls */}
+                        <div className="flex shrink-0 flex-col items-start gap-2">
                             {course.status === 'draft' && (
                                 <button
                                     type="button"
                                     onClick={() => router.post(route('staff.courses.deploy', course.id), {}, { preserveScroll: true })}
-                                    className="px-3.5 py-1.5 bg-[#10B981] hover:bg-emerald-600 text-white font-semibold text-xs rounded transition-colors shrink-0"
+                                    className="shrink-0 rounded-md bg-[#10B981] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-600"
                                 >
                                     Publish course
                                 </button>
@@ -462,7 +490,7 @@ export default function Edit({
                             <button
                                 type="button"
                                 onClick={() => setMode(mode === 'editor' ? 'preview' : 'editor')}
-                                className={`px-3 py-1.5 rounded text-xs font-semibold border transition-colors shrink-0 ${
+                                className={`shrink-0 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
                                     mode === 'preview'
                                         ? 'bg-[#111827] text-white border-[#111827]'
                                         : 'bg-white text-gray-700 border-[#D1D5DB] hover:bg-[#F3F4F6]'
@@ -472,7 +500,7 @@ export default function Edit({
                             </button>
 
                             {mode === 'editor' && (
-                                <div className="flex items-center gap-2 border border-[#D1D5DB] bg-[#F8FAFC] rounded px-3 py-1 shrink-0">
+                                <div className="flex shrink-0 items-center justify-between gap-3 rounded-md border border-[#D1D5DB] bg-[#F8FAFC] px-3 py-1.5">
                                     <span className="text-xs font-semibold text-[#111827]">Edit mode</span>
                                     <button
                                         type="button"
@@ -495,11 +523,12 @@ export default function Edit({
                 {mode === 'editor' && (
                     <div className="px-4 sm:px-5 border-t border-[#E5E7EB] bg-[#F8FAFC] flex overflow-x-auto whitespace-nowrap items-center gap-1" role="tablist">
                         {[
-                            { id: 'curriculum', label: 'Course' },
-                            { id: 'settings', label: 'Settings' },
+                            { id: 'settings', label: 'Course Settings' },
+                            { id: 'curriculum', label: 'Topic Outline' },
                             { id: 'participants', label: `Participants (${enrollments.length})` },
                             { id: 'grades', label: 'Grades' },
-                            { id: 'chat', label: 'Discussions' },
+                            { id: 'chat', label: 'Chat with Learner' },
+                            { id: 'reviews', label: `Reviews (${reviews.length})` },
                         ].map((tab) => {
                             const active = courseTab === tab.id;
                             return (
@@ -521,6 +550,7 @@ export default function Edit({
                         })}
                     </div>
                 )}
+            </div>
             </div>
 
             {/* MODE 1: MOODLE 4 COURSE WORKSPACE */}
@@ -557,55 +587,131 @@ export default function Edit({
                                     </button>
                                 </div>
 
-                                <div className={`${mobileIndexOpen ? 'block' : 'hidden'} lg:block bg-white rounded border border-[#D1D5DB] p-4 space-y-3`}>
-                                    <div className="flex items-center justify-between pb-2.5 border-b border-[#E5E7EB]">
-                                        <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700">
+                                <div className={`${mobileIndexOpen ? 'block' : 'hidden'} lg:block bg-white rounded-xl border border-[#E2E8F0] p-3 space-y-3`}>
+                                    <div className="flex items-center justify-between gap-2 px-1 pb-2.5 border-b border-[#E2E8F0]">
+                                        <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-[#64748B]">
                                             Course index
                                         </h3>
-                                        <span className="text-[11px] font-medium text-gray-500">
+                                        <span className="text-[11px] font-medium text-[#64748B]">
                                             {modules.length} {modules.length === 1 ? 'topic' : 'topics'}
                                         </span>
                                     </div>
 
                                     {modules.length === 0 ? (
-                                        <p className="text-xs text-gray-500 py-2">
+                                        <p className="text-xs text-[#64748B] py-2">
                                             No topics added yet.
                                         </p>
                                     ) : (
-                                        <nav className="space-y-1.5 max-h-[70vh] overflow-y-auto pr-1">
-                                            {modules.map((m, idx) => (
-                                                <div key={m.id} className="space-y-1">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            const el = document.getElementById(`module-${m.id}`);
-                                                            if (el) el.scrollIntoView({ behavior: 'smooth' });
-                                                        }}
-                                                        className="w-full text-left px-2.5 py-1.5 rounded hover:bg-[#F3F4F6] text-xs font-semibold text-[#111827] flex items-center justify-between gap-2 transition-colors"
-                                                    >
-                                                        <span className="truncate">
-                                                            Topic {idx + 1}: {m.title}
-                                                        </span>
-                                                        <span className="text-[10px] text-gray-400 shrink-0">
-                                                            {m.lessons?.length || 0}
-                                                        </span>
-                                                    </button>
+                                        <nav className="space-y-2 max-h-[55vh] overflow-y-auto pr-1" aria-label="Course topics">
+                                            {modules.map((m, idx) => {
+                                                const hasLessons = (m.lessons?.length || 0) > 0;
+                                                const isExpanded = expandedCourseIndexModuleId === m.id;
 
-                                                    {m.lessons && m.lessons.length > 0 && (
-                                                        <div className="pl-3 space-y-1 border-l border-[#E5E7EB] ml-2.5">
-                                                            {m.lessons.map((lesson) => (
-                                                                <div
-                                                                    key={lesson.id}
-                                                                    className="text-[11px] text-gray-600 truncate py-0.5"
-                                                                >
-                                                                    {lesson.title}
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            ))}
+                                                return (
+                                                    <div key={m.id} className="space-y-1">
+                                                        <button
+                                                            type="button"
+                                                            aria-expanded={hasLessons ? isExpanded : undefined}
+                                                            aria-controls={hasLessons ? `course-index-subtopics-${m.id}` : undefined}
+                                                            onClick={() => {
+                                                                const el = document.getElementById(`module-${m.id}`);
+                                                                if (el) el.scrollIntoView({ behavior: 'smooth' });
+                                                                setExpandedCourseIndexModuleId((current) => current === m.id ? null : m.id);
+                                                            }}
+                                                            className={`w-full text-left px-2.5 py-2 rounded-lg border text-xs font-bold flex items-center justify-between gap-2 transition-colors ${
+                                                                isExpanded
+                                                                    ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF]'
+                                                                    : 'border-[#E2E8F0] text-[#0F172A] hover:border-[#BFDBFE] hover:bg-[#EFF6FF]'
+                                                            }`}
+                                                        >
+                                                            <span className="min-w-0 truncate">
+                                                                Topic {idx + 1}: {m.title}
+                                                            </span>
+                                                            <span className="flex items-center gap-1.5 shrink-0">
+                                                                <span className="text-[10px] text-[#64748B]">
+                                                                    {m.lessons?.length || 0}
+                                                                </span>
+                                                                {hasLessons && (
+                                                                    <svg
+                                                                        className={`w-3.5 h-3.5 text-[#64748B] transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                                                                        fill="none"
+                                                                        stroke="currentColor"
+                                                                        viewBox="0 0 24 24"
+                                                                        aria-hidden="true"
+                                                                    >
+                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                                                    </svg>
+                                                                )}
+                                                            </span>
+                                                        </button>
+
+                                                        {isExpanded && hasLessons && (
+                                                            <div id={`course-index-subtopics-${m.id}`} className="ml-3 pl-3 space-y-1 border-l border-[#CBD5E1]">
+                                                                {m.lessons.map((lesson, lessonIndex) => (
+                                                                    <div
+                                                                        key={lesson.id}
+                                                                        className="text-[11px] text-[#475569] truncate py-1"
+                                                                        title={lesson.title}
+                                                                    >
+                                                                        {idx + 1}.{lessonIndex + 1} {lesson.title}
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
                                         </nav>
+                                    )}
+
+                                    {course.bundle_url && (
+                                        <a
+                                            href={course.bundle_url}
+                                            download
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="flex items-center justify-between gap-2 rounded-lg border border-[#86EFAC] bg-[#F0FDF4] px-3 py-2.5 text-[#166534] transition-colors hover:border-[#4ADE80] hover:bg-[#DCFCE7]"
+                                        >
+                                            <span className="min-w-0">
+                                                <span className="block truncate text-xs font-extrabold">
+                                                    {course.bundle_title || 'Buku Teks PDF'}
+                                                </span>
+                                                <span className="mt-0.5 block text-[10px] font-semibold text-[#15803D]">
+                                                    Textbook PDF
+                                                </span>
+                                            </span>
+                                            <span className="shrink-0 rounded-md bg-[#16A34A] px-2 py-1 text-[10px] font-extrabold text-white">
+                                                PDF
+                                            </span>
+                                        </a>
+                                    )}
+
+                                    {editMode && (
+                                        <form onSubmit={submitBundleUpload} className="space-y-2 border-t border-[#E2E8F0] pt-3">
+                                            <label htmlFor="course-bundle-file" className="block text-xs font-bold text-[#0F172A]">
+                                                {course.bundle_url ? 'Replace Buku Teks PDF' : 'Upload Buku Teks PDF'}
+                                            </label>
+                                            <input
+                                                ref={bundleFileInputRef}
+                                                id="course-bundle-file"
+                                                type="file"
+                                                accept=".pdf,application/pdf"
+                                                onChange={(event) => bundleUploadForm.setData('bundle_file', event.target.files?.[0] || null)}
+                                                className="block w-full text-[11px] text-[#475569] file:mr-2 file:rounded-md file:border file:border-[#CBD5E1] file:bg-white file:px-2 file:py-1.5 file:text-[10px] file:font-bold file:text-[#334155]"
+                                            />
+                                            {bundleUploadForm.errors.bundle_file && (
+                                                <p className="text-[11px] font-semibold text-red-600">
+                                                    {bundleUploadForm.errors.bundle_file}
+                                                </p>
+                                            )}
+                                            <button
+                                                type="submit"
+                                                disabled={!bundleUploadForm.data.bundle_file || bundleUploadForm.processing}
+                                                className="w-full rounded-md bg-[#16A34A] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#15803D] disabled:cursor-not-allowed disabled:opacity-50"
+                                            >
+                                                {bundleUploadForm.processing ? 'Uploading…' : 'Upload PDF'}
+                                            </button>
+                                        </form>
                                     )}
 
                                     <div className="pt-2 border-t border-[#E5E7EB]">
@@ -1797,6 +1903,71 @@ export default function Edit({
                             </div>
                         </div>
                     )}
+
+                    {courseTab === 'reviews' && (
+                        <section className="space-y-4" aria-labelledby="course-reviews-heading">
+                            <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-4 sm:p-5">
+                                <h2 id="course-reviews-heading" className="text-lg font-extrabold text-[#111827]">
+                                    Learner reviews
+                                </h2>
+                                <p className="mt-1 text-sm text-gray-600">
+                                    {reviews.length === 0
+                                        ? 'No learners have rated this course yet.'
+                                        : `${reviews.length} learner ${reviews.length === 1 ? 'rating' : 'ratings'}`}
+                                </p>
+                            </div>
+
+                            {reviews.length === 0 ? (
+                                <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-6 text-center text-sm text-gray-600">
+                                    Reviews will appear here after learners submit a course rating.
+                                </div>
+                            ) : (
+                                <div className="space-y-3">
+                                    {reviews.map((review) => (
+                                        <article
+                                            key={review.id}
+                                            className="bg-white rounded-md border-2 border-[#E5E7EB] p-4 sm:p-5"
+                                        >
+                                            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                                                <div>
+                                                    <h3 className="text-sm font-bold text-[#111827]">
+                                                        {review.user?.name || 'Learner'}
+                                                    </h3>
+                                                    <time
+                                                        className="text-xs text-gray-500"
+                                                        dateTime={review.created_at}
+                                                    >
+                                                        {new Date(review.created_at).toLocaleDateString('en-US', {
+                                                            month: 'short',
+                                                            day: 'numeric',
+                                                            year: 'numeric',
+                                                        })}
+                                                    </time>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <span
+                                                        className="tracking-wide text-amber-500"
+                                                        aria-label={`${review.rating} out of 5 stars`}
+                                                    >
+                                                        {'★'.repeat(review.rating)}
+                                                        <span className="text-[#CBD5E1]">
+                                                            {'★'.repeat(5 - review.rating)}
+                                                        </span>
+                                                    </span>
+                                                    <span className="text-sm font-bold text-[#111827]">
+                                                        {review.rating}/5
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <p className="mt-3 whitespace-pre-wrap break-words text-sm text-gray-700">
+                                                {review.review || 'No written feedback provided.'}
+                                            </p>
+                                        </article>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+                    )}
                 </div>
             )}
 
@@ -2176,7 +2347,6 @@ export default function Edit({
                         {/* Header */}
                         <div className="bg-[#111827] text-white p-4 flex items-center justify-between">
                             <div className="flex items-center gap-2.5 min-w-0">
-                                <span className="text-lg">👁</span>
                                 <h3 className="font-extrabold text-sm truncate font-display">
                                     {previewMaterial.title}
                                 </h3>
@@ -2192,6 +2362,9 @@ export default function Edit({
                                     }
                                     return <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-50 text-amber-700 border border-amber-200 shrink-0">EXTERNAL LINK</span>;
                                 })()}
+                                <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-white text-[#111827] border border-gray-300 shrink-0">
+                                    Preview
+                                </span>
                             </div>
                             <button
                                 type="button"

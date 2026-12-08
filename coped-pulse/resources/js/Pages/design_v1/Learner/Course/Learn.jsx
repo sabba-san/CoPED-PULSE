@@ -201,6 +201,7 @@ export default function Learn({
 
     // Active selected module in the stage
     const [activeModuleId, setActiveModuleId] = useState(resumeModule?.id ?? modules[0]?.id ?? null);
+    const [expandedModuleId, setExpandedModuleId] = useState(resumeModule?.id ?? modules[0]?.id ?? null);
 
     // State for instant automatic/manual completion banner
     const [autoCompletedNotice, setAutoCompletedNotice] = useState(null);
@@ -751,11 +752,21 @@ export default function Learn({
     const goToModule = (moduleId, explicitLesson = null) => {
         const targetMod = modules.find((m) => m.id === moduleId);
         setActiveModuleId(moduleId);
+        setExpandedModuleId(moduleId);
         setSelectedLesson(explicitLesson ? toLessonState(explicitLesson) : getDefaultLessonForModule(targetMod));
         setAutoCompletedNotice(null);
         setMiniChecked(null);
         setChapterStep('watch');
         scrollToAnchor('course-stage-top');
+    };
+
+    const handleModuleHeaderClick = (moduleId) => {
+        if (moduleId === activeModuleId) {
+            setExpandedModuleId((current) => current === moduleId ? null : moduleId);
+            return;
+        }
+
+        goToModule(moduleId);
     };
 
     const selectSubtopic = (moduleId, lesson) => {
@@ -1459,6 +1470,7 @@ export default function Learn({
                                                 const mLessons = m.lessons || [];
                                                 const doneSubCount = mLessons.filter((l) => doneLessonSet.has(l.id)).length;
                                                 const isChecked = isModuleFullyDone(m);
+                                                const isExpanded = expandedModuleId === m.id;
                                                 const isEmbed = m.content_type === 'embed';
                                                 const cleanTitle = m.title.replace(/\s*\(Fokus Ujian Rintis\)/i, '');
 
@@ -1469,15 +1481,18 @@ export default function Learn({
                                                         className="space-y-1"
                                                     >
                                                         {/* Parent Chapter Bar (1-Line Sleek Row) */}
-                                                        <div
-                                                            onClick={() => goToModule(m.id)}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleModuleHeaderClick(m.id)}
+                                                            aria-expanded={mLessons.length > 0 ? isExpanded : undefined}
+                                                            aria-controls={mLessons.length > 0 ? `module-lessons-${m.id}` : undefined}
                                                             className={`py-2 px-2.5 rounded-xl transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                                                                 isActive
                                                                     ? 'border-2 border-[#2563EB] bg-[#EFF6FF]/70 text-[#1E40AF]'
                                                                     : 'border border-[#E2E8F0] bg-white hover:border-[#CBD5E1]'
                                                             }`}
                                                         >
-                                                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                                                            <span className="flex items-center gap-2 min-w-0 flex-1">
                                                                 {/* Status Icon / Chevron */}
                                                                 <span
                                                                     className={`w-4 h-4 rounded flex items-center justify-center shrink-0 text-[10px] font-black ${
@@ -1488,7 +1503,7 @@ export default function Learn({
                                                                             : 'text-[#94A3B8]'
                                                                     }`}
                                                                 >
-                                                                    {isChecked ? '✓' : isActive ? '▼' : '▶'}
+                                                                    {isChecked ? '✓' : isExpanded ? '▼' : '▶'}
                                                                 </span>
 
                                                                 {/* Single-line Chapter Title */}
@@ -1503,10 +1518,10 @@ export default function Learn({
                                                                     {cleanTitle}
                                                                 </span>
 
-                                                            </div>
+                                                            </span>
 
                                                             {/* Right Status / Fraction */}
-                                                            <div className="shrink-0 flex items-center gap-1">
+                                                            <span className="shrink-0 flex items-center gap-1">
                                                                 {isChecked ? (
                                                                     <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
                                                                         ✓
@@ -1526,12 +1541,11 @@ export default function Learn({
                                                                         {isEmbed ? 'EMBED' : 'LINK'}
                                                                     </span>
                                                                 )}
-                                                            </div>
-                                                        </div>
+                                                            </span>
+                                                        </button>
 
-                                                        {/* Subtopics Accordion: Expanded ONLY for the Active Chapter */}
-                                                        {isActive && mLessons.length > 0 && (
-                                                            <div className="ml-3 pl-2.5 border-l-2 border-[#BFDBFE] space-y-1 pt-0.5 pb-1">
+                                                        {isExpanded && mLessons.length > 0 && (
+                                                            <div id={`module-lessons-${m.id}`} className="ml-3 pl-2.5 border-l-2 border-[#BFDBFE] space-y-1 pt-0.5 pb-1">
                                                                 {mLessons.map((lesson, lIdx) => {
                                                                     const isSubDone = doneLessonSet.has(lesson.id);
                                                                     const isCurrentLesson = selectedLesson?.id === lesson.id;

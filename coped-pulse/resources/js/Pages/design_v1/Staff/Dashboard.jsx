@@ -28,7 +28,11 @@ export default function Dashboard({
 
     // Main workspace filter pill: 'all' | 'live' | 'draft' | 'activity'
     const [activeTab, setActiveTab] = useState('all');
-    const [expandedCourses, setExpandedCourses] = useState(false);
+    const [coursePage, setCoursePage] = useState(1);
+    const [courseSearch, setCourseSearch] = useState('');
+    const [appliedCourseSearch, setAppliedCourseSearch] = useState('');
+    const [sortField, setSortField] = useState('created');
+    const [sortDirection, setSortDirection] = useState('desc');
     const [activeMenuCourseId, setActiveMenuCourseId] = useState(null);
 
     // Filter state for Activity Feed
@@ -115,18 +119,56 @@ export default function Dashboard({
             ? draftCourses
             : myCourses;
 
-    const displayedCourses = expandedCourses ? tabCourses : tabCourses.slice(0, 6);
+    const filteredCourses = tabCourses.filter((course) => {
+        const query = appliedCourseSearch.toLowerCase();
+        return !query || (course.title || '').toLowerCase().includes(query);
+    });
+    const sortedCourses = [...filteredCourses].sort((a, b) => {
+        let comparison = 0;
+        if (sortField === 'title') {
+            comparison = (a.title || '').localeCompare(b.title || '');
+        } else if (sortField === 'status') {
+            comparison = (a.status || '').localeCompare(b.status || '');
+        } else if (sortField === 'students') {
+            comparison = Number(a.enrollments_count ?? 0) - Number(b.enrollments_count ?? 0);
+        } else if (sortField === 'created') {
+            comparison = new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+        }
+        return sortDirection === 'asc' ? comparison : -comparison;
+    });
+
+    const coursesPerPage = 10;
+    const totalCoursePages = Math.ceil(sortedCourses.length / coursesPerPage);
+    const currentCoursePage = Math.min(coursePage, totalCoursePages || 1);
+    const displayedCourses = sortedCourses.slice(
+        (currentCoursePage - 1) * coursesPerPage,
+        currentCoursePage * coursesPerPage
+    );
+    const sortCoursesBy = (field) => {
+        if (sortField === field) {
+            setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+        } else {
+            setSortField(field);
+            setSortDirection(field === 'created' ? 'desc' : 'asc');
+        }
+        setCoursePage(1);
+    };
+    const sortIndicator = (field) => (
+        <span className={sortField === field ? 'text-[#111827]' : 'text-gray-400'}>
+            {sortField === field ? (sortDirection === 'asc' ? '↑' : '↓') : '↕'}
+        </span>
+    );
 
     return (
         <StaffLayout>
-            <Head title="Course Overview" />
+            <Head title={isCoordinator ? 'Course Administration' : 'Dashboard'} />
 
-            <div className="space-y-8">
+            <div className="space-y-6">
                 {/* Top Heading & Quick Action */}
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>
                         <h1 className="font-display text-3xl font-extrabold text-[#111827]">
-                            {isCoordinator ? 'Course Administration' : 'My Courses'}
+                            {isCoordinator ? 'Course Administration' : 'Dashboard'}
                         </h1>
                         <p className="text-sm text-gray-600 mt-1">
                             {isCoordinator
@@ -138,7 +180,7 @@ export default function Dashboard({
                     <div className="flex items-center gap-3 shrink-0">
                         <Link
                             href={route('staff.courses.create')}
-                            className="inline-flex items-center gap-1.5 bg-[#111827] hover:bg-gray-800 text-white font-bold py-2.5 px-4 rounded-lg text-xs transition-transform active:scale-[0.98]"
+                            className="inline-flex items-center gap-1.5 bg-[#111827] hover:bg-gray-800 text-white font-bold py-2.5 px-4 rounded-md text-xs transition-transform active:scale-[0.98]"
                         >
                             <span>+ Create new course</span>
                         </Link>
@@ -147,7 +189,7 @@ export default function Dashboard({
 
                 {/* KPI Metrics Strip */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5">
+                    <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-4 sm:p-5">
                         <span className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">
                             Total Courses
                         </span>
@@ -159,7 +201,7 @@ export default function Dashboard({
                         </p>
                     </div>
 
-                    <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5">
+                    <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-4 sm:p-5">
                         <span className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">
                             Enrolled Learners
                         </span>
@@ -171,7 +213,7 @@ export default function Dashboard({
                         </p>
                     </div>
 
-                    <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5">
+                    <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-4 sm:p-5">
                         <span className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">
                             Certified Graduates
                         </span>
@@ -183,7 +225,7 @@ export default function Dashboard({
                         </p>
                     </div>
 
-                    <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5">
+                    <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-4 sm:p-5">
                         <span className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">
                             Avg. Completion
                         </span>
@@ -216,12 +258,12 @@ export default function Dashboard({
                                     aria-selected={active}
                                     onClick={() => {
                                         setActiveTab(filter.id);
-                                        setExpandedCourses(false);
+                                        setCoursePage(1);
                                     }}
-                                    className={`px-3.5 py-1.5 text-xs font-bold rounded-lg border transition-colors min-h-[38px] flex items-center ${
+                                    className={`px-3.5 py-1.5 text-xs font-bold rounded-md border-2 transition-colors min-h-[40px] flex items-center ${
                                         active
                                             ? 'bg-[#111827] text-white border-[#111827]'
-                                            : 'bg-white text-[#111827] border-[#E2E8F0] hover:border-[#111827]'
+                                            : 'bg-white text-[#111827] border-[#E5E7EB] hover:border-[#111827]'
                                     }`}
                                 >
                                     {filter.label}
@@ -230,73 +272,183 @@ export default function Dashboard({
                         })}
                     </div>
 
-                    {activeTab !== 'activity' && (
-                        <Link
-                            href={route('staff.courses.index')}
-                            className="text-xs font-bold text-gray-600 hover:text-[#111827] underline"
-                        >
-                            Open Table View →
-                        </Link>
-                    )}
                 </div>
 
-                {/* VIEW 1: HORIZONTAL edX COURSE CARDS STACK */}
+                {/* VIEW 1: COURSE MANAGEMENT TABLE */}
                 {activeTab !== 'activity' && (
                     <div className="space-y-4">
-                        {tabCourses.length > 0 ? (
-                            <>
-                                <div className="space-y-4">
-                                    {displayedCourses.map((course) => (
-                                        <CourseRow
-                                            key={course.id}
-                                            course={course}
-                                            status={course.status === 'published' ? 'published' : 'draft'}
-                                            variant="dashboard"
-                                            activeMenuCourseId={activeMenuCourseId}
-                                            setActiveMenuCourseId={setActiveMenuCourseId}
-                                            isCoordinator={isCoordinator}
-                                            instructors={instructors}
-                                        />
-                                    ))}
-                                </div>
-
-                                {tabCourses.length > 6 && (
-                                    <div className="pt-4 text-center">
-                                        <button
-                                            type="button"
-                                            onClick={() => setExpandedCourses(!expandedCourses)}
-                                            className="text-xs font-bold text-[#111827] hover:bg-[#F3F4F6] transition-colors py-2 px-5 rounded-lg border border-[#E2E8F0] bg-white"
-                                        >
-                                            {expandedCourses
-                                                ? 'Show fewer courses'
-                                                : `Show all ${tabCourses.length} courses`}
-                                        </button>
-                                    </div>
-                                )}
-                            </>
-                        ) : (
-                            <div className="border border-dashed border-[#CBD5E1] rounded-xl py-16 px-6 text-center bg-white">
-                                <p className="text-base font-bold text-[#111827] mb-1 font-display">
-                                    No courses found matching this filter
-                                </p>
-                                <p className="text-xs text-gray-500 mb-6 max-w-sm mx-auto">
-                                    Create a new course or switch to another filter tab above.
-                                </p>
-                                <Link
-                                    href={route('staff.courses.create')}
-                                    className="inline-flex items-center gap-1.5 bg-[#111827] hover:bg-gray-800 text-white font-bold text-xs px-4 py-2 rounded-lg"
+                        <div className="rounded-t-lg border-2 border-b-0 border-[#E5E7EB] bg-white p-3 sm:px-5 sm:py-4">
+                            <form
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    setAppliedCourseSearch(courseSearch.trim().toLowerCase());
+                                    setCoursePage(1);
+                                }}
+                                className="flex flex-col gap-3 sm:flex-row"
+                            >
+                                <label className="sr-only" htmlFor="dashboard-course-search">
+                                    Search courses by title
+                                </label>
+                                <input
+                                    id="dashboard-course-search"
+                                    type="text"
+                                    value={courseSearch}
+                                    onChange={(event) => setCourseSearch(event.target.value)}
+                                    placeholder="Search courses by title..."
+                                    className="min-w-0 flex-1 rounded-md border-0 bg-[#F3F4F6] px-4 py-3 text-xs font-medium text-[#111827] placeholder-gray-400 focus:outline-2 focus:outline-offset-2 focus:outline-[#111827]"
+                                />
+                                <button
+                                    type="submit"
+                                    className="h-11 shrink-0 rounded-md bg-[#111827] px-6 text-xs font-bold text-white transition-colors hover:bg-gray-800"
                                 >
-                                    + Create new course
-                                </Link>
-                            </div>
+                                    Search
+                                </button>
+                            </form>
+                        </div>
+
+                        <div className="overflow-x-auto rounded-b-lg border-2 border-[#E5E7EB] bg-white">
+                            {myCourses.length === 0 ? (
+                                <div className="px-4 py-16 text-center">
+                                    <h2 className="mb-1 font-display text-lg font-extrabold text-[#111827]">
+                                        No courses created yet
+                                    </h2>
+                                    <p className="mx-auto mb-6 max-w-sm text-sm text-gray-600">
+                                        Create your first course to start building its curriculum.
+                                    </p>
+                                    <Link
+                                        href={route('staff.courses.create')}
+                                        className="inline-flex items-center rounded-md bg-[#111827] px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-gray-800"
+                                    >
+                                        + Create new course
+                                    </Link>
+                                </div>
+                            ) : sortedCourses.length === 0 ? (
+                                <div className="px-4 py-12 text-center">
+                                    <p className="mb-1 text-sm font-bold text-[#111827]">
+                                        No courses match this filter or search.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setActiveTab('all');
+                                            setCourseSearch('');
+                                            setAppliedCourseSearch('');
+                                            setCoursePage(1);
+                                        }}
+                                        className="mt-3 rounded-md border-2 border-[#E5E7EB] px-4 py-2 text-xs font-bold text-[#111827] transition-colors hover:bg-[#F3F4F6]"
+                                    >
+                                        Clear filters and search
+                                    </button>
+                                </div>
+                            ) : (
+                                <table className="min-w-full divide-y divide-[#E5E7EB]">
+                                    <thead className="border-b-2 border-[#E5E7EB] bg-[#F8FAFC]">
+                                        <tr>
+                                            {[
+                                                { field: 'title', label: 'Course' },
+                                                { field: 'status', label: 'Status' },
+                                                { field: 'students', label: 'Students' },
+                                                { field: null, label: 'Avg. Progress' },
+                                                { field: 'created', label: 'Created' },
+                                            ].map(({ field, label }) => (
+                                                <th
+                                                    key={label}
+                                                    scope="col"
+                                                    className={`whitespace-nowrap px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-600 ${
+                                                        field ? 'cursor-pointer select-none hover:text-[#111827]' : ''
+                                                    }`}
+                                                    onClick={field ? () => sortCoursesBy(field) : undefined}
+                                                >
+                                                    <span className="inline-flex items-center gap-1.5">
+                                                        {label}
+                                                        {field && sortIndicator(field)}
+                                                    </span>
+                                                </th>
+                                            ))}
+                                            <th
+                                                scope="col"
+                                                className="whitespace-nowrap px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-gray-600"
+                                            >
+                                                Actions
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-[#E5E7EB] bg-white">
+                                        {displayedCourses.map((course) => (
+                                            <CourseRow
+                                                key={course.id}
+                                                course={course}
+                                                status={course.status === 'published' ? 'published' : 'draft'}
+                                                variant="table"
+                                                activeMenuCourseId={activeMenuCourseId}
+                                                setActiveMenuCourseId={setActiveMenuCourseId}
+                                                isCoordinator={isCoordinator}
+                                                instructors={instructors}
+                                            />
+                                        ))}
+                                    </tbody>
+                                </table>
+                            )}
+                        </div>
+
+                        {totalCoursePages > 1 && (
+                            <nav
+                                aria-label="Course pagination"
+                                className="flex flex-wrap items-center justify-center gap-2 pt-2"
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setCoursePage(currentCoursePage - 1)}
+                                    disabled={currentCoursePage === 1}
+                                    className={`inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md border-2 px-3 text-xs font-bold transition-colors ${
+                                        currentCoursePage === 1
+                                            ? 'cursor-not-allowed border-[#E5E7EB] bg-[#F3F4F6] text-gray-400'
+                                            : 'border-[#E5E7EB] bg-white text-gray-700 hover:bg-[#F3F4F6]'
+                                    }`}
+                                >
+                                    « Previous
+                                </button>
+                                {Array.from({ length: totalCoursePages }, (_, index) => {
+                                    const page = index + 1;
+                                    const isCurrentPage = page === currentCoursePage;
+
+                                    return (
+                                        <button
+                                            key={page}
+                                            type="button"
+                                            onClick={() => setCoursePage(page)}
+                                            aria-current={isCurrentPage ? 'page' : undefined}
+                                            className={`inline-flex h-9 min-w-9 items-center justify-center rounded-md border-2 px-3 text-xs font-bold transition-colors ${
+                                                isCurrentPage
+                                                    ? 'border-[#111827] bg-[#111827] text-white'
+                                                    : 'border-[#E5E7EB] bg-white text-gray-700 hover:bg-[#F3F4F6]'
+                                            }`}
+                                        >
+                                            {page}
+                                        </button>
+                                    );
+                                })}
+                                <button
+                                    type="button"
+                                    onClick={() => setCoursePage(currentCoursePage + 1)}
+                                    disabled={currentCoursePage === totalCoursePages}
+                                    className={`inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md border-2 px-3 text-xs font-bold transition-colors ${
+                                        currentCoursePage === totalCoursePages
+                                            ? 'cursor-not-allowed border-[#E5E7EB] bg-[#F3F4F6] text-gray-400'
+                                            : 'border-[#E5E7EB] bg-white text-gray-700 hover:bg-[#F3F4F6]'
+                                    }`}
+                                >
+                                    Next »
+                                </button>
+                            </nav>
                         )}
                     </div>
                 )}
 
                 {/* VIEW 2: RECENT LEARNER ACTIVITY FEED */}
                 {activeTab === 'activity' && (
-                    <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden p-5 sm:p-6 space-y-5">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E2E8F0]">
+                    <div className="bg-white border-2 border-[#E5E7EB] rounded-lg overflow-hidden p-5 sm:p-6 space-y-5">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b-2 border-[#E5E7EB]">
                             <div>
                                 <h3 className="font-display font-bold text-lg text-[#111827]">
                                     Learner Telemetry &amp; Assessment Activity
@@ -316,7 +468,7 @@ export default function Dashboard({
                                         key={pill.id}
                                         type="button"
                                         onClick={() => setActivityFilter(pill.id)}
-                                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                                        className={`px-3 py-1 rounded-md text-xs font-bold transition-colors ${
                                             activityFilter === pill.id
                                                 ? 'bg-[#111827] text-white'
                                                 : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-[#111827]'
@@ -329,7 +481,7 @@ export default function Dashboard({
                         </div>
 
                         {filteredActivity.length > 0 ? (
-                            <ul className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-xl bg-white overflow-hidden">
+                            <ul className="divide-y-2 divide-[#E5E7EB] border-2 border-[#E5E7EB] rounded-lg bg-white overflow-hidden">
                                 {filteredActivity.map((activity) => {
                                     const progressVal = Math.min(100, Math.max(0, Math.round(Number(activity.progress ?? 0))));
                                     const isDone = Boolean(activity.completed_at) || progressVal >= 100 || activity.assessment_status === 'certified';
@@ -375,7 +527,7 @@ export default function Dashboard({
                                 })}
                             </ul>
                         ) : (
-                            <div className="py-12 px-6 text-center bg-[#F9FAFB] border border-[#E2E8F0] rounded-xl">
+                            <div className="py-12 px-6 text-center bg-[#F9FAFB] border-2 border-[#E5E7EB] rounded-lg">
                                 <p className="text-sm font-semibold text-gray-600">
                                     No learner activity recorded for this filter.
                                 </p>

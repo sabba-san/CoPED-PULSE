@@ -483,7 +483,7 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
                         <div className="flex items-start justify-between border-b-2 border-[#E5E7EB] pb-4">
                             <div>
                                 <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#10B981]">
-                                    Enrollment Confirmation
+                                    Sandbox Checkout
                                 </span>
                                 <h2
                                     id="enrollment-confirmation-title"
@@ -516,7 +516,7 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
                         </div>
 
                         <p className="text-xs text-gray-500">
-                            Confirm to enroll in this course and continue to its learning page.
+                            Choose a payment method on the next screen. This demo does not charge real money.
                         </p>
 
                         <div className="flex items-center justify-end gap-3 pt-2">
@@ -529,10 +529,10 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
                             </button>
                             <button
                                 type="button"
-                                onClick={enroll}
+                                onClick={() => router.visit(route('learner.payment.create', course.id))}
                                 className="px-6 py-2.5 text-xs font-bold text-white bg-[#10B981] hover:bg-emerald-600 rounded transition-colors"
                             >
-                                Confirm Enrollment
+                                Continue to Payment · RM {price.toFixed(2)}
                             </button>
                         </div>
                     </div>

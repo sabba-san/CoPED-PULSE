@@ -24,7 +24,9 @@ class User extends Authenticatable
     protected $appends = ['profile_photo_url'];
 
     const ROLE_STAFF = 'staff';
+
     const ROLE_LEARNER = 'learner';
+
     const ROLE_COORDINATOR = 'coordinator';
 
     protected function casts(): array
@@ -94,6 +96,11 @@ class User extends Authenticatable
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class);
+    }
+
+    public function coursePayments(): HasMany
+    {
+        return $this->hasMany(CoursePayment::class);
     }
 
     public function moduleCompletions(): HasMany

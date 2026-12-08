@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\CourseRating;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class StaffCourseTest extends TestCase
@@ -91,7 +94,7 @@ class StaffCourseTest extends TestCase
             'redirect_to_hub' => true,
         ]);
 
-        $course = \App\Models\Course::where('title', 'Wizard Created Subject')->firstOrFail();
+        $course = Course::where('title', 'Wizard Created Subject')->firstOrFail();
 
         $response->assertRedirect(route('staff.courses.edit', $course->id));
         $response->assertSessionHas('success', 'Subject created! Choose an action below to build your curriculum.');
@@ -130,6 +133,55 @@ class StaffCourseTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_staff_can_read_reviews_for_their_course_only(): void
+    {
+        $staff = $this->staff();
+        $learner = $this->learner();
+        $course = Course::factory()->published()->forInstructor($staff)->create();
+        $otherCourse = Course::factory()->published()->forInstructor($this->staff())->create();
+
+        CourseRating::create([
+            'user_id' => $learner->id,
+            'course_id' => $course->id,
+            'rating' => 5,
+            'review' => 'Clear and practical course.',
+        ]);
+        CourseRating::create([
+            'user_id' => $learner->id,
+            'course_id' => $otherCourse->id,
+            'rating' => 2,
+            'review' => 'This belongs to another course.',
+        ]);
+
+        $response = $this->actingAs($staff)->get(route('staff.courses.edit', $course));
+
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->has('reviews', 1)
+            ->where('reviews.0.rating', 5)
+            ->where('reviews.0.review', 'Clear and practical course.')
+            ->where('reviews.0.user.name', $learner->name)
+        );
+    }
+
+    public function test_staff_cannot_read_reviews_for_another_staff_course(): void
+    {
+        $staff = $this->staff();
+        $otherStaff = $this->staff();
+        $learner = $this->learner();
+        $course = Course::factory()->published()->forInstructor($otherStaff)->create();
+        CourseRating::create([
+            'user_id' => $learner->id,
+            'course_id' => $course->id,
+            'rating' => 4,
+            'review' => 'Helpful course.',
+        ]);
+
+        $this->actingAs($staff)
+            ->get(route('staff.courses.edit', $course))
+            ->assertForbidden();
+    }
+
     public function test_staff_can_update_own_course(): void
     {
         $staff = $this->staff();
@@ -147,6 +199,57 @@ class StaffCourseTest extends TestCase
             'title' => 'Updated Title',
             'status' => 'published',
         ]);
+    }
+
+    public function test_staff_can_upload_pdf_textbook_for_own_course(): void
+    {
+        Storage::fake('public');
+        $staff = $this->staff();
+        $course = Course::factory()->published()->forInstructor($staff)->create();
+        $file = UploadedFile::fake()->create('Buku Teks Matematik.pdf', 100, 'application/pdf');
+
+        $response = $this->actingAs($staff)
+            ->from(route('staff.courses.edit', $course))
+            ->post(route('staff.courses.bundle.upload', $course), ['bundle_file' => $file]);
+
+        $response->assertRedirect(route('staff.courses.edit', $course));
+        $course->refresh();
+        $this->assertSame('Buku Teks Matematik', $course->bundle_title);
+        $this->assertStringStartsWith('/storage/course-materials/', $course->bundle_url);
+        Storage::disk('public')->assertExists(str_replace('/storage/', '', $course->bundle_url));
+    }
+
+    public function test_staff_cannot_upload_pdf_textbook_for_another_staff_course(): void
+    {
+        Storage::fake('public');
+        $staff = $this->staff();
+        $course = Course::factory()->published()->forInstructor($this->staff())->create();
+        $file = UploadedFile::fake()->create('Buku Teks.pdf', 100, 'application/pdf');
+
+        $this->actingAs($staff)
+            ->post(route('staff.courses.bundle.upload', $course), ['bundle_file' => $file])
+            ->assertForbidden();
+
+        Storage::disk('public')->assertEmpty();
+    }
+
+    public function test_staff_textbook_upload_rejects_non_pdf_files(): void
+    {
+        Storage::fake('public');
+        $staff = $this->staff();
+        $course = Course::factory()->published()->forInstructor($staff)->create();
+        $file = UploadedFile::fake()->create('notes.txt', 10, 'text/plain');
+
+        $this->actingAs($staff)
+            ->from(route('staff.courses.edit', $course))
+            ->post(route('staff.courses.bundle.upload', $course), ['bundle_file' => $file])
+            ->assertSessionHasErrors('bundle_file');
+
+        $this->assertDatabaseHas('courses', [
+            'id' => $course->id,
+            'bundle_url' => null,
+        ]);
+        Storage::disk('public')->assertEmpty();
     }
 
     public function test_staff_can_update_course_mode(): void

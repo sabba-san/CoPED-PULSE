@@ -446,7 +446,7 @@ export default function CourseRow({
                                     href={route('staff.courses.edit', course.id)}
                                     className="border border-[#111827] bg-[#111827] hover:bg-gray-800 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg transition-transform active:scale-[0.98]"
                                 >
-                                    Open Studio →
+                                    Open Studio
                                 </Link>
                             )}
 
@@ -483,43 +483,45 @@ export default function CourseRow({
                     if (e.target.closest('button, a, select, input, [data-dropdown-container]')) return;
                     router.visit(route('staff.courses.edit', course.id));
                 }}
-                className={`bg-white border border-[#E2E8F0] rounded-xl hover:border-[#111827] transition-colors cursor-pointer group ${
+                className={`bg-white border-2 border-[#E5E7EB] rounded-lg hover:border-[#111827] transition-colors cursor-pointer group ${
                     isMenuOpen ? 'relative z-30' : 'relative z-0'
                 }`}
             >
                 {/* Main Card Body */}
-                <div className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
-                    {/* Left: Badge + Metadata + Title */}
-                    <div className="flex items-start sm:items-center gap-4 min-w-0">
-                        <CourseLogoBadge
-                            category={course.category_logo}
-                            size="badge"
-                            className="shrink-0"
-                        />
+                <div className="flex flex-col sm:flex-row sm:items-stretch">
+                    <CourseLogoBadge
+                        category={course.category_logo}
+                        size="tile"
+                        subtitle={hasStudents ? `${avg}% Avg. Progress` : isPublished ? 'No learners yet' : 'Draft Course'}
+                        courseId={course.id}
+                        className="!h-28 !w-full !border-r-0 !border-b-2 !p-0 sm:!h-auto sm:!w-44 sm:!border-r-2 sm:!border-b-0"
+                    />
+                    <div className="flex min-w-0 flex-1 flex-col justify-between gap-5 p-4 md:flex-row md:items-center sm:p-6">
+                        {/* Left: Metadata + Title */}
                         <div className="min-w-0 flex-1">
                             {/* Badges strip */}
-                            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                            <div className="mb-1.5 flex flex-wrap items-center gap-2">
                                 {isPublished ? (
-                                    <span className="bg-[#D1FAE5] border border-[#10B981] text-[#065F46] text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md">
+                                    <span className="rounded-md border border-[#10B981] bg-[#D1FAE5] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#065F46]">
                                         Published
                                     </span>
                                 ) : (
-                                    <span className="bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E] text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md">
+                                    <span className="rounded-md border border-[#F59E0B] bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#92400E]">
                                         Draft
                                     </span>
                                 )}
 
                                 {isSchoolMode ? (
-                                    <span className="bg-sky-50 border border-sky-300 text-sky-800 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md">
+                                    <span className="rounded-md border border-sky-300 bg-sky-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-sky-800">
                                         School · KSSR
                                     </span>
                                 ) : (
-                                    <span className="bg-gray-100 border border-gray-300 text-gray-700 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md">
+                                    <span className="rounded-md border border-gray-300 bg-gray-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-gray-700">
                                         Certification
                                     </span>
                                 )}
 
-                                <span className="text-xs text-gray-500 font-medium">
+                                <span className="text-xs font-medium text-gray-500">
                                     {course.academic_year || '2026 / 2027'}
                                 </span>
 
@@ -527,7 +529,7 @@ export default function CourseRow({
                                     <Link
                                         href={route('staff.courses.edit', course.id) + '?tab=chat'}
                                         onClick={(e) => e.stopPropagation()}
-                                        className="bg-[#D1FAE5] border border-[#10B981] text-[#065F46] hover:bg-[#10B981] hover:text-white transition-colors text-[10px] font-black px-2 py-0.5 rounded flex items-center gap-1 shrink-0"
+                                        className="flex shrink-0 items-center gap-1 rounded border border-[#10B981] bg-[#D1FAE5] px-2 py-0.5 text-[10px] font-black text-[#065F46] transition-colors hover:bg-[#10B981] hover:text-white"
                                         title={`${unreadCount} unread message(s)`}
                                     >
                                         <span>💬</span>
@@ -539,14 +541,14 @@ export default function CourseRow({
                             {/* Title */}
                             <Link
                                 href={route('staff.courses.edit', course.id)}
-                                className="font-display text-lg sm:text-xl font-bold text-[#111827] group-hover:text-[#2563EB] transition-colors block truncate"
+                                className="block truncate font-display text-lg font-bold text-[#111827] transition-colors group-hover:text-[#111827] sm:text-xl"
                                 title={course.title}
                             >
                                 {course.title}
                             </Link>
 
                             {/* Meta details */}
-                            <div className="text-xs text-gray-600 mt-1 flex items-center flex-wrap gap-1.5">
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-gray-600">
                                 <span>{modulesCount} {modulesCount === 1 ? 'topic' : 'topics'}</span>
                                 <span>·</span>
                                 <span>{enrollmentsCount} {enrollmentsCount === 1 ? 'enrolled learner' : 'enrolled learners'}</span>
@@ -562,47 +564,46 @@ export default function CourseRow({
                                 )}
                             </div>
                         </div>
-                    </div>
 
-                    {/* Right Action Block */}
-                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-center" data-dropdown-container>
-                        {isDraft && modulesCount > 0 && (
-                            <button
-                                type="button"
-                                onClick={() => router.post(route('staff.courses.deploy', course.id), {}, { preserveScroll: true })}
-                                className="bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs px-3.5 py-2 rounded-lg transition-transform active:scale-[0.98]"
+                        {/* Right Action Block */}
+                        <div className="flex shrink-0 items-center gap-2 self-end md:self-center" data-dropdown-container>
+                            {isDraft && modulesCount > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => router.post(route('staff.courses.deploy', course.id), {}, { preserveScroll: true })}
+                                    className="rounded-lg bg-[#10B981] px-3.5 py-2 text-xs font-bold text-white transition-transform hover:bg-emerald-600 active:scale-[0.98]"
+                                >
+                                    Publish
+                                </button>
+                            )}
+
+                            <Link
+                                href={route('staff.courses.edit', course.id)}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#111827] px-4 py-2 text-xs font-bold text-white transition-transform hover:bg-gray-800 active:scale-[0.98]"
                             >
-                                Publish
-                            </button>
-                        )}
+                                Open Studio
+                            </Link>
 
-                        <Link
-                            href={route('staff.courses.edit', course.id)}
-                            className="inline-flex items-center gap-1.5 bg-[#111827] hover:bg-gray-800 text-white font-bold text-xs px-4 py-2 rounded-lg transition-transform active:scale-[0.98]"
-                        >
-                            <span>Open Studio</span>
-                            <span className="text-sm">→</span>
-                        </Link>
-
-                        <div className="relative">
-                            <button
-                                type="button"
-                                onClick={toggleMenu}
-                                aria-label={`More actions for ${course.title}`}
-                                aria-expanded={isMenuOpen}
-                                className={`w-8 h-8 rounded-lg border border-[#E2E8F0] hover:bg-[#F3F4F6] flex items-center justify-center font-bold text-sm transition-colors ${
-                                    isMenuOpen ? 'bg-gray-200 text-[#111827]' : 'text-gray-700'
-                                }`}
-                            >
-                                ⋯
-                            </button>
-                            {overflowDropdown}
+                            <div className="relative">
+                                <button
+                                    type="button"
+                                    onClick={toggleMenu}
+                                    aria-label={`More actions for ${course.title}`}
+                                    aria-expanded={isMenuOpen}
+                                    className={`flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] text-sm font-bold transition-colors hover:bg-[#F3F4F6] ${
+                                        isMenuOpen ? 'bg-gray-200 text-[#111827]' : 'text-gray-700'
+                                    }`}
+                                >
+                                    ⋯
+                                </button>
+                                {overflowDropdown}
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 {/* Bottom Telemetry Strip */}
-                <div className="bg-[#F8FAFC] border-t border-[#E2E8F0] px-5 py-2.5 flex items-center justify-between gap-3 text-xs font-semibold text-[#111827] rounded-b-xl">
+                <div className="bg-[#F8FAFC] border-t-2 border-[#E5E7EB] px-5 py-2.5 flex items-center justify-between gap-3 text-xs font-semibold text-[#111827] rounded-b-lg">
                     <div className="flex items-center gap-2 text-gray-600">
                         <span>{hasStudents ? 'Cohort Average Progress:' : 'No learners enrolled yet'}</span>
                         {isCoordinator && !course.instructor_id && (

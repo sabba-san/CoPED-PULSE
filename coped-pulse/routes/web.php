@@ -2,16 +2,33 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\CourseChatController;
+use App\Http\Controllers\Learner\AssessmentController;
+use App\Http\Controllers\Learner\CatalogController;
+use App\Http\Controllers\Learner\CertificateController;
 use App\Http\Controllers\Learner\CourseGroupPreferenceController;
+use App\Http\Controllers\Learner\CoursePaymentController;
+use App\Http\Controllers\Learner\CourseRatingController;
+use App\Http\Controllers\Learner\FeedbackController;
+use App\Http\Controllers\Learner\GoalController;
+use App\Http\Controllers\Learner\ModuleCompletionController;
+use App\Http\Controllers\Learner\NoteController;
+use App\Http\Controllers\Learner\ProgressController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Staff\CourseController;
+use App\Http\Controllers\Staff\DashboardController;
+use App\Http\Controllers\Staff\LessonController;
+use App\Http\Controllers\Staff\ModuleController;
+use App\Http\Controllers\Staff\OrganizationController;
 use App\Models\Course;
-use App\Models\CourseRating;
 use App\Models\CourseMessage;
+use App\Models\CourseRating;
 use App\Models\Enrollment;
+use App\Models\LessonCompletion;
 use App\Models\Module;
 use App\Models\ModuleCompletion;
+use App\Models\ModuleFeedback;
 use App\Models\Note;
-use App\Http\Controllers\CourseChatController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
@@ -21,6 +38,7 @@ Route::get('/', function () {
             ? redirect()->route('dashboard')
             : redirect()->route('portal');
     }
+
     return inertia('design_v1/Welcome');
 })->name('home');
 
@@ -40,7 +58,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 
-    Route::get('/dashboard', \App\Http\Controllers\Staff\DashboardController::class)->middleware('role:staff')->name('dashboard');
+    Route::get('/dashboard', DashboardController::class)->middleware('role:staff')->name('dashboard');
 
     Route::get('/portal', function () {
         $base = Enrollment::where('user_id', auth()->id());
@@ -84,15 +102,21 @@ Route::middleware('auth')->group(function () {
     })->middleware('role:learner')->name('portal');
 
     Route::middleware('role:learner')->prefix('learner')->name('learner.')->group(function () {
+        Route::get('catalog/{course}/payment', [CoursePaymentController::class, 'create'])
+            ->name('payment.create');
+        Route::post('catalog/{course}/payment', [CoursePaymentController::class, 'store'])
+            ->name('payment.store');
+        Route::get('payments/{payment}', [CoursePaymentController::class, 'show'])
+            ->name('payment.show');
         Route::get('course-group-preference', [CourseGroupPreferenceController::class, 'create'])
             ->name('course-group-preference.create');
         Route::post('course-group-preference', [CourseGroupPreferenceController::class, 'store'])
             ->name('course-group-preference.store');
-        Route::get('catalog', [\App\Http\Controllers\Learner\CatalogController::class, 'index'])->name('catalog');
-        Route::get('catalog/{course}', [\App\Http\Controllers\Learner\CatalogController::class, 'show'])->name('catalog.show');
-        Route::post('catalog/{course}/enroll', [\App\Http\Controllers\Learner\CatalogController::class, 'enroll'])->name('catalog.enroll');
-        Route::delete('courses/{course}/enroll', [\App\Http\Controllers\Learner\CatalogController::class, 'unenroll'])->name('course.unenroll');
-        Route::post('courses/{course}/rating', [\App\Http\Controllers\Learner\CourseRatingController::class, 'store'])->name('course.ratings.store');
+        Route::get('catalog', [CatalogController::class, 'index'])->name('catalog');
+        Route::get('catalog/{course}', [CatalogController::class, 'show'])->name('catalog.show');
+        Route::post('catalog/{course}/enroll', [CatalogController::class, 'enroll'])->name('catalog.enroll');
+        Route::delete('courses/{course}/enroll', [CatalogController::class, 'unenroll'])->name('course.unenroll');
+        Route::post('courses/{course}/rating', [CourseRatingController::class, 'store'])->name('course.ratings.store');
 
         Route::get('courses/{course}/learn', function (Course $course) {
             abort_if($course->status !== 'published', 404);
@@ -137,7 +161,7 @@ Route::middleware('auth')->group(function () {
             }
 
             $completedLessonIds = Schema::hasTable('lesson_completions')
-                ? \App\Models\LessonCompletion::where('user_id', auth()->id())
+                ? LessonCompletion::where('user_id', auth()->id())
                     ->where('course_id', $course->id)
                     ->pluck('lesson_id')
                 : collect();
@@ -150,7 +174,7 @@ Route::middleware('auth')->group(function () {
                     ->count();
             }
             if (Schema::hasTable('lesson_completions')) {
-                $todayCount += \App\Models\LessonCompletion::where('user_id', auth()->id())
+                $todayCount += LessonCompletion::where('user_id', auth()->id())
                     ->where('course_id', $course->id)
                     ->whereDate('completed_at', today())
                     ->count();
@@ -170,8 +194,8 @@ Route::middleware('auth')->group(function () {
                                 $sub->where('created_at', '>=', $enrollmentDate);
                             }
                         })
-                        ->orWhere('sender_id', auth()->id())
-                        ->orWhere('recipient_id', auth()->id());
+                            ->orWhere('sender_id', auth()->id())
+                            ->orWhere('recipient_id', auth()->id());
                     })
                     ->with(['sender:id,name,email,role,phone', 'recipient:id,name,email,role,phone'])
                     ->orderBy('created_at', 'asc')
@@ -194,7 +218,7 @@ Route::middleware('auth')->group(function () {
                 'stats' => $learnerStats,
                 'completedEnrollments' => $completedEnrollments,
                 'feedback' => Schema::hasTable('module_feedback')
-                    ? \App\Models\ModuleFeedback::where('user_id', auth()->id())
+                    ? ModuleFeedback::where('user_id', auth()->id())
                         ->where('course_id', $course->id)
                         ->get()
                         ->mapWithKeys(fn ($f) => [$f->module_id => [
@@ -206,7 +230,7 @@ Route::middleware('auth')->group(function () {
             ]);
         })->name('course.learn');
 
-        Route::get('courses/{course}/certificate', [\App\Http\Controllers\Learner\CertificateController::class, 'show'])->name('course.certificate');
+        Route::get('courses/{course}/certificate', [CertificateController::class, 'show'])->name('course.certificate');
 
         Route::get('courses/{course}/modules/{module}/learn', function (Course $course, Module $module) {
             abort_if($course->status !== 'published', 404);
@@ -228,7 +252,7 @@ Route::middleware('auth')->group(function () {
                     : collect());
 
             $completedLessonIds = Schema::hasTable('lesson_completions')
-                ? \App\Models\LessonCompletion::where('user_id', auth()->id())
+                ? LessonCompletion::where('user_id', auth()->id())
                     ->where('course_id', $course->id)
                     ->pluck('lesson_id')
                 : collect();
@@ -241,7 +265,7 @@ Route::middleware('auth')->group(function () {
                     ->count();
             }
             if (Schema::hasTable('lesson_completions')) {
-                $todayCount += \App\Models\LessonCompletion::where('user_id', auth()->id())
+                $todayCount += LessonCompletion::where('user_id', auth()->id())
                     ->where('course_id', $course->id)
                     ->whereDate('completed_at', today())
                     ->count();
@@ -273,7 +297,7 @@ Route::middleware('auth')->group(function () {
                 'dailyGoal' => $dailyGoal,
                 'notes' => $notes,
                 'feedback' => Schema::hasTable('module_feedback')
-                    ? \App\Models\ModuleFeedback::where('user_id', auth()->id())
+                    ? ModuleFeedback::where('user_id', auth()->id())
                         ->where('course_id', $course->id)
                         ->get()
                         ->mapWithKeys(fn ($f) => [$f->module_id => [
@@ -285,31 +309,32 @@ Route::middleware('auth')->group(function () {
             ]);
         })->name('course.module.learn');
 
-        Route::post('courses/{course}/assess', [\App\Http\Controllers\Learner\AssessmentController::class, 'assess'])->name('course.assess');
-        Route::post('courses/{course}/modules/{module}/complete', [\App\Http\Controllers\Learner\ModuleCompletionController::class, 'store'])->name('course.module.complete');
-        Route::delete('courses/{course}/modules/{module}/complete', [\App\Http\Controllers\Learner\ModuleCompletionController::class, 'destroy'])->name('course.module.uncomplete');
+        Route::post('courses/{course}/assess', [AssessmentController::class, 'assess'])->name('course.assess');
+        Route::post('courses/{course}/modules/{module}/complete', [ModuleCompletionController::class, 'store'])->name('course.module.complete');
+        Route::delete('courses/{course}/modules/{module}/complete', [ModuleCompletionController::class, 'destroy'])->name('course.module.uncomplete');
         // Plural aliases for frontend robustness
-        Route::post('courses/{course}/modules/{module}/complete-alias', [\App\Http\Controllers\Learner\ModuleCompletionController::class, 'store'])->name('course.modules.complete');
-        Route::delete('courses/{course}/modules/{module}/complete-alias', [\App\Http\Controllers\Learner\ModuleCompletionController::class, 'destroy'])->name('course.modules.uncomplete');
-        Route::post('courses/{course}/modules/{module}/lessons/{lesson}/complete', [\App\Http\Controllers\Learner\ProgressController::class, 'lessonComplete'])->name('course.module.lesson.complete');
-        Route::delete('courses/{course}/modules/{module}/lessons/{lesson}/complete', [\App\Http\Controllers\Learner\ProgressController::class, 'lessonUncomplete'])->name('course.module.lesson.uncomplete');
-        Route::put('goal', [\App\Http\Controllers\Learner\GoalController::class, 'update'])->name('goal.update');
-        Route::post('courses/{course}/modules/{module}/notes', [\App\Http\Controllers\Learner\NoteController::class, 'store'])->name('course.module.note.store');
-        Route::delete('courses/{course}/modules/{module}/notes', [\App\Http\Controllers\Learner\NoteController::class, 'destroy'])->name('course.module.note.destroy');
-        Route::post('courses/{course}/modules/{module}/feedback', [\App\Http\Controllers\Learner\FeedbackController::class, 'store'])->name('course.module.feedback.store');
-        Route::delete('courses/{course}/modules/{module}/feedback', [\App\Http\Controllers\Learner\FeedbackController::class, 'destroy'])->name('course.module.feedback.destroy');
+        Route::post('courses/{course}/modules/{module}/complete-alias', [ModuleCompletionController::class, 'store'])->name('course.modules.complete');
+        Route::delete('courses/{course}/modules/{module}/complete-alias', [ModuleCompletionController::class, 'destroy'])->name('course.modules.uncomplete');
+        Route::post('courses/{course}/modules/{module}/lessons/{lesson}/complete', [ProgressController::class, 'lessonComplete'])->name('course.module.lesson.complete');
+        Route::delete('courses/{course}/modules/{module}/lessons/{lesson}/complete', [ProgressController::class, 'lessonUncomplete'])->name('course.module.lesson.uncomplete');
+        Route::put('goal', [GoalController::class, 'update'])->name('goal.update');
+        Route::post('courses/{course}/modules/{module}/notes', [NoteController::class, 'store'])->name('course.module.note.store');
+        Route::delete('courses/{course}/modules/{module}/notes', [NoteController::class, 'destroy'])->name('course.module.note.destroy');
+        Route::post('courses/{course}/modules/{module}/feedback', [FeedbackController::class, 'store'])->name('course.module.feedback.store');
+        Route::delete('courses/{course}/modules/{module}/feedback', [FeedbackController::class, 'destroy'])->name('course.module.feedback.destroy');
     });
 
     Route::middleware('role:staff')->prefix('staff')->name('staff.')->group(function () {
-        Route::get('organization', [\App\Http\Controllers\Staff\OrganizationController::class, 'show'])->name('organization.show');
-        Route::resource('courses', \App\Http\Controllers\Staff\CourseController::class);
-        Route::post('courses/{course}/deploy', [\App\Http\Controllers\Staff\CourseController::class, 'deploy'])->name('courses.deploy');
-        Route::post('courses/{course}/assign-instructor', [\App\Http\Controllers\Staff\CourseController::class, 'assignInstructor'])->name('courses.assign-instructor');
-        Route::resource('courses.modules', \App\Http\Controllers\Staff\ModuleController::class)
+        Route::get('organization', [OrganizationController::class, 'show'])->name('organization.show');
+        Route::resource('courses', CourseController::class);
+        Route::post('courses/{course}/bundle', [CourseController::class, 'uploadBundle'])->name('courses.bundle.upload');
+        Route::post('courses/{course}/deploy', [CourseController::class, 'deploy'])->name('courses.deploy');
+        Route::post('courses/{course}/assign-instructor', [CourseController::class, 'assignInstructor'])->name('courses.assign-instructor');
+        Route::resource('courses.modules', ModuleController::class)
             ->only(['store', 'edit', 'update', 'destroy']);
-        Route::resource('courses.modules.lessons', \App\Http\Controllers\Staff\LessonController::class)
+        Route::resource('courses.modules.lessons', LessonController::class)
             ->only(['store', 'update', 'destroy']);
-        Route::resource('courses.assessments', \App\Http\Controllers\Staff\AssessmentController::class)
+        Route::resource('courses.assessments', App\Http\Controllers\Staff\AssessmentController::class)
             ->only(['index', 'store', 'update', 'destroy']);
     });
 
