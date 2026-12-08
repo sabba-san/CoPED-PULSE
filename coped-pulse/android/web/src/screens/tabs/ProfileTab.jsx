@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import {
+  ArrowsLeftRight,
   Certificate,
+  ChalkboardTeacher,
+  Eye,
+  GearSix,
   CheckCircle,
   Copy,
   DownloadSimple,
@@ -8,6 +12,7 @@ import {
   SealCheck,
   ShareNetwork,
   SignIn,
+  SignOut,
   UserCircle,
 } from '@phosphor-icons/react';
 import { UserAvatar } from '../../components/AppTopBar';
@@ -23,6 +28,12 @@ export function ProfileTab({
   onOpenSignIn,
   onGoCatalog,
   onGoCourses,
+  isInstructor = false,
+  instructorStats = null,
+  onOpenSettings,
+  onPreviewAsLearner,
+  onSwitchRole,
+  onSignOut,
 }) {
   const { t } = useI18n();
   const [previewCert, setPreviewCert] = useState(null);
@@ -257,8 +268,69 @@ export function ProfileTab({
                 <p className="text-[13px] text-[var(--text-secondary)] truncate">
                   {user.email}
                 </p>
+                {isInstructor && (
+                  <span
+                    data-testid="instructor-role-badge"
+                    className="mt-1.5 self-start inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent-text)] text-[11.5px] font-display font-semibold"
+                  >
+                    <ChalkboardTeacher size={13} weight="bold" aria-hidden="true" />
+                    {t('instructor.roleBadge')}
+                  </span>
+                )}
               </div>
             </section>
+
+            {isInstructor ? (
+              <>
+                {instructorStats && (
+                  <section aria-label={t('instructor.kpiAria')} className="w-full grid grid-cols-3 gap-3 tabular-nums">
+                    {[
+                      { value: instructorStats.published, label: t('instructor.kpiPublished') },
+                      { value: instructorStats.uniqueLearners, label: t('instructor.kpiLearners') },
+                      {
+                        value: instructorStats.ratingCount ? instructorStats.avgRating.toFixed(1) : '–',
+                        label: t('instructor.kpiRating'),
+                      },
+                    ].map((stat) => (
+                      <div
+                        key={stat.label}
+                        className="bg-[var(--bg-surface)] rounded-2xl p-3.5 flex flex-col items-center text-center card-elevated border border-[var(--border-hairline)]/60"
+                      >
+                        <span className="font-display text-[17px] font-bold text-[var(--text-primary)]">{stat.value}</span>
+                        <span className="text-[12px] text-[var(--text-secondary)] leading-tight">{stat.label}</span>
+                      </div>
+                    ))}
+                  </section>
+                )}
+
+                <section className="flex flex-col gap-2.5">
+                  {[
+                    { id: 'settings', Icon: GearSix, label: t('instructor.profileSettings'), onClick: onOpenSettings },
+                    { id: 'preview', Icon: Eye, label: t('instructor.previewLearner'), onClick: onPreviewAsLearner },
+                    { id: 'switch', Icon: ArrowsLeftRight, label: t('instructor.switchRole'), onClick: onSwitchRole },
+                  ].map(({ id, Icon, label, onClick }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={onClick}
+                      className="pressable w-full h-12 px-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)]/70 card-elevated flex items-center gap-3 text-left"
+                    >
+                      <Icon size={19} weight="duotone" className="text-[var(--accent-text)]" aria-hidden="true" />
+                      <span className="font-display text-[14px] font-semibold text-[var(--text-primary)]">{label}</span>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={onSignOut}
+                    className="pressable w-full h-12 px-4 rounded-xl bg-[var(--danger-tint)] text-[var(--danger)] flex items-center justify-center gap-2 font-display text-[14px] font-semibold"
+                  >
+                    <SignOut size={18} weight="bold" aria-hidden="true" />
+                    <span>{t('settings.signOut')}</span>
+                  </button>
+                </section>
+              </>
+            ) : (
+            <>
 
             {/* Clean 3-Stat Row */}
             <section
@@ -354,6 +426,8 @@ export function ProfileTab({
                 ))
               )}
             </section>
+            </>
+            )}
           </>
         )}
       </div>

@@ -7,3 +7,5 @@ local.properties
 captures/
 web/node_modules/
 *.apk
+keystore.properties
+*.jks

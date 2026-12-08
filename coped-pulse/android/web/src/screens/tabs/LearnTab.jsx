@@ -65,7 +65,7 @@ export function LearnTab({
     () =>
       enrolledCourses.filter((course) => {
         const doneCount = (completedNodeIds[course.id] || []).length;
-        return doneCount < course.nodes.length;
+        return course.nodes.length === 0 || doneCount < course.nodes.length;
       }),
     [enrolledCourses, completedNodeIds]
   );
@@ -74,7 +74,7 @@ export function LearnTab({
     () =>
       enrolledCourses.filter((course) => {
         const doneCount = (completedNodeIds[course.id] || []).length;
-        return doneCount >= course.nodes.length;
+        return course.nodes.length > 0 && doneCount >= course.nodes.length;
       }),
     [enrolledCourses, completedNodeIds]
   );
@@ -204,7 +204,7 @@ export function LearnTab({
                 {heroCourse && (() => {
                   const tok = getPlanarTokens(heroCourse.colorKey);
                   const doneNodes = completedNodeIds[heroCourse.id] || [];
-                  const pct = Math.round((doneNodes.length / heroCourse.nodes.length) * 100);
+                  const pct = Math.round((doneNodes.length / Math.max(1, heroCourse.nodes.length)) * 100);
                   const nextNode =
                     (lastSession?.courseId === heroCourse.id &&
                       heroCourse.nodes.find((n) => n.id === lastSession.nodeId)) ||
@@ -312,7 +312,7 @@ export function LearnTab({
                       const tok = getPlanarTokens(course.colorKey);
                       const doneIds = completedNodeIds[course.id] || [];
                       const totalNodes = course.nodes.length;
-                      const pct = Math.round((doneIds.length / totalNodes) * 100);
+                      const pct = Math.round((doneIds.length / Math.max(1, totalNodes)) * 100);
                       const nextNode =
                         course.nodes.find((n) => !doneIds.includes(n.id)) ||
                         course.nodes[totalNodes - 1];

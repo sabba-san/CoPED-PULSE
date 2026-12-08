@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, CheckCircle } from '@phosphor-icons/react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Bell, CheckCircle, ChalkboardTeacher } from '@phosphor-icons/react';
 import { AppTopBar } from './components/AppTopBar';
 import { BottomDock } from './components/BottomDock';
 import { BottomSheet } from './components/BottomSheet';
@@ -13,7 +13,15 @@ import {
   ORGANIZATIONS,
   PATHWAY_ROLES,
 } from './data/curriculum';
-import { DEMO_ACCOUNTS } from './data/demoAccounts';
+import { getAllCourses, useCourseStoreVersion } from './data/courseStore';
+import { deleteThreadsForCourse, getThreads, useQnaVersion } from './data/qnaStore';
+import { DEMO_ACCOUNTS, isInstructorRole } from './data/demoAccounts';
+import {
+  buildEnrollmentRows,
+  buildFeedbackThreads,
+  computeInstructorStats,
+  isCourseOwnedBy,
+} from './data/instructorData';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { CourseFocusOnboardingScreen } from './screens/CourseFocusOnboardingScreen';
 import { CourseIntroductionScreen } from './screens/CourseIntroductionScreen';
@@ -21,6 +29,9 @@ import { EnrollmentSuccessScreen } from './screens/EnrollmentSuccessScreen';
 import { LessonPlayer } from './screens/LessonPlayer';
 import { SplashScreen } from './screens/SplashScreen';
 import { WelcomeLoginScreen } from './screens/WelcomeLoginScreen';
+import { InstructorCoursesTab } from './screens/instructor/InstructorCoursesTab';
+import { InstructorDashboardTab } from './screens/instructor/InstructorDashboardTab';
+import { InstructorLearnersTab } from './screens/instructor/InstructorLearnersTab';
 import { CareerTab } from './screens/tabs/CareerTab';
 import { DiscoverTab } from './screens/tabs/DiscoverTab';
 import { LearnTab } from './screens/tabs/LearnTab';
@@ -132,6 +143,10 @@ function AppShell() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pendingAuthAction, setPendingAuthAction] = useState(null);
   const [initialFocusIds, setInitialFocusIds] = useState([]);
+  const [learnerPreview, setLearnerPreview] = useState(false);
+  const [createCourseRequest, setCreateCourseRequest] = useState(0);
+  const courseStoreVersion = useCourseStoreVersion();
+  const qnaVersion = useQnaVersion();
 
   const [appearance, setAppearance] = useState(() => {
     try {
@@ -224,8 +239,10 @@ function AppShell() {
   }, []);
 
   const isAuthenticated = Boolean(session?.authenticated);
+  const isInstructor = isAuthenticated && isInstructorRole(session?.role);
+  const instructorMode = isInstructor && !learnerPreview;
   const isFocusOnboardingOpen = Boolean(
-    isAuthenticated && session?.focusOnboardingPending
+    isAuthenticated && !isInstructor && session?.focusOnboardingPending
   );
   const visibleEnrolledIds = isAuthenticated ? enrolledIds : [];
   const visibleCompletedNodeIds = isAuthenticated ? completedNodeIds : {};
@@ -235,6 +252,32 @@ function AppShell() {
   const visibleCompletedChaptersCount = Object.values(visibleCompletedNodeIds).reduce(
     (sum, list) => sum + (Array.isArray(list) ? list.length : 0),
     0
+  );
+
+  const instructorCourses = useMemo(
+    () => (isInstructor ? getAllCourses().filter((c) => isCourseOwnedBy(c, user)) : []),
+    // courseStoreVersion re-derives after instructor edits
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isInstructor, user.name, user.email, user.role, courseStoreVersion]
+  );
+  const instructorRows = useMemo(
+    () => (isInstructor ? buildEnrollmentRows(instructorCourses, userSessions) : []),
+    [isInstructor, instructorCourses, userSessions]
+  );
+  const instructorThreads = useMemo(
+    () => (isInstructor ? buildFeedbackThreads(instructorCourses, courseRatings) : []),
+    [isInstructor, instructorCourses, courseRatings]
+  );
+  const instructorQnaThreads = useMemo(() => {
+    if (!isInstructor) return [];
+    const ids = new Set(instructorCourses.map((c) => c.id));
+    return getThreads().filter((th) => ids.has(th.courseId));
+    // qnaVersion re-derives after any post
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isInstructor, instructorCourses, qnaVersion]);
+  const instructorStats = useMemo(
+    () => computeInstructorStats(instructorCourses, instructorRows, instructorThreads),
+    [instructorCourses, instructorRows, instructorThreads]
   );
 
   const showNotice = (msg) => {
@@ -266,6 +309,14 @@ function AppShell() {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       meta.setAttribute('content', isDarkTheme ? '#0f172a' : '#faf8ff');
+    }
+    // Android WebView ignores theme-color; ask the native shell to recolour its status/nav bars.
+    try {
+      if (window.CopedNative && typeof window.CopedNative.setSystemBarTheme === 'function') {
+        window.CopedNative.setSystemBarTheme(isDarkTheme);
+      }
+    } catch {
+      // ignore: running outside the Android shell
     }
   }, [appearance, isDarkTheme]);
 
@@ -440,8 +491,20 @@ function AppShell() {
         setIntroCourseId(null);
         return true;
       }
+      if (instructorMode) {
+        if (activeTab !== 'ins-overview') {
+          setActiveTab('ins-overview');
+          return true;
+        }
+        return false;
+      }
       if (activeTab === 'pathways' && pathwayViewMode === 'detail') {
         setPathwayViewMode('picker');
+        return true;
+      }
+      if (learnerPreview && activeTab === 'catalog') {
+        setLearnerPreview(false);
+        setActiveTab('ins-overview');
         return true;
       }
       if (activeTab !== 'catalog') {
@@ -465,6 +528,8 @@ function AppShell() {
     introCourseId,
     activeTab,
     pathwayViewMode,
+    instructorMode,
+    learnerPreview,
   ]);
 
   const executeEnrolledCourse = (courseId, paymentInfo = null) => {
@@ -474,6 +539,15 @@ function AppShell() {
       enrolledIds: prev.enrolledIds.includes(courseId)
         ? prev.enrolledIds
         : [courseId, ...prev.enrolledIds],
+      enrollmentMeta: {
+        ...(prev.enrollmentMeta || {}),
+        [courseId]: {
+          at: new Date().toISOString(),
+          payment: paymentInfo
+            ? { method: paymentInfo.method || null, amount: paymentInfo.amount ?? null }
+            : null,
+        },
+      },
     }));
     setIntroCourseId(null);
     if (target) {
@@ -504,6 +578,8 @@ function AppShell() {
   ) => {
     const normalizedEmail = loggedUser.email.trim().toLowerCase();
     const savedSnapshot = !isNewAccount ? userSessions[normalizedEmail] : null;
+    const role = isInstructorRole(loggedUser.role) ? loggedUser.role : 'learner';
+    const signingInAsInstructor = isInstructorRole(role);
 
     setUser((prev) => ({
       ...(savedSnapshot?.user || prev),
@@ -511,19 +587,43 @@ function AppShell() {
       email: loggedUser.email,
       phone: savedSnapshot?.user?.phone ?? loggedUser.phone ?? '',
       roleLabel: savedSnapshot?.user?.roleLabel || loggedUser.roleLabel,
+      role,
       password: loggedUser.password || savedSnapshot?.user?.password || prev.password || '',
     }));
 
     setSession({
       authenticated: true,
       email: loggedUser.email,
+      role,
       signedInAt: new Date().toISOString(),
-      focusOnboardingPending: Boolean(isNewAccount),
+      focusOnboardingPending: Boolean(isNewAccount) && !signingInAsInstructor,
     });
 
     const action = pendingAuthAction;
     setPendingAuthAction(null);
     setAuthModalOpen(false);
+    setLearnerPreview(false);
+
+    if (signingInAsInstructor) {
+      // Instructors skip learner onboarding and pending learner actions.
+      setIntroCourseId(null);
+      setActiveLesson(null);
+      setEnrollmentReceipt(null);
+      setLearnerState(
+        savedSnapshot?.learnerState || {
+          enrolledIds: [],
+          completedNodeIds: {},
+          streak: 0,
+          certificates: [],
+          lastSession: null,
+        }
+      );
+      setActiveTab('ins-overview');
+      showNotice(t('toast.welcomeBack', { name: loggedUser.name.split(' ')[0] }));
+      return;
+    }
+
+    setActiveTab((prev) => (prev.startsWith('ins-') ? 'catalog' : prev));
 
     if (isNewAccount) {
       const preselectedIds =
@@ -842,6 +942,7 @@ function AppShell() {
       [courseId]: {
         rating,
         review,
+        author: isAuthenticated ? user.name : null,
         updatedAt: new Date().toISOString().slice(0, 10),
       },
     }));
@@ -873,6 +974,10 @@ function AppShell() {
     initialStage = undefined,
     customTopicTitle = null
   ) => {
+    if (!course?.nodes?.length) {
+      showNotice(t('toast.noModulesYet'));
+      return;
+    }
     const resolvedStage = initialStage ?? node?.stage ?? 0;
     const topicTitle = customTopicTitle || node?.label || course.unitTitle;
 
@@ -1078,6 +1183,95 @@ function AppShell() {
     }
   };
 
+  /** Strip a deleted course (or one of its modules) from a learner state snapshot. */
+  const pruneLearnerState = (state, courseId, moduleId = null) => {
+    if (!state) return state;
+    if (moduleId) {
+      const nodes = state.completedNodeIds?.[courseId];
+      if (!nodes || !nodes.includes(moduleId)) return state;
+      return {
+        ...state,
+        completedNodeIds: { ...state.completedNodeIds, [courseId]: nodes.filter((id) => id !== moduleId) },
+        lastSession:
+          state.lastSession?.courseId === courseId && state.lastSession?.nodeId === moduleId
+            ? null
+            : state.lastSession,
+      };
+    }
+    const { [courseId]: _done, ...completedNodeIds } = state.completedNodeIds || {};
+    const { [courseId]: _meta, ...enrollmentMeta } = state.enrollmentMeta || {};
+    return {
+      ...state,
+      enrolledIds: (state.enrolledIds || []).filter((id) => id !== courseId),
+      completedNodeIds,
+      enrollmentMeta,
+      lastSession: state.lastSession?.courseId === courseId ? null : state.lastSession,
+    };
+  };
+
+  const pruneAllLearnerSnapshots = (courseId, moduleId = null) => {
+    setLearnerState((prev) => pruneLearnerState(prev, courseId, moduleId));
+    setUserSessions((prev) => {
+      const next = {};
+      Object.entries(prev || {}).forEach(([email, snap]) => {
+        next[email] = snap?.learnerState
+          ? { ...snap, learnerState: pruneLearnerState(snap.learnerState, courseId, moduleId) }
+          : snap;
+      });
+      try {
+        localStorage.setItem(USER_SESSIONS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const handleCourseDeleted = (courseId) => {
+    pruneAllLearnerSnapshots(courseId);
+    setSavedIds((prev) => prev.filter((id) => id !== courseId));
+    setCourseRatings((prev) => {
+      if (!prev[courseId]) return prev;
+      const { [courseId]: _removed, ...rest } = prev;
+      return rest;
+    });
+    deleteThreadsForCourse(courseId);
+    if (introCourseId === courseId) setIntroCourseId(null);
+  };
+
+  const handleModuleDeleted = (courseId, moduleId) => {
+    pruneAllLearnerSnapshots(courseId, moduleId);
+  };
+
+  const handleSignOut = () => {
+    setSession(null);
+    setSettingsOpen(false);
+    setIntroCourseId(null);
+    setEnrollmentReceipt(null);
+    setActiveLesson(null);
+    setLearnerPreview(false);
+    setActiveTab('profile');
+    showNotice(t('toast.signedOut'));
+  };
+
+  const handleSwitchRole = () => {
+    handleSignOut();
+    openSignIn(null);
+  };
+
+  const handlePreviewAsLearner = () => {
+    setLearnerPreview(true);
+    setActiveTab('catalog');
+  };
+
+  const handleExitLearnerPreview = () => {
+    setIntroCourseId(null);
+    setActiveLesson(null);
+    setEnrollmentReceipt(null);
+    setLearnerPreview(false);
+    setActiveTab('ins-overview');
+  };
+
   const handleCycleOrganization = () => {
     setActiveOrgId((prev) => {
       const idx = ORGANIZATIONS.findIndex((o) => o.id === prev);
@@ -1108,7 +1302,7 @@ function AppShell() {
   const introProgressPct = introCourse
     ? Math.round(
         ((visibleCompletedNodeIds[introCourse.id] || []).length /
-          introCourse.nodes.length) *
+          Math.max(1, introCourse.nodes.length)) *
           100
       )
     : 0;
@@ -1140,7 +1334,6 @@ function AppShell() {
                   setHasUnreadNotif(false);
                   setNotificationsOpen(true);
                 }}
-                onOpenProfile={() => setActiveTab('profile')}
                 onOpenSettings={() => setSettingsOpen(true)}
               />
             )}
@@ -1157,7 +1350,46 @@ function AppShell() {
             )}
 
             <main className="w-full h-full overflow-hidden">
-              {activeTab === 'catalog' && (
+              {instructorMode && activeTab === 'ins-overview' && (
+                <InstructorDashboardTab
+                  user={user}
+                  courses={instructorCourses}
+                  enrollmentRows={instructorRows}
+                  feedbackThreads={instructorThreads}
+                  qnaThreads={instructorQnaThreads}
+                  stats={instructorStats}
+                  onCreateCourse={() => {
+                    setCreateCourseRequest((n) => n + 1);
+                    setActiveTab('ins-courses');
+                  }}
+                  onPreviewAsLearner={handlePreviewAsLearner}
+                  onGoCourses={() => setActiveTab('ins-courses')}
+                  onGoLearners={() => setActiveTab('ins-learners')}
+                />
+              )}
+
+              {instructorMode && activeTab === 'ins-courses' && (
+                <InstructorCoursesTab
+                  user={user}
+                  courses={instructorCourses}
+                  enrollmentRows={instructorRows}
+                  openCreateRequest={createCourseRequest}
+                  onNotify={showNotice}
+                  onCourseDeleted={handleCourseDeleted}
+                  onModuleDeleted={handleModuleDeleted}
+                />
+              )}
+
+              {instructorMode && activeTab === 'ins-learners' && (
+                <InstructorLearnersTab
+                  user={user}
+                  courses={instructorCourses}
+                  enrollmentRows={instructorRows}
+                  feedbackThreads={instructorThreads}
+                />
+              )}
+
+              {!instructorMode && activeTab === 'catalog' && (
                 <DiscoverTab
                   isAuthenticated={isAuthenticated}
                   enrolledIds={visibleEnrolledIds}
@@ -1166,7 +1398,7 @@ function AppShell() {
                 />
               )}
 
-              {activeTab === 'pathways' && (
+              {!instructorMode && activeTab === 'pathways' && (
                 <CareerTab
                   isAuthenticated={isAuthenticated}
                   enrolledIds={visibleEnrolledIds}
@@ -1180,7 +1412,7 @@ function AppShell() {
                 />
               )}
 
-              {activeTab === 'courses' && (
+              {!instructorMode && activeTab === 'courses' && (
                 <LearnTab
                   isAuthenticated={isAuthenticated}
                   enrolledIds={visibleEnrolledIds}
@@ -1210,7 +1442,7 @@ function AppShell() {
                 />
               )}
 
-              {activeTab === 'search' && (
+              {!instructorMode && activeTab === 'search' && (
                 <SearchTab
                   enrolledIds={visibleEnrolledIds}
                   courseRatings={courseRatings}
@@ -1235,11 +1467,34 @@ function AppShell() {
                   onOpenSignIn={() => openSignIn(null)}
                   onGoCatalog={() => setActiveTab('catalog')}
                   onGoCourses={() => setActiveTab('courses')}
+                  isInstructor={instructorMode}
+                  instructorStats={instructorStats}
+                  onOpenSettings={() => setSettingsOpen(true)}
+                  onPreviewAsLearner={handlePreviewAsLearner}
+                  onSwitchRole={handleSwitchRole}
+                  onSignOut={handleSignOut}
                 />
               )}
             </main>
 
-            <BottomDock activeTab={activeTab} onChangeTab={setActiveTab} />
+            <BottomDock
+              activeTab={activeTab}
+              onChangeTab={setActiveTab}
+              variant={instructorMode ? 'instructor' : 'learner'}
+            />
+
+            {learnerPreview && isInstructor && (
+              <button
+                type="button"
+                onClick={handleExitLearnerPreview}
+                data-testid="exit-learner-preview"
+                className="pressable fixed right-3 z-30 h-9 pl-3 pr-3.5 rounded-full bg-[var(--inverse-surface)] text-[var(--inverse-on-surface)] text-[12px] font-display font-semibold shadow-lg inline-flex items-center gap-1.5"
+                style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom, 0px))' }}
+              >
+                <ChalkboardTeacher size={15} weight="bold" aria-hidden="true" />
+                <span>{t('instructor.exitPreview')}</span>
+              </button>
+            )}
 
             {/* Notifications Bottom Sheet */}
             <BottomSheet
@@ -1296,6 +1551,8 @@ function AppShell() {
                   openLessonWithOptionalFtue(courseObj, targetNode, false, 0, targetNode?.label);
                 }}
                 onSubmitRating={handleSaveCourseRating}
+                user={user}
+                onRequireSignIn={() => openSignIn(null)}
               />
             )}
 
@@ -1347,6 +1604,7 @@ function AppShell() {
                 }}
                 onCompleteNode={handleCompleteNode}
                 onOpenProfileCerts={() => setActiveTab('profile')}
+                user={user}
               />
             )}
 
@@ -1390,17 +1648,11 @@ function AppShell() {
                     enrolledIds: [],
                     lastSession: null,
                   }));
-                  setActiveTab('courses');
+                  setActiveTab(instructorMode ? 'ins-overview' : 'courses');
                 }}
-                onSignOut={() => {
-                  setSession(null);
-                  setSettingsOpen(false);
-                  setIntroCourseId(null);
-                  setEnrollmentReceipt(null);
-                  setActiveLesson(null);
-                  setActiveTab('profile');
-                  showNotice(t('toast.signedOut'));
-                }}
+                onSignOut={handleSignOut}
+                isInstructor={isInstructor}
+                onSwitchRole={handleSwitchRole}
                 onClose={() => setSettingsOpen(false)}
               />
             )}

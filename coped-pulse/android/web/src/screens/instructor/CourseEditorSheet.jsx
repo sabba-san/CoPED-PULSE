@@ -1,0 +1,362 @@
+import React, { useEffect, useState } from 'react';
+import { Article, PencilSimple, Plus, Stack, Trash, VideoCamera } from '@phosphor-icons/react';
+import { BottomSheet } from '../../components/BottomSheet';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import {
+  COURSE_CATEGORIES,
+  COURSE_MODES,
+  createCourse,
+  deleteModule,
+  updateCourse,
+} from '../../data/courseStore';
+import { useI18n } from '../../i18n/I18nContext';
+import { FieldError, inputCls, labelCls, SegmentedTabs, ToggleSwitch } from './instructorUi';
+import { ModuleFormSheet } from './ModuleFormSheet';
+
+const WHATSAPP_PATTERN = /^https:\/\/(chat\.whatsapp\.com|wa\.me)\/\S+$/i;
+
+const MODE_KEYS = {
+  'self-paced': 'instructor.modeSelfPaced',
+  hybrid: 'instructor.modeHybrid',
+  live: 'instructor.modeLive',
+};
+
+function formFromCourse(course) {
+  if (!course) {
+    return {
+      title: '',
+      categoryId: COURSE_CATEGORIES[0].id,
+      mode: 'self-paced',
+      fee: '0',
+      description: '',
+      whatsappLink: '',
+      published: false,
+    };
+  }
+  return {
+    title: course.title || '',
+    categoryId: course.categoryId || COURSE_CATEGORIES[0].id,
+    mode: course.mode || 'self-paced',
+    fee: String(course.billingType === 'free' ? 0 : Number(course.price || 0)),
+    description: course.shortDesc || '',
+    whatsappLink: course.whatsappLink || '',
+    published: course.published !== false,
+  };
+}
+
+function ModuleManager({ course, onAddModule, onEditModule, onDeleteModule }) {
+  const { t } = useI18n();
+  const modules = course.syllabusModules || [];
+
+  return (
+    <div className="space-y-3">
+      {modules.length === 0 ? (
+        <div className="rounded-2xl bg-[var(--bg-subtle)] p-5 text-center space-y-1.5" data-testid="modules-empty">
+          <Stack size={24} weight="duotone" className="mx-auto text-[var(--accent-text)]" aria-hidden="true" />
+          <p className="font-display text-[13.5px] font-semibold text-[var(--text-primary)]">{t('instructor.noModulesTitle')}</p>
+          <p className="text-[12px] text-[var(--text-secondary)]">{t('instructor.noModulesDesc')}</p>
+        </div>
+      ) : (
+        <ol className="space-y-2" aria-label={t('instructor.modulesHeading')} data-testid="module-list">
+          {modules.map((mod, idx) => (
+            <li key={mod.id} data-module-id={mod.id} className="flex items-center gap-3 p-3 rounded-xl bg-[var(--bg-subtle)]">
+              <span className="w-7 h-7 rounded-lg bg-[var(--bg-surface)] text-[var(--accent-text)] font-mono text-[12px] font-bold flex items-center justify-center shrink-0">
+                {idx + 1}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-[13px] font-semibold text-[var(--text-primary)] line-clamp-2">{mod.title}</p>
+                <p className="text-[11.5px] text-[var(--text-muted)] inline-flex items-center gap-1 mt-0.5">
+                  {mod.videoUrl ? (
+                    <VideoCamera size={13} weight="bold" aria-hidden="true" />
+                  ) : (
+                    <Article size={13} weight="bold" aria-hidden="true" />
+                  )}
+                  <span>
+                    {mod.videoUrl ? t('instructor.moduleVideo') : t('instructor.moduleNotes')} · {mod.duration}
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                data-action="edit-module"
+                onClick={() => onEditModule(mod)}
+                aria-label={t('instructor.editModuleAria', { title: mod.title })}
+                className="pressable w-9 h-9 rounded-lg bg-[var(--bg-surface)] text-[var(--accent-text)] flex items-center justify-center shrink-0"
+              >
+                <PencilSimple size={16} weight="bold" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                data-action="delete-module"
+                onClick={() => onDeleteModule(mod)}
+                aria-label={t('instructor.deleteModuleAria', { title: mod.title })}
+                className="pressable w-9 h-9 rounded-lg bg-[var(--bg-surface)] text-[var(--danger)] flex items-center justify-center shrink-0"
+              >
+                <Trash size={16} weight="bold" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <button
+        type="button"
+        data-action="add-module"
+        onClick={onAddModule}
+        className="pressable w-full h-11 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-container-high)] text-[var(--accent-text)] font-display text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+      >
+        <Plus size={16} weight="bold" aria-hidden="true" />
+        <span>{t('instructor.addModuleCta')}</span>
+      </button>
+
+    </div>
+  );
+}
+
+export function CourseEditorSheet({
+  open,
+  course,
+  user,
+  initialView = 'details',
+  onClose,
+  onSaved,
+  onNotify,
+  onRequestDelete,
+  onModuleDeleted,
+}) {
+  const { t } = useI18n();
+  const isEdit = Boolean(course);
+  const [view, setView] = useState(initialView);
+  const [form, setForm] = useState(() => formFromCourse(course));
+  const [errors, setErrors] = useState({});
+  // Nested sheets render as siblings of the editor sheet (a translated ancestor would
+  // otherwise become the containing block for their fixed positioning).
+  const [moduleForm, setModuleForm] = useState({ open: false, moduleId: null });
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const modules = course?.syllabusModules || [];
+  const editingModule = moduleForm.moduleId ? modules.find((m) => m.id === moduleForm.moduleId) || null : null;
+
+  useEffect(() => {
+    if (!open) {
+      setModuleForm({ open: false, moduleId: null });
+      setPendingDelete(null);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      setForm(formFromCourse(course));
+      setErrors({});
+      setView(course ? initialView : 'details');
+    }
+    // Reset only when the sheet opens, switches course or view request
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, course?.id, initialView]);
+
+  const update = (patch) => setForm((prev) => ({ ...prev, ...patch }));
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const next = {};
+    if (form.title.trim().length < 3) next.title = t('instructor.errTitle');
+    if (form.description.trim().length < 10) next.description = t('instructor.errDescription');
+    const feeNum = Number(form.fee);
+    if (form.fee === '' || Number.isNaN(feeNum) || feeNum < 0) next.fee = t('instructor.errFee');
+    if (form.whatsappLink.trim() && !WHATSAPP_PATTERN.test(form.whatsappLink.trim())) {
+      next.whatsappLink = t('instructor.errWhatsapp');
+    }
+    setErrors(next);
+    if (Object.keys(next).length) return;
+    if (isEdit) {
+      updateCourse(course.id, form);
+      onSaved?.(course.id, false);
+    } else {
+      const id = createCourse(form, { ownerName: user?.name, ownerEmail: user?.email });
+      onSaved?.(id, true);
+    }
+  };
+
+  return (
+    <>
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      title={isEdit ? t('instructor.editCourse') : t('instructor.newCourse')}
+    >
+      <div className="max-h-[72dvh] overflow-y-auto scroll-contain no-scrollbar -mx-1 px-1 pb-1 space-y-4" data-testid="course-editor">
+        {isEdit && (
+          <SegmentedTabs
+            ariaLabel={t('instructor.editCourse')}
+            value={view}
+            onChange={setView}
+            items={[
+              { id: 'details', label: t('instructor.tabDetails') },
+              { id: 'modules', label: t('instructor.tabModules', { count: (course.syllabusModules || []).length }) },
+            ]}
+          />
+        )}
+
+        {view === 'modules' && isEdit ? (
+          <ModuleManager
+            course={course}
+            onAddModule={() => setModuleForm({ open: true, moduleId: null })}
+            onEditModule={(mod) => setModuleForm({ open: true, moduleId: mod.id })}
+            onDeleteModule={(mod) => setPendingDelete(mod)}
+          />
+        ) : (
+          <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
+            <div>
+              <label htmlFor="course-title" className={labelCls}>{t('instructor.fieldTitle')}</label>
+              <input id="course-title" className={inputCls} value={form.title} onChange={(e) => update({ title: e.target.value })} placeholder={t('instructor.fieldTitlePh')} />
+              <FieldError message={errors.title} />
+            </div>
+
+            <div className="grid grid-cols-[1fr_7.5rem] gap-3">
+              <div className="min-w-0">
+                <label htmlFor="course-category" className={labelCls}>{t('instructor.fieldCategory')}</label>
+                <select id="course-category" className={inputCls} value={form.categoryId} onChange={(e) => update({ categoryId: e.target.value })}>
+                  {COURSE_CATEGORIES.map((c) => (
+                    <option key={c.id} value={c.id}>{t(c.labelKey)}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="course-fee" className={labelCls}>{t('instructor.fieldFee')}</label>
+                <input
+                  id="course-fee"
+                  inputMode="numeric"
+                  className={inputCls}
+                  value={form.fee}
+                  onChange={(e) => update({ fee: e.target.value.replace(/[^\d]/g, '') })}
+                  placeholder="0"
+                />
+                <FieldError message={errors.fee} />
+              </div>
+            </div>
+            <p className="-mt-2 text-[11.5px] text-[var(--text-muted)]">{t('instructor.feeHint')}</p>
+
+            <fieldset>
+              <legend className={labelCls}>{t('instructor.fieldMode')}</legend>
+              <div className="flex gap-2" role="radiogroup">
+                {COURSE_MODES.map((mode) => {
+                  const active = form.mode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => update({ mode })}
+                      className={`pressable flex-1 h-10 rounded-xl text-[12.5px] font-display border transition-colors ${
+                        active
+                          ? 'bg-[var(--accent-tint)] border-[var(--accent-primary)] text-[var(--accent-text)] font-semibold'
+                          : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-secondary)] font-medium'
+                      }`}
+                    >
+                      {t(MODE_KEYS[mode])}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <div>
+              <label htmlFor="course-desc" className={labelCls}>{t('instructor.fieldDescription')}</label>
+              <textarea
+                id="course-desc"
+                rows={3}
+                className={`${inputCls} h-auto py-2.5 resize-none`}
+                value={form.description}
+                onChange={(e) => update({ description: e.target.value })}
+                placeholder={t('instructor.fieldDescriptionPh')}
+              />
+              <FieldError message={errors.description} />
+            </div>
+
+            <div>
+              <label htmlFor="course-wa" className={labelCls}>{t('instructor.fieldWhatsapp')}</label>
+              <input
+                id="course-wa"
+                inputMode="url"
+                className={inputCls}
+                value={form.whatsappLink}
+                onChange={(e) => update({ whatsappLink: e.target.value })}
+                placeholder="https://chat.whatsapp.com/…"
+              />
+              <FieldError message={errors.whatsappLink} />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--bg-subtle)]">
+              <div className="min-w-0">
+                <label htmlFor="course-published" className="font-display text-[13.5px] font-semibold text-[var(--text-primary)]">
+                  {t('instructor.fieldPublished')}
+                </label>
+                <p className="text-[11.5px] text-[var(--text-muted)]">{t('instructor.publishedHint')}</p>
+              </div>
+              <ToggleSwitch
+                id="course-published"
+                checked={form.published}
+                onChange={(published) => update({ published })}
+                label={t('instructor.fieldPublished')}
+              />
+            </div>
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={onClose}
+                className="pressable flex-1 h-12 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] font-display text-sm font-semibold"
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="submit"
+                className="pressable flex-[2] h-12 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-sm font-semibold"
+              >
+                {isEdit ? t('instructor.saveChanges') : t('instructor.createCta')}
+              </button>
+            </div>
+
+            {isEdit && (
+              <button
+                type="button"
+                data-action="delete-course-from-editor"
+                onClick={() => onRequestDelete?.(course)}
+                className="pressable w-full h-11 rounded-xl bg-[var(--danger-tint)] text-[var(--danger)] font-display text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+              >
+                <Trash size={16} weight="bold" aria-hidden="true" />
+                <span>{t('instructor.deleteCourse')}</span>
+              </button>
+            )}
+          </form>
+        )}
+      </div>
+    </BottomSheet>
+
+    <ModuleFormSheet
+      open={moduleForm.open}
+      courseId={course?.id}
+      module={editingModule}
+      onClose={() => setModuleForm((prev) => ({ ...prev, open: false }))}
+      onSaved={(wasEdit) => {
+        setModuleForm((prev) => ({ ...prev, open: false }));
+        onNotify?.(wasEdit ? t('instructor.toastModuleUpdated') : t('instructor.toastModuleAdded'));
+      }}
+    />
+
+    <ConfirmDialog
+      open={Boolean(pendingDelete)}
+      title={t('instructor.deleteModuleTitle')}
+      message={t('instructor.deleteModuleMsg', { title: pendingDelete?.title || '' })}
+      confirmLabel={t('common.delete')}
+      onClose={() => setPendingDelete(null)}
+      onConfirm={() => {
+        if (!pendingDelete || !course) return;
+        deleteModule(course.id, pendingDelete.id);
+        onModuleDeleted?.(course.id, pendingDelete.id);
+        onNotify?.(t('instructor.toastModuleDeleted'));
+      }}
+    />
+    </>
+  );
+}

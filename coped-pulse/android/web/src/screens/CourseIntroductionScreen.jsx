@@ -13,12 +13,13 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { CheckoutScreen } from '../components/CheckoutScreen';
+import { CourseQnaPanel } from '../components/CourseQnaPanel';
 import { getPlanarTokens } from '../components/PlanarCourseCard';
 import { PATHWAY_ROLES } from '../data/curriculum';
 import { useI18n } from '../i18n/I18nContext';
 import { getCourseRatingStats } from './tabs/DiscoverTab';
 
-const TAB_ORDER = ['about', 'outcomes', 'modules', 'reviews'];
+const TAB_ORDER = ['about', 'outcomes', 'modules', 'reviews', 'qna'];
 
 export function CourseIntroductionScreen({
   course,
@@ -36,6 +37,8 @@ export function CourseIntroductionScreen({
   onEnterCourse,
   onOpenModule,
   onSubmitRating,
+  user = null,
+  onRequireSignIn,
 }) {
   const { t } = useI18n();
   const [activeSection, setActiveSection] = useState('about');
@@ -153,6 +156,7 @@ export function CourseIntroductionScreen({
     { id: 'outcomes', label: t('detail.tabOutcomes') },
     { id: 'modules', label: t('detail.tabModules') },
     { id: 'reviews', label: t('detail.tabReviews') },
+    { id: 'qna', label: t('detail.tabQna') },
   ];
 
   return (
@@ -241,7 +245,7 @@ export function CourseIntroductionScreen({
           </div>
         </section>
 
-        {/* Clean 4-Tab Bar */}
+        {/* Clean 5-Tab Bar */}
         <nav
           aria-label={t('detail.topTitle')}
           className="flex items-center gap-1 p-1 bg-[var(--bg-subtle)] rounded-xl sticky top-2 z-20"
@@ -254,7 +258,7 @@ export function CourseIntroductionScreen({
                 type="button"
                 aria-selected={active}
                 onClick={() => setActiveSection(tab.id)}
-                className={`flex-1 py-2 rounded-lg text-[12.5px] font-display text-center transition-all ${
+                className={`flex-1 min-w-0 px-0.5 truncate py-2 rounded-lg text-[12px] font-display text-center transition-all ${
                   active
                     ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
                     : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -663,6 +667,16 @@ export function CourseIntroductionScreen({
               ))}
             </div>
           </div>
+        )}
+
+        {/* TAB 5: Q&A (shared with Instructor) */}
+        {activeSection === 'qna' && (
+          <CourseQnaPanel
+            course={course}
+            user={user}
+            isAuthenticated={isAuthenticated}
+            onRequireSignIn={onRequireSignIn}
+          />
         )}
       </div>
 

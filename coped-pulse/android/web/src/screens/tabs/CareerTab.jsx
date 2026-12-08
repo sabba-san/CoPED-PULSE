@@ -95,7 +95,7 @@ export function CareerTab({
   const completedCoursesCount = isAuthenticated
     ? includedCourses.filter((c) => {
         const done = completedNodeIds[c.id] || [];
-        return done.length >= c.nodes.length;
+        return c.nodes.length > 0 && done.length >= c.nodes.length;
       }).length
     : 0;
 
@@ -269,6 +269,7 @@ export function CareerTab({
                 const isCourseEnrolled = isAuthenticated && enrolledIds.includes(course.id);
                 const isDone =
                   isAuthenticated &&
+                  course.nodes.length > 0 &&
                   (completedNodeIds[course.id] || []).length >= course.nodes.length;
 
                 return (

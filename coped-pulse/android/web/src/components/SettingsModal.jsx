@@ -29,6 +29,8 @@ export function SettingsModal({
   onClearEnrollments,
   onSignOut,
   onClose,
+  isInstructor = false,
+  onSwitchRole,
 }) {
   const { t } = useI18n();
 
@@ -260,9 +262,19 @@ export function SettingsModal({
         {/* 1. Profile & Contact Section */}
         {isAuthenticated && (
           <section className="space-y-2.5">
-            <h2 className="text-[13px] font-display font-semibold text-[var(--text-secondary)] px-1">
-              {t('settings.profileSection')}
-            </h2>
+            <div className="flex items-center justify-between gap-2 px-1">
+              <h2 className="text-[13px] font-display font-semibold text-[var(--text-secondary)]">
+                {t('settings.profileSection')}
+              </h2>
+              {isInstructor && (
+                <span
+                  data-testid="settings-instructor-badge"
+                  className="px-2.5 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent-text)] text-[11.5px] font-display font-semibold"
+                >
+                  {t('instructor.roleBadge')}
+                </span>
+              )}
+            </div>
 
             <div className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-4">
               {/* Avatar Row */}
@@ -575,6 +587,21 @@ export function SettingsModal({
                   <CaretRight size={18} className="text-[var(--text-outline)] shrink-0" />
                 </button>
 
+                {isInstructor ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onSwitchRole?.();
+                  }}
+                  className="w-full p-4 flex items-center justify-between text-left hover:bg-[var(--bg-subtle)]/50 transition-colors"
+                >
+                  <span className="font-display text-[14px] text-[var(--text-primary)]">
+                    {t('instructor.switchRole')}
+                  </span>
+                  <CaretRight size={18} className="text-[var(--text-outline)] shrink-0" />
+                </button>
+                ) : (
                 <button
                   type="button"
                   onClick={() => {
@@ -589,6 +616,7 @@ export function SettingsModal({
                   </span>
                   <Trash size={18} className="text-[var(--text-outline)] shrink-0" />
                 </button>
+                )}
 
                 <button
                   type="button"

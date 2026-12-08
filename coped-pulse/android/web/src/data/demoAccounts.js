@@ -9,6 +9,7 @@ export const DEMO_ACCOUNTS = [
     phone: '+60 13-701 4420',
     password: DEMO_PASSWORD,
     roleLabel: 'Pelajar KSSM · Tingkatan 1',
+    role: 'learner',
     audience: 'school',
     defaultCourseId: 'web-22',
     streak: 5,
@@ -21,6 +22,7 @@ export const DEMO_ACCOUNTS = [
     phone: '+60 19-612 3308',
     password: DEMO_PASSWORD,
     roleLabel: 'Pelajar KSSM · Tingkatan 4',
+    role: 'learner',
     audience: 'school',
     defaultCourseId: 'web-23',
     streak: 4,
@@ -33,6 +35,7 @@ export const DEMO_ACCOUNTS = [
     phone: '+60 12-482 9104',
     password: DEMO_PASSWORD,
     roleLabel: 'Enrolled Learner · UUM CoPED',
+    role: 'learner',
     audience: 'career',
     defaultCourseId: 'web-18',
     streak: 7,
@@ -45,8 +48,28 @@ export const DEMO_ACCOUNTS = [
     phone: '+60 16-841 2290',
     password: DEMO_PASSWORD,
     roleLabel: 'Professional Learner · UUM CoPED',
+    role: 'learner',
     audience: 'career',
     defaultCourseId: 'web-16',
     streak: 6,
   },
+  {
+    id: 'instructor',
+    label: 'Instructor · UUM CoPED',
+    name: 'Irdina Athielia',
+    email: 'irdina.athielia@uum.edu.my',
+    phone: '+60 4-928 3100',
+    password: DEMO_PASSWORD,
+    roleLabel: 'Instructor · UUM CoPED',
+    role: 'instructor',
+    audience: 'career',
+    defaultCourseId: null,
+    streak: 0,
+  },
 ];
+
+export const INSTRUCTOR_ROLES = ['instructor', 'staff', 'admin'];
+
+export function isInstructorRole(role) {
+  return INSTRUCTOR_ROLES.includes(role);
+}

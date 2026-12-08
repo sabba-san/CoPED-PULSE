@@ -45,6 +45,9 @@ const TAB_TITLE_KEYS = {
   pathways: 'pathways.title',
   courses: 'myCourses.title',
   search: 'search.title',
+  'ins-overview': 'instructor.overviewTitle',
+  'ins-courses': 'instructor.coursesTitle',
+  'ins-learners': 'instructor.learnersTitle',
 };
 
 export function AppTopBar({
@@ -53,7 +56,6 @@ export function AppTopBar({
   isAuthenticated,
   hasUnreadNotif = true,
   onOpenNotifications,
-  onOpenProfile,
   onOpenSettings,
 }) {
   const { t } = useI18n();
@@ -95,7 +97,7 @@ export function AppTopBar({
             )}
           </button>
 
-          {isProfileTab ? (
+          {isProfileTab && (
             <button
               type="button"
               onClick={onOpenSettings}
@@ -109,15 +111,6 @@ export function AppTopBar({
               >
                 <GearSix size={10} weight="bold" />
               </span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onOpenProfile}
-              aria-label={t('header.profile')}
-              className="pressable shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/40"
-            >
-              <UserAvatar user={user} isAuthenticated={isAuthenticated} size="sm" />
             </button>
           )}
         </div>

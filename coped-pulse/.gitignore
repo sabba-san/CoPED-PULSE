@@ -28,3 +28,5 @@ Homestead.yaml
 Thumbs.db
 *:Zone.Identifier
 /testing
+keystore.properties
+*.jks

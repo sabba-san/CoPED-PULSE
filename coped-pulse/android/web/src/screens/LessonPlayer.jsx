@@ -24,6 +24,7 @@ import { MarkdownContent } from '../components/MarkdownContent';
 import { SpotlightTutorial } from '../components/SpotlightTutorial';
 import { VideoLectureCard } from '../components/VideoLectureCard';
 import { useI18n } from '../i18n/I18nContext';
+import { CourseQnaPanel } from '../components/CourseQnaPanel';
 import { extractYouTubeVideoId } from '../utils/youtube';
 
 const NOTES_STORAGE_PREFIX = 'coped_pulse_notes_v3_';
@@ -60,6 +61,7 @@ export function LessonPlayer({
   onClose,
   onCompleteNode,
   onOpenProfileCerts,
+  user = null,
 }) {
   const { t } = useI18n();
   const modules = course?.syllabusModules || [];
@@ -1019,6 +1021,18 @@ print("Total =", total)`}
                 </div>
               )}
             </article>
+            {/* Course Q&A (shared with Instructor) — enrolled learners only */}
+            {isAuthenticated && isEnrolled && (
+              <article
+                data-testid="lesson-qna"
+                className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3"
+              >
+                <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                  {t('qna.lessonTitle')}
+                </h2>
+                <CourseQnaPanel course={course} user={user} isAuthenticated={isAuthenticated} compact />
+              </article>
+            )}
           </section>
         )}
 

@@ -2,5 +2,6 @@
 <resources>
     <color name="daylight_canvas">#FAF8FF</color>
     <color name="daylight_surface">#FFFFFF</color>
+    <color name="night_canvas">#0F172A</color>
     <color name="cobalt_primary">#1D4ED8</color>
 </resources>

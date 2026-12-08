@@ -12,7 +12,7 @@ import {
 } from '@phosphor-icons/react';
 import { BottomSheet } from '../components/BottomSheet';
 import { LanguageToggle } from '../components/LanguageToggle';
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../data/demoAccounts';
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, isInstructorRole } from '../data/demoAccounts';
 import { useI18n } from '../i18n/I18nContext';
 
 // TODO(security): Demo quick access is enabled by default for QA testing.
@@ -590,33 +590,60 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
               </p>
             )}
 
-            <div className="grid grid-cols-1 gap-2">
-              {DEMO_ACCOUNTS.map((account) => {
-                const loading = demoLoadingId === account.id;
-                return (
-                  <button
-                    key={account.id}
-                    type="button"
-                    disabled={Boolean(demoLoadingId)}
-                    onClick={() => handleDemoTap(account)}
-                    className="pressable w-full min-h-[52px] px-4 py-2.5 rounded-xl bg-[var(--bg-subtle)]/80 hover:bg-[var(--bg-container)] text-left flex items-center justify-between gap-3 disabled:opacity-60"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-display text-sm font-bold text-[var(--text-primary)] truncate">
-                        {account.name} · {account.label}
-                      </p>
-                      <p className="text-[11.5px] text-[var(--text-secondary)] truncate">
-                        {account.email}
-                      </p>
-                    </div>
-                    <span className="text-xs font-display font-semibold text-[var(--accent-text)] shrink-0 inline-flex items-center gap-1">
-                      <span>{loading ? t('auth.signingIn') : t('auth.demoEnter')}</span>
-                      {!loading && <ArrowRight size={13} weight="bold" aria-hidden="true" />}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            {[
+              { id: 'learner', titleKey: 'auth.demoGroupLearner', accounts: DEMO_ACCOUNTS.filter((a) => !isInstructorRole(a.role)) },
+              { id: 'instructor', titleKey: 'auth.demoGroupInstructor', accounts: DEMO_ACCOUNTS.filter((a) => isInstructorRole(a.role)) },
+            ].map((group) => (
+              <section key={group.id} className="space-y-2" aria-label={t(group.titleKey)}>
+                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  {t(group.titleKey)}
+                </h3>
+                <div className="grid grid-cols-1 gap-2">
+                  {group.accounts.map((account) => {
+                    const loading = demoLoadingId === account.id;
+                    const isInstructorAccount = isInstructorRole(account.role);
+                    return (
+                      <button
+                        key={account.id}
+                        type="button"
+                        data-demo-account={account.id}
+                        disabled={Boolean(demoLoadingId)}
+                        onClick={() => handleDemoTap(account)}
+                        className={`pressable w-full min-h-[52px] px-4 py-2.5 rounded-xl text-left flex items-center justify-between gap-3 disabled:opacity-60 ${
+                          isInstructorAccount
+                            ? 'bg-[var(--accent-tint)] hover:bg-[var(--bg-container-high)] border border-[var(--accent-tint-border)]'
+                            : 'bg-[var(--bg-subtle)]/80 hover:bg-[var(--bg-container)]'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              className={`shrink-0 px-1.5 py-px rounded-md text-[10.5px] font-display font-bold ${
+                                isInstructorAccount
+                                  ? 'bg-[var(--accent-primary)] text-white'
+                                  : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                              }`}
+                            >
+                              {isInstructorAccount ? t('auth.roleInstructor') : t('auth.roleLearner')}
+                            </span>
+                            <p className="font-display text-sm font-bold text-[var(--text-primary)] truncate">
+                              {account.name}
+                            </p>
+                          </div>
+                          <p className="text-[11.5px] text-[var(--text-secondary)] truncate mt-0.5">
+                            {account.label} · {account.email}
+                          </p>
+                        </div>
+                        <span className="text-xs font-display font-semibold text-[var(--accent-text)] shrink-0 inline-flex items-center gap-1">
+                          <span>{loading ? t('auth.signingIn') : t('auth.demoEnter')}</span>
+                          {!loading && <ArrowRight size={13} weight="bold" aria-hidden="true" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
           </div>
         </BottomSheet>
       )}

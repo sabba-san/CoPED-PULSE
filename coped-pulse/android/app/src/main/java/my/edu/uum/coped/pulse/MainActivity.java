@@ -5,6 +5,7 @@ import android.annotation.SuppressLint;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
@@ -56,6 +57,11 @@ import java.util.List;
 public class MainActivity extends AppCompatActivity {
 
     private static final String ASSET_HOST = "appassets.androidplatform.net";
+    private static final String NATIVE_PREFS = "coped_pulse_native";
+    private static final String PREF_DARK_BARS = "dark_bars";
+    /** System bars match the web canvas: --bg-canvas light #FAF8FF / dark #0F172A. */
+    private static final int LIGHT_CANVAS = Color.parseColor("#FAF8FF");
+    private static final int DARK_CANVAS = Color.parseColor("#0F172A");
     private static final String SHELL_ASSET_URL = "https://" + ASSET_HOST + "/assets/index.html";
     private static final List<String> YOUTUBE_EMBED_DOMAINS = Arrays.asList(
         "youtube.com",
@@ -120,6 +126,8 @@ public class MainActivity extends AppCompatActivity {
         ));
         rootContainer.addView(webView);
         setContentView(rootContainer);
+        // Apply the last theme the web app reported so dark users never see white bars on launch.
+        applySystemBarTheme(isDarkBarsSaved());
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -318,11 +326,35 @@ public class MainActivity extends AppCompatActivity {
         }
         if (visible) {
             controller.show(WindowInsetsCompat.Type.systemBars());
+            applySystemBarTheme(isDarkBarsSaved());
         } else {
             controller.setSystemBarsBehavior(
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             );
             controller.hide(WindowInsetsCompat.Type.systemBars());
+        }
+    }
+
+    private boolean isDarkBarsSaved() {
+        return getSharedPreferences(NATIVE_PREFS, MODE_PRIVATE).getBoolean(PREF_DARK_BARS, false);
+    }
+
+    /** Colour the status + navigation bars (and WebView backdrop) to match the in-app theme. */
+    private void applySystemBarTheme(boolean dark) {
+        int canvas = dark ? DARK_CANVAS : LIGHT_CANVAS;
+        getWindow().setStatusBarColor(canvas);
+        getWindow().setNavigationBarColor(canvas);
+        if (rootContainer != null) {
+            rootContainer.setBackgroundColor(canvas);
+            WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(getWindow(), rootContainer);
+            if (controller != null) {
+                controller.setAppearanceLightStatusBars(!dark);
+                controller.setAppearanceLightNavigationBars(!dark);
+            }
+        }
+        if (webView != null) {
+            webView.setBackgroundColor(canvas);
         }
     }
 
@@ -374,6 +406,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private final class CertificateBridge {
+        /** Called by the web app whenever its Light/Dark appearance changes. */
+        @JavascriptInterface
+        public void setSystemBarTheme(boolean dark) {
+            SharedPreferences.Editor editor =
+                getSharedPreferences(NATIVE_PREFS, MODE_PRIVATE).edit();
+            editor.putBoolean(PREF_DARK_BARS, dark).apply();
+            runOnUiThread(() -> applySystemBarTheme(dark));
+        }
+
         @JavascriptInterface
         public boolean saveCertificatePng(String base64Png, String rawFileName) {
             if (base64Png == null || base64Png.isEmpty() || base64Png.length() > 6_000_000) {
