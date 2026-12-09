@@ -143,6 +143,7 @@ class ModuleController extends Controller
         abort_if($module->course_id !== $course->id, 404);
         $this->authorize('update', $module);
 
+        $course->load('instructor:id,name');
         $assessments = $course->assessments()->forModule($module->id)->get();
         $finalAssessments = $course->assessments()->final()->get();
         $course->load('assessments');
