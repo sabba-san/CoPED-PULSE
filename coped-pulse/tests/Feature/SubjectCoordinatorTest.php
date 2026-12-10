@@ -146,6 +146,39 @@ class SubjectCoordinatorTest extends TestCase
         $response->assertForbidden();
     }
 
+    public function test_instructor_cannot_reassign_their_own_course(): void
+    {
+        $org = Organization::factory()->create();
+        $owner = $this->staff(['organization_id' => $org->id]);
+        $colleague = $this->staff(['organization_id' => $org->id]);
+        $course = Course::factory()->forInstructor($owner)->forOrganization($org)->create();
+
+        $response = $this->actingAs($owner)->post(route('staff.courses.assign-instructor', $course), [
+            'instructor_id' => $colleague->id,
+        ]);
+
+        $response->assertForbidden();
+        $this->assertEquals($owner->id, $course->fresh()->instructor_id);
+    }
+
+    public function test_staff_without_organization_cannot_view_another_instructors_course(): void
+    {
+        $platformStaff = $this->staff(['organization_id' => null]);
+        $org = Organization::factory()->create();
+        $owner = $this->staff(['organization_id' => $org->id]);
+        $course = Course::factory()->published()->forInstructor($owner)->forOrganization($org)->create();
+
+        $this->actingAs($platformStaff)->get(route('staff.courses.show', $course))->assertForbidden();
+    }
+
+    public function test_staff_without_organization_can_view_their_own_course(): void
+    {
+        $platformStaff = $this->staff(['organization_id' => null]);
+        $course = Course::factory()->published()->forInstructor($platformStaff)->create(['organization_id' => null]);
+
+        $this->actingAs($platformStaff)->get(route('staff.courses.show', $course))->assertOk();
+    }
+
     public function test_coordinator_can_manage_modules_on_any_course(): void
     {
         $org = Organization::factory()->create();

@@ -274,3 +274,72 @@ function createCopedPulseQaForm() {
   Logger.log('Edit Form URL (Owner): ' + form.getEditUrl());
   Logger.log('====================================================');
 }
+
+/**
+ * Updates the existing CoPED PULSE Google Form in place (preserves link & responses).
+ * Select "updateExistingCopedPulseForm" in script.new and click Run.
+ */
+function updateExistingCopedPulseForm() {
+  var FORM_ID = '1Ha-AiIMSB_1cZwD-pfhTRgU43OlcOVHtulL8BbyyGzU';
+  var form = FormApp.openById(FORM_ID);
+  var STATUS_CHOICES = ['Pass', 'Fail', 'Blocked / Not Tested'];
+
+  form.setTitle('CoPED PULSE Internal QA Testing Form (copedpulse30.apk · v2.5.0)');
+  form.setDescription(
+    'Internal QA checklist for copedpulse30.apk (v2.5.0, versionCode 30).\n\n' +
+    'Demo Accounts (Password: coped2026):\n' +
+    '• KSSM T1: ahmad.t1@moe-dl.edu.my\n' +
+    '• KSSM T4: aisyah.t4@moe-dl.edu.my\n' +
+    '• Career AI: nadia.rahman@uum.edu.my\n' +
+    '• Career CAPM: faizal.rosli@uum.edu.my\n\n' +
+    'Sandbox Voucher Codes (for Paid Courses):\n' +
+    '• UUM2026 (20% discount)\n' +
+    '• JLMFREE (100% agency sponsorship)\n\n' +
+    'Mark each test item Pass, Fail, or Blocked / Not Tested, and note any bugs in the section comment box.'
+  );
+
+  var t34Index = -1;
+  var hasT34b = false;
+  var items = form.getItems();
+  for (var i = 0; i < items.length; i++) {
+    var title = items[i].getTitle();
+    if (title.indexOf('T1.1') === 0) {
+      items[i].asMultipleChoiceItem()
+        .setTitle('T1.1 — Clean APK Install & Launch (No Blank Screen)')
+        .setHelpText('Install copedpulse30.apk (3.7 MB) and open app. Splash screen renders with bundled fonts and enters the main shell cleanly with no blank screen or crashes.');
+    }
+    if (title.indexOf('T3.4b') === 0) {
+      hasT34b = true;
+    }
+    if (title.indexOf('T3.4') === 0 && title.indexOf('T3.4b') !== 0 && title.indexOf('T3.4c') !== 0 && title.indexOf('T3.4d') !== 0) {
+      items[i].asMultipleChoiceItem()
+        .setTitle('T3.4a — Free Course Immediate Enrollment')
+        .setHelpText('Signed in, open any free course (e.g., Intro to AI) -> tap Enroll Now -> enrolls immediately (no checkout modal) and shows Enrollment Success with #CP-2026-XXXX and Free Access.');
+      t34Index = items[i].getIndex();
+    }
+  }
+
+  if (t34Index !== -1 && !hasT34b) {
+    var newChecks = [
+      ['T3.4b — Paid Course Bottom Sheet -> CheckoutScreen',
+       'Signed in, open a paid course (Keselamatan Siber RM 150 or CAPM RM 199) -> tap Enroll Now -> Confirm Enrollment sheet opens -> tap Pay & Enroll -> opens CheckoutScreen with FPX, DuitNow QR, Card, and e-Wallet.'],
+      ['T3.4c — Payment Methods, Vouchers & Receipt Accuracy',
+       'Test FPX banks, DuitNow QR, Card (Fill Test Card), and e-Wallet. Apply UUM2026 (20% off) or JLMFREE (100% off) -> tap Confirm & Pay -> processing spinner -> Enrollment Success shows #CP-2026-XXXX, actual payment method, and actual paid amount.'],
+      ['T3.4d — Hardware Back & Guest Auth on Paid Courses',
+       'Press Android Back on CheckoutScreen / Confirm Enrollment -> closes overlay without leaving Course Detail. Guest tapping Enroll Now on paid course -> Sign In -> returns to Confirm Enrollment sheet.']
+    ];
+
+    for (var j = 0; j < newChecks.length; j++) {
+      var item = form.addMultipleChoiceItem()
+        .setTitle(newChecks[j][0])
+        .setHelpText(newChecks[j][1])
+        .setChoiceValues(STATUS_CHOICES)
+        .setRequired(true);
+      form.moveItem(item, t34Index + 1 + j);
+    }
+  }
+
+  Logger.log('====================================================');
+  Logger.log('Updated Existing Form! Same Share URL: ' + form.getPublishedUrl());
+  Logger.log('====================================================');
+}

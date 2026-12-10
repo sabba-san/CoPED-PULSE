@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CoPED PULSE</string>
+    <!-- Paste your Google Cloud Console Web OAuth 2.0 Client ID here (ends with .apps.googleusercontent.com — NOT the GOCSPX Client Secret) -->
+    <string name="google_web_client_id" translatable="false">1091442127143-saqo2nncfi9tbm28qvbr3r55lp08uf5d.apps.googleusercontent.com</string>
 </resources>

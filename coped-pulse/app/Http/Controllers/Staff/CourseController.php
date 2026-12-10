@@ -283,6 +283,7 @@ class CourseController extends Controller
 
     public function assignInstructor(Request $request, Course $course): RedirectResponse
     {
+        abort_unless($request->user()->isCoordinator(), 403, 'Only coordinators can assign instructors.');
         $this->authorize('update', $course);
 
         $validated = $request->validate([

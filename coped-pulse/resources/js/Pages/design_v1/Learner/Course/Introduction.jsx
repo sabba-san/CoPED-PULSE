@@ -3,6 +3,8 @@ import { useState } from 'react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
+import EnrollConfirmationModal from '@/Components/flat/EnrollConfirmationModal';
+import EnrollSuccessFullScreen from '@/Components/flat/EnrollSuccessFullScreen';
 import {
     ArrowRightIcon,
     BookOpenIcon,
@@ -28,9 +30,15 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
         { id: 'reviews', label: 'Reviews' },
     ];
 
+    const [showSuccess, setShowSuccess] = useState(false);
+    const [referenceNumber, setReferenceNumber] = useState('');
+
     const enroll = () => {
         router.post(route('learner.catalog.enroll', course.id), {
-            redirect_to_learn: true,
+            onSuccess: () => {
+                setShowSuccess(true);
+            },
+            preserveState: false,
         });
     };
 
@@ -537,6 +545,14 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
                         </div>
                     </div>
                 </div>
+            )}
+            {showSuccess && (
+                <EnrollSuccessFullScreen
+                    referenceNumber={referenceNumber}
+                    paymentDetail="FPX · Maybank2u"
+                    onClose={() => setShowSuccess(false)}
+                    onContinue={() => router.visit(route('learner.course.learn', course.id, { tab: 'learner-dashboard' }))}
+                />
             )}
         </LearnerLayout>
     );

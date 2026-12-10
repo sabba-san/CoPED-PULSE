@@ -54,21 +54,18 @@ export function CatalogPlanarCard({
       role="button"
       tabIndex={0}
       onKeyDown={handleCardKeyDown}
-      className="animate-card-rise pressable w-full rounded-2xl p-4 flex flex-col cursor-pointer"
+      className="animate-card-rise pressable w-full rounded-xl p-4 flex flex-col cursor-pointer bg-[var(--bg-surface)] border border-[var(--border-hairline)] card-elevated"
       style={{
-        backgroundColor: t.bg,
-        border: `1px solid ${t.border}`,
-        borderLeft: `4px solid ${t.accent}`,
         animationDelay: `${animDelayMs}ms`,
       }}
     >
-      {/* Top row: Icon tile + Course identity + Status/Menu */}
+      {/* Top row: Refined icon tile + Course identity + Status/Menu */}
       <div className="flex items-start gap-3">
         <div
-          className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-white"
-          style={{ backgroundColor: t.accent }}
+          className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
+          style={{ color: t.accent }}
         >
-          <SubjectIcon subjectKey={course.subjectKey} size={22} weight="bold" />
+          <SubjectIcon subjectKey={course.subjectKey} size={20} weight="regular" />
         </div>
 
         <div className="flex-1 min-w-0">
@@ -107,18 +104,13 @@ export function CatalogPlanarCard({
         </div>
       </div>
 
-      {/* Meta pills row */}
+      {/* Meta tags row (clean neutral slate pills) */}
       {course.metaPills?.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mt-3">
           {course.metaPills.slice(0, 3).map((pill) => (
             <span
               key={pill}
-              className="px-2.5 py-0.5 rounded-full text-[11px] font-medium"
-              style={{
-                backgroundColor: t.pillBg,
-                color: t.text,
-                border: `1px solid ${t.pillBorder}`,
-              }}
+              className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-hairline)]"
             >
               {pill}
             </span>

@@ -1,113 +1,121 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-sans: "DM Sans Variable", "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "DM Sans Variable", "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans Variable", "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
-  /* APK 21 Daylight Surface System (#faf8ff canvas + M3 tonal containers) */
-  --bg-canvas: #faf8ff;
+  /* Official UUM Executive Academic Surface System (85% Neutral Slate/White · 12% UUM Navy · 3% UUM Gold) */
+  --bg-canvas: #f8fafc;
   --bg-surface: #ffffff;
-  --bg-subtle: #f2f3ff;
-  --bg-container: #eaedff;
-  --bg-container-high: #e2e7ff;
-  --bg-header: rgba(250, 248, 255, 0.86);
-  --bg-footer: rgba(255, 255, 255, 0.94);
+  --bg-subtle: #f1f5f9;
+  --bg-container: #e2e8f0;
+  --bg-container-high: #eff4ff;
+  --bg-header: rgba(248, 250, 252, 0.94);
+  --bg-footer: rgba(255, 255, 255, 0.96);
 
-  --border-hairline: #e4e6f5;
-  --border-strong: #c4c5d7;
+  --border-hairline: #e2e8f0;
+  --border-strong: #cbd5e1;
 
-  --text-primary: #131b2e;
-  --text-secondary: #434655;
-  --text-muted: #515f74;
-  --text-outline: #747686;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-tertiary: #64748b;
+  --text-outline: #94a3b8;
 
-  --accent-primary: #1d4ed8;
-  --accent-hover: #0037b0;
-  --accent-tint: #e2e7ff;
-  --accent-tint-border: #c4c5d7;
-  --accent-text: #0037b0;
+  /* Official UUM Royal Navy */
+  --accent-primary: #003087;
+  --accent-hover: #002263;
+  --accent-tint: #eff4ff;
+  --accent-tint-border: #c7d7f4;
+  --accent-text: #003087;
 
-  --success: #006948;
-  --success-dark: #004f35;
+  /* Official UUM Heritage Gold (Micro-accents & official credentials only) */
+  --uum-gold: #c59b27;
+  --uum-gold-tint: #fef9e7;
+  --uum-gold-border: #e5c86a;
+  --uum-gold-text: #8a6914;
+
+  --success: #047857;
+  --success-dark: #065f46;
   --success-tint: #ecfdf5;
   --success-border: #a7f3d0;
-  --success-text: #004f35;
+  --success-text: #065f46;
 
-  --warm: #d97706;
-  --warm-tint: #fffbeb;
-  --warm-border: #fde68a;
-  --warm-text: #92400e;
+  --warm: #b48a1e;
+  --warm-tint: #fef9e7;
+  --warm-border: #e5c86a;
+  --warm-text: #8a6914;
 
-  --danger: #ba1a1a;
-  --danger-tint: #ffdad6;
-  --danger-border: #f8b4b4;
+  --danger: #b91c1c;
+  --danger-tint: #fef2f2;
+  --danger-border: #fecaca;
 
-  --inverse-surface: #283044;
-  --inverse-on-surface: #eef0ff;
+  --inverse-surface: #0f172a;
+  --inverse-on-surface: #f8fafc;
 
-  --card-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
-  --bar-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
-  --sheet-shadow: 0 -8px 32px rgba(15, 23, 42, 0.14);
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --bar-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  --sheet-shadow: 0 -8px 28px rgba(15, 23, 42, 0.12);
 
-  /* Learner vitality pills */
-  --streak-bg: #fff1e0;
-  --streak-border: #fed7aa;
-  --streak-text: #c2410c;
-  --streak-icon: #ea580c;
+  /* Executive Activity / Consistency Badge (UUM Gold) */
+  --streak-bg: #fef9e7;
+  --streak-border: #e5c86a;
+  --streak-text: #8a6914;
+  --streak-icon: #b48a1e;
 
-  /* Subject-Tinted Cards (Light Mode — APK 21 Stitch palette) */
-  --planar-blue-bg: #eff6ff;
-  --planar-blue-border: #bfdbfe;
-  --planar-blue-accent: #2563eb;
-  --planar-blue-pill-bg: #dbeafe;
-  --planar-blue-pill-border: #bfdbfe;
-  --planar-blue-text: #1d4ed8;
-  --planar-blue-title: #131b2e;
-  --planar-blue-track: #dbeafe;
+  /* Executive Course Cards (Clean Crisp White Surfaces + Restrained Institutional Accents) */
+  --planar-blue-bg: #ffffff;
+  --planar-blue-border: #e2e8f0;
+  --planar-blue-accent: #003087;
+  --planar-blue-pill-bg: #eff4ff;
+  --planar-blue-pill-border: #dbe7fb;
+  --planar-blue-text: #003087;
+  --planar-blue-title: #0f172a;
+  --planar-blue-track: #e2e8f0;
 
-  --planar-emerald-bg: #ecfdf5;
-  --planar-emerald-border: #a7f3d0;
-  --planar-emerald-accent: #059669;
-  --planar-emerald-pill-bg: #d1fae5;
-  --planar-emerald-pill-border: #a7f3d0;
+  --planar-emerald-bg: #ffffff;
+  --planar-emerald-border: #e2e8f0;
+  --planar-emerald-accent: #047857;
+  --planar-emerald-pill-bg: #ecfdf5;
+  --planar-emerald-pill-border: #d1fae5;
   --planar-emerald-text: #065f46;
-  --planar-emerald-title: #131b2e;
-  --planar-emerald-track: #d1fae5;
+  --planar-emerald-title: #0f172a;
+  --planar-emerald-track: #e2e8f0;
 
-  --planar-amber-bg: #fffbeb;
-  --planar-amber-border: #fde68a;
-  --planar-amber-accent: #d97706;
-  --planar-amber-pill-bg: #fef3c7;
-  --planar-amber-pill-border: #fde68a;
-  --planar-amber-text: #92400e;
-  --planar-amber-title: #131b2e;
-  --planar-amber-track: #fde68a;
+  --planar-amber-bg: #ffffff;
+  --planar-amber-border: #e2e8f0;
+  --planar-amber-accent: #b48a1e;
+  --planar-amber-pill-bg: #fef9e7;
+  --planar-amber-pill-border: #efe0a8;
+  --planar-amber-text: #8a6914;
+  --planar-amber-title: #0f172a;
+  --planar-amber-track: #e2e8f0;
 
-  --planar-teal-bg: #f0fdfa;
-  --planar-teal-border: #99f6e4;
-  --planar-teal-accent: #0d9488;
-  --planar-teal-pill-bg: #ccfbf1;
-  --planar-teal-pill-border: #99f6e4;
+  --planar-teal-bg: #ffffff;
+  --planar-teal-border: #e2e8f0;
+  --planar-teal-accent: #0f766e;
+  --planar-teal-pill-bg: #f0fdfa;
+  --planar-teal-pill-border: #ccfbf1;
   --planar-teal-text: #115e59;
-  --planar-teal-title: #131b2e;
-  --planar-teal-track: #ccfbf1;
+  --planar-teal-title: #0f172a;
+  --planar-teal-track: #e2e8f0;
 
-  --planar-indigo-bg: #f0fdfa;
-  --planar-indigo-border: #99f6e4;
-  --planar-indigo-accent: #0d9488;
-  --planar-indigo-pill-bg: #ccfbf1;
-  --planar-indigo-pill-border: #99f6e4;
-  --planar-indigo-text: #115e59;
-  --planar-indigo-title: #131b2e;
-  --planar-indigo-track: #ccfbf1;
+  --planar-indigo-bg: #ffffff;
+  --planar-indigo-border: #e2e8f0;
+  --planar-indigo-accent: #1e3a8a;
+  --planar-indigo-pill-bg: #eff4ff;
+  --planar-indigo-pill-border: #dbe7fb;
+  --planar-indigo-text: #1e3a8a;
+  --planar-indigo-title: #0f172a;
+  --planar-indigo-track: #e2e8f0;
 
-  --mqf-bg: #f2f3ff;
-  --mqf-border: #dae2fd;
-  --mqf-icon-bg: #e2e7ff;
-  --mqf-icon-color: #0037b0;
+  --mqf-bg: #f8fafc;
+  --mqf-border: #e2e8f0;
+  --mqf-icon-bg: #eff4ff;
+  --mqf-icon-color: #003087;
 }
 
 .theme-dark {
@@ -125,6 +133,7 @@
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
+  --text-tertiary: #94a3b8;
   --text-outline: #64748b;
 
   --accent-primary: #3b82f6;
@@ -132,6 +141,11 @@
   --accent-tint: #172554;
   --accent-tint-border: #1e3a8a;
   --accent-text: #93c5fd;
+
+  --uum-gold: #eab308;
+  --uum-gold-tint: #2e2408;
+  --uum-gold-border: #71540f;
+  --uum-gold-text: #fde047;
 
   --success: #10b981;
   --success-dark: #059669;
@@ -161,51 +175,51 @@
   --streak-text: #fdba74;
   --streak-icon: #fb923c;
 
-  /* Subject-Tinted Cards (Dark mode, WCAG AA >= 4.5:1) */
-  --planar-blue-bg: #152240;
-  --planar-blue-border: #1e3a8a;
+  /* Executive Course Cards (Dark mode, crisp neutral slate surfaces) */
+  --planar-blue-bg: #1e293b;
+  --planar-blue-border: #334155;
   --planar-blue-accent: #3b82f6;
-  --planar-blue-pill-bg: #1e3a8a;
-  --planar-blue-pill-border: #2563eb;
+  --planar-blue-pill-bg: #172554;
+  --planar-blue-pill-border: #1e3a8a;
   --planar-blue-text: #93c5fd;
   --planar-blue-title: #f8fafc;
-  --planar-blue-track: #1e3a8a;
+  --planar-blue-track: #334155;
 
-  --planar-emerald-bg: #0c2921;
-  --planar-emerald-border: #065f46;
+  --planar-emerald-bg: #1e293b;
+  --planar-emerald-border: #334155;
   --planar-emerald-accent: #10b981;
   --planar-emerald-pill-bg: #064e3b;
   --planar-emerald-pill-border: #047857;
   --planar-emerald-text: #6ee7b7;
-  --planar-emerald-title: #ecfdf5;
-  --planar-emerald-track: #065f46;
+  --planar-emerald-title: #f8fafc;
+  --planar-emerald-track: #334155;
 
-  --planar-amber-bg: #2b1d0d;
-  --planar-amber-border: #78350f;
-  --planar-amber-accent: #f59e0b;
-  --planar-amber-pill-bg: #451a03;
-  --planar-amber-pill-border: #92400e;
-  --planar-amber-text: #fcd34d;
-  --planar-amber-title: #fef3c7;
-  --planar-amber-track: #78350f;
+  --planar-amber-bg: #1e293b;
+  --planar-amber-border: #334155;
+  --planar-amber-accent: #eab308;
+  --planar-amber-pill-bg: #2e2408;
+  --planar-amber-pill-border: #71540f;
+  --planar-amber-text: #fde047;
+  --planar-amber-title: #f8fafc;
+  --planar-amber-track: #334155;
 
-  --planar-teal-bg: #0d2a2b;
-  --planar-teal-border: #115e59;
+  --planar-teal-bg: #1e293b;
+  --planar-teal-border: #334155;
   --planar-teal-accent: #14b8a6;
   --planar-teal-pill-bg: #134e4a;
   --planar-teal-pill-border: #0f766e;
   --planar-teal-text: #5eead4;
-  --planar-teal-title: #f0fdfa;
-  --planar-teal-track: #115e59;
+  --planar-teal-title: #f8fafc;
+  --planar-teal-track: #334155;
 
-  --planar-indigo-bg: #0d2a2b;
-  --planar-indigo-border: #115e59;
-  --planar-indigo-accent: #14b8a6;
-  --planar-indigo-pill-bg: #134e4a;
-  --planar-indigo-pill-border: #0f766e;
-  --planar-indigo-text: #5eead4;
-  --planar-indigo-title: #f0fdfa;
-  --planar-indigo-track: #115e59;
+  --planar-indigo-bg: #1e293b;
+  --planar-indigo-border: #334155;
+  --planar-indigo-accent: #3b82f6;
+  --planar-indigo-pill-bg: #172554;
+  --planar-indigo-pill-border: #1e3a8a;
+  --planar-indigo-text: #93c5fd;
+  --planar-indigo-title: #f8fafc;
+  --planar-indigo-track: #334155;
 
   --mqf-bg: #162241;
   --mqf-border: #1e3a8a;

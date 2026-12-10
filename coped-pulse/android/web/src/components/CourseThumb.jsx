@@ -3,46 +3,59 @@ import { SubjectIcon } from './SubjectVisual';
 import { getPlanarTokens } from './PlanarCourseCard';
 
 /**
- * Offline-safe geometric SVG artwork for spotlight banners and course thumbnails.
- * Replaces external CDN images from code_apk_21.md so APK renders crisply offline.
+ * Executive UUM institutional banners and crisp academic course thumbnails.
+ * Replaces playful SVG circles/zig-zags with structured UUM Navy & Gold authority.
  */
 export function CourseSpotlightBanner({ course, badgeText }) {
-  const t = getPlanarTokens(course.colorKey);
-
   return (
     <div
-      className="relative w-full h-40 rounded-xl overflow-hidden flex items-end p-3.5"
+      className="relative w-full h-36 rounded-xl overflow-hidden flex flex-col justify-between p-4 border border-[#1E3A8A]/30"
       style={{
-        background: `linear-gradient(135deg, ${t.accent} 0%, #0f172a 140%)`,
+        backgroundColor: '#002870',
       }}
     >
-      {/* Subtle geometric pattern */}
-      <svg
-        className="pointer-events-none absolute inset-0 w-full h-full opacity-20"
-        viewBox="0 0 360 160"
-        fill="none"
-        aria-hidden="true"
-      >
-        <circle cx="300" cy="36" r="78" stroke="#FFFFFF" strokeWidth="1.5" />
-        <circle cx="300" cy="36" r="46" stroke="#FFFFFF" strokeWidth="1.5" />
-        <circle cx="52" cy="145" r="54" stroke="#FFFFFF" strokeWidth="1.5" />
-        <path d="M18 110 H120 L145 78 L180 128 L212 90 H345" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      {/* Subtle architectural grid lines + UUM Gold top trim */}
+      <div
+        className="pointer-events-none absolute top-0 inset-x-0 h-1"
+        style={{ backgroundColor: '#C59B27' }}
+      />
+      <div
+        className="pointer-events-none absolute inset-0 opacity-10"
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
+          backgroundSize: '28px 28px',
+        }}
+      />
 
-      {/* Top-left subject pill */}
-      {badgeText && (
-        <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-sm text-white text-[11px] font-display font-semibold border border-white/20">
-          {badgeText}
-        </span>
-      )}
-
-      {/* Right floating subject icon tile */}
-      <div className="relative z-10 ml-auto flex items-center gap-2.5">
-        <div className="px-2.5 py-1 rounded-lg bg-black/25 backdrop-blur-sm border border-white/15 font-mono text-[11px] font-semibold text-white/95">
+      {/* Top bar: Institutional pill + Course code */}
+      <div className="relative z-10 flex items-center justify-between gap-2">
+        {badgeText ? (
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-white/15 text-white text-[11px] font-semibold tracking-wide border border-white/20">
+            {badgeText}
+          </span>
+        ) : (
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-[#E5C86A]">
+            UUM · CoPED
+          </span>
+        )}
+        <span className="px-2 py-0.5 rounded-md bg-black/25 border border-white/15 font-mono text-[11px] font-semibold text-white/95">
           {course.courseCode || course.badgeCode}
+        </span>
+      </div>
+
+      {/* Bottom bar: Institution metadata + refined icon tile */}
+      <div className="relative z-10 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#E5C86A] truncate">
+            {course.institution || 'Universiti Utara Malaysia'}
+          </p>
+          <p className="text-[12px] text-white/80 truncate mt-0.5">
+            {course.level || course.faculty || 'Micro-Credential Program'}
+          </p>
         </div>
-        <div className="w-11 h-11 rounded-xl bg-white/20 backdrop-blur-sm border border-white/25 text-white flex items-center justify-center">
-          <SubjectIcon subjectKey={course.subjectKey} size={23} weight="bold" />
+        <div className="w-10 h-10 rounded-lg bg-white/12 border border-white/20 text-white flex items-center justify-center shrink-0">
+          <SubjectIcon subjectKey={course.subjectKey} size={20} weight="regular" />
         </div>
       </div>
     </div>
@@ -53,22 +66,16 @@ export function CourseTileThumb({ course }) {
   const t = getPlanarTokens(course.colorKey);
   return (
     <div
-      className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 flex items-center justify-center"
+      className="relative w-14 h-14 rounded-lg overflow-hidden shrink-0 flex items-center justify-center bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
       style={{
-        backgroundColor: t.pillBg,
-        color: t.text,
-        border: `1px solid ${t.pillBorder}`,
+        color: t.accent,
       }}
     >
-      <svg
-        className="pointer-events-none absolute -right-3 -bottom-3 w-12 h-12 opacity-20"
-        viewBox="0 0 48 48"
-        fill="none"
-        aria-hidden="true"
-      >
-        <circle cx="28" cy="28" r="18" stroke="currentColor" strokeWidth="5" />
-      </svg>
-      <SubjectIcon subjectKey={course.subjectKey} size={27} weight="duotone" className="relative z-10" />
+      <div
+        className="absolute top-0 inset-x-0 h-[3px]"
+        style={{ backgroundColor: t.accent }}
+      />
+      <SubjectIcon subjectKey={course.subjectKey} size={22} weight="regular" className="relative z-10" />
     </div>
   );
 }

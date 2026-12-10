@@ -21,11 +21,13 @@ const DEMO_MODE = import.meta.env.VITE_DEMO_MODE !== 'false';
 const MIN_PASSWORD_LENGTH = 6;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
-  const { t } = useI18n();
+export function WelcomeLoginScreen({ onAuthenticate, onRegister, onGoogleSignIn, onClose }) {
+  const { t, lang } = useI18n();
   const [tab, setTab] = useState('login'); // 'login' | 'register'
   const [aboutOpen, setAboutOpen] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [googleNotice, setGoogleNotice] = useState('');
 
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
@@ -77,6 +79,29 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
     setLoginErrors({});
     setLoginStatus('');
     setSignupErrors({});
+    setGoogleNotice('');
+  };
+
+  const handleGoogleTap = async () => {
+    if (!onGoogleSignIn || isGoogleLoading) return;
+    setGoogleNotice('');
+    setLoginErrors({});
+    setSignupErrors({});
+    setIsGoogleLoading(true);
+    try {
+      const res = await onGoogleSignIn();
+      if (!res?.ok && res?.code !== 'CANCELLED') {
+        setGoogleNotice(
+          res?.code === 'NOT_CONFIGURED'
+            ? lang === 'ms'
+              ? 'ID Klien Web Google belum dikonfigurasi dalam strings.xml.'
+              : 'Google Web Client ID is not configured yet in strings.xml.'
+            : res?.message || (lang === 'ms' ? 'Log masuk Google gagal.' : 'Google Sign-In failed.')
+        );
+      }
+    } finally {
+      setIsGoogleLoading(false);
+    }
   };
 
   const handleForgotPassword = () => {
@@ -286,7 +311,52 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onClose }) {
           </div>
 
           {/* Auth Form Card */}
-          <section className="bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60">
+          <section className="bg-[var(--bg-surface)] rounded-xl p-5 card-elevated border border-[var(--border-hairline)] flex flex-col gap-4">
+            {/* Official Google Sign-In CTA */}
+            {onGoogleSignIn && (
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={handleGoogleTap}
+                  disabled={isGoogleLoading}
+                  className="pressable w-full h-11 px-4 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)] text-[13.5px] font-semibold flex items-center justify-center gap-2.5 disabled:opacity-60 transition-colors"
+                >
+                  <svg className="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
+                    <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z" />
+                    <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z" />
+                    <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
+                  </svg>
+                  <span>
+                    {isGoogleLoading
+                      ? lang === 'ms'
+                        ? 'Menyambung ke Google…'
+                        : 'Connecting to Google…'
+                      : lang === 'ms'
+                      ? 'Teruskan dengan Google'
+                      : 'Continue with Google'}
+                  </span>
+                </button>
+                <p className="text-[11px] text-center text-[var(--text-muted)]">
+                  {lang === 'ms'
+                    ? 'Sokongan @uum.edu.my, @moe-dl.edu.my & akaun Google'
+                    : 'Supports @uum.edu.my, @moe-dl.edu.my & Google accounts'}
+                </p>
+                {googleNotice && (
+                  <p role="status" className="text-[11.5px] text-center font-medium text-[var(--warm-text)] bg-[var(--warm-tint)] border border-[var(--warm-border)] rounded-lg px-3 py-2">
+                    {googleNotice}
+                  </p>
+                )}
+                <div className="flex items-center gap-3 pt-1">
+                  <div className="flex-1 h-px bg-[var(--border-hairline)]" />
+                  <span className="text-[11px] font-medium text-[var(--text-muted)] uppercase tracking-wider">
+                    {lang === 'ms' ? 'atau e-mel' : 'or email'}
+                  </span>
+                  <div className="flex-1 h-px bg-[var(--border-hairline)]" />
+                </div>
+              </div>
+            )}
+
             {tab === 'login' ? (
               <form onSubmit={handleLoginSubmit} noValidate className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">

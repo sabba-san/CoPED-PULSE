@@ -13,9 +13,9 @@ import { useI18n } from '../i18n/I18nContext';
 
 const TABS = [
   { id: 'catalog', key: 'nav.catalog', Icon: Compass },
-  { id: 'pathways', key: 'nav.pathways', Icon: GraduationCap },
-  { id: 'courses', key: 'nav.courses', Icon: BookOpen },
   { id: 'search', key: 'nav.search', Icon: MagnifyingGlass },
+  { id: 'courses', key: 'nav.courses', Icon: BookOpen },
+  { id: 'pathways', key: 'nav.pathways', Icon: GraduationCap },
   { id: 'profile', key: 'nav.profile', Icon: User },
 ];
 
@@ -33,7 +33,7 @@ export function BottomDock({ activeTab, onChangeTab, variant = 'learner' }) {
   return (
     <nav
       aria-label={t('nav.aria')}
-      className="fixed bottom-0 inset-x-0 z-30 max-w-[430px] mx-auto bar-translucent border-t border-[var(--border-hairline)]/70"
+      className="fixed bottom-0 inset-x-0 z-30 max-w-[430px] mx-auto bg-[var(--bg-footer)] border-t border-[var(--border-hairline)]"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
       <div className="flex justify-around items-center h-16 px-1.5">
@@ -45,18 +45,24 @@ export function BottomDock({ activeTab, onChangeTab, variant = 'learner' }) {
               type="button"
               onClick={() => onChangeTab(id)}
               aria-current={active ? 'page' : undefined}
-              className={`pressable flex flex-col items-center justify-center ${variant === 'instructor' ? 'min-w-[72px]' : 'min-w-[60px]'} h-12 px-2 rounded-xl transition-all gap-0.5 ${
+              className={`pressable relative flex flex-col items-center justify-center ${variant === 'instructor' ? 'min-w-[72px]' : 'min-w-[60px]'} h-full px-2 transition-colors gap-1 ${
                 active
-                  ? 'bg-[var(--bg-container-high)] text-[var(--accent-text)] font-semibold'
+                  ? 'text-[var(--accent-text)] font-semibold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 left-3 right-3 h-[2.5px] rounded-b-full bg-[var(--accent-primary)]"
+                />
+              )}
               <Icon
                 size={21}
                 weight={active ? 'fill' : 'regular'}
                 aria-hidden="true"
               />
-              <span className="font-mono text-[10.5px] leading-tight whitespace-nowrap">
+              <span className="font-sans text-[11px] leading-tight whitespace-nowrap tracking-tight">
                 {t(key)}
               </span>
             </button>

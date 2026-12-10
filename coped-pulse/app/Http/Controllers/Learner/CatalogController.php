@@ -96,6 +96,9 @@ class CatalogController extends Controller
         if (! $alreadyEnrolled) {
             $request->user()->enrollments()->create([
                 'course_id' => $course->id,
+                'reference_number' => 'CP-'.now()->format('Y').'-'.str_pad($request->user()->enrollments()->count() + 1, 4, '0', STR_PAD_LEFT),
+                'paid_amount' => $course->price ?: null,
+                'payment_method' => $request->method ?? null,
             ]);
         }
 

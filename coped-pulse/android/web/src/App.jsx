@@ -889,6 +889,104 @@ function AppShell() {
     return { ok: true };
   };
 
+  const handleGoogleSignIn = async () => {
+    const nativeBridge = typeof window !== 'undefined' ? window.CopedNative : null;
+    if (!nativeBridge || typeof nativeBridge.signInWithGoogle !== 'function') {
+      return {
+        ok: false,
+        code: 'WEB_UNSUPPORTED',
+        message: 'Google One-Tap runs inside the Android APK. Use email sign-in in browser preview.',
+      };
+    }
+
+    const result = await new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        if (window.__onGoogleSignInResult) {
+          delete window.__onGoogleSignInResult;
+        }
+        resolve({ ok: false, code: 'TIMEOUT', message: 'Google Sign-In timed out. Please try again.' });
+      }, 45000);
+
+      window.__onGoogleSignInResult = (payload) => {
+        clearTimeout(timer);
+        delete window.__onGoogleSignInResult;
+        resolve(payload || { ok: false, code: 'EMPTY', message: 'No response from Google Sign-In.' });
+      };
+
+      try {
+        nativeBridge.signInWithGoogle();
+      } catch (err) {
+        clearTimeout(timer);
+        delete window.__onGoogleSignInResult;
+        resolve({ ok: false, code: 'BRIDGE_ERROR', message: err?.message || 'Unable to open Google Sign-In.' });
+      }
+    });
+
+    if (!result?.ok) {
+      return result;
+    }
+
+    const email = String(result.email || '').trim();
+    if (!email) {
+      return { ok: false, code: 'NO_EMAIL', message: 'Google account did not return an email address.' };
+    }
+
+    const apiBase = import.meta.env.VITE_API_BASE_URL;
+    if (apiBase && result.idToken) {
+      try {
+        const res = await fetch(`${apiBase.replace(/\/$/, '')}/auth/google`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ id_token: result.idToken }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.token) {
+            try {
+              localStorage.setItem('coped_pulse_api_token_v1', data.token);
+            } catch {
+              // ignore storage errors
+            }
+          }
+        }
+      } catch {
+        // Fallback smoothly to offline session if server is temporarily unreachable
+      }
+    }
+
+    const normalized = email.toLowerCase();
+    const isSchoolDomain = /@moe-dl\.edu\.my$/i.test(normalized);
+    const isUumDomain = /@uum\.edu\.my$/i.test(normalized);
+    const derivedName =
+      String(result.name || '').trim() ||
+      normalized
+        .split('@')[0]
+        .replace(/[._-]+/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+
+    const existingAcc = registeredAccounts.find((acc) => acc.email.toLowerCase() === normalized);
+    const googleAccount = existingAcc || {
+      name: derivedName,
+      email,
+      phone: '',
+      avatarUrl: result.picture || '',
+      authProvider: 'google',
+      roleLabel: isUumDomain
+        ? 'UUM Member · CoPED PULSE'
+        : isSchoolDomain
+        ? 'KPM Learner · School Track'
+        : 'Enrolled Learner · UUM CoPED',
+      defaultCourseId: isSchoolDomain ? null : 'web-18',
+      streak: 1,
+    };
+
+    if (!existingAcc) {
+      setRegisteredAccounts((prev) => [googleAccount, ...prev]);
+    }
+    completeSessionEntry(googleAccount, { isNewAccount: !existingAcc });
+    return { ok: true };
+  };
+
   const handleEnrollCourse = (courseId, paymentInfo = null) => {
     if (!isAuthenticated) {
       openSignIn({ type: 'enroll-course', courseId });
@@ -1392,6 +1490,7 @@ function AppShell() {
               {!instructorMode && activeTab === 'catalog' && (
                 <DiscoverTab
                   isAuthenticated={isAuthenticated}
+                  user={session}
                   enrolledIds={visibleEnrolledIds}
                   onOpenCourseIntro={(courseId) => setIntroCourseId(courseId)}
                   onResumeCourse={handleResumeCourseDirect}
@@ -1673,6 +1772,7 @@ function AppShell() {
                 <WelcomeLoginScreen
                   onAuthenticate={handleAuthenticate}
                   onRegister={handleRegister}
+                  onGoogleSignIn={handleGoogleSignIn}
                   onClose={() => {
                     setAuthModalOpen(false);
                     setPendingAuthAction(null);

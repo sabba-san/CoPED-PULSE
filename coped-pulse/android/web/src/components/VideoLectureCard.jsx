@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowSquareOut,
   ArrowsOutSimple,
@@ -34,6 +34,7 @@ export function VideoLectureCard({ url, title, duration }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [thumbFailed, setThumbFailed] = useState(false);
+  const playerFrameRef = useRef(null);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -56,11 +57,34 @@ export function VideoLectureCard({ url, title, duration }) {
     setThumbFailed(false);
   }, [videoId]);
 
-  useEffect(() => {
-    setIsPlaying(false);
-    setIsLoaded(false);
-    setThumbFailed(false);
-  }, [videoId]);
+  const requestPlayerFullscreen = () => {
+    const el = playerFrameRef.current;
+    if (!el) return;
+    try {
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.();
+        return;
+      }
+      if (el.requestFullscreen) {
+        el.requestFullscreen().catch(() => {});
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      }
+    } catch {
+      // Ignore if browser blocks programmatic fullscreen
+    }
+  };
+
+  const handleFullscreenButton = () => {
+    if (!isOnline) return;
+    if (!isPlaying) {
+      setIsLoaded(false);
+      setIsPlaying(true);
+      setTimeout(requestPlayerFullscreen, 120);
+      return;
+    }
+    requestPlayerFullscreen();
+  };
 
   if (!watchUrl) return null;
 
@@ -155,7 +179,10 @@ export function VideoLectureCard({ url, title, duration }) {
             </div>
           </button>
         ) : (
-          <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-[var(--border-hairline)]">
+          <div
+            ref={playerFrameRef}
+            className="relative aspect-video w-full rounded-xl overflow-hidden bg-black border border-[var(--border-hairline)]"
+          >
             {!isLoaded && (
               <div className="absolute inset-0 z-10 bg-[#0F172A] flex flex-col items-center justify-center gap-2 text-white/90">
                 <CircleNotch size={26} weight="bold" className="animate-spin text-[var(--accent-primary)]" aria-hidden="true" />
@@ -177,14 +204,19 @@ export function VideoLectureCard({ url, title, duration }) {
         )}
       </div>
 
-      {/* Footer helper & Error-150 fallback link */}
-      <div className="px-4 py-2.5 flex items-center justify-between gap-2 text-[11.5px]">
-        <span className="text-[var(--text-tertiary)] flex items-center gap-1.5 min-w-0 truncate">
-          <ArrowsOutSimple size={13} weight="bold" className="shrink-0" aria-hidden="true" />
+      {/* Footer action bar: real landscape fullscreen button + YouTube fallback */}
+      <div className="px-4 py-2.5 flex items-center justify-between gap-2 text-[11.5px] border-t border-[var(--border-hairline)]/60 mt-2.5">
+        <button
+          type="button"
+          onClick={handleFullscreenButton}
+          disabled={!isOnline}
+          className="pressable inline-flex items-center gap-1.5 min-w-0 truncate font-medium text-[var(--text-secondary)] hover:text-[var(--accent-text)] disabled:opacity-40 transition-colors"
+        >
+          <ArrowsOutSimple size={14} weight="bold" className="shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
           <span className="truncate">
             {isPlaying ? t('lesson.videoFullscreenHint') : t('lesson.videoFallbackHint')}
           </span>
-        </span>
+        </button>
         <a
           href={watchUrl}
           target="_blank"

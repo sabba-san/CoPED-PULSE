@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="daylight_canvas">#FAF8FF</color>
+    <color name="daylight_canvas">#F8FAFC</color>
     <color name="daylight_surface">#FFFFFF</color>
     <color name="night_canvas">#0F172A</color>
-    <color name="cobalt_primary">#1D4ED8</color>
+    <color name="cobalt_primary">#003087</color>
 </resources>

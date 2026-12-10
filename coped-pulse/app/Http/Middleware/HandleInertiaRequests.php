@@ -2,7 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Course;
+use App\Models\CourseMessage;
+use App\Models\Enrollment;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
 
@@ -60,9 +65,9 @@ class HandleInertiaRequests extends Middleware
     /**
      * Get unread chat summary for the authenticated user.
      */
-    protected function getUnreadChatSummary(?\App\Models\User $user): array
+    protected function getUnreadChatSummary(?User $user): array
     {
-        if (! $user || ! \Illuminate\Support\Facades\Schema::hasTable('course_messages')) {
+        if (! $user || ! Schema::hasTable('course_messages')) {
             return [
                 'total_unread' => 0,
                 'by_course' => [],
@@ -71,7 +76,7 @@ class HandleInertiaRequests extends Middleware
         }
 
         if ($user->isLearner()) {
-            $enrollments = \App\Models\Enrollment::where('user_id', $user->id)
+            $enrollments = Enrollment::where('user_id', $user->id)
                 ->get(['course_id', 'created_at', 'enrolled_at']);
 
             if ($enrollments->isEmpty()) {
@@ -82,7 +87,7 @@ class HandleInertiaRequests extends Middleware
                 ];
             }
 
-            $query = \App\Models\CourseMessage::query()
+            $query = CourseMessage::query()
                 ->whereNull('read_at')
                 ->where('sender_id', '!=', $user->id)
                 ->where(function ($root) use ($enrollments, $user) {
@@ -97,20 +102,15 @@ class HandleInertiaRequests extends Middleware
                                             $grp->where('course_messages.created_at', '>=', $enrolledAt);
                                         }
                                     })
-                                    ->orWhere('recipient_id', $user->id);
+                                        ->orWhere('recipient_id', $user->id);
                                 });
                         });
                     }
                 });
         } else {
-            $courseQuery = \App\Models\Course::query();
-            if (! $user->isCoordinator() && ! $user->isPlatformStaff()) {
-                $courseQuery->where(function ($q) use ($user) {
-                    $q->where('instructor_id', $user->id);
-                    if ($user->organization_id) {
-                        $q->orWhere('organization_id', $user->organization_id);
-                    }
-                });
+            $courseQuery = Course::query();
+            if (! $user->isCoordinator()) {
+                $courseQuery->where('instructor_id', $user->id);
             }
             $courseIds = $courseQuery->pluck('id');
 
@@ -122,7 +122,7 @@ class HandleInertiaRequests extends Middleware
                 ];
             }
 
-            $query = \App\Models\CourseMessage::query()
+            $query = CourseMessage::query()
                 ->whereIn('course_id', $courseIds)
                 ->whereNull('read_at')
                 ->where('sender_id', '!=', $user->id)

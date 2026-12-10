@@ -208,6 +208,47 @@ class CourseChatTest extends TestCase
         $response->assertJsonMissing(['body' => 'Old announcement from previous semester']);
     }
 
+    public function test_staff_who_is_not_the_course_instructor_cannot_read_or_post_in_chat(): void
+    {
+        $org = Organization::factory()->create();
+        $instructor = $this->staff(['organization_id' => $org->id]);
+        $colleague = $this->staff(['organization_id' => $org->id]);
+        $platformStaff = $this->staff(['organization_id' => null]);
+        $course = Course::factory()->published()->forInstructor($instructor)->create([
+            'organization_id' => $org->id,
+        ]);
+
+        foreach ([$colleague, $platformStaff] as $outsider) {
+            $this->actingAs($outsider)
+                ->getJson(route('courses.chat.messages.index', $course->id))
+                ->assertForbidden();
+
+            $this->actingAs($outsider)
+                ->postJson(route('courses.chat.messages.store', $course->id), ['body' => 'Let me in'])
+                ->assertForbidden();
+        }
+
+        $this->assertDatabaseCount('course_messages', 0);
+    }
+
+    public function test_direct_message_to_user_outside_the_course_is_rejected(): void
+    {
+        $org = Organization::factory()->create();
+        $instructor = $this->staff(['organization_id' => $org->id]);
+        $course = Course::factory()->published()->forInstructor($instructor)->create([
+            'organization_id' => $org->id,
+        ]);
+        $unenrolledLearner = $this->learner();
+
+        $response = $this->actingAs($instructor)->postJson(route('courses.chat.messages.store', $course->id), [
+            'body' => 'Private note',
+            'recipient_id' => $unenrolledLearner->id,
+        ]);
+
+        $response->assertUnprocessable()->assertJsonValidationErrors('recipient_id');
+        $this->assertDatabaseCount('course_messages', 0);
+    }
+
     public function test_user_can_mark_course_chat_messages_as_read(): void
     {
         $org = Organization::factory()->create();

@@ -6,6 +6,7 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
@@ -37,12 +38,26 @@ import androidx.core.content.FileProvider;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
 import androidx.webkit.WebViewAssetLoader;
+
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -59,8 +74,8 @@ public class MainActivity extends AppCompatActivity {
     private static final String ASSET_HOST = "appassets.androidplatform.net";
     private static final String NATIVE_PREFS = "coped_pulse_native";
     private static final String PREF_DARK_BARS = "dark_bars";
-    /** System bars match the web canvas: --bg-canvas light #FAF8FF / dark #0F172A. */
-    private static final int LIGHT_CANVAS = Color.parseColor("#FAF8FF");
+    /** System bars match the web canvas: --bg-canvas light #F8FAFC / dark #0F172A. */
+    private static final int LIGHT_CANVAS = Color.parseColor("#F8FAFC");
     private static final int DARK_CANVAS = Color.parseColor("#0F172A");
     private static final String SHELL_ASSET_URL = "https://" + ASSET_HOST + "/assets/index.html";
     private static final List<String> YOUTUBE_EMBED_DOMAINS = Arrays.asList(
@@ -237,6 +252,7 @@ public class MainActivity extends AppCompatActivity {
                 );
                 webView.setVisibility(View.GONE);
                 setSystemBarsVisible(false);
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
             }
 
             @Override
@@ -312,6 +328,7 @@ public class MainActivity extends AppCompatActivity {
         customView = null;
         webView.setVisibility(View.VISIBLE);
         setSystemBarsVisible(true);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         if (customViewCallback != null) {
             customViewCallback.onCustomViewHidden();
             customViewCallback = null;
@@ -493,6 +510,171 @@ public class MainActivity extends AppCompatActivity {
                 return false;
             }
         }
+
+        /** Saves an offline chapter study guide (HTML/TXT) to Downloads/CoPED-PULSE or share sheet. */
+        @JavascriptInterface
+        public boolean saveStudyGuideFile(String textContent, String rawFileName, String mimeType) {
+            if (textContent == null || textContent.isEmpty() || textContent.length() > 3_000_000) {
+                return false;
+            }
+            byte[] fileBytes = textContent.getBytes(StandardCharsets.UTF_8);
+            String resolvedMime = (mimeType == null || mimeType.trim().isEmpty())
+                ? "text/html"
+                : mimeType.trim();
+            String safeName = (rawFileName == null || rawFileName.trim().isEmpty())
+                ? "CoPED-PULSE-Study-Guide.html"
+                : rawFileName.trim().replaceAll("[^A-Za-z0-9._-]", "_");
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                try {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                    values.put(MediaStore.Downloads.MIME_TYPE, resolvedMime);
+                    values.put(
+                        MediaStore.Downloads.RELATIVE_PATH,
+                        Environment.DIRECTORY_DOWNLOADS + "/CoPED-PULSE"
+                    );
+                    ContentResolver resolver = getContentResolver();
+                    Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri != null) {
+                        try (OutputStream out = resolver.openOutputStream(uri)) {
+                            if (out != null) {
+                                out.write(fileBytes);
+                                out.flush();
+                                return true;
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+
+            try {
+                File guideFile = new File(getCacheDir(), safeName);
+                try (FileOutputStream fos = new FileOutputStream(guideFile)) {
+                    fos.write(fileBytes);
+                    fos.flush();
+                }
+                Uri contentUri = FileProvider.getUriForFile(
+                    MainActivity.this,
+                    getPackageName() + ".fileprovider",
+                    guideFile
+                );
+                runOnUiThread(() -> {
+                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                    shareIntent.setType(resolvedMime);
+                    shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                    shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    try {
+                        startActivity(Intent.createChooser(shareIntent, "Save or Open Study Guide"));
+                    } catch (Exception ignored) {
+                    }
+                });
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Reports whether a Google Web OAuth Client ID has been configured in strings.xml. */
+        @JavascriptInterface
+        public boolean isGoogleSignInConfigured() {
+            String clientId = getString(R.string.google_web_client_id);
+            return clientId != null && !clientId.trim().isEmpty();
+        }
+
+        /** Launches native Android Credential Manager Google Sign-In sheet and calls window.__onGoogleSignInResult. */
+        @JavascriptInterface
+        public void signInWithGoogle() {
+            runOnUiThread(() -> {
+                String webClientId = getString(R.string.google_web_client_id);
+                if (webClientId == null || webClientId.trim().isEmpty()) {
+                    emitGoogleSignInError(
+                        "NOT_CONFIGURED",
+                        "Google Web Client ID is not configured yet in strings.xml."
+                    );
+                    return;
+                }
+                try {
+                    CredentialManager credentialManager = CredentialManager.create(MainActivity.this);
+                    GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
+                        .setFilterByAuthorizedAccounts(false)
+                        .setServerClientId(webClientId.trim())
+                        .setAutoSelectEnabled(false)
+                        .build();
+
+                    GetCredentialRequest request = new GetCredentialRequest.Builder()
+                        .addCredentialOption(googleIdOption)
+                        .build();
+
+                    credentialManager.getCredentialAsync(
+                        MainActivity.this,
+                        request,
+                        null,
+                        ContextCompat.getMainExecutor(MainActivity.this),
+                        new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                            @Override
+                            public void onResult(GetCredentialResponse result) {
+                                try {
+                                    Credential credential = result.getCredential();
+                                    if (credential instanceof CustomCredential
+                                        && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+                                        GoogleIdTokenCredential googleCred =
+                                            GoogleIdTokenCredential.createFrom(credential.getData());
+                                        JSONObject payload = new JSONObject();
+                                        payload.put("ok", true);
+                                        payload.put("idToken", googleCred.getIdToken());
+                                        payload.put("email", googleCred.getId());
+                                        payload.put("name", googleCred.getDisplayName() != null ? googleCred.getDisplayName() : "");
+                                        payload.put(
+                                            "picture",
+                                            googleCred.getProfilePictureUri() != null
+                                                ? googleCred.getProfilePictureUri().toString()
+                                                : ""
+                                        );
+                                        dispatchGoogleSignInPayload(payload);
+                                    } else {
+                                        emitGoogleSignInError("UNEXPECTED_CREDENTIAL", "Unsupported Google credential type.");
+                                    }
+                                } catch (Exception e) {
+                                    emitGoogleSignInError("PARSE_ERROR", e.getMessage());
+                                }
+                            }
+
+                            @Override
+                            public void onError(GetCredentialException e) {
+                                if (e instanceof GetCredentialCancellationException) {
+                                    emitGoogleSignInError("CANCELLED", "Google Sign-In was cancelled.");
+                                } else {
+                                    emitGoogleSignInError("CREDENTIAL_ERROR", e.getMessage());
+                                }
+                            }
+                        }
+                    );
+                } catch (Exception e) {
+                    emitGoogleSignInError("INIT_ERROR", e.getMessage());
+                }
+            });
+        }
+    }
+
+    private void emitGoogleSignInError(String code, String message) {
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("ok", false);
+            payload.put("code", code);
+            payload.put("message", message != null ? message : "");
+            dispatchGoogleSignInPayload(payload);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void dispatchGoogleSignInPayload(JSONObject payload) {
+        if (webView == null || payload == null) {
+            return;
+        }
+        String script = "window.__onGoogleSignInResult && window.__onGoogleSignInResult(" + payload.toString() + ");";
+        runOnUiThread(() -> webView.evaluateJavascript(script, null));
     }
 
     @Override
