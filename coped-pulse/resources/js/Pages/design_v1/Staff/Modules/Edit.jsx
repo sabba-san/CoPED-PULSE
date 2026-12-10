@@ -5,6 +5,8 @@ import QuestionEditForm from '../Partials/QuestionEditForm';
 import QuestionForm from '../Partials/QuestionForm';
 import { useEffect, useState } from 'react';
 import { formatEmbedUrl, isPdfFile, isVideoUrl, safeUrl } from '@/Utils/mediaUtils';
+import CourseBackLink from '@/Components/flat/CourseBackLink';
+import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
 
 const MAX_MODULE_FILE_SIZE = 15 * 1024 * 1024; // 15MB - must stay below PHP post_max_size
 const MAX_MODULE_FILE_LABEL = '15MB';
@@ -214,17 +216,48 @@ export default function Edit({ course, module, assessments, finalAssessments = [
             <div className="max-w-4xl mx-auto space-y-8">
                 {/* Module Header Bar */}
                 <div>
-                    <Link
+                    <CourseBackLink
                         href={route('staff.courses.edit', course)}
-                        className="inline-flex items-center text-xs font-bold text-gray-500 hover:text-[#10B981] mb-2 transition-colors"
-                    >
-                        <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
-                        Back to Course Curriculum
-                    </Link>
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">{course.title}</span>
-                        <span className="text-gray-300">·</span>
-                        <span className="text-xs font-bold bg-[#111827] text-white px-2 py-0.5 rounded">Unit {module.order || 1}</span>
+                        label="Back to Course"
+                    />
+
+                    <div className="mt-4 overflow-hidden rounded-lg border-2 border-[#E5E7EB] bg-white">
+                        <div className="p-4 sm:p-5">
+                            <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+                                <CourseLogoBadge
+                                    category={course.category_logo || 'general'}
+                                    size="tile"
+                                    courseId={course.id}
+                                    className="hidden !h-28 !w-28 !shrink-0 !rounded-lg !border-0 !p-0 md:flex"
+                                />
+                                <div className="min-w-0 flex-1 space-y-1.5">
+                                    <h2 className="break-words font-display text-xl font-extrabold leading-snug text-[#111827] sm:text-2xl">
+                                        {course.title}
+                                    </h2>
+                                    <p className="text-[11px] font-bold text-[#64748B]">
+                                        {course.instructor?.name
+                                            ? `Instructed by ${course.instructor.name}`
+                                            : 'Instructed by Faculty Instructor'}
+                                    </p>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                                            course.status === 'published'
+                                                ? 'border-[#10B981] bg-[#ECFDF5] text-[#065F46]'
+                                                : 'border-[#D1D5DB] bg-[#F3F4F6] text-gray-700'
+                                        }`}>
+                                            {course.status === 'published' ? 'Published' : 'Draft'}
+                                        </span>
+                                        <span className="inline-flex items-center rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-bold text-[#1E40AF]">
+                                            {course.academic_year || '2026 / 2027'}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="mt-4 mb-1 flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold rounded bg-[#111827] px-2 py-0.5 text-white">Unit {module.order || 1}</span>
                     </div>
                     <h1 className="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight font-display">
                         {details.title || module.title}

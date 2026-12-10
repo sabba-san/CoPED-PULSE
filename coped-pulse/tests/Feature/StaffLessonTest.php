@@ -193,6 +193,7 @@ class StaffLessonTest extends TestCase
             ->component('design_v1/Staff/Modules/Edit')
             ->has('course')
             ->where('course.id', $course->id)
+            ->where('course.instructor.name', $staff->name)
             ->has('module')
             ->where('module.id', $module->id)
             ->has('assessments', 1)
