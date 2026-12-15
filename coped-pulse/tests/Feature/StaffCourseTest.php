@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\CourseRating;
+use App\Models\ModuleCompletion;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -121,6 +122,26 @@ class StaffCourseTest extends TestCase
         $response = $this->actingAs($staff)->get(route('staff.courses.show', $course));
 
         $response->assertOk();
+    }
+
+    public function test_course_show_page_reports_module_completions_without_reviews(): void
+    {
+        $staff = $this->staff();
+        $learner = $this->learner();
+        $course = Course::factory()->published()->forInstructor($staff)->create();
+        $module = $course->modules()->create(['title' => 'Unit 1', 'order' => 1]);
+        $learner->enrollments()->create(['course_id' => $course->id]);
+        ModuleCompletion::create(['user_id' => $learner->id, 'course_id' => $course->id, 'module_id' => $module->id]);
+
+        $response = $this->actingAs($staff)->get(route('staff.courses.show', $course));
+
+        $response->assertInertia(fn ($page) => $page
+            ->component('design_v1/Staff/Courses/Show')
+            ->where('enrolledCount', 1)
+            ->where('course.modules.0.completions_count', 1)
+            ->has("moduleCompletions.{$learner->id}", 1)
+            ->missing('reviews')
+        );
     }
 
     public function test_staff_can_view_own_course_edit_page(): void

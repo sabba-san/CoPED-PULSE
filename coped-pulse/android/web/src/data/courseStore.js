@@ -372,3 +372,53 @@ export function deleteModule(courseId, moduleId) {
     withSyncedModules(c, (c.syllabusModules || []).filter((m) => m.id !== moduleId))
   );
 }
+
+function mapModuleLessons(courseId, moduleId, fn) {
+  mapCourse(courseId, (c) =>
+    withSyncedModules(
+      c,
+      (c.syllabusModules || []).map((m) => {
+        if (m.id !== moduleId) return m;
+        const lessons = fn([...(m.lessons || [])]);
+        return { ...m, lessons, lessonsCount: lessons.length };
+      })
+    )
+  );
+}
+
+function cleanPageForm(form) {
+  return {
+    title: String(form.title || '').trim(),
+    content: String(form.content || '').trim(),
+    duration: String(form.duration || '').trim() || '10 min',
+  };
+}
+
+/** Moodle-style Reading Page: an extra Markdown lesson inside a module. @returns {string|null} */
+export function addReadingPage(courseId, moduleId, form) {
+  const f = cleanPageForm(form);
+  if (!f.title || !f.content) return null;
+  const id = `ip-${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+  mapModuleLessons(courseId, moduleId, (lessons) => [
+    ...lessons,
+    { id, title: f.title, contentType: 'page', contentUrl: '', bookRef: '', content: f.content, transcript: '', duration: f.duration },
+  ]);
+  return id;
+}
+
+export function updateReadingPage(courseId, moduleId, lessonId, form) {
+  const f = cleanPageForm(form);
+  if (!f.title || !f.content) return;
+  mapModuleLessons(courseId, moduleId, (lessons) =>
+    lessons.map((l) => (l.id === lessonId ? { ...l, title: f.title, content: f.content, duration: f.duration } : l))
+  );
+}
+
+export function deleteReadingPage(courseId, moduleId, lessonId) {
+  mapModuleLessons(courseId, moduleId, (lessons) => lessons.filter((l) => l.id !== lessonId));
+}
+
+/** Reading Pages of a module (lessons added as contentType 'page'). */
+export function getReadingPages(mod) {
+  return (mod?.lessons || []).filter((l) => l.contentType === 'page');
+}

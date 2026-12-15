@@ -1,5 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import ConfirmDialog from '@/Components/flat/ConfirmDialog';
 import { fileNameFromUrl, isVideoUrl, safeUrl } from '@/Utils/mediaUtils';
 
 const extOf = (url) => (String(url).split('?')[0].split('.').pop() || '').toLowerCase();
@@ -34,15 +35,25 @@ export default function RightSidebar({
         });
     };
 
+    const [isConfirmingClear, setIsConfirmingClear] = useState(false);
+    const [isClearing, setIsClearing] = useState(false);
+
     const clear = () => {
         if (!data.content && !initialNote) return;
-        if (confirm('Delete this note?')) {
-            router.delete(route('learner.course.module.note.destroy', [course.id, module.id]), {
-                preserveScroll: true,
-                preserveState: true,
-                onSuccess: () => setData('content', ''),
-            });
-        }
+        setIsConfirmingClear(true);
+    };
+
+    const confirmClear = () => {
+        setIsClearing(true);
+        router.delete(route('learner.course.module.note.destroy', [course.id, module.id]), {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => setData('content', ''),
+            onFinish: () => {
+                setIsClearing(false);
+                setIsConfirmingClear(false);
+            },
+        });
     };
 
     const files = [
@@ -204,6 +215,15 @@ export default function RightSidebar({
                     )}
                 </div>
             )}
+            <ConfirmDialog
+                open={isConfirmingClear}
+                title="Delete this note?"
+                message="Your note for this topic will be removed. This cannot be undone."
+                confirmLabel="Delete note"
+                processing={isClearing}
+                onConfirm={confirmClear}
+                onCancel={() => setIsConfirmingClear(false)}
+            />
         </aside>
     );
 }

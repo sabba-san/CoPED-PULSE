@@ -10,6 +10,7 @@ use App\Models\ModuleCompletion;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -112,98 +113,60 @@ class CourseController extends Controller
     {
         $this->authorize('view', $course);
 
-        $course->load([
-            'instructor:id,name,email,role',
-            'modules' => function ($q) {
-                $q->orderBy('order');
-            },
-            'modules.lessons',
-            'assessments',
-            'enrollments.user:id,name,email,role',
-        ]);
-
-        $enrolledCount = $course->enrollments()->count();
-        $rawModuleCompletions = Schema::hasTable('module_completions')
-            ? ModuleCompletion::where('course_id', $course->id)->get()
-            : collect();
-
-        $userCompletions = $rawModuleCompletions->groupBy('user_id');
-
-        $moduleCounts = $rawModuleCompletions->groupBy('module_id')->map->count();
-        foreach ($course->modules as $m) {
-            $m->completions_count = $moduleCounts[$m->id] ?? 0;
-        }
-
-        $instructors = User::where('role', 'staff')->orderBy('name')->get(['id', 'name', 'email']);
-
-        $chatMessages = Schema::hasTable('course_messages')
-            ? CourseMessage::where('course_id', $course->id)
-                ->with(['sender:id,name,email,role,phone', 'recipient:id,name,email,role,phone'])
-                ->orderBy('created_at', 'asc')
-                ->limit(200)
-                ->get()
-            : collect();
-
-        return Inertia::render('design_v1/Staff/Courses/Show', [
-            'course' => $course,
-            'enrolledCount' => $enrolledCount,
-            'moduleCompletions' => $userCompletions,
-            'instructors' => $instructors,
-            'isCoordinator' => auth()->user()->isCoordinator(),
-            'chatMessages' => $chatMessages,
-        ]);
+        return Inertia::render('design_v1/Staff/Courses/Show', $this->courseManagementProps($course, includePhone: false));
     }
 
     public function edit(Course $course): Response
     {
         $this->authorize('update', $course);
 
+        return Inertia::render('design_v1/Staff/Courses/Edit', [
+            ...$this->courseManagementProps($course, includePhone: true),
+            'reviews' => CourseRating::where('course_id', $course->id)
+                ->with('user:id,name')
+                ->latest()
+                ->get(['id', 'user_id', 'course_id', 'rating', 'review', 'created_at']),
+        ]);
+    }
+
+    /**
+     * Course, roster, progress and chat props shared by the staff show and edit pages.
+     *
+     * @return array{course: Course, enrolledCount: int, moduleCompletions: Collection<int, Collection<int, ModuleCompletion>>, instructors: Collection<int, User>, isCoordinator: bool, chatMessages: Collection<int, CourseMessage>}
+     */
+    private function courseManagementProps(Course $course, bool $includePhone): array
+    {
+        $userColumns = $includePhone ? 'id,name,email,role,phone' : 'id,name,email,role';
+
         $course->load([
-            'instructor:id,name,email,role,phone',
+            "instructor:{$userColumns}",
             'modules' => function ($q) {
                 $q->orderBy('order');
             },
             'modules.lessons',
             'assessments',
-            'enrollments.user:id,name,email,role,phone',
+            "enrollments.user:{$userColumns}",
         ]);
 
-        $enrolledCount = $course->enrollments()->count();
-        $rawModuleCompletions = Schema::hasTable('module_completions')
-            ? ModuleCompletion::where('course_id', $course->id)->get()
-            : collect();
+        $moduleCompletions = ModuleCompletion::where('course_id', $course->id)->get();
 
-        $userCompletions = $rawModuleCompletions->groupBy('user_id');
-
-        $moduleCounts = $rawModuleCompletions->groupBy('module_id')->map->count();
+        $moduleCounts = $moduleCompletions->groupBy('module_id')->map->count();
         foreach ($course->modules as $m) {
             $m->completions_count = $moduleCounts[$m->id] ?? 0;
         }
 
-        $instructors = User::where('role', 'staff')->orderBy('name')->get(['id', 'name', 'email']);
-
-        $chatMessages = Schema::hasTable('course_messages')
-            ? CourseMessage::where('course_id', $course->id)
+        return [
+            'course' => $course,
+            'enrolledCount' => $course->enrollments()->count(),
+            'moduleCompletions' => $moduleCompletions->groupBy('user_id'),
+            'instructors' => User::where('role', 'staff')->orderBy('name')->get(['id', 'name', 'email']),
+            'isCoordinator' => auth()->user()->isCoordinator(),
+            'chatMessages' => CourseMessage::where('course_id', $course->id)
                 ->with(['sender:id,name,email,role,phone', 'recipient:id,name,email,role,phone'])
                 ->orderBy('created_at', 'asc')
                 ->limit(200)
-                ->get()
-            : collect();
-
-        $reviews = CourseRating::where('course_id', $course->id)
-            ->with('user:id,name')
-            ->latest()
-            ->get(['id', 'user_id', 'course_id', 'rating', 'review', 'created_at']);
-
-        return Inertia::render('design_v1/Staff/Courses/Edit', [
-            'course' => $course,
-            'enrolledCount' => $enrolledCount,
-            'moduleCompletions' => $userCompletions,
-            'instructors' => $instructors,
-            'isCoordinator' => auth()->user()->isCoordinator(),
-            'chatMessages' => $chatMessages,
-            'reviews' => $reviews,
-        ]);
+                ->get(),
+        ];
     }
 
     public function update(Request $request, Course $course): RedirectResponse

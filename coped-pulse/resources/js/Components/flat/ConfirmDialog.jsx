@@ -1,0 +1,105 @@
+import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
+
+const confirmTones = {
+    danger: 'bg-[#DC2626] hover:bg-[#B91C1C] focus-visible:ring-[#DC2626]',
+    primary: 'bg-[#1D4ED8] hover:bg-[#1E40AF] focus-visible:ring-[#1D4ED8]',
+};
+
+/**
+ * Flat in-app replacement for window.confirm().
+ * Escape, the backdrop and Cancel all call onCancel; focus starts on Cancel
+ * so a stray Enter never confirms a destructive action.
+ */
+export default function ConfirmDialog({
+    open,
+    title,
+    message,
+    confirmLabel = 'Delete',
+    cancelLabel = 'Cancel',
+    tone = 'danger',
+    processing = false,
+    onConfirm,
+    onCancel,
+}) {
+    const titleId = useId();
+    const messageId = useId();
+    const cancelRef = useRef(null);
+    const latest = useRef({ onCancel, processing });
+    latest.current = { onCancel, processing };
+
+    useEffect(() => {
+        if (!open) {
+            return undefined;
+        }
+
+        const previouslyFocused = document.activeElement;
+        cancelRef.current?.focus();
+
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape' && !latest.current.processing) {
+                event.stopPropagation();
+                latest.current.onCancel();
+            }
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            document.removeEventListener('keydown', handleKeyDown);
+            previouslyFocused?.focus?.();
+        };
+    }, [open]);
+
+    if (!open || typeof document === 'undefined') {
+        return null;
+    }
+
+    return createPortal(
+        <div
+            className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-[#0F172A]/40 p-4"
+            onMouseDown={(event) => {
+                if (event.target === event.currentTarget && !processing) {
+                    onCancel();
+                }
+            }}
+        >
+            <div
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby={titleId}
+                aria-describedby={message ? messageId : undefined}
+                className="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6"
+            >
+                <h2 id={titleId} className="font-display text-lg font-bold tracking-tight text-[#0F172A]">
+                    {title}
+                </h2>
+                {message && (
+                    <p id={messageId} className="mt-2 text-[15px] leading-relaxed text-[#475569]">
+                        {message}
+                    </p>
+                )}
+                <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <button
+                        ref={cancelRef}
+                        type="button"
+                        onClick={onCancel}
+                        disabled={processing}
+                        className="min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-[#0F172A] hover:bg-[#F1F5F9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 disabled:opacity-60"
+                    >
+                        {cancelLabel}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onConfirm}
+                        disabled={processing}
+                        className={`min-h-[44px] rounded-xl px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60 ${confirmTones[tone] ?? confirmTones.danger}`}
+                    >
+                        {processing ? 'Working…' : confirmLabel}
+                    </button>
+                </div>
+            </div>
+        </div>,
+        document.body,
+    );
+}

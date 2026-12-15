@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import StaffLayout from '@/Layouts/design_v1/StaffLayout';
+import ConfirmDialog from '@/Components/flat/ConfirmDialog';
 import QuestionCard from '../Partials/QuestionCard';
 import QuestionEditForm from '../Partials/QuestionEditForm';
 import QuestionForm from '../Partials/QuestionForm';
@@ -11,12 +12,20 @@ export default function Index({ course, assessments = [] }) {
     const [editErrors, setEditErrors] = useState({});
     const [editSaving, setEditSaving] = useState(false);
 
-    const deleteQuiz = (assessment) => {
-        if (confirm('Delete this question?')) {
-            router.delete(route('staff.courses.assessments.destroy', [course.id, assessment.id]), {
-                preserveScroll: true,
-            });
-        }
+    const [pendingDelete, setPendingDelete] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    const deleteQuiz = (assessment) => setPendingDelete(assessment);
+
+    const confirmDeleteQuiz = () => {
+        setIsDeleting(true);
+        router.delete(route('staff.courses.assessments.destroy', [course.id, pendingDelete.id]), {
+            preserveScroll: true,
+            onFinish: () => {
+                setIsDeleting(false);
+                setPendingDelete(null);
+            },
+        });
     };
 
     const startEdit = (q) => {
@@ -100,6 +109,15 @@ export default function Index({ course, assessments = [] }) {
                     <QuestionForm course={course} moduleId={null} title="Add Final Quiz Question" />
                 </div>
             </div>
+            <ConfirmDialog
+                open={pendingDelete !== null}
+                title="Delete this question?"
+                message="Learners will no longer see it in the final assessment. This cannot be undone."
+                confirmLabel="Delete question"
+                processing={isDeleting}
+                onConfirm={confirmDeleteQuiz}
+                onCancel={() => setPendingDelete(null)}
+            />
         </StaffLayout>
     );
 }

@@ -5,6 +5,7 @@ import { BottomDock } from './components/BottomDock';
 import { BottomSheet } from './components/BottomSheet';
 import { RateCourseModal, UnenrollConfirmModal } from './components/CourseActionModals';
 import { SettingsModal } from './components/SettingsModal';
+import { Confetti } from './components/Confetti';
 import {
   COURSES,
   DEFAULT_RECENT_SEARCHES,
@@ -14,7 +15,15 @@ import {
   PATHWAY_ROLES,
 } from './data/curriculum';
 import { getAllCourses, useCourseStoreVersion } from './data/courseStore';
-import { deleteThreadsForCourse, getThreads, useQnaVersion } from './data/qnaStore';
+import { deleteThreadsForCourse, getThreads, isThreadAnswered, useQnaVersion } from './data/qnaStore';
+import { deleteForumsForCourse, getAllDiscussionTopics, topicNeedsAttention, useForumVersion } from './data/forumStore';
+import {
+  countSubmissions,
+  deleteAssignmentsForCourse,
+  getAssignmentsForCourse,
+  getRequiredAssignmentStatus,
+  useAssignmentVersion,
+} from './data/assignmentStore';
 import { DEMO_ACCOUNTS, isInstructorRole } from './data/demoAccounts';
 import {
   buildEnrollmentRows,
@@ -30,6 +39,11 @@ import { LessonPlayer } from './screens/LessonPlayer';
 import { SplashScreen } from './screens/SplashScreen';
 import { WelcomeLoginScreen } from './screens/WelcomeLoginScreen';
 import { InstructorCoursesTab } from './screens/instructor/InstructorCoursesTab';
+import {
+  buildInstructorActivity,
+  InstructorActivityList,
+  latestActivityTime,
+} from './screens/instructor/InstructorActivity';
 import { InstructorDashboardTab } from './screens/instructor/InstructorDashboardTab';
 import { InstructorLearnersTab } from './screens/instructor/InstructorLearnersTab';
 import { CareerTab } from './screens/tabs/CareerTab';
@@ -40,10 +54,13 @@ import { SearchTab } from './screens/tabs/SearchTab';
 
 // TODO(security): Demo quick access is enabled by default for QA testing.
 // Build with VITE_DEMO_MODE=false before production release to disable demo accounts.
+const ACTIVITY_SEEN_KEY = 'coped_pulse_ins_activity_seen_v1';
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE !== 'false';
 
 const FTUE_STORAGE_KEY = 'coped_pulse_guide_v2_done';
 const THEME_STORAGE_KEY = 'coped_pulse_appearance_v2';
+const COLOR_THEME_STORAGE_KEY = 'coped_pulse_color_theme_v1';
+const PLAYFUL_STORAGE_KEY = 'coped_pulse_playful_v1';
 const PROFILE_STORAGE_KEY = 'coped_pulse_profile_v2';
 const SESSION_STORAGE_KEY = 'coped_pulse_session_v2';
 const ACCOUNTS_STORAGE_KEY = 'coped_pulse_accounts_v2';
@@ -139,6 +156,13 @@ function AppShell() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [hasUnreadNotif, setHasUnreadNotif] = useState(true);
+  const [activitySeenAt, setActivitySeenAt] = useState(() => {
+    try {
+      return Number(localStorage.getItem(ACTIVITY_SEEN_KEY)) || 0;
+    } catch {
+      return 0;
+    }
+  });
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pendingAuthAction, setPendingAuthAction] = useState(null);
@@ -147,6 +171,13 @@ function AppShell() {
   const [createCourseRequest, setCreateCourseRequest] = useState(0);
   const courseStoreVersion = useCourseStoreVersion();
   const qnaVersion = useQnaVersion();
+  const forumVersion = useForumVersion();
+  const assignmentVersion = useAssignmentVersion();
+  const [learnersSubTab, setLearnersSubTab] = useState('enrolled');
+  // A dashboard deep link opens one sub-tab once; the bottom nav always lands on Enrolled.
+  useEffect(() => {
+    if (activeTab !== 'ins-learners') setLearnersSubTab('enrolled');
+  }, [activeTab]);
 
   const [appearance, setAppearance] = useState(() => {
     try {
@@ -155,6 +186,32 @@ function AppShell() {
       return 'light';
     }
   });
+  const [colorTheme, setColorTheme] = useState(() => {
+    try {
+      return localStorage.getItem(COLOR_THEME_STORAGE_KEY) || 'uum';
+    } catch {
+      return 'uum';
+    }
+  });
+  const [playful, setPlayful] = useState(() => {
+    try {
+      return localStorage.getItem(PLAYFUL_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [confettiBurst, setConfettiBurst] = useState(0);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(COLOR_THEME_STORAGE_KEY, colorTheme);
+      localStorage.setItem(PLAYFUL_STORAGE_KEY, String(playful));
+    } catch {
+      // ignore
+    }
+  }, [colorTheme, playful]);
+
   const [systemDark, setSystemDark] = useState(() =>
     typeof window !== 'undefined' &&
     window.matchMedia &&
@@ -279,6 +336,36 @@ function AppShell() {
     () => computeInstructorStats(instructorCourses, instructorRows, instructorThreads),
     [instructorCourses, instructorRows, instructorThreads]
   );
+  const instructorAttention = useMemo(() => {
+    if (!instructorMode) return null;
+    const ids = instructorCourses.map((c) => c.id);
+    return {
+      questions: instructorQnaThreads.filter((th) => !isThreadAnswered(th)).length,
+      discussions: getAllDiscussionTopics(ids).filter((e) => topicNeedsAttention(e.topic)).length,
+      toGrade: ids
+        .flatMap((id) => getAssignmentsForCourse(id, { includeHidden: true }))
+        .reduce((sum, a) => sum + countSubmissions(a.id).needsGrading, 0),
+      drafts: instructorStats.drafts,
+    };
+    // forum/assignment versions re-derive after posts and grading
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [instructorMode, instructorCourses, instructorQnaThreads, instructorStats, forumVersion, assignmentVersion]);
+  const instructorActivity = useMemo(
+    () =>
+      instructorMode
+        ? buildInstructorActivity({
+            courses: instructorCourses,
+            enrollmentRows: instructorRows,
+            feedbackThreads: instructorThreads,
+            qnaThreads: instructorQnaThreads,
+            t,
+          })
+        : [],
+    [instructorMode, instructorCourses, instructorRows, instructorThreads, instructorQnaThreads, t]
+  );
+  const showUnreadDot = instructorMode
+    ? latestActivityTime(instructorActivity) > activitySeenAt
+    : hasUnreadNotif;
 
   const showNotice = (msg) => {
     setGlobalNotice(msg);
@@ -1190,12 +1277,35 @@ function AppShell() {
     setFtueActive(false);
   };
 
+  // Issue a certificate later when a required assignment is graded after every chapter was done.
+  useEffect(() => {
+    if (!session?.authenticated || !user?.email) return;
+    const earned = learnerState.certificates || [];
+    const newlyEarned = COURSES.filter((course) => {
+      const done = learnerState.completedNodeIds?.[course.id] || [];
+      const allDone = course.nodes?.length > 0 && course.nodes.every((n) => done.includes(n.id));
+      if (!allDone) return false;
+      if (earned.some((c) => c.courseId === course.id || c.title === course.title)) return false;
+      const status = getRequiredAssignmentStatus(course.id, user.email);
+      return status.total > 0 && status.passed;
+    });
+    if (newlyEarned.length === 0) return;
+    setLearnerState((prev) => ({
+      ...prev,
+      certificates: [...newlyEarned.map(buildCourseCertificate), ...(prev.certificates || [])],
+    }));
+    showNotice(t('toast.certUnlocked'));
+    // Re-check when grades change or another learner signs in on this device
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assignmentVersion, session?.email]);
+
   const handleCompleteNode = (courseId, nodeId) => {
     const course = COURSES.find((c) => c.id === courseId);
     if (!course || !nodeId) return;
 
     const validNodeIds = new Set(course.nodes.map((n) => n.id));
     if (!validNodeIds.has(nodeId)) return;
+    setConfettiBurst((n) => n + 1);
 
     const prevNodes = learnerState.completedNodeIds[courseId] || [];
     const nextNodes = Array.from(new Set([...prevNodes, nodeId]));
@@ -1205,6 +1315,9 @@ function AppShell() {
     const alreadyHasCert = (learnerState.certificates || []).some(
       (c) => c.courseId === course.id || c.title === course.title
     );
+    // Assignments marked "Required for completion" must be graded at or above their pass mark.
+    const requiredStatus = getRequiredAssignmentStatus(course.id, user?.email);
+    const requiredPassed = requiredStatus.passed;
 
     setLearnerState((prev) => {
       const existingNodes = prev.completedNodeIds[courseId] || [];
@@ -1233,27 +1346,8 @@ function AppShell() {
         const alreadyEarned = nextCertificates.some(
           (c) => c.courseId === course.id || c.title === course.title
         );
-        if (!alreadyEarned) {
-          const shortTag = course.badgeCode
-            .toUpperCase()
-            .replace(/[^A-Z0-9]/g, '')
-            .slice(0, 6);
-          nextCertificates = [
-            {
-              id: `cert-${course.id}-${Date.now()}`,
-              courseId: course.id,
-              title: course.title,
-              issuer: `${course.institution} · CoPED PULSE`,
-              completedAt: new Date().toLocaleDateString('en-GB', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-              }),
-              grade: '100%',
-              verifyCode: `UUM-${shortTag}-${Math.floor(1000 + Math.random() * 9000)}`,
-            },
-            ...nextCertificates,
-          ];
+        if (!alreadyEarned && requiredPassed) {
+          nextCertificates = [buildCourseCertificate(course), ...nextCertificates];
         }
       }
 
@@ -1269,8 +1363,10 @@ function AppShell() {
       };
     });
 
-    if (allCompleted && !alreadyHasCert) {
+    if (allCompleted && !alreadyHasCert && requiredPassed) {
       showNotice(t('toast.certUnlocked'));
+    } else if (allCompleted && !alreadyHasCert) {
+      showNotice(t('assign.toastCertPending', { count: requiredStatus.pending }));
     } else if (!prevNodes.includes(nodeId)) {
       showNotice(
         t('toast.chapterCompleted', {
@@ -1334,6 +1430,8 @@ function AppShell() {
       return rest;
     });
     deleteThreadsForCourse(courseId);
+    deleteForumsForCourse(courseId);
+    deleteAssignmentsForCourse(courseId);
     if (introCourseId === courseId) setIntroCourseId(null);
   };
 
@@ -1412,8 +1510,11 @@ function AppShell() {
     <div
       className={`${
         isDarkTheme ? 'theme-dark' : ''
+      } ${colorTheme !== 'uum' ? `theme-${colorTheme}` : ''} ${
+        playful ? 'theme-playful' : ''
       } w-full h-[100dvh] bg-[var(--bg-canvas)] text-[var(--text-primary)] flex justify-center overflow-hidden`}
     >
+      {confettiBurst > 0 && <Confetti key={confettiBurst} />}
       <div className="w-full max-w-[430px] h-full bg-[var(--bg-canvas)] relative overflow-hidden">
         {phase === 'splash' && (
           <SplashScreen onComplete={() => setPhase('shell')} />
@@ -1427,9 +1528,19 @@ function AppShell() {
                 activeTab={activeTab}
                 user={user}
                 isAuthenticated={isAuthenticated}
-                hasUnreadNotif={hasUnreadNotif}
+                hasUnreadNotif={showUnreadDot}
                 onOpenNotifications={() => {
-                  setHasUnreadNotif(false);
+                  if (instructorMode) {
+                    const now = Date.now();
+                    setActivitySeenAt(now);
+                    try {
+                      localStorage.setItem(ACTIVITY_SEEN_KEY, String(now));
+                    } catch {
+                      /* storage unavailable */
+                    }
+                  } else {
+                    setHasUnreadNotif(false);
+                  }
                   setNotificationsOpen(true);
                 }}
                 onOpenSettings={() => setSettingsOpen(true)}
@@ -1451,18 +1562,18 @@ function AppShell() {
               {instructorMode && activeTab === 'ins-overview' && (
                 <InstructorDashboardTab
                   user={user}
-                  courses={instructorCourses}
-                  enrollmentRows={instructorRows}
-                  feedbackThreads={instructorThreads}
-                  qnaThreads={instructorQnaThreads}
                   stats={instructorStats}
+                  attention={instructorAttention}
                   onCreateCourse={() => {
                     setCreateCourseRequest((n) => n + 1);
                     setActiveTab('ins-courses');
                   }}
                   onPreviewAsLearner={handlePreviewAsLearner}
                   onGoCourses={() => setActiveTab('ins-courses')}
-                  onGoLearners={() => setActiveTab('ins-learners')}
+                  onOpenLearners={(subTab) => {
+                    setLearnersSubTab(subTab);
+                    setActiveTab('ins-learners');
+                  }}
                 />
               )}
 
@@ -1480,6 +1591,7 @@ function AppShell() {
 
               {instructorMode && activeTab === 'ins-learners' && (
                 <InstructorLearnersTab
+                  initialSubTab={learnersSubTab}
                   user={user}
                   courses={instructorCourses}
                   enrollmentRows={instructorRows}
@@ -1599,8 +1711,13 @@ function AppShell() {
             <BottomSheet
               open={notificationsOpen}
               onClose={() => setNotificationsOpen(false)}
-              title={t('notif.title')}
+              title={instructorMode ? t('instructor.recentActivity') : t('notif.title')}
             >
+              {instructorMode ? (
+                <div className="max-h-[65dvh] overflow-y-auto scroll-contain no-scrollbar">
+                  <InstructorActivityList items={instructorActivity} />
+                </div>
+              ) : (
               <div className="space-y-2.5">
                 {[1, 2, 3].map((n) => (
                   <div
@@ -1626,6 +1743,7 @@ function AppShell() {
                   </div>
                 ))}
               </div>
+              )}
             </BottomSheet>
 
             {/* Course Detail Screen */}
@@ -1731,6 +1849,10 @@ function AppShell() {
                 onCycleOrganization={handleCycleOrganization}
                 appearance={appearance}
                 onChangeAppearance={setAppearance}
+                colorTheme={colorTheme}
+                onChangeColorTheme={setColorTheme}
+                playful={playful}
+                onChangePlayful={setPlayful}
                 onReplayTutorial={() => {
                   try {
                     localStorage.removeItem(FTUE_STORAGE_KEY);
@@ -1805,6 +1927,27 @@ function AppShell() {
       </div>
     </div>
   );
+}
+
+/** A UUM CoPED certificate record for a completed course. */
+function buildCourseCertificate(course) {
+  const shortTag = String(course.badgeCode || course.courseCode || 'COPED')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 6);
+  return {
+    id: `cert-${course.id}-${Date.now()}`,
+    courseId: course.id,
+    title: course.title,
+    issuer: `${course.institution} · CoPED PULSE`,
+    completedAt: new Date().toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }),
+    grade: '100%',
+    verifyCode: `UUM-${shortTag}-${Math.floor(1000 + Math.random() * 9000)}`,
+  };
 }
 
 export default function App() {

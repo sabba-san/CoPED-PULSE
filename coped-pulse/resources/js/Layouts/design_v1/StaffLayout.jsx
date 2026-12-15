@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import logo from '@/images/logo.png';
 import ChatNotificationBell from '@/Components/ChatNotificationBell';
 import UserProfileDropdown from '@/Components/UserProfileDropdown';
+import { BookOpenIcon, LayoutDashboardIcon, PlusIcon, UserIcon } from '@/Components/flat/icons';
 
 export default function StaffLayout({ children }) {
     const { url } = usePage();
@@ -104,7 +105,7 @@ export default function StaffLayout({ children }) {
                                 : 'text-gray-700 hover:bg-[#F3F4F6] font-bold'
                         }`}
                     >
-                        <span className="text-base leading-none mb-1 shrink-0">📊</span>
+                        <LayoutDashboardIcon className="h-5 w-5 mb-1 shrink-0" />
                         <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">Dashboard</span>
                     </Link>
 
@@ -116,7 +117,7 @@ export default function StaffLayout({ children }) {
                                 : 'text-gray-700 hover:bg-[#F3F4F6] font-bold'
                         }`}
                     >
-                        <span className="text-base leading-none mb-1 shrink-0">📚</span>
+                        <BookOpenIcon className="h-5 w-5 mb-1 shrink-0" />
                         <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">Courses</span>
                     </Link>
 
@@ -128,7 +129,7 @@ export default function StaffLayout({ children }) {
                                 : 'text-gray-700 hover:bg-[#F3F4F6] font-bold'
                         }`}
                     >
-                        <span className="text-base leading-none mb-1 shrink-0">➕</span>
+                        <PlusIcon className="h-5 w-5 mb-1 shrink-0" />
                         <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">New</span>
                     </Link>
 
@@ -140,7 +141,7 @@ export default function StaffLayout({ children }) {
                                 : 'text-gray-700 hover:bg-[#F3F4F6] font-bold'
                         }`}
                     >
-                        <span className="text-base leading-none mb-1 shrink-0">👤</span>
+                        <UserIcon className="h-5 w-5 mb-1 shrink-0" />
                         <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">Profile</span>
                     </Link>
                 </div>

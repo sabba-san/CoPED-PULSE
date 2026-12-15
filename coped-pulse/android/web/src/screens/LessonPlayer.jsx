@@ -5,7 +5,9 @@ import {
   ArrowRight,
   ArrowSquareOut,
   BookOpen,
+  BookOpenText,
   Camera,
+  ChatsCircle,
   CaretDown,
   Check,
   CheckCircle,
@@ -26,6 +28,10 @@ import { SpotlightTutorial } from '../components/SpotlightTutorial';
 import { VideoLectureCard } from '../components/VideoLectureCard';
 import { useI18n } from '../i18n/I18nContext';
 import { CourseQnaPanel } from '../components/CourseQnaPanel';
+import { CourseForumsPanel } from '../components/CourseForumsPanel';
+import { getDiscussionForums, useForumVersion } from '../data/forumStore';
+import { AssignmentCard } from '../components/AssignmentCard';
+import { getAssignmentsForCourse, getRequiredAssignmentStatus, useAssignmentVersion } from '../data/assignmentStore';
 import { extractYouTubeVideoId } from '../utils/youtube';
 
 const NOTES_STORAGE_PREFIX = 'coped_pulse_notes_v3_';
@@ -81,12 +87,18 @@ export function LessonPlayer({
   const [lessonIndex, setLessonIndex] = useState(0);
   const [stage, setStage] = useState(initialStage ?? node?.stage ?? 0);
   const [moduleDrawerOpen, setModuleDrawerOpen] = useState(false);
+  const [discussionOpen, setDiscussionOpen] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
   const [showCommercialConfirm, setShowCommercialConfirm] = useState(false);
 
   const activeModule = modules[moduleIndex] || modules[0] || null;
   const moduleLessons = activeModule?.lessons || [];
   const activeSubLesson = moduleLessons[lessonIndex] || moduleLessons[0] || null;
+  useForumVersion();
+  const moduleForums = course && activeModule ? getDiscussionForums(course.id, { moduleId: activeModule.id }) : [];
+  useAssignmentVersion();
+  const moduleAssignments = course && activeModule ? getAssignmentsForCourse(course.id, { moduleId: activeModule.id }) : [];
+  const requiredStatus = course && isEnrolled ? getRequiredAssignmentStatus(course.id, user?.email) : { pending: 0 };
 
   // Real chapter completion tracking (certificate unlocks ONLY when all chapters are done)
   const completedSet = useMemo(() => new Set(completedNodeIds), [completedNodeIds]);
@@ -568,7 +580,9 @@ export function LessonPlayer({
               aria-hidden="true"
             />
             <span className="truncate">
-              {remainingCount === 0
+              {remainingCount === 0 && requiredStatus.pending > 0
+                ? t('assign.pendingForCert', { count: requiredStatus.pending })
+                : remainingCount === 0
                 ? t('lesson.certUnlockedShort')
                 : t('lesson.chaptersLeftForCert', { count: remainingCount })}
             </span>
@@ -622,6 +636,9 @@ export function LessonPlayer({
                           : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
                       }`}
                     >
+                      {les.contentType === 'page' && (
+                        <BookOpenText size={13} weight="bold" className="inline -mt-0.5 mr-1" aria-label={t('page.badge')} />
+                      )}
                       {idx + 1}. {les.title}
                     </button>
                   );
@@ -1125,6 +1142,35 @@ print("Total =", total)`}
                 </div>
               )}
             </article>
+            {/* Assignments attached to this module, enrolled learners only */}
+            {isAuthenticated && isEnrolled &&
+              moduleAssignments.map((assignment) => (
+                <AssignmentCard key={assignment.id} assignment={assignment} user={user} />
+              ))}
+
+            {/* Topic discussion forum(s) attached to this module, enrolled learners only */}
+            {isAuthenticated && isEnrolled && moduleForums.length > 0 && (
+              <button
+                type="button"
+                data-action="open-topic-discussion"
+                onClick={() => setDiscussionOpen(true)}
+                className="pressable w-full text-left rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] p-4 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0 flex items-center gap-3">
+                  <ChatsCircle size={20} weight="duotone" className="text-[var(--accent-text)] shrink-0" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-display font-semibold text-[var(--accent-text)] uppercase">
+                      {t('forum.topicDiscussion')}
+                    </p>
+                    <p className="font-display text-[14px] font-semibold text-[var(--text-primary)] truncate mt-0.5">
+                      {moduleForums.length === 1 ? moduleForums[0].title : t('forum.forumsCount', { count: moduleForums.length })}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight size={18} weight="bold" className="text-[var(--accent-text)] shrink-0" aria-hidden="true" />
+              </button>
+            )}
+
             {/* Course Q&A (shared with Instructor) — enrolled learners only */}
             {isAuthenticated && isEnrolled && (
               <article
@@ -1369,6 +1415,19 @@ print("Total =", total)`}
           </button>
         </div>
       </footer>
+
+      {/* Topic discussion forums for the active module */}
+      <BottomSheet open={discussionOpen} onClose={() => setDiscussionOpen(false)} title={t('forum.topicDiscussion')}>
+        <div className="max-h-[70dvh] overflow-y-auto scroll-contain no-scrollbar -mx-1 px-1 pb-2">
+          <CourseForumsPanel
+            course={course}
+            viewer={{ name: user?.name || 'CoPED learner', email: user?.email || '', role: 'learner' }}
+            moduleId={activeModule?.id}
+            initialForumId={moduleForums.length === 1 ? moduleForums[0].id : null}
+            onExit={() => setDiscussionOpen(false)}
+          />
+        </div>
+      </BottomSheet>
 
       {/* Chapter List Drawer with Completion Checkmarks */}
       <BottomSheet

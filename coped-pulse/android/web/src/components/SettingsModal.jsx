@@ -25,6 +25,10 @@ export function SettingsModal({
   onCycleOrganization,
   appearance,
   onChangeAppearance,
+  colorTheme = 'uum',
+  onChangeColorTheme,
+  playful = false,
+  onChangePlayful,
   onReplayTutorial,
   onClearEnrollments,
   onSignOut,
@@ -189,6 +193,15 @@ export function SettingsModal({
     { id: 'light', label: t('settings.themeLight'), desc: t('settings.themeLightDesc') },
     { id: 'dark', label: t('settings.themeDark'), desc: t('settings.themeDarkDesc') },
     { id: 'system', label: t('settings.themeSystem'), desc: t('settings.themeSystemDesc') },
+  ];
+
+  // Swatch hexes mirror the light-mode --accent-primary of each .theme-* class in index.css.
+  const colorThemeOptions = [
+    { id: 'uum', hex: '#003087', label: t('settings.themeUum') },
+    { id: 'ocean', hex: '#0369a1', label: t('settings.themeOcean') },
+    { id: 'candy', hex: '#be185d', label: t('settings.themeCandy') },
+    { id: 'jungle', hex: '#15803d', label: t('settings.themeJungle') },
+    { id: 'sunset', hex: '#c2410c', label: t('settings.themeSunset') },
   ];
 
   const cropDims = cropImageSize ? getCropDimensions() : null;
@@ -518,6 +531,68 @@ export function SettingsModal({
                 </button>
               );
             })}
+          </div>
+
+          <div className="bg-[var(--bg-surface)] rounded-2xl card-elevated border border-[var(--border-hairline)]/60 divide-y divide-[var(--border-hairline)]/70 overflow-hidden">
+            <div className="p-4 space-y-3">
+              <span id="color-theme-label" className="block font-display text-[14px] font-semibold text-[var(--text-primary)]">
+                {t('settings.colorTheme')}
+              </span>
+              <div role="radiogroup" aria-labelledby="color-theme-label" className="flex justify-between gap-1">
+                {colorThemeOptions.map(({ id, hex, label }) => {
+                  const active = colorTheme === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => onChangeColorTheme?.(id)}
+                      className="pressable flex flex-col items-center gap-1.5 min-w-[52px]"
+                    >
+                      <span
+                        className={`w-11 h-11 rounded-full flex items-center justify-center ring-offset-2 ring-offset-[var(--bg-surface)] ${
+                          active ? 'ring-2 ring-[var(--text-primary)]' : ''
+                        }`}
+                        style={{ backgroundColor: hex }}
+                      >
+                        {active && <CheckCircle size={20} weight="fill" className="text-white" aria-hidden="true" />}
+                      </span>
+                      <span className={`text-[11.5px] text-[var(--text-secondary)] ${active ? 'font-semibold text-[var(--text-primary)]' : ''}`}>
+                        {label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={playful}
+              onClick={() => onChangePlayful?.(!playful)}
+              className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-subtle)]/50 transition-colors"
+            >
+              <div className="min-w-0">
+                <span className="block font-display text-[14px] font-semibold text-[var(--text-primary)]">
+                  {t('settings.playful')}
+                </span>
+                <span className="block text-[12px] text-[var(--text-secondary)]">{t('settings.playfulDesc')}</span>
+              </div>
+              <span
+                aria-hidden="true"
+                className={`relative w-11 h-6 rounded-full shrink-0 transition-colors ${
+                  playful ? 'bg-[var(--accent-primary)]' : 'bg-[var(--border-strong)]'
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                    playful ? 'translate-x-5' : ''
+                  }`}
+                />
+              </span>
+            </button>
           </div>
         </section>
 

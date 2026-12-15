@@ -7,6 +7,7 @@ use App\Http\Controllers\Learner\AssessmentController;
 use App\Http\Controllers\Learner\CatalogController;
 use App\Http\Controllers\Learner\CertificateController;
 use App\Http\Controllers\Learner\CourseGroupPreferenceController;
+use App\Http\Controllers\Learner\CourseLearnController;
 use App\Http\Controllers\Learner\CoursePaymentController;
 use App\Http\Controllers\Learner\CourseRatingController;
 use App\Http\Controllers\Learner\FeedbackController;
@@ -21,14 +22,9 @@ use App\Http\Controllers\Staff\LessonController;
 use App\Http\Controllers\Staff\ModuleController;
 use App\Http\Controllers\Staff\OrganizationController;
 use App\Models\Course;
-use App\Models\CourseMessage;
 use App\Models\CourseRating;
 use App\Models\Enrollment;
-use App\Models\LessonCompletion;
-use App\Models\Module;
 use App\Models\ModuleCompletion;
-use App\Models\ModuleFeedback;
-use App\Models\Note;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
@@ -118,196 +114,11 @@ Route::middleware('auth')->group(function () {
         Route::delete('courses/{course}/enroll', [CatalogController::class, 'unenroll'])->name('course.unenroll');
         Route::post('courses/{course}/rating', [CourseRatingController::class, 'store'])->name('course.ratings.store');
 
-        Route::get('courses/{course}/learn', function (Course $course) {
-            abort_if($course->status !== 'published', 404);
-
-            $enrollment = Enrollment::where('user_id', auth()->id())
-                ->where('course_id', $course->id)
-                ->firstOrFail();
-
-            $userEnrollments = Enrollment::where('user_id', auth()->id());
-            $learnerStats = [
-                'completed' => (clone $userEnrollments)->whereNotNull('completed_at')->count(),
-                'modules_completed' => Schema::hasTable('module_completions')
-                    ? ModuleCompletion::where('user_id', auth()->id())->count()
-                    : 0,
-            ];
-            $completedEnrollments = (clone $userEnrollments)
-                ->whereNotNull('completed_at')
-                ->with('course')
-                ->latest('completed_at')
-                ->get();
-
-            $course->load(['modules.lessons', 'assessments']);
-
-            $completedModuleIds = Schema::hasTable('module_user')
-                ? auth()->user()->completedModules()->whereIn('modules.id', $course->modules()->pluck('id'))->pluck('modules.id')
-                : (Schema::hasTable('module_completions')
-                    ? ModuleCompletion::where('user_id', auth()->id())
-                        ->where('course_id', $course->id)
-                        ->pluck('module_id')
-                    : collect());
-
-            $notes = [];
-            if (Schema::hasTable('notes')) {
-                $notes = Note::where('user_id', auth()->id())
-                    ->where('course_id', $course->id)
-                    ->get()
-                    ->mapWithKeys(fn ($n) => [$n->module_id => [
-                        'content' => $n->content,
-                        'updated_at' => $n->updated_at,
-                    ]])
-                    ->all();
-            }
-
-            $completedLessonIds = Schema::hasTable('lesson_completions')
-                ? LessonCompletion::where('user_id', auth()->id())
-                    ->where('course_id', $course->id)
-                    ->pluck('lesson_id')
-                : collect();
-
-            $todayCount = 0;
-            if (Schema::hasTable('module_completions')) {
-                $todayCount += ModuleCompletion::where('user_id', auth()->id())
-                    ->where('course_id', $course->id)
-                    ->whereDate('completed_at', today())
-                    ->count();
-            }
-            if (Schema::hasTable('lesson_completions')) {
-                $todayCount += LessonCompletion::where('user_id', auth()->id())
-                    ->where('course_id', $course->id)
-                    ->whereDate('completed_at', today())
-                    ->count();
-            }
-
-            $dailyGoal = Schema::hasColumn('users', 'daily_goal_items')
-                ? (auth()->user()->daily_goal_items ?? 3)
-                : 3;
-
-            $enrollmentDate = $enrollment?->created_at ?? $enrollment?->enrolled_at;
-            $chatMessages = Schema::hasTable('course_messages')
-                ? CourseMessage::where('course_id', $course->id)
-                    ->where(function ($q) use ($enrollmentDate) {
-                        $q->where(function ($sub) use ($enrollmentDate) {
-                            $sub->whereNull('recipient_id');
-                            if ($enrollmentDate) {
-                                $sub->where('created_at', '>=', $enrollmentDate);
-                            }
-                        })
-                            ->orWhere('sender_id', auth()->id())
-                            ->orWhere('recipient_id', auth()->id());
-                    })
-                    ->with(['sender:id,name,email,role,phone', 'recipient:id,name,email,role,phone'])
-                    ->orderBy('created_at', 'asc')
-                    ->limit(200)
-                    ->get()
-                : collect();
-
-            return inertia('design_v1/Learner/Course/Learn', [
-                'course' => $course,
-                'initialTab' => request()->query('tab') === 'learner-dashboard'
-                    ? 'learner-dashboard'
-                    : 'course',
-                'enrollment' => $enrollment,
-                'completedModuleIds' => $completedModuleIds,
-                'completedLessonIds' => $completedLessonIds,
-                'todayCount' => $todayCount,
-                'dailyGoal' => $dailyGoal,
-                'notes' => $notes,
-                'chatMessages' => $chatMessages,
-                'stats' => $learnerStats,
-                'completedEnrollments' => $completedEnrollments,
-                'feedback' => Schema::hasTable('module_feedback')
-                    ? ModuleFeedback::where('user_id', auth()->id())
-                        ->where('course_id', $course->id)
-                        ->get()
-                        ->mapWithKeys(fn ($f) => [$f->module_id => [
-                            'reaction' => $f->reaction,
-                            'has_report' => ! empty($f->report),
-                        ]])
-                        ->all()
-                    : [],
-            ]);
-        })->name('course.learn');
+        Route::get('courses/{course}/learn', [CourseLearnController::class, 'show'])->name('course.learn');
 
         Route::get('courses/{course}/certificate', [CertificateController::class, 'show'])->name('course.certificate');
 
-        Route::get('courses/{course}/modules/{module}/learn', function (Course $course, Module $module) {
-            abort_if($course->status !== 'published', 404);
-            abort_if($module->course_id !== $course->id, 404);
-
-            $enrollment = Enrollment::where('user_id', auth()->id())
-                ->where('course_id', $course->id)
-                ->firstOrFail();
-
-            $course->load(['modules.lessons', 'assessments']);
-            $module->load(['lessons']);
-
-            $completedModuleIds = Schema::hasTable('module_user')
-                ? auth()->user()->completedModules()->whereIn('modules.id', $course->modules()->pluck('id'))->pluck('modules.id')
-                : (Schema::hasTable('module_completions')
-                    ? ModuleCompletion::where('user_id', auth()->id())
-                        ->where('course_id', $course->id)
-                        ->pluck('module_id')
-                    : collect());
-
-            $completedLessonIds = Schema::hasTable('lesson_completions')
-                ? LessonCompletion::where('user_id', auth()->id())
-                    ->where('course_id', $course->id)
-                    ->pluck('lesson_id')
-                : collect();
-
-            $todayCount = 0;
-            if (Schema::hasTable('module_completions')) {
-                $todayCount += ModuleCompletion::where('user_id', auth()->id())
-                    ->where('course_id', $course->id)
-                    ->whereDate('completed_at', today())
-                    ->count();
-            }
-            if (Schema::hasTable('lesson_completions')) {
-                $todayCount += LessonCompletion::where('user_id', auth()->id())
-                    ->where('course_id', $course->id)
-                    ->whereDate('completed_at', today())
-                    ->count();
-            }
-
-            $dailyGoal = Schema::hasColumn('users', 'daily_goal_items')
-                ? (auth()->user()->daily_goal_items ?? 3)
-                : 3;
-
-            $notes = [];
-            if (Schema::hasTable('notes')) {
-                $notes = Note::where('user_id', auth()->id())
-                    ->where('course_id', $course->id)
-                    ->get()
-                    ->mapWithKeys(fn ($n) => [$n->module_id => [
-                        'content' => $n->content,
-                        'updated_at' => $n->updated_at,
-                    ]])
-                    ->all();
-            }
-
-            return inertia('design_v1/Learner/Course/Module', [
-                'course' => $course,
-                'module' => $module,
-                'enrollment' => $enrollment,
-                'completedModuleIds' => $completedModuleIds,
-                'completedLessonIds' => $completedLessonIds,
-                'todayCount' => $todayCount,
-                'dailyGoal' => $dailyGoal,
-                'notes' => $notes,
-                'feedback' => Schema::hasTable('module_feedback')
-                    ? ModuleFeedback::where('user_id', auth()->id())
-                        ->where('course_id', $course->id)
-                        ->get()
-                        ->mapWithKeys(fn ($f) => [$f->module_id => [
-                            'reaction' => $f->reaction,
-                            'has_report' => ! empty($f->report),
-                        ]])
-                        ->all()
-                    : [],
-            ]);
-        })->name('course.module.learn');
+        Route::get('courses/{course}/modules/{module}/learn', [CourseLearnController::class, 'module'])->name('course.module.learn');
 
         Route::post('courses/{course}/assess', [AssessmentController::class, 'assess'])->name('course.assess');
         Route::post('courses/{course}/modules/{module}/complete', [ModuleCompletionController::class, 'store'])->name('course.module.complete');

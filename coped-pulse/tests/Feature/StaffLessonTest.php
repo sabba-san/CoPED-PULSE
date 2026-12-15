@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Assessment;
 use App\Models\Course;
-use App\Models\Lesson;
 use App\Models\Module;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -83,6 +82,57 @@ class StaffLessonTest extends TestCase
         $this->assertDatabaseHas('lessons', [
             'id' => $lesson->id,
             'title' => 'Updated Lesson Title',
+            'content_url' => 'https://youtu.be/dQw4w9WgXcQ',
+        ]);
+    }
+
+    public function test_saving_uploaded_video_lesson_in_file_mode_without_new_upload_keeps_video_type(): void
+    {
+        $staff = $this->staff();
+        $course = Course::factory()->published()->forInstructor($staff)->create();
+        $module = $course->modules()->create(['title' => 'Unit 1', 'order' => 1]);
+        $lesson = $module->lessons()->create([
+            'title' => 'Recorded lecture',
+            'content_type' => 'video',
+            'content_url' => '/storage/lessons/lecture.mp4',
+            'order' => 1,
+        ]);
+
+        $response = $this->actingAs($staff)->put(route('staff.courses.modules.lessons.update', [$course, $module, $lesson]), [
+            'title' => 'Recorded lecture (week 1)',
+            'content_type' => 'file',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('lessons', [
+            'id' => $lesson->id,
+            'title' => 'Recorded lecture (week 1)',
+            'content_type' => 'video',
+            'content_url' => '/storage/lessons/lecture.mp4',
+        ]);
+    }
+
+    public function test_switching_uploaded_video_lesson_to_link_stores_link_type(): void
+    {
+        $staff = $this->staff();
+        $course = Course::factory()->published()->forInstructor($staff)->create();
+        $module = $course->modules()->create(['title' => 'Unit 1', 'order' => 1]);
+        $lesson = $module->lessons()->create([
+            'title' => 'Recorded lecture',
+            'content_type' => 'video',
+            'content_url' => '/storage/lessons/lecture.mp4',
+            'order' => 1,
+        ]);
+
+        $this->actingAs($staff)->put(route('staff.courses.modules.lessons.update', [$course, $module, $lesson]), [
+            'title' => 'Recorded lecture',
+            'content_type' => 'link',
+            'content_url' => 'https://youtu.be/dQw4w9WgXcQ',
+        ]);
+
+        $this->assertDatabaseHas('lessons', [
+            'id' => $lesson->id,
+            'content_type' => 'link',
             'content_url' => 'https://youtu.be/dQw4w9WgXcQ',
         ]);
     }

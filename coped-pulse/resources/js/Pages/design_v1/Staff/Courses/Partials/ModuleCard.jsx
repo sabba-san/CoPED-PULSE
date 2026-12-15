@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
+import ConfirmDialog from '@/Components/flat/ConfirmDialog';
 
 const getLessonPill = (lesson) => {
     const url = (lesson.content_url || '').toLowerCase();
@@ -70,12 +71,20 @@ export default function ModuleCard({
         setIsEditingTitle(false);
     };
 
-    const destroy = () => {
-        if (confirm(`Delete topic "${module.title}"? Its activities and practice quiz will also be removed.`)) {
-            router.delete(route('staff.courses.modules.destroy', [course.id, module.id]), {
-                preserveScroll: true,
-            });
-        }
+    const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    const destroy = () => setIsConfirmingDelete(true);
+
+    const confirmDestroy = () => {
+        setIsDeleting(true);
+        router.delete(route('staff.courses.modules.destroy', [course.id, module.id]), {
+            preserveScroll: true,
+            onFinish: () => {
+                setIsDeleting(false);
+                setIsConfirmingDelete(false);
+            },
+        });
     };
 
     return (
@@ -298,6 +307,15 @@ export default function ModuleCard({
                     )}
                 </div>
             )}
+            <ConfirmDialog
+                open={isConfirmingDelete}
+                title={`Delete topic "${module.title}"?`}
+                message="Its activities and practice quiz will also be removed. This cannot be undone."
+                confirmLabel="Delete topic"
+                processing={isDeleting}
+                onConfirm={confirmDestroy}
+                onCancel={() => setIsConfirmingDelete(false)}
+            />
         </div>
     );
 }

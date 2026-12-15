@@ -351,12 +351,140 @@ a,
   animation: pulse-bar 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
+/* Colour themes (opt-in from Settings; default is UUM navy). Accents are -700 shades so white text stays >= 4.5:1. */
+.theme-ocean {
+  --bg-canvas: #f0f9ff;
+  --bg-container-high: #e0f2fe;
+  --accent-primary: #0369a1;
+  --accent-hover: #075985;
+  --accent-tint: #e0f2fe;
+  --accent-tint-border: #bae6fd;
+  --accent-text: #0369a1;
+  --streak-bg: #e0f2fe;
+  --streak-border: #7dd3fc;
+  --streak-text: #075985;
+  --streak-icon: #0284c7;
+}
+
+.theme-candy {
+  --bg-canvas: #fdf2f8;
+  --bg-container-high: #fce7f3;
+  --accent-primary: #be185d;
+  --accent-hover: #9d174d;
+  --accent-tint: #fce7f3;
+  --accent-tint-border: #fbcfe8;
+  --accent-text: #be185d;
+  --streak-bg: #fce7f3;
+  --streak-border: #f9a8d4;
+  --streak-text: #9d174d;
+  --streak-icon: #db2777;
+}
+
+.theme-jungle {
+  --bg-canvas: #f0fdf4;
+  --bg-container-high: #dcfce7;
+  --accent-primary: #15803d;
+  --accent-hover: #166534;
+  --accent-tint: #dcfce7;
+  --accent-tint-border: #bbf7d0;
+  --accent-text: #15803d;
+  --streak-bg: #dcfce7;
+  --streak-border: #86efac;
+  --streak-text: #166534;
+  --streak-icon: #16a34a;
+}
+
+.theme-sunset {
+  --bg-canvas: #fff7ed;
+  --bg-container-high: #ffedd5;
+  --accent-primary: #c2410c;
+  --accent-hover: #9a3412;
+  --accent-tint: #ffedd5;
+  --accent-tint-border: #fed7aa;
+  --accent-text: #c2410c;
+  --streak-bg: #ffedd5;
+  --streak-border: #fdba74;
+  --streak-text: #9a3412;
+  --streak-icon: #ea580c;
+}
+
+/* Dark mode keeps its slate surfaces; only the accent changes. */
+.theme-dark.theme-ocean,
+.theme-dark.theme-candy,
+.theme-dark.theme-jungle,
+.theme-dark.theme-sunset {
+  --bg-canvas: #0f172a;
+  --bg-container-high: #1e293b;
+}
+.theme-dark.theme-ocean { --accent-tint: #082f49; --accent-tint-border: #075985; --accent-text: #7dd3fc; --streak-bg: #082f49; --streak-border: #075985; --streak-text: #7dd3fc; }
+.theme-dark.theme-candy { --accent-tint: #500724; --accent-tint-border: #9d174d; --accent-text: #f9a8d4; --streak-bg: #500724; --streak-border: #9d174d; --streak-text: #f9a8d4; }
+.theme-dark.theme-jungle { --accent-tint: #052e16; --accent-tint-border: #166534; --accent-text: #86efac; --streak-bg: #052e16; --streak-border: #166534; --streak-text: #86efac; }
+.theme-dark.theme-sunset { --accent-tint: #431407; --accent-tint-border: #9a3412; --accent-text: #fdba74; --streak-bg: #431407; --streak-border: #9a3412; --streak-text: #fdba74; }
+
+/* Playful mode: rounder cards (Tailwind v4 rounded-* reads these vars), bouncier presses, emoji, confetti. */
+.playful-only {
+  display: none;
+}
+
+.theme-playful {
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
+}
+
+.theme-playful .playful-only {
+  display: inline;
+}
+
+.theme-playful .pressable {
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    opacity 150ms ease;
+}
+
+.theme-playful .pressable:active {
+  transform: scale(0.95);
+}
+
+.confetti {
+  display: none;
+}
+
+.theme-playful .confetti {
+  display: block;
+}
+
+.confetti span {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  animation: confettiFall 1.5s cubic-bezier(0.25, 0.6, 0.4, 1) forwards;
+}
+
+@keyframes confettiFall {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(var(--drift), 70vh, 0) rotate(540deg);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-card-rise,
   .animate-loading-bar {
     animation: none;
   }
-  .pressable {
+  .theme-playful .confetti {
+    display: none;
+  }
+  .pressable,
+  .theme-playful .pressable {
     transition: none;
   }
 }

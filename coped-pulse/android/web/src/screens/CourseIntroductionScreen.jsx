@@ -13,7 +13,10 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { CheckoutScreen } from '../components/CheckoutScreen';
+import { AnnouncementsBanner } from '../components/AnnouncementsBanner';
+import { CourseForumsPanel } from '../components/CourseForumsPanel';
 import { CourseQnaPanel } from '../components/CourseQnaPanel';
+import { getAnnouncementsForum } from '../data/forumStore';
 import { getPlanarTokens } from '../components/PlanarCourseCard';
 import { PATHWAY_ROLES } from '../data/curriculum';
 import { useI18n } from '../i18n/I18nContext';
@@ -48,6 +51,7 @@ export function CourseIntroductionScreen({
   const [inlineRating, setInlineRating] = useState(userRating?.rating || 0);
   const [inlineReview, setInlineReview] = useState(userRating?.review || '');
   const [reviewSavedNotice, setReviewSavedNotice] = useState(false);
+  const [forumStartId, setForumStartId] = useState(null);
 
   const touchStartRef = useRef(null);
 
@@ -115,12 +119,19 @@ export function CourseIntroductionScreen({
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-    const idx = TAB_ORDER.indexOf(activeSection);
-    if (dx < 0 && idx < TAB_ORDER.length - 1) {
-      setActiveSection(TAB_ORDER[idx + 1]);
+    const order = isEnrolled ? [...TAB_ORDER, 'forum'] : TAB_ORDER;
+    const idx = order.indexOf(activeSection);
+    if (dx < 0 && idx < order.length - 1) {
+      setActiveSection(order[idx + 1]);
     } else if (dx > 0 && idx > 0) {
-      setActiveSection(TAB_ORDER[idx - 1]);
+      setActiveSection(order[idx - 1]);
     }
+  };
+
+  const learnerViewer = { name: user?.name || 'CoPED learner', email: user?.email || '', role: 'learner' };
+  const openAnnouncements = () => {
+    setForumStartId(getAnnouncementsForum(course.id)?.id || null);
+    setActiveSection('forum');
   };
 
   const handleEnrollButtonClick = () => {
@@ -157,6 +168,7 @@ export function CourseIntroductionScreen({
     { id: 'modules', label: t('detail.tabModules') },
     { id: 'reviews', label: t('detail.tabReviews') },
     { id: 'qna', label: t('detail.tabQna') },
+    ...(isEnrolled ? [{ id: 'forum', label: t('detail.tabForum') }] : []),
   ];
 
   return (
@@ -257,7 +269,10 @@ export function CourseIntroductionScreen({
                 key={tab.id}
                 type="button"
                 aria-selected={active}
-                onClick={() => setActiveSection(tab.id)}
+                onClick={() => {
+                  if (tab.id === 'forum') setForumStartId(null);
+                  setActiveSection(tab.id);
+                }}
                 className={`flex-1 min-w-0 px-0.5 truncate py-2 rounded-lg text-[12px] font-display text-center transition-all ${
                   active
                     ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
@@ -273,6 +288,7 @@ export function CourseIntroductionScreen({
         {/* TAB 1: ABOUT */}
         {activeSection === 'about' && (
           <div className="flex flex-col gap-4 animate-card-rise">
+            {isEnrolled && <AnnouncementsBanner courseId={course.id} onViewAll={openAnnouncements} />}
             <section className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-2">
               <h3 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
                 {t('detail.aboutHeading')}
@@ -677,6 +693,18 @@ export function CourseIntroductionScreen({
             isAuthenticated={isAuthenticated}
             onRequireSignIn={onRequireSignIn}
           />
+        )}
+
+        {/* TAB 6: Discussions (enrolled learners only) */}
+        {activeSection === 'forum' && isEnrolled && (
+          <div className="animate-card-rise">
+            <CourseForumsPanel
+              course={course}
+              viewer={learnerViewer}
+              initialForumId={forumStartId}
+              onExit={() => setForumStartId(null)}
+            />
+          </div>
         )}
       </div>
 

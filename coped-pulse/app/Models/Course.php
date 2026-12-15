@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -43,12 +43,12 @@ class Course extends Model
 
     public function hasBulkMaterial(): bool
     {
-        return !empty($this->bundle_url);
+        return ! empty($this->bundle_url);
     }
 
     public function hasCertification(): bool
     {
-        return !empty($this->cert_title);
+        return ! empty($this->cert_title);
     }
 
     public function instructor(): BelongsTo
@@ -94,20 +94,11 @@ class Course extends Model
     }
 
     /**
-     * Partner instructors see their org's courses; platform staff see all.
-     * Local scope (not global) so platform queries stay explicit.
+     * Courses owned by one organization. Local scope (not global) so platform
+     * queries stay explicit. Per-user visibility lives in CoursePolicy.
      */
     public function scopeOfOrganization(Builder $query, $organizationId): Builder
     {
         return $query->where('organization_id', $organizationId);
-    }
-
-    public function scopeVisibleTo(Builder $query, User $user): Builder
-    {
-        if ($user->isPlatformStaff()) {
-            return $query;
-        }
-
-        return $query->where('organization_id', $user->organization_id);
     }
 }

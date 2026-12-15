@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { formatEmbedUrl, isPdfFile, isVideoUrl, safeUrl } from '@/Utils/mediaUtils';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
+import ConfirmDialog from '@/Components/flat/ConfirmDialog';
 
 const MAX_MODULE_FILE_SIZE = 15 * 1024 * 1024; // 15MB - must stay below PHP post_max_size
 const MAX_MODULE_FILE_LABEL = '15MB';
@@ -176,13 +177,28 @@ export default function Edit({ course, module, assessments, finalAssessments = [
         });
     };
 
+    const [pendingDelete, setPendingDelete] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    const runPendingDelete = () => {
+        setIsDeleting(true);
+        router.delete(pendingDelete.url, {
+            preserveScroll: true,
+            preserveState: true,
+            onFinish: () => {
+                setIsDeleting(false);
+                setPendingDelete(null);
+            },
+        });
+    };
+
     const deleteLesson = (l) => {
-        if (confirm(`Delete subtopic "${l.title}"?`)) {
-            router.delete(route('staff.courses.modules.lessons.destroy', [course, module.id, l.id]), {
-                preserveScroll: true,
-                preserveState: true,
-            });
-        }
+        setPendingDelete({
+            title: `Delete subtopic "${l.title}"?`,
+            message: 'Learners will lose access to this material. This cannot be undone.',
+            confirmLabel: 'Delete subtopic',
+            url: route('staff.courses.modules.lessons.destroy', [course, module.id, l.id]),
+        });
     };
 
     const saveEdit = (q, data) => {
@@ -201,12 +217,12 @@ export default function Edit({ course, module, assessments, finalAssessments = [
     };
 
     const deleteQuiz = (q) => {
-        if (confirm('Delete this question?')) {
-            router.delete(route('staff.courses.assessments.destroy', [course, q.id]), {
-                preserveScroll: true,
-                preserveState: true,
-            });
-        }
+        setPendingDelete({
+            title: 'Delete this question?',
+            message: 'It will be removed from this topic\'s practice quiz. This cannot be undone.',
+            confirmLabel: 'Delete question',
+            url: route('staff.courses.assessments.destroy', [course, q.id]),
+        });
     };
 
     return (
@@ -1044,6 +1060,15 @@ export default function Edit({ course, module, assessments, finalAssessments = [
                     {toast.text}
                 </div>
             )}
+            <ConfirmDialog
+                open={pendingDelete !== null}
+                title={pendingDelete?.title}
+                message={pendingDelete?.message}
+                confirmLabel={pendingDelete?.confirmLabel}
+                processing={isDeleting}
+                onConfirm={runPendingDelete}
+                onCancel={() => setPendingDelete(null)}
+            />
         </StaffLayout>
     );
 }
