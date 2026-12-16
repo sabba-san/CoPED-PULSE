@@ -20,8 +20,6 @@ import { FieldError, inputCls, labelCls, SegmentedTabs, ToggleSwitch } from './i
 import { ModuleFormSheet } from './ModuleFormSheet';
 import { ReadingPageSheet } from './ReadingPageSheet';
 
-const WHATSAPP_PATTERN = /^https:\/\/(chat\.whatsapp\.com|wa\.me)\/\S+$/i;
-
 const MODE_KEYS = {
   'self-paced': 'instructor.modeSelfPaced',
   hybrid: 'instructor.modeHybrid',
@@ -36,7 +34,6 @@ function formFromCourse(course) {
       mode: 'self-paced',
       fee: '0',
       description: '',
-      whatsappLink: '',
       published: false,
     };
   }
@@ -46,7 +43,6 @@ function formFromCourse(course) {
     mode: course.mode || 'self-paced',
     fee: String(course.billingType === 'free' ? 0 : Number(course.price || 0)),
     description: course.shortDesc || '',
-    whatsappLink: course.whatsappLink || '',
     published: course.published !== false,
   };
 }
@@ -221,9 +217,6 @@ export function CourseEditorSheet({
     if (form.description.trim().length < 10) next.description = t('instructor.errDescription');
     const feeNum = Number(form.fee);
     if (form.fee === '' || Number.isNaN(feeNum) || feeNum < 0) next.fee = t('instructor.errFee');
-    if (form.whatsappLink.trim() && !WHATSAPP_PATTERN.test(form.whatsappLink.trim())) {
-      next.whatsappLink = t('instructor.errWhatsapp');
-    }
     setErrors(next);
     if (Object.keys(next).length) return;
     if (isEdit) {
@@ -339,19 +332,6 @@ export function CourseEditorSheet({
                 placeholder={t('instructor.fieldDescriptionPh')}
               />
               <FieldError message={errors.description} />
-            </div>
-
-            <div>
-              <label htmlFor="course-wa" className={labelCls}>{t('instructor.fieldWhatsapp')}</label>
-              <input
-                id="course-wa"
-                inputMode="url"
-                className={inputCls}
-                value={form.whatsappLink}
-                onChange={(e) => update({ whatsappLink: e.target.value })}
-                placeholder="https://chat.whatsapp.com/…"
-              />
-              <FieldError message={errors.whatsappLink} />
             </div>
 
             <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--bg-subtle)]">

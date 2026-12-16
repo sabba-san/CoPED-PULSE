@@ -1672,7 +1672,7 @@ export default function Edit({
                                                     selectedStudentId === null ? 'text-gray-300' : 'text-gray-500'
                                                 }`}>
                                                     {lastGroupMessage
-                                                        ? `${lastGroupMessage.sender?.name || 'Someone'}: ${lastGroupMessage.body.replace('[WhatsApp] ', '')}`
+                                                        ? `${lastGroupMessage.sender?.name || 'Someone'}: ${lastGroupMessage.body}`
                                                         : 'Broadcast announcements to all students'}
                                                 </p>
                                                 <span className={`inline-block mt-1 text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded border ${
@@ -1751,7 +1751,7 @@ export default function Edit({
                                                             <p className={`text-[11px] truncate mt-0.5 ${
                                                                 isSelected ? 'text-gray-300' : 'text-gray-500'
                                                             }`}>
-                                                                {lastDM ? lastDM.body.replace('[WhatsApp] ', '') : 'No direct messages yet'}
+                                                                {lastDM ? lastDM.body : 'No direct messages yet'}
                                                             </p>
                                                         </div>
                                                     </button>
@@ -1880,7 +1880,7 @@ export default function Edit({
                                                                     : 'bg-white text-[#111827] border-[#E5E7EB]'
                                                             }`}
                                                         >
-                                                            <p className="whitespace-pre-wrap break-words">{msg.body.replace('[WhatsApp] ', '')}</p>
+                                                            <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                                                         </div>
                                                     </div>
                                                 );

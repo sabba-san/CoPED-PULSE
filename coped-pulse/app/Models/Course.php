@@ -28,7 +28,6 @@ class Course extends Model
         'cert_url',
         'bundle_title',
         'bundle_url',
-        'whatsapp_group_url',
     ];
 
     protected $casts = [

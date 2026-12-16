@@ -112,7 +112,7 @@ export default function ChatNotificationBell({ isStaff = false }) {
                                         )}
                                     </div>
                                     <div className="text-xs text-gray-600 line-clamp-2">
-                                        {item.body.replace('[WhatsApp] ', '')}
+                                        {item.body}
                                     </div>
                                 </Link>
                             ))
@@ -145,7 +145,7 @@ export default function ChatNotificationBell({ isStaff = false }) {
                                 {toastMessage.sender_name}:
                             </p>
                             <p className="text-xs text-gray-600 line-clamp-2 mb-3">
-                                {toastMessage.body.replace('[WhatsApp] ', '')}
+                                {toastMessage.body}
                             </p>
                             <div className="flex items-center gap-2">
                                 <Link

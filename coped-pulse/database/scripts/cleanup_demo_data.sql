@@ -56,7 +56,7 @@ VALUES
 -- Course 8: Pengurusan Projek Profesional (CAPM® Exam Preparation)
 INSERT INTO course_messages (course_id, sender_id, recipient_id, body, created_at, updated_at)
 VALUES 
-(8, 3, 1, 'Salam Dr. Irdina, saya sudah sertai WhatsApp group kohort melalui pautan di portal. Bilakah tarikh semakan mock exam CAPM?', NOW() - INTERVAL '1 day', NOW() - INTERVAL '1 day'),
+(8, 3, 1, 'Salam Dr. Irdina, saya sudah semak bahan kohort di portal. Bilakah tarikh semakan mock exam CAPM?', NOW() - INTERVAL '1 day', NOW() - INTERVAL '1 day'),
 (8, 1, 3, 'Waalaikumsalam Abbas. Sesi mock exam akan diadakan pada hari Sabtu jam 10:00 pagi secara dalam talian. Nota persediaan ada di Modul 3.', NOW() - INTERVAL '12 hours', NOW() - INTERVAL '12 hours');
 
 COMMIT;

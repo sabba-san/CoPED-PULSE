@@ -41,7 +41,6 @@ function withInstructorDefaults(course) {
   return {
     published: true,
     mode: 'self-paced',
-    whatsappLink: '',
     ...course,
     categoryId: inferCategoryId(course),
   };
@@ -279,7 +278,6 @@ function courseFieldsFromForm(form) {
       title: form.title.trim(),
       shortDesc: form.description.trim(),
       mode: COURSE_MODES.includes(form.mode) ? form.mode : 'self-paced',
-      whatsappLink: (form.whatsappLink || '').trim(),
       published: Boolean(form.published),
       categoryId: category.id,
       topic: category.topic,

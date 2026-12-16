@@ -2963,7 +2963,7 @@ export default function Learn({
                                     activeChatMessages.map((msg) => {
                                         const isMine = msg.sender_id === currentUser?.id;
                                         const isStaff = msg.sender?.role === 'staff' || msg.sender?.role === 'coordinator';
-                                        const cleanBody = msg.body?.replace('[WhatsApp] ', '')?.replace('automatic WhatsApp Cloud API reply', 'reply')?.replace('WhatsApp Cloud API ', '') || '';
+                                        const cleanBody = msg.body || '';
 
                                         return (
                                             <div
