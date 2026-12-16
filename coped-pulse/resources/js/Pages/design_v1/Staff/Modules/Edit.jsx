@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react';
 import { formatEmbedUrl, isPdfFile, isVideoUrl, safeUrl } from '@/Utils/mediaUtils';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
+import ForumPanel from '@/Components/ForumPanel';
+import { MANIPULATIVE_MODES, YEAR_LEVEL_LABELS } from '@/Utils/interactiveModes';
 
 const MAX_MODULE_FILE_SIZE = 15 * 1024 * 1024; // 15MB - must stay below PHP post_max_size
 const MAX_MODULE_FILE_LABEL = '15MB';
@@ -27,7 +29,8 @@ export default function Edit({ course, module, assessments, finalAssessments = [
     const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
     const initialTab = searchParams.get('tab') || 'materials';
     const initialSubtab = searchParams.get('subtab') || 'info';
-    const initialType = searchParams.get('type') === 'file' ? 'file' : 'link';
+    const requestedType = searchParams.get('type');
+    const initialType = ['file', 'forum'].includes(requestedType) ? requestedType : 'link';
 
     // Active Action Card: 'materials' | 'quizzes' | 'assessment'
     const [activeTab, setActiveTab] = useState(initialTab);
@@ -109,12 +112,46 @@ export default function Edit({ course, module, assessments, finalAssessments = [
     };
 
     const lessons = module.lessons || [];
+    const isForumModule = module.content_type === 'forum';
+    const [openForumLessonId, setOpenForumLessonId] = useState(null);
+    const [forumPostFirst, setForumPostFirst] = useState(false);
+    const [forumSaving, setForumSaving] = useState(false);
+    const [forumRefresh, setForumRefresh] = useState(0);
+
+    // Aktiviti Interaktif: null = automatic for the course level, [] = off, [ids] = chosen activities
+    const initialModes = Array.isArray(module.interactive_modes) ? module.interactive_modes : null;
+    const [interactiveEnabled, setInteractiveEnabled] = useState(!(initialModes && initialModes.length === 0));
+    const [interactiveSelected, setInteractiveSelected] = useState(initialModes || []);
+    const [interactiveSaving, setInteractiveSaving] = useState(false);
+
+    const toggleInteractiveMode = (id) =>
+        setInteractiveSelected((prev) => (prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id]));
+
+    const saveInteractive = () => {
+        setInteractiveSaving(true);
+        router.post(route('staff.courses.modules.update', [course, module.id]), {
+            _method: 'put',
+            interactive_modes: !interactiveEnabled ? [] : interactiveSelected.length > 0 ? interactiveSelected : null,
+        }, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => pop('Interactive activities saved.'),
+            onFinish: () => setInteractiveSaving(false),
+        });
+    };
+
+    const interactiveSummary = !interactiveEnabled
+        ? 'Hidden from learners'
+        : interactiveSelected.length > 0
+        ? `${interactiveSelected.length} activit${interactiveSelected.length === 1 ? 'y' : 'ies'} chosen`
+        : 'Automatic for course level';
     const [newLesson, setNewLesson] = useState({
         title: '',
         content: '',
         content_type: initialType,
         content_url: '',
         file: null,
+        post_first_message: false,
     });
     const [lessonErrors, setLessonErrors] = useState({});
     const [lessonSaving, setLessonSaving] = useState(false);
@@ -133,11 +170,12 @@ export default function Edit({ course, module, assessments, finalAssessments = [
             content_type: newLesson.content_type,
             content_url: newLesson.content_url,
             file: newLesson.file,
+            post_first_message: newLesson.content_type === 'forum' && newLesson.post_first_message,
         }, {
             preserveScroll: true,
             preserveState: true,
             onSuccess: () => {
-                setNewLesson({ title: '', content: '', content_type: 'link', content_url: '', file: null });
+                setNewLesson({ title: '', content: '', content_type: 'link', content_url: '', file: null, post_first_message: false });
                 setFileAlert(null);
                 pop('Subtopic added.');
             },
@@ -152,7 +190,7 @@ export default function Edit({ course, module, assessments, finalAssessments = [
         setLessonDraft({
             title: l.title || '',
             content: l.content || '',
-            content_type: l.content_type === 'file' ? 'file' : 'link',
+            content_type: ['file', 'forum'].includes(l.content_type) ? l.content_type : 'link',
             content_url: l.content_url || '',
             file: null,
         });
@@ -167,6 +205,7 @@ export default function Edit({ course, module, assessments, finalAssessments = [
             content_type: lessonDraft.content_type,
             content_url: lessonDraft.content_url,
             file: lessonDraft.file,
+            post_first_message: lessonDraft.content_type === 'forum' && Boolean(lessonDraft.post_first_message),
         }, {
             preserveScroll: true,
             preserveState: true,
@@ -264,59 +303,153 @@ export default function Edit({ course, module, assessments, finalAssessments = [
                     </h1>
                 </div>
 
+                {isForumModule && (
+                    <div className="space-y-3">
+                        <div className="bg-white rounded-md border-2 border-[#10B981] p-5 space-y-3">
+                            <div>
+                                <label htmlFor="forum-title" className="block text-sm font-extrabold text-[#111827] mb-1">Forum title</label>
+                                <input
+                                    id="forum-title"
+                                    type="text"
+                                    value={details.title}
+                                    onChange={(e) => set('title', e.target.value)}
+                                    className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none"
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor="forum-description" className="block text-sm font-extrabold text-[#111827]">
+                                    Forum description
+                                </label>
+                                <p className="text-xs font-semibold text-gray-500 mt-0.5">
+                                    A question or instruction learners see at the top of this forum, to get the discussion started.
+                                </p>
+                            </div>
+                            <textarea
+                                id="forum-description"
+                                rows={3}
+                                value={details.description}
+                                onChange={(e) => set('description', e.target.value)}
+                                placeholder="e.g. Share one real-life example of a fraction and explain it."
+                                className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] resize-y focus:bg-white focus:border-[#10B981] focus:outline-none"
+                            />
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <label className="flex items-center gap-2 text-xs font-bold text-[#111827] cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        checked={forumPostFirst}
+                                        onChange={(e) => setForumPostFirst(e.target.checked)}
+                                        className="h-4 w-4 accent-[#10B981]"
+                                    />
+                                    Also post this as the first message in the forum
+                                </label>
+                                <button
+                                    type="button"
+                                    disabled={forumSaving || !details.title?.trim()}
+                                    onClick={() => {
+                                        setForumSaving(true);
+                                        router.post(route('staff.courses.modules.update', [course, module.id]), {
+                                            _method: 'put',
+                                            title: details.title,
+                                            description: details.description,
+                                            post_first_message: forumPostFirst && Boolean(details.description?.trim()),
+                                        }, {
+                                            preserveScroll: true,
+                                            preserveState: true,
+                                            onSuccess: () => {
+                                                pop('Forum saved.');
+                                                setForumPostFirst(false);
+                                                setForumRefresh((n) => n + 1);
+                                            },
+                                            onFinish: () => setForumSaving(false),
+                                        });
+                                    }}
+                                    className="px-5 py-2 rounded-md bg-[#10B981] hover:bg-[#059669] text-white font-extrabold text-sm disabled:opacity-50"
+                                >
+                                    {forumSaving ? 'Saving...' : 'Save Forum'}
+                                </button>
+                            </div>
+                        </div>
+                        <ForumPanel
+                            key={forumRefresh}
+                            courseId={course.id}
+                            moduleId={module.id}
+                            title={details.title || module.title}
+                            description={details.description}
+                        />
+                    </div>
+                )}
+
                 {/* Top 3-Card Action Hub */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('materials')}
-                        className={`text-left p-5 rounded-md border-2 transition-colors ${
-                            activeTab === 'materials'
-                                ? 'bg-[#111827] border-[#111827] text-white'
-                                : 'bg-white border-[#E5E7EB] text-[#111827] hover:border-[#10B981]'
-                        }`}
-                    >
-                        <span className="block text-3xl mb-2" aria-hidden="true">📚</span>
-                        <span className="block font-extrabold text-base font-display">Module & Learning Materials</span>
-                        <span className={`block text-xs mt-0.5 font-semibold ${activeTab === 'materials' ? 'text-gray-300' : 'text-gray-500'}`}>
-                            {lessons.length} subtopic{lessons.length === 1 ? '' : 's'} & materials
-                        </span>
-                    </button>
+                {!isForumModule && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('materials')}
+                            className={`text-left p-5 rounded-md border-2 transition-colors ${
+                                activeTab === 'materials'
+                                    ? 'bg-[#111827] border-[#111827] text-white'
+                                    : 'bg-white border-[#E5E7EB] text-[#111827] hover:border-[#10B981]'
+                            }`}
+                        >
+                            <span className="block text-3xl mb-2" aria-hidden="true">📚</span>
+                            <span className="block font-extrabold text-base font-display">Module & Learning Materials</span>
+                            <span className={`block text-xs mt-0.5 font-semibold ${activeTab === 'materials' ? 'text-gray-300' : 'text-gray-500'}`}>
+                                {lessons.length} subtopic{lessons.length === 1 ? '' : 's'} & materials
+                            </span>
+                        </button>
 
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('quizzes')}
-                        className={`text-left p-5 rounded-md border-2 transition-colors ${
-                            activeTab === 'quizzes'
-                                ? 'bg-[#111827] border-[#111827] text-white'
-                                : 'bg-white border-[#E5E7EB] text-[#111827] hover:border-[#10B981]'
-                        }`}
-                    >
-                        <span className="block text-3xl mb-2" aria-hidden="true">📝</span>
-                        <span className="block font-extrabold text-base font-display">Quizzes (Optional Mini-Quiz)</span>
-                        <span className={`block text-xs mt-0.5 font-semibold ${activeTab === 'quizzes' ? 'text-gray-300' : 'text-gray-500'}`}>
-                            {quizzes.length} practice question{quizzes.length === 1 ? '' : 's'} · Optional
-                        </span>
-                    </button>
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('interactive')}
+                            className={`text-left p-5 rounded-md border-2 transition-colors ${
+                                activeTab === 'interactive'
+                                    ? 'bg-[#111827] border-[#111827] text-white'
+                                    : 'bg-white border-[#E5E7EB] text-[#111827] hover:border-[#10B981]'
+                            }`}
+                        >
+                            <span className="block text-3xl mb-2" aria-hidden="true">🎮</span>
+                            <span className="block font-extrabold text-base font-display">Aktiviti Interaktif</span>
+                            <span className={`block text-xs mt-0.5 font-semibold ${activeTab === 'interactive' ? 'text-gray-300' : 'text-gray-500'}`}>
+                                {interactiveSummary}
+                            </span>
+                        </button>
 
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('assessment')}
-                        className={`text-left p-5 rounded-md border-2 transition-colors ${
-                            activeTab === 'assessment'
-                                ? 'bg-[#111827] border-[#111827] text-white'
-                                : 'bg-white border-[#E5E7EB] text-[#111827] hover:border-[#10B981]'
-                        }`}
-                    >
-                        <span className="block text-3xl mb-2" aria-hidden="true">🎯</span>
-                        <span className="block font-extrabold text-base font-display">Final Assessment</span>
-                        <span className={`block text-xs mt-0.5 font-semibold ${activeTab === 'assessment' ? 'text-gray-300' : 'text-gray-500'}`}>
-                            {finals.length} course exam question{finals.length === 1 ? '' : 's'}
-                        </span>
-                    </button>
-                </div>
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('quizzes')}
+                            className={`text-left p-5 rounded-md border-2 transition-colors ${
+                                activeTab === 'quizzes'
+                                    ? 'bg-[#111827] border-[#111827] text-white'
+                                    : 'bg-white border-[#E5E7EB] text-[#111827] hover:border-[#10B981]'
+                            }`}
+                        >
+                            <span className="block text-3xl mb-2" aria-hidden="true">📝</span>
+                            <span className="block font-extrabold text-base font-display">Quizzes (Optional Mini-Quiz)</span>
+                            <span className={`block text-xs mt-0.5 font-semibold ${activeTab === 'quizzes' ? 'text-gray-300' : 'text-gray-500'}`}>
+                                {quizzes.length} practice question{quizzes.length === 1 ? '' : 's'} · Optional
+                            </span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('assessment')}
+                            className={`text-left p-5 rounded-md border-2 transition-colors ${
+                                activeTab === 'assessment'
+                                    ? 'bg-[#111827] border-[#111827] text-white'
+                                    : 'bg-white border-[#E5E7EB] text-[#111827] hover:border-[#10B981]'
+                            }`}
+                        >
+                            <span className="block text-3xl mb-2" aria-hidden="true">🎯</span>
+                            <span className="block font-extrabold text-base font-display">Final Assessment</span>
+                            <span className={`block text-xs mt-0.5 font-semibold ${activeTab === 'assessment' ? 'text-gray-300' : 'text-gray-500'}`}>
+                                {finals.length} course exam question{finals.length === 1 ? '' : 's'}
+                            </span>
+                        </button>
+                    </div>
+                )}
 
                 {/* CARD 1: MODULE & LEARNING MATERIALS */}
-                {activeTab === 'materials' && (
+                {!isForumModule && activeTab === 'materials' && (
                     <div className="space-y-6">
                         {/* 2-Step Sub-Tab Pill Switcher */}
                         <div className="flex flex-wrap gap-2">
@@ -489,18 +622,36 @@ export default function Edit({ course, module, assessments, finalAssessments = [
                                                                 >
                                                                     <option value="link">External Link</option>
                                                                     <option value="file">Upload Material</option>
+                                                                    <option value="forum">Discussion Forum</option>
                                                                 </select>
                                                             </div>
                                                             <div className="sm:col-span-2">
-                                                                <label className="block text-xs font-bold text-[#111827] mb-1">Subtopic Description</label>
+                                                                <label className="block text-xs font-bold text-[#111827] mb-1">
+                                                                    {lessonDraft.content_type === 'forum' ? 'Forum description (a question or instruction for learners)' : 'Subtopic Description'}
+                                                                </label>
                                                                 <textarea
                                                                     rows={2}
                                                                     value={lessonDraft.content}
                                                                     onChange={(e) => setLessonDraft((p) => ({ ...p, content: e.target.value }))}
                                                                     className="block w-full px-3 py-2 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none resize-y"
                                                                 />
+                                                                {lessonDraft.content_type === 'forum' && (
+                                                                    <label className="mt-2 flex items-center gap-2 text-xs font-bold text-[#111827] cursor-pointer">
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={Boolean(lessonDraft.post_first_message)}
+                                                                            onChange={(e) => setLessonDraft((p) => ({ ...p, post_first_message: e.target.checked }))}
+                                                                            className="h-4 w-4 accent-[#10B981]"
+                                                                        />
+                                                                        Also post this as the first message in the forum
+                                                                    </label>
+                                                                )}
                                                             </div>
-                                                            {lessonDraft.content_type === 'link' ? (
+                                                            {lessonDraft.content_type === 'forum' ? (
+                                                            <div className="sm:col-span-2 p-3 rounded-md border-2 border-[#E5E7EB] bg-white text-xs font-semibold text-gray-600">
+                                                                💬 Learners will see a discussion board here where they can talk with each other. No link or file needed.
+                                                            </div>
+                                                            ) : lessonDraft.content_type === 'link' ? (
                                                             <div className="sm:col-span-2 space-y-2">
                                                                 <label className="block text-xs font-bold text-[#111827] mb-1">Media URL (YouTube, Vimeo, or direct video)</label>
                                                                 <input
@@ -606,6 +757,15 @@ export default function Edit({ course, module, assessments, finalAssessments = [
                                                                         👁 Preview
                                                                     </button>
                                                                 )}
+                                                                {l.content_type === 'forum' && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setOpenForumLessonId((cur) => (cur === l.id ? null : l.id))}
+                                                                        className="px-2.5 py-1 text-xs font-extrabold text-[#111827] bg-white border border-[#E5E7EB] hover:border-[#111827] rounded transition-colors"
+                                                                    >
+                                                                        {openForumLessonId === l.id ? 'Hide discussion' : '💬 View discussion'}
+                                                                    </button>
+                                                                )}
                                                                 <button onClick={() => startLessonEdit(l)} className="text-amber-700 hover:text-amber-800 text-xs font-bold">Edit</button>
                                                                 <button onClick={() => deleteLesson(l)} className="text-red-600 hover:text-red-700 text-xs font-bold">Delete</button>
                                                             </div>
@@ -614,6 +774,11 @@ export default function Edit({ course, module, assessments, finalAssessments = [
                                                             {l.content_type && <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5E7EB] uppercase">{l.content_type}</span>}
                                                             {l.content_url && <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5E7EB]">has media</span>}
                                                         </div>
+                                                        {l.content_type === 'forum' && openForumLessonId === l.id && (
+                                                            <div className="mt-3">
+                                                                <ForumPanel courseId={course.id} moduleId={module.id} lessonId={l.id} title={l.title} description={l.content} />
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 )
                                             ))
@@ -641,14 +806,27 @@ export default function Edit({ course, module, assessments, finalAssessments = [
                                                 {lessonErrors.title && <p className="mt-2 text-red-600 text-sm font-medium">{lessonErrors.title}</p>}
                                             </div>
                                             <div className="sm:col-span-2">
-                                                <label className="block text-sm font-bold text-[#111827] mb-2">Subtopic Description</label>
+                                                <label className="block text-sm font-bold text-[#111827] mb-2">
+                                                    {newLesson.content_type === 'forum' ? 'Forum description (a question or instruction for learners)' : 'Subtopic Description'}
+                                                </label>
                                                 <textarea
-                                                    rows={2}
+                                                    rows={newLesson.content_type === 'forum' ? 3 : 2}
                                                     value={newLesson.content}
                                                     onChange={(e) => setNewLesson((p) => ({ ...p, content: e.target.value }))}
-                                                    placeholder="What will learners learn here?"
+                                                    placeholder={newLesson.content_type === 'forum' ? 'e.g. Share one real-life example of a fraction and explain it.' : 'What will learners learn here?'}
                                                     className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md sm:text-sm text-[#111827] resize-y focus:bg-white focus:border-[#10B981] focus:outline-none"
                                                 />
+                                                {newLesson.content_type === 'forum' && (
+                                                    <label className="mt-2 flex items-center gap-2 text-xs font-bold text-[#111827] cursor-pointer">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={Boolean(newLesson.post_first_message)}
+                                                            onChange={(e) => setNewLesson((p) => ({ ...p, post_first_message: e.target.checked }))}
+                                                            className="h-4 w-4 accent-[#10B981]"
+                                                        />
+                                                        Also post this as the first message in the forum
+                                                    </label>
+                                                )}
                                             </div>
                                             <div className="sm:col-span-2">
                                                 <label className="block text-sm font-bold text-[#111827] mb-2">Material Type</label>
@@ -662,9 +840,16 @@ export default function Edit({ course, module, assessments, finalAssessments = [
                                                 >
                                                     <option value="link">External Link (YouTube, Vimeo, mp4)</option>
                                                     <option value="file">Upload Material (PDF, DOCX, Video)</option>
+                                                    {newLesson.content_type === 'forum' && (
+                                                        <option value="forum">Discussion Forum</option>
+                                                    )}
                                                 </select>
                                             </div>
-                                            {newLesson.content_type === 'link' ? (
+                                            {newLesson.content_type === 'forum' ? (
+                                            <div className="sm:col-span-2 p-3 rounded-md border-2 border-[#E5E7EB] bg-white text-xs font-semibold text-gray-600">
+                                            💬 Learners will see a discussion board here where they can talk with each other. No link or file needed.
+                                                            </div>
+                                                            ) : newLesson.content_type === 'link' ? (
                                             <div className="sm:col-span-2 space-y-2">
                                                 <label className="block text-sm font-bold text-[#111827] mb-2">Media URL (YouTube, Vimeo, or direct video)</label>
                                                 <input
@@ -750,8 +935,87 @@ export default function Edit({ course, module, assessments, finalAssessments = [
                     </div>
                 )}
 
+                {/* CARD: AKTIVITI INTERAKTIF */}
+                {!isForumModule && activeTab === 'interactive' && (
+                    <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6">
+                        <div>
+                            <h2 className="text-xl font-extrabold text-[#111827] font-display">Aktiviti Interaktif</h2>
+                            <p className="text-sm text-gray-500 font-semibold mt-1">
+                                Step 2 on the learner page. Choose whether this chapter has hands-on activities and which ones learners see.
+                            </p>
+                        </div>
+
+                        <label className="flex items-center gap-3 p-4 rounded-md border-2 border-[#E5E7EB] cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={interactiveEnabled}
+                                onChange={(e) => setInteractiveEnabled(e.target.checked)}
+                                className="h-5 w-5 accent-[#10B981]"
+                            />
+                            <span>
+                                <span className="block font-extrabold text-sm text-[#111827]">Include Aktiviti Interaktif in this chapter</span>
+                                <span className="block text-xs text-gray-500 font-semibold">
+                                    Turn off to hide step 2 completely. Learners go from Video straight to Nota Ringkas.
+                                </span>
+                            </span>
+                        </label>
+
+                        {interactiveEnabled && (
+                            <div className="space-y-5">
+                                <p className="text-xs font-bold text-gray-500">
+                                    Select the activities to offer. Leave all unticked to use the automatic activity for the course level.
+                                </p>
+                                {Object.entries(YEAR_LEVEL_LABELS).map(([year, label]) => {
+                                    const modes = MANIPULATIVE_MODES.filter((m) => String(m.year) === year);
+                                    if (modes.length === 0) return null;
+                                    return (
+                                        <div key={year}>
+                                            <p className="text-[10px] font-black uppercase tracking-wider text-gray-500 mb-2">{label}</p>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                {modes.map((mode) => {
+                                                    const on = interactiveSelected.includes(mode.id);
+                                                    return (
+                                                        <label
+                                                            key={mode.id}
+                                                            className={`flex items-start gap-3 p-3 rounded-md border-2 cursor-pointer transition-colors ${
+                                                                on ? 'border-[#10B981] bg-[#D1FAE5]' : 'border-[#E5E7EB] hover:border-[#111827]'
+                                                            }`}
+                                                        >
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={on}
+                                                                onChange={() => toggleInteractiveMode(mode.id)}
+                                                                className="mt-1 h-4 w-4 accent-[#10B981]"
+                                                            />
+                                                            <span>
+                                                                <span className="block font-extrabold text-sm text-[#111827]">{mode.shortLabel}</span>
+                                                                <span className="block text-xs text-gray-600 font-semibold">{mode.title}</span>
+                                                            </span>
+                                                        </label>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+
+                        <div className="flex justify-end pt-2 border-t-2 border-[#E5E7EB]">
+                            <button
+                                type="button"
+                                onClick={saveInteractive}
+                                disabled={interactiveSaving}
+                                className="px-5 py-2.5 rounded-md bg-[#111827] text-white font-extrabold text-sm disabled:opacity-50"
+                            >
+                                {interactiveSaving ? 'Saving...' : 'Save Activities'}
+                            </button>
+                        </div>
+                    </div>
+                )}
+
                 {/* CARD 2: QUIZZES (OPTIONAL MINI-QUIZ) */}
-                {activeTab === 'quizzes' && (
+                {!isForumModule && activeTab === 'quizzes' && (
                     <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                             <div>
@@ -842,7 +1106,7 @@ export default function Edit({ course, module, assessments, finalAssessments = [
                 )}
 
                 {/* CARD 3: FINAL ASSESSMENT */}
-                {activeTab === 'assessment' && (
+                {!isForumModule && activeTab === 'assessment' && (
                     <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                             <div>

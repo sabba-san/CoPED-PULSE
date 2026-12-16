@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\CourseChatController;
+use App\Http\Controllers\ForumPostController;
 use App\Http\Controllers\Learner\AssessmentController;
 use App\Http\Controllers\Learner\CatalogController;
 use App\Http\Controllers\Learner\CertificateController;
@@ -342,4 +343,7 @@ Route::middleware('auth')->group(function () {
     Route::get('courses/{course}/chat/messages', [CourseChatController::class, 'index'])->name('courses.chat.messages.index');
     Route::post('courses/{course}/chat/messages', [CourseChatController::class, 'store'])->name('courses.chat.messages.store');
     Route::post('courses/{course}/chat/mark-read', [CourseChatController::class, 'markRead'])->name('courses.chat.mark-read');
+    Route::get('courses/{course}/forum/posts', [ForumPostController::class, 'index'])->name('courses.forum.posts.index');
+    Route::post('courses/{course}/forum/posts', [ForumPostController::class, 'store'])->name('courses.forum.posts.store');
+    Route::delete('courses/{course}/forum/posts/{post}', [ForumPostController::class, 'destroy'])->name('courses.forum.posts.destroy');
 });

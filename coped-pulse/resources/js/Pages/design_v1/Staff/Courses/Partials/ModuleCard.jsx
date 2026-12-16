@@ -90,9 +90,18 @@ export default function ModuleCard({
                         type="button"
                         onClick={() => setCollapsed(!collapsed)}
                         aria-label={collapsed ? 'Expand topic' : 'Collapse topic'}
-                        className="mt-0.5 w-6 h-6 rounded border border-[#D1D5DB] bg-white hover:bg-[#F3F4F6] text-gray-600 flex items-center justify-center shrink-0 text-xs"
+                        aria-expanded={!collapsed}
+                        className="mt-0.5 w-8 h-8 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#BFDBFE] hover:bg-[#EFF6FF] flex items-center justify-center shrink-0 transition-colors"
                     >
-                        {collapsed ? '▸' : '▾'}
+                        <svg
+                            className={`w-4 h-4 text-[#64748B] transition-transform ${collapsed ? '' : 'rotate-180'}`}
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                        >
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
                     </button>
 
                     <div className="flex-1 min-w-0">
@@ -139,19 +148,6 @@ export default function ModuleCard({
                                 >
                                     {module.title}
                                 </Link>
-                                {editMode && (
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setTitleDraft(module.title || '');
-                                            setIsEditingTitle(true);
-                                        }}
-                                        title="Rename topic title"
-                                        className="text-xs px-2 py-0.5 rounded border border-[#D1D5DB] bg-white hover:bg-[#F3F4F6] text-gray-600 font-medium transition-colors"
-                                    >
-                                        Rename
-                                    </button>
-                                )}
                             </div>
                         )}
                     </div>

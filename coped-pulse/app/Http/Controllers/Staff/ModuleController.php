@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\StoreModuleRequest;
 use App\Http\Requests\Staff\UpdateModuleRequest;
 use App\Models\Course;
+use App\Models\ForumPost;
 use App\Models\Module;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -67,10 +68,10 @@ class ModuleController extends Controller
         // Handle File Upload if a document/slide is uploaded
         if ($request->hasFile('file')) {
             $file = $request->file('file');
-            $filename = time() . '_' . preg_replace('/\s+/', '_', $file->getClientOriginalName());
+            $filename = time().'_'.preg_replace('/\s+/', '_', $file->getClientOriginalName());
             $filePath = $file->storeAs('modules', $filename, 'public');
             $validated['content_type'] = 'file';
-            $validated['media_url'] = '/storage/' . $filePath;
+            $validated['media_url'] = '/storage/'.$filePath;
         }
 
         $module = $course->modules()->create([
@@ -102,16 +103,21 @@ class ModuleController extends Controller
 
         if ($request->hasFile('file')) {
             $file = $request->file('file');
-            $filename = time() . '_' . preg_replace('/\s+/', '_', $file->getClientOriginalName());
+            $filename = time().'_'.preg_replace('/\s+/', '_', $file->getClientOriginalName());
             $filePath = $file->storeAs('modules', $filename, 'public');
             $validated['content_type'] = 'file';
-            $validated['media_url'] = '/storage/' . $filePath;
+            $validated['media_url'] = '/storage/'.$filePath;
         }
 
         $module->update(
-            Arr::only($validated, ['title', 'description', 'content_type', 'media_url'])
+            Arr::only($validated, ['title', 'description', 'content_type', 'media_url', 'interactive_modes'])
             + $this->videoAttributes($validated)
         );
+
+        $module->refresh();
+        if ($module->content_type === 'forum' && $request->boolean('post_first_message') && filled($module->description)) {
+            ForumPost::postPrompt($module, null, $request->user(), $module->description);
+        }
 
         return redirect()->back()->with('success', 'Module updated successfully!');
     }

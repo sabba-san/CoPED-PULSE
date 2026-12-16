@@ -315,10 +315,11 @@ export default function Edit({
         });
     };
 
-    const addModule = () => {
+    const addModule = (kind = 'link') => {
+        const isForum = kind === 'forum';
         router.post(route('staff.courses.modules.store', course.id), {
-            title: 'Untitled Module',
-            content_type: 'link',
+            title: isForum ? 'Discussion Forum' : 'Untitled Module',
+            content_type: isForum ? 'forum' : 'link',
         });
     };
 
@@ -747,15 +748,6 @@ export default function Edit({
                                             </p>
                                         )}
                                     </div>
-                                    {editMode && (
-                                        <button
-                                            type="button"
-                                            onClick={addModule}
-                                            className="px-4 py-2 text-xs font-semibold text-white bg-[#111827] hover:bg-gray-800 rounded transition-colors shrink-0"
-                                        >
-                                            + Add topic
-                                        </button>
-                                    )}
                                 </div>
 
                                 {/* Topic Sections List */}
@@ -782,7 +774,7 @@ export default function Edit({
                                             {editMode && (
                                                 <button
                                                     type="button"
-                                                    onClick={addModule}
+                                                    onClick={() => addModule()}
                                                     className="px-4 py-2 text-xs font-semibold text-white bg-[#111827] hover:bg-gray-800 rounded"
                                                 >
                                                     + Add first topic
@@ -825,10 +817,17 @@ export default function Edit({
                                     <div className="pt-2">
                                         <button
                                             type="button"
-                                            onClick={addModule}
-                                            className="w-full py-2.5 text-xs font-semibold text-[#111827] bg-white border border-dashed border-[#D1D5DB] rounded hover:bg-[#F3F4F6] transition-colors"
+                                            onClick={() => addModule()}
+                                            className="w-full py-2.5 text-xs font-semibold text-white bg-[#111827] hover:bg-gray-800 rounded transition-colors"
                                         >
                                             + Add topic section
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => addModule('forum')}
+                                            className="mt-2 w-full py-2.5 text-xs font-semibold text-white bg-[#111827] hover:bg-gray-800 rounded transition-colors"
+                                        >
+                                            + Add discussion forum chapter
                                         </button>
                                     </div>
                                 )}
@@ -2215,6 +2214,23 @@ export default function Edit({
                                 </p>
                                 <span className="inline-block mt-3 text-[11px] font-bold text-[#10B981]">
                                     Upload Document →
+                                </span>
+                            </Link>
+
+                            {/* Tile: Discussion Forum subtopic */}
+                            <Link
+                                href={`${route('staff.courses.modules.edit', [course.id, activityModalModule.id])}?tab=materials&subtab=subtopics&type=forum`}
+                                className="p-4 rounded-md border-2 border-[#E5E7EB] hover:border-[#10B981] hover:bg-[#F9FAFB] text-left transition-all group"
+                            >
+                                <span className="text-3xl block mb-2">💬</span>
+                                <h4 className="font-extrabold text-sm text-[#111827] group-hover:text-[#10B981]">
+                                    Discussion Forum
+                                </h4>
+                                <p className="text-xs text-gray-500 mt-1">
+                                    Let learners discuss and chat with each other, starting from your question.
+                                </p>
+                                <span className="inline-block mt-3 text-[11px] font-bold text-[#10B981]">
+                                    Add Forum →
                                 </span>
                             </Link>
 

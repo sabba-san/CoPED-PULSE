@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\AuthorizesCourseAccess;
 use App\Models\Course;
 use App\Models\CourseMessage;
 use App\Models\Enrollment;
@@ -11,39 +12,7 @@ use Illuminate\Http\Request;
 
 class CourseChatController extends Controller
 {
-    /**
-     * Authorize user access to the course chat.
-     */
-    protected function authorizeCourseAccess($user, Course $course): void
-    {
-        if (! $user) {
-            abort(401);
-        }
-
-        if ($user->isCoordinator() || $user->isPlatformStaff()) {
-            return;
-        }
-
-        if ($course->instructor_id === $user->id) {
-            return;
-        }
-
-        if ($user->isStaff() && $course->organization_id && $course->organization_id === $user->organization_id) {
-            return;
-        }
-
-        if ($user->isLearner()) {
-            $isEnrolled = Enrollment::where('user_id', $user->id)
-                ->where('course_id', $course->id)
-                ->exists();
-
-            if ($isEnrolled) {
-                return;
-            }
-        }
-
-        abort(403, 'Unauthorized access to course chat.');
-    }
+    use AuthorizesCourseAccess;
 
     /**
      * List chat messages for the course.
@@ -51,7 +20,7 @@ class CourseChatController extends Controller
     public function index(Request $request, Course $course): JsonResponse
     {
         $user = $request->user();
-        $this->authorizeCourseAccess($user, $course);
+        $this->authorizeCourseAccess($user, $course, 'Unauthorized access to course chat.');
 
         $query = CourseMessage::where('course_id', $course->id);
 
@@ -69,8 +38,8 @@ class CourseChatController extends Controller
                         $sub->where('created_at', '>=', $enrollmentDate);
                     }
                 })
-                ->orWhere('sender_id', $user->id)
-                ->orWhere('recipient_id', $user->id);
+                    ->orWhere('sender_id', $user->id)
+                    ->orWhere('recipient_id', $user->id);
             });
         }
 
@@ -88,7 +57,7 @@ class CourseChatController extends Controller
     public function store(Request $request, Course $course): JsonResponse|RedirectResponse
     {
         $user = $request->user();
-        $this->authorizeCourseAccess($user, $course);
+        $this->authorizeCourseAccess($user, $course, 'Unauthorized access to course chat.');
 
         $validated = $request->validate([
             'body' => ['required', 'string', 'max:5000'],
@@ -118,7 +87,7 @@ class CourseChatController extends Controller
     public function markRead(Request $request, Course $course): JsonResponse|RedirectResponse
     {
         $user = $request->user();
-        $this->authorizeCourseAccess($user, $course);
+        $this->authorizeCourseAccess($user, $course, 'Unauthorized access to course chat.');
 
         $query = CourseMessage::where('course_id', $course->id)
             ->whereNull('read_at')
@@ -137,7 +106,7 @@ class CourseChatController extends Controller
                         $sub->where('created_at', '>=', $enrollmentDate);
                     }
                 })
-                ->orWhere('recipient_id', $user->id);
+                    ->orWhere('recipient_id', $user->id);
             });
         } else {
             $query->where(function ($q) use ($user) {

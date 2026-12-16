@@ -31,6 +31,9 @@ export default function LearnerLayout({ children, wide = false }) {
                                 <span className="text-sm sm:text-xl font-display font-black tracking-tight text-[#111827]">
                                     CoPED PULSE
                                 </span>
+                                <span className="hidden sm:inline px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-[#111827] text-white">
+                                    Learner
+                                </span>
                             </Link>
                             
                             <div className="hidden md:flex space-x-2">

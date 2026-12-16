@@ -20,6 +20,7 @@ import VideoPlayer from './Partials/VideoPlayer';
 import MathPlayground from './Partials/MathPlayground';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
 import FormattedGuide from '@/Components/FormattedGuide';
+import ForumPanel from '@/Components/ForumPanel';
 import { safeUrl, formatEmbedUrl, getYouTubeId, isVideoUrl, isPdfFile } from '@/Utils/mediaUtils';
 import { renderMathText } from '@/Utils/mathTypography';
 
@@ -734,7 +735,62 @@ export default function Learn({
             course?.academic_year?.includes('KSSM')
     );
 
-    const activeChapterSteps = isKssrCourse ? SCHOOL_CHAPTER_STEPS : CERT_CHAPTER_STEPS;
+    // Instructor opt-out: an empty interactive_modes list hides the Aktiviti Interaktif step for that chapter.
+    const interactiveEnabled = !(
+        Array.isArray(activeModule?.interactive_modes) && activeModule.interactive_modes.length === 0
+    );
+    const hasInteractiveStep = isKssrCourse && interactiveEnabled;
+    // Forum chapters / subtopics replace the step-by-step stage with a shared discussion board.
+    const forumView =
+        selectedLesson?.contentType === 'forum'
+            ? { lessonId: selectedLesson.id, title: selectedLesson.title, description: selectedLesson.content }
+            : activeModule?.content_type === 'forum'
+            ? { lessonId: null, title: activeModule.title, description: activeModule.description }
+            : null;
+    // Subtopic switcher pills, shared by the chapter stage and the forum stage.
+    const renderSubtopicPills = () => (
+        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            {activeLessons.map((lesson, lIdx) => {
+                const isSelectedSub = selectedLesson?.id === lesson.id;
+                const isSubDone = doneLessonSet.has(lesson.id);
+                const lessonSafe = safeUrl(lesson.content_url);
+                const isPdf = isPdfFile(lessonSafe, lesson.content_type);
+                const isVideo = isVideoUrl(lessonSafe, lesson.content_type);
+                const isForumPill = lesson.content_type === 'forum';
+                const pillIcon = isForumPill ? '💬' : isPdf ? '📄' : isVideo ? '▶' : '📖';
+                const pillShortLabel = isForumPill
+                    ? (isKssrCourse ? 'Forum Perbincangan' : 'Discussion Forum')
+                    : isPdf
+                    ? (isKssrCourse ? 'Buku Teks PDF' : 'Material PDF')
+                    : isVideo
+                    ? (isKssrCourse ? 'Video Topik' : 'Topic Video')
+                    : (isKssrCourse ? 'Nota Panduan' : 'Study Guide');
+
+                return (
+                    <button
+                        key={lesson.id}
+                        type="button"
+                        onClick={() => selectSubtopic(activeModule.id, lesson)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${
+                            isSelectedSub
+                                ? 'border-2 border-[#2563EB] bg-[#EFF6FF] text-[#1E40AF] font-extrabold'
+                                : 'border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#CBD5E1]'
+                        }`}
+                    >
+                        <span>{pillIcon}</span>
+                        <span>{activeIndex + 1}.{lIdx + 1} {pillShortLabel}</span>
+                    </button>
+                );
+            })}
+        </div>
+    );
+
+    const activeChapterSteps = isKssrCourse
+        ? SCHOOL_CHAPTER_STEPS.filter((s) => s.id !== 'interact' || interactiveEnabled).map((s, i) => ({
+              ...s,
+              label: s.label.replace(/^\d+\./, `${i + 1}.`),
+          }))
+        : CERT_CHAPTER_STEPS;
 
     // Step sequence: 'watch' | 'interact' (school) | 'guide' | 'quiz'
     const [chapterStep, setChapterStep] = useState('watch');
@@ -1493,18 +1549,12 @@ export default function Learn({
                                                             }`}
                                                         >
                                                             <span className="flex items-center gap-2 min-w-0 flex-1">
-                                                                {/* Status Icon / Chevron */}
-                                                                <span
-                                                                    className={`w-4 h-4 rounded flex items-center justify-center shrink-0 text-[10px] font-black ${
-                                                                        isChecked
-                                                                            ? 'bg-[#10B981] text-white'
-                                                                            : isActive
-                                                                            ? 'text-[#2563EB]'
-                                                                            : 'text-[#94A3B8]'
-                                                                    }`}
-                                                                >
-                                                                    {isChecked ? '✓' : isExpanded ? '▼' : '▶'}
-                                                                </span>
+                                                                {/* Completed tick */}
+                                                                {isChecked && (
+                                                                    <span className="w-4 h-4 rounded flex items-center justify-center shrink-0 text-[10px] font-black bg-[#10B981] text-white">
+                                                                        ✓
+                                                                    </span>
+                                                                )}
 
                                                                 {/* Single-line Chapter Title */}
                                                                 <span
@@ -1522,13 +1572,9 @@ export default function Learn({
 
                                                             {/* Right Status / Fraction */}
                                                             <span className="shrink-0 flex items-center gap-1">
-                                                                {isChecked ? (
-                                                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                                                        ✓
-                                                                    </span>
-                                                                ) : mLessons.length > 0 ? (
+                                                                {mLessons.length > 0 ? (
                                                                     <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
-                                                                        {doneSubCount}/{mLessons.length}
+                                                                        {isChecked ? mLessons.length : doneSubCount}/{mLessons.length}
                                                                     </span>
                                                                 ) : (
                                                                     <span
@@ -1538,8 +1584,21 @@ export default function Learn({
                                                                                 : 'bg-gray-100 text-gray-700 border-gray-200'
                                                                         }`}
                                                                     >
-                                                                        {isEmbed ? 'EMBED' : 'LINK'}
+                                                                        {m.content_type === 'forum' ? 'FORUM' : isEmbed ? 'EMBED' : 'LINK'}
                                                                     </span>
+                                                                )}
+                                                                {mLessons.length > 0 && (
+                                                                    <svg
+                                                                        className={`w-4 h-4 transition-transform ${
+                                                                            isActive ? 'text-[#2563EB]' : 'text-[#94A3B8]'
+                                                                        } ${isExpanded ? 'rotate-180' : ''}`}
+                                                                        fill="none"
+                                                                        stroke="currentColor"
+                                                                        viewBox="0 0 24 24"
+                                                                        aria-hidden="true"
+                                                                    >
+                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m19 9-7 7-7-7" />
+                                                                    </svg>
                                                                 )}
                                                             </span>
                                                         </button>
@@ -1552,8 +1611,9 @@ export default function Learn({
                                                                     const lessonSafe = safeUrl(lesson.content_url);
                                                                     const isPdf = isPdfFile(lessonSafe, lesson.content_type);
                                                                     const isVideo = isVideoUrl(lessonSafe, lesson.content_type);
-                                                                    const icon = isPdf ? '📄' : isVideo ? '▶' : '📖';
-                                                                    const pillLabel = isPdf ? 'PDF' : isVideo ? 'VIDEO' : 'GUIDE';
+                                                                    const isForumLesson = lesson.content_type === 'forum';
+                                                                    const icon = isForumLesson ? '💬' : isPdf ? '📄' : isVideo ? '▶' : '📖';
+                                                                    const pillLabel = isForumLesson ? 'FORUM' : isPdf ? 'PDF' : isVideo ? 'VIDEO' : 'GUIDE';
 
                                                                     const cleanSubTitle = lesson.title.replace(/^Subtopik\s*[\d.]+\s*[:\-]\s*/i, '');
                                                                     const displayTitle = `${idx + 1}.${lIdx + 1} ${cleanSubTitle}`;
@@ -1584,7 +1644,7 @@ export default function Learn({
 
                                                                             <span
                                                                                 className={`shrink-0 text-[9px] font-black uppercase px-1.5 py-0.5 rounded border ${
-                                                                                    isSubDone
+                                                                                    isSubDone && !isForumLesson
                                                                                         ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                                                                                         : isPdf
                                                                                         ? 'bg-rose-50 text-rose-700 border-rose-200'
@@ -1593,7 +1653,7 @@ export default function Learn({
                                                                                         : 'bg-gray-100 text-gray-700 border-gray-200'
                                                                                 }`}
                                                                             >
-                                                                                {isSubDone ? '✓' : pillLabel}
+                                                                                {isSubDone && !isForumLesson ? '✓' : pillLabel}
                                                                             </span>
                                                                         </div>
                                                                     );
@@ -1679,6 +1739,47 @@ export default function Learn({
                             >
                                 {renderShowCourseMenuButton()}
                                 {activeModule ? (
+                                    forumView ? (
+                                        <div
+                                            id="course-stage-top"
+                                            className="scroll-mt-20 bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 space-y-4"
+                                        >
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <div className="min-w-0">
+                                                    <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">
+                                                        {activeModule.title.replace(/\s*\(Fokus Ujian Rintis\)/i, '')}
+                                                    </p>
+                                                    <h2 className="font-display font-extrabold text-base sm:text-xl text-[#0F172A] truncate">
+                                                        {forumView.title}
+                                                    </h2>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={toggleCurrentViewComplete}
+                                                    className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                                                        isCurrentViewDone
+                                                            ? 'bg-[#ECFDF5] text-[#065F46] border-[#10B981] hover:bg-emerald-100'
+                                                            : 'bg-white text-[#475569] border-[#E2E8F0] hover:border-[#2563EB]'
+                                                    }`}
+                                                >
+                                                    <span>{isCurrentViewDone ? '✓' : '☐'}</span>
+                                                    <span>
+                                                        {isCurrentViewDone
+                                                            ? isKssrCourse ? 'Selesai' : 'Completed'
+                                                            : isKssrCourse ? 'Tandakan Selesai' : 'Mark Complete'}
+                                                    </span>
+                                                </button>
+                                            </div>
+                                            {activeLessons.length > 0 && renderSubtopicPills()}
+                                            <ForumPanel
+                                                courseId={course.id}
+                                                moduleId={activeModule.id}
+                                                lessonId={forumView.lessonId}
+                                                description={forumView.description}
+                                                title={isKssrCourse ? 'Forum Perbincangan' : 'Discussion Forum'}
+                                            />
+                                        </div>
+                                    ) : (
                                     <div
                                         id="course-stage-top"
                                         className="scroll-mt-20 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden"
@@ -1768,39 +1869,7 @@ export default function Learn({
                                                 </div>
 
                                                 {/* Quick Subtopic Switcher Pills (Tab 1 Video & Guides) */}
-                                                {chapterStep !== 'interact' && activeLessons.length > 0 && (
-                                                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                                        {activeLessons.map((lesson, lIdx) => {
-                                                            const isSelectedSub = selectedLesson?.id === lesson.id;
-                                                            const isSubDone = doneLessonSet.has(lesson.id);
-                                                            const lessonSafe = safeUrl(lesson.content_url);
-                                                            const isPdf = isPdfFile(lessonSafe, lesson.content_type);
-                                                            const isVideo = isVideoUrl(lessonSafe, lesson.content_type);
-                                                            const pillIcon = isPdf ? '📄' : isVideo ? '▶' : '📖';
-                                                            const pillShortLabel = isPdf
-                                                                ? (isKssrCourse ? 'Buku Teks PDF' : 'Textbook PDF')
-                                                                : isVideo
-                                                                ? (isKssrCourse ? 'Video Topik' : 'Topic Video')
-                                                                : (isKssrCourse ? 'Nota Panduan' : 'Study Guide');
-
-                                                            return (
-                                                                <button
-                                                                    key={lesson.id}
-                                                                    type="button"
-                                                                    onClick={() => selectSubtopic(activeModule.id, lesson)}
-                                                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${
-                                                                        isSelectedSub
-                                                                            ? 'border-2 border-[#2563EB] bg-[#EFF6FF] text-[#1E40AF] font-extrabold'
-                                                                            : 'border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#CBD5E1]'
-                                                                    }`}
-                                                                >
-                                                                    <span>{isSubDone ? '✓' : pillIcon}</span>
-                                                                    <span>{activeIndex + 1}.{lIdx + 1} {pillShortLabel}</span>
-                                                                </button>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                )}
+                                                {chapterStep !== 'interact' && activeLessons.length > 0 && renderSubtopicPills()}
                                             </div>
 
                                             {/* Auto-Completed Flat Toast Banner */}
@@ -1883,12 +1952,14 @@ export default function Learn({
                                                         </button>
                                                         <button
                                                             type="button"
-                                                            onClick={() => goToStep(isKssrCourse ? 'interact' : 'guide')}
+                                                            onClick={() => goToStep(hasInteractiveStep ? 'interact' : 'guide')}
                                                             className={BTN_PRIMARY}
                                                         >
                                                             <span>
-                                                                {isKssrCourse
+                                                                {hasInteractiveStep
                                                                     ? 'Next: 🎮 Aktiviti Interaktif →'
+                                                                    : isKssrCourse
+                                                                    ? 'Seterusnya: 📖 Nota Ringkas →'
                                                                     : 'Next: Study Guide & Notes →'}
                                                             </span>
                                                         </button>
@@ -1897,12 +1968,13 @@ export default function Learn({
                                             )}
 
                                             {/* STEP 2 (SCHOOL MODE): INTERACTIVE TEXTBOOK MANIPULATIVES */}
-                                            {chapterStep === 'interact' && (
+                                            {chapterStep === 'interact' && hasInteractiveStep && (
                                                 <div className="space-y-4">
                                                     <MathPlayground
                                                         yearLevel={kssrYearLevel}
                                                         moduleIndex={activeIndex}
                                                         moduleTitle={activeModule?.title || ''}
+                                                        allowedModes={activeModule?.interactive_modes}
                                                         onCompleteStep={() => goToStep('guide')}
                                                     />
 
@@ -2026,11 +2098,11 @@ export default function Learn({
                                                     <div className="pt-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                                                         <button
                                                             type="button"
-                                                            onClick={() => goToStep(isKssrCourse ? 'interact' : 'watch')}
+                                                            onClick={() => goToStep(hasInteractiveStep ? 'interact' : 'watch')}
                                                             className={BTN_SECONDARY}
                                                         >
                                                             <span>
-                                                                {isKssrCourse ? '← Kembali ke Aktiviti' : '← Back to Video'}
+                                                                {hasInteractiveStep ? '← Kembali ke Aktiviti' : isKssrCourse ? '← Kembali ke Video' : '← Back to Video'}
                                                             </span>
                                                         </button>
                                                         <button
@@ -2281,6 +2353,7 @@ export default function Learn({
                                             )}
                                         </div>
                                     </div>
+                                    )
                                 ) : (
                                     <div className="bg-white border border-dashed border-[#CBD5E1] rounded-xl p-12 text-center">
                                         <p className="text-[#64748B] font-medium text-sm">
@@ -2847,9 +2920,9 @@ export default function Learn({
                         {/* Course Discussion Header */}
                         <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
-                                <h3 className="text-sm font-black uppercase tracking-wider text-[#0F172A]">
-                                    Course Discussions &amp; Inquiries
-                                </h3>
+                                <h2 className="font-display font-extrabold text-xl text-[#0F172A]">
+                                    Chat with Instructor
+                                </h2>
                                 <p className="text-xs text-[#64748B] mt-0.5">
                                     Ask questions directly to your instructor or collaborate with classmates in the course group chat.
                                 </p>
@@ -2874,7 +2947,6 @@ export default function Learn({
                                 }`}
                             >
                                 <div className="flex items-center gap-1.5 min-w-0">
-                                    <span>💬</span>
                                     <span className="truncate">Instructor Q&amp;A</span>
                                 </div>
                                 <span className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
@@ -2894,7 +2966,6 @@ export default function Learn({
                                 }`}
                             >
                                 <div className="flex items-center gap-1.5 min-w-0">
-                                    <span>📢</span>
                                     <span className="truncate">Class Group</span>
                                 </div>
                                 <span className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
@@ -2910,9 +2981,6 @@ export default function Learn({
                             {/* Feed Header */}
                             <div className="p-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div className="flex items-center gap-3">
-                                    <span className="w-9 h-9 rounded-full bg-[#2563EB] text-white flex items-center justify-center text-sm font-bold shrink-0">
-                                        {chatMode === 'direct' ? '👨‍🏫' : '📢'}
-                                    </span>
                                     <div>
                                         <h3 className="text-sm font-extrabold text-[#0F172A]">
                                             {chatMode === 'direct'
@@ -2935,7 +3003,6 @@ export default function Learn({
                             <div ref={chatContainerRef} className="p-4 sm:p-5 overflow-y-auto space-y-3 bg-[#F8FAFC] min-h-[380px] max-h-[460px]">
                                 {activeChatMessages.length === 0 ? (
                                     <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-2">
-                                        <span className="text-3xl">💬</span>
                                         <h4 className="text-sm font-bold text-[#334155]">
                                             No messages here yet.
                                         </h4>

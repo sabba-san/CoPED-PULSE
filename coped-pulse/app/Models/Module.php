@@ -20,12 +20,14 @@ class Module extends Model
         'order',
         'duration',
         'transcript',
+        'interactive_modes',
     ];
 
     protected $casts = [
         'order' => 'integer',
         'content_type' => 'string',
         'duration' => 'integer',
+        'interactive_modes' => 'array',
     ];
 
     public function course(): BelongsTo
