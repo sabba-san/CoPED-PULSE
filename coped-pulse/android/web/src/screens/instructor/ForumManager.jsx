@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Megaphone, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
 import { CourseForumsPanel } from '../../components/CourseForumsPanel';
-import { ForumIcon, ForumStateChips, ForumTypeBadge, InlineConfirm } from '../../components/ForumThreadView';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { ForumIcon, ForumStateChips, ForumTypeBadge } from '../../components/ForumThreadView';
 import {
   createForum,
   deleteForum,
@@ -15,7 +16,8 @@ import {
   useForumVersion,
 } from '../../data/forumStore';
 import { useI18n } from '../../i18n/I18nContext';
-import { FieldError, inputCls, labelCls, ToggleSwitch } from './instructorUi';
+import { pushBackHandler } from '../../utils/backStack';
+import { ChipGroup, FieldError, inputCls, labelCls, ToggleSwitch } from './instructorUi';
 
 const TYPE_HINT_KEYS = {
   standard: 'forum.typeStandardHint',
@@ -49,10 +51,10 @@ function ForumForm({ course, forum, viewer, onDone, onCancel }) {
     if (form.type !== 'standard' && form.description.trim().length < 5) next.description = t('forum.errPrompt');
     setErrors(next);
     if (Object.keys(next).length) return;
-    if (isEdit) {
-      updateForum(forum.id, form);
-    } else {
-      createForum(course.id, form, viewer);
+    const saved = isEdit ? updateForum(forum.id, form) : createForum(course.id, form, viewer);
+    if (!saved) {
+      setErrors({ storage: t('assign.errStorage') });
+      return;
     }
     onDone?.(isEdit);
   };
@@ -119,17 +121,15 @@ function ForumForm({ course, forum, viewer, onDone, onCancel }) {
         <FieldError message={errors.description} />
       </div>
 
-      <div>
-        <label htmlFor="forum-module" className={labelCls}>{t('forum.fieldAttach')}</label>
-        <select id="forum-module" className={inputCls} value={form.moduleId} onChange={(e) => update({ moduleId: e.target.value })}>
-          <option value="">{t('forum.courseWide')}</option>
-          {(course.syllabusModules || []).map((m, idx) => (
-            <option key={m.id} value={m.id}>
-              {idx + 1}. {m.title}
-            </option>
-          ))}
-        </select>
-      </div>
+      <ChipGroup
+        legend={t('forum.fieldAttach')}
+        value={form.moduleId}
+        onChange={(moduleId) => update({ moduleId })}
+        options={[
+          { value: '', label: t('forum.courseWide') },
+          ...(course.syllabusModules || []).map((m, idx) => ({ value: m.id, label: t('assign.moduleN', { n: idx + 1 }) })),
+        ]}
+      />
 
       <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--bg-subtle)]">
         <div className="min-w-0">
@@ -140,6 +140,8 @@ function ForumForm({ course, forum, viewer, onDone, onCancel }) {
         </div>
         <ToggleSwitch id="forum-visible" checked={form.visible} onChange={(visible) => update({ visible })} label={t('forum.fieldVisible')} />
       </div>
+
+      <FieldError message={errors.storage} />
 
       <div className="flex gap-2 pt-1">
         <button
@@ -167,6 +169,12 @@ export function ForumManager({ course, user, onNotify }) {
   const [view, setView] = useState({ kind: 'list' });
   const [pendingDelete, setPendingDelete] = useState(null);
   const viewer = { name: user?.name || 'Instructor', email: user?.email || '', role: 'instructor' };
+
+  // Android back returns from a forum or the forum form to the list.
+  useEffect(() => {
+    if (view.kind === 'list') return undefined;
+    return pushBackHandler(() => setView({ kind: 'list' }));
+  }, [view.kind]);
 
   if (view.kind === 'browse') {
     return (
@@ -244,47 +252,35 @@ export function ForumManager({ course, user, onNotify }) {
                 </div>
               </button>
 
-              {pendingDelete === f.id ? (
-                <InlineConfirm
-                  message={t('forum.deleteForumMsg', { title: f.title })}
-                  onCancel={() => setPendingDelete(null)}
-                  onConfirm={() => {
-                    deleteForum(f.id);
-                    setPendingDelete(null);
-                    onNotify?.(t('forum.toastDeleted'));
-                  }}
-                />
-              ) : (
-                <div className="flex items-center gap-3 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-display font-semibold text-[var(--text-secondary)]">
-                    <ToggleSwitch checked={f.visible !== false} onChange={(v) => setForumVisible(f.id, v)} label={t('forum.fieldVisible')} />
-                    {t('forum.visibleShort')}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-display font-semibold text-[var(--text-secondary)]">
-                    <ToggleSwitch checked={Boolean(f.locked)} onChange={(v) => setForumLocked(f.id, v)} label={t('forum.lockForum')} />
-                    {t('forum.lockForum')}
-                  </span>
-                  <span className="flex-1" />
-                  <button
-                    type="button"
-                    data-action="edit-forum"
-                    onClick={() => setView({ kind: 'form', forum: f })}
-                    aria-label={t('forum.editForumAria', { title: f.title })}
-                    className="pressable w-9 h-9 rounded-lg bg-[var(--bg-surface)] text-[var(--accent-text)] flex items-center justify-center shrink-0"
-                  >
-                    <PencilSimple size={16} weight="bold" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    data-action="delete-forum"
-                    onClick={() => setPendingDelete(f.id)}
-                    aria-label={t('forum.deleteForumAria', { title: f.title })}
-                    className="pressable w-9 h-9 rounded-lg bg-[var(--bg-surface)] text-[var(--danger)] flex items-center justify-center shrink-0"
-                  >
-                    <Trash size={16} weight="bold" aria-hidden="true" />
-                  </button>
-                </div>
-              )}
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-display font-semibold text-[var(--text-secondary)]">
+                  <ToggleSwitch checked={f.visible !== false} onChange={(v) => setForumVisible(f.id, v)} label={t('forum.fieldVisible')} />
+                  {t('forum.visibleShort')}
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-display font-semibold text-[var(--text-secondary)]">
+                  <ToggleSwitch checked={Boolean(f.locked)} onChange={(v) => setForumLocked(f.id, v)} label={t('forum.lockForum')} />
+                  {t('forum.lockForum')}
+                </span>
+                <span className="flex-1" />
+                <button
+                  type="button"
+                  data-action="edit-forum"
+                  onClick={() => setView({ kind: 'form', forum: f })}
+                  aria-label={t('forum.editForumAria', { title: f.title })}
+                  className="pressable w-9 h-9 rounded-lg bg-[var(--bg-surface)] text-[var(--accent-text)] flex items-center justify-center shrink-0"
+                >
+                  <PencilSimple size={16} weight="bold" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  data-action="delete-forum"
+                  onClick={() => setPendingDelete(f)}
+                  aria-label={t('forum.deleteForumAria', { title: f.title })}
+                  className="pressable w-9 h-9 rounded-lg bg-[var(--bg-surface)] text-[var(--danger)] flex items-center justify-center shrink-0"
+                >
+                  <Trash size={16} weight="bold" aria-hidden="true" />
+                </button>
+              </div>
             </li>
           ))}
         </ul>
@@ -299,6 +295,19 @@ export function ForumManager({ course, user, onNotify }) {
         <Plus size={16} weight="bold" aria-hidden="true" />
         <span>{t('forum.newForum')}</span>
       </button>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={t('forum.deleteForumAria', { title: pendingDelete?.title || '' })}
+        message={t('forum.deleteForumMsg', { title: pendingDelete?.title || '' })}
+        confirmLabel={t('common.delete')}
+        onClose={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (!pendingDelete) return;
+          deleteForum(pendingDelete.id);
+          onNotify?.(t('forum.toastDeleted'));
+        }}
+      />
     </div>
   );
 }

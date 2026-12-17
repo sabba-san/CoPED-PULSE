@@ -46,8 +46,7 @@ class CatalogTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('design_v1/Learner/Catalog', false)
             ->has('courses', 2)
-            ->where('courses', fn ($courses) =>
-                $courses->contains('id', $courseA->id) &&
+            ->where('courses', fn ($courses) => $courses->contains('id', $courseA->id) &&
                 $courses->firstWhere('id', $courseA->id)['modules_count'] === 2 &&
                 $courses->contains('id', $courseB->id) &&
                 $courses->firstWhere('id', $courseB->id)['modules_count'] === 0
@@ -247,5 +246,40 @@ class CatalogTest extends TestCase
         $this->actingAs($learner)
             ->get(route('learner.catalog.show', $course))
             ->assertNotFound();
+    }
+
+    public function test_learner_cannot_unenroll_from_a_paid_course(): void
+    {
+        $course = Course::factory()->published()->forInstructor($this->staff())->create();
+        $learner = $this->learner();
+        $learner->enrollments()->create(['course_id' => $course->id]);
+        $learner->coursePayments()->create([
+            'course_id' => $course->id,
+            'reference' => 'CP-TEST-0001',
+            'payment_method' => 'fpx',
+            'payment_provider' => 'maybank2u',
+            'amount' => 49,
+            'status' => 'sandbox_success',
+            'confirmed_at' => now(),
+        ]);
+
+        $this->actingAs($learner)
+            ->delete(route('learner.course.unenroll', $course))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('enrollments', ['user_id' => $learner->id, 'course_id' => $course->id]);
+    }
+
+    public function test_learner_can_unenroll_from_a_free_course(): void
+    {
+        $course = Course::factory()->published()->forInstructor($this->staff())->create();
+        $learner = $this->learner();
+        $learner->enrollments()->create(['course_id' => $course->id]);
+
+        $this->actingAs($learner)
+            ->delete(route('learner.course.unenroll', $course))
+            ->assertRedirect(route('portal'));
+
+        $this->assertDatabaseMissing('enrollments', ['user_id' => $learner->id, 'course_id' => $course->id]);
     }
 }

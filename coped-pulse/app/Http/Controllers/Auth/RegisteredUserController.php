@@ -25,21 +25,16 @@ class RegisteredUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'role' => ['required', 'in:staff,learner'],
         ]);
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'role' => $request->role,
+            'role' => 'learner',
         ]);
 
         Auth::login($user);
-
-        if ($user->isStaffOrCoordinator()) {
-            return redirect()->route('dashboard');
-        }
 
         return redirect()->route('learner.course-group-preference.create');
     }

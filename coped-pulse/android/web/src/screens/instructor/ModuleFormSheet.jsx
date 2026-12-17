@@ -1,11 +1,31 @@
 import React, { useEffect, useState } from 'react';
+import { CheckCircle, Circle, Plus, Trash } from '@phosphor-icons/react';
 import { BottomSheet } from '../../components/BottomSheet';
-import { addModule, moduleToForm, updateModule } from '../../data/courseStore';
+import { addModule, getCourseById, LAB_KINDS, moduleToForm, updateModule } from '../../data/courseStore';
 import { useI18n } from '../../i18n/I18nContext';
-import { FieldError, inputCls, labelCls } from './instructorUi';
+import { ChipGroup, FieldError, inputCls, labelCls, SegmentedTabs } from './instructorUi';
 
 const URL_PATTERN = /^https?:\/\/\S+$/i;
-const EMPTY_FORM = { title: '', summary: '', duration: '15 min', videoUrl: '', notes: '' };
+const OPTION_KEYS = ['a', 'b', 'c', 'd'];
+
+function newQuestion() {
+  return {
+    id: `iq-${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`,
+    question: '',
+    options: OPTION_KEYS.map((key) => ({ key, text: '' })),
+    correctKey: '',
+  };
+}
+
+/** Pad saved questions back to A-D so every option has an input. */
+function withAllOptions(q) {
+  return { ...q, options: OPTION_KEYS.map((key) => q.options.find((o) => o.key === key) || { key, text: '' }) };
+}
+
+function isQuestionValid(q) {
+  const filled = q.options.filter((o) => o.text.trim());
+  return Boolean(q.question.trim()) && filled.length >= 2 && filled.some((o) => o.key === q.correctKey);
+}
 
 /**
  * Add / edit a module. Nothing is written to the course store until Save.
@@ -14,27 +34,51 @@ const EMPTY_FORM = { title: '', summary: '', duration: '15 min', videoUrl: '', n
 export function ModuleFormSheet({ open, courseId, module = null, onClose, onSaved }) {
   const { t } = useI18n();
   const isEdit = Boolean(module);
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [form, setForm] = useState(() => moduleToForm(null));
   const [errors, setErrors] = useState({});
+  const [view, setView] = useState('details');
+  const [expandedId, setExpandedId] = useState(null);
 
   useEffect(() => {
     if (open) {
-      setForm(module ? moduleToForm(module) : EMPTY_FORM);
+      const next = moduleToForm(module, getCourseById(courseId)?.interactiveKind);
+      setForm({ ...next, quizzes: next.quizzes.map(withAllOptions) });
       setErrors({});
+      setView('details');
+      setExpandedId(null);
     }
     // Reset only when the sheet opens or targets another module
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, module?.id]);
 
   const update = (patch) => setForm((prev) => ({ ...prev, ...patch }));
+  const updateQuestion = (id, patch) =>
+    update({ quizzes: form.quizzes.map((q) => (q.id === id ? { ...q, ...patch } : q)) });
+  const setOptionText = (q, key, text) =>
+    updateQuestion(q.id, { options: q.options.map((o) => (o.key === key ? { ...o, text } : o)) });
+  const addQuestion = () => {
+    const q = newQuestion();
+    update({ quizzes: [...form.quizzes, q] });
+    setExpandedId(q.id);
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     const next = {};
     if (form.title.trim().length < 3) next.title = t('instructor.errModuleTitle');
     if (form.videoUrl.trim() && !URL_PATTERN.test(form.videoUrl.trim())) next.videoUrl = t('instructor.errVideoUrl');
+    const badIndex = form.quizzes.findIndex((q) => !isQuestionValid(q));
+    if (badIndex >= 0) next.quiz = t('instructor.errQuiz', { n: badIndex + 1 });
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (next.title || next.videoUrl) {
+      setView('details');
+      return;
+    }
+    if (next.quiz) {
+      setView('quiz');
+      setExpandedId(form.quizzes[badIndex].id);
+      return;
+    }
     if (isEdit) {
       updateModule(courseId, module.id, form);
     } else {
@@ -55,63 +99,185 @@ export function ModuleFormSheet({ open, courseId, module = null, onClose, onSave
         data-testid="module-form"
         className="max-h-[72dvh] overflow-y-auto scroll-contain no-scrollbar -mx-1 px-1 pb-1 space-y-3.5"
       >
-        <div>
-          <label htmlFor="mod-title" className={labelCls}>{t('instructor.moduleTitle')}</label>
-          <input
-            id="mod-title"
-            className={inputCls}
-            value={form.title}
-            onChange={(e) => update({ title: e.target.value })}
-            placeholder={t('instructor.moduleTitlePh')}
-          />
-          <FieldError message={errors.title} />
-        </div>
-        <div>
-          <label htmlFor="mod-summary" className={labelCls}>{t('instructor.moduleSummary')}</label>
-          <textarea
-            id="mod-summary"
-            rows={2}
-            className={`${inputCls} h-auto py-2.5 resize-none`}
-            value={form.summary}
-            onChange={(e) => update({ summary: e.target.value })}
-            placeholder={t('instructor.moduleSummaryPh')}
-          />
-        </div>
-        <div className="grid grid-cols-[7.5rem_1fr] gap-3">
-          <div>
-            <label htmlFor="mod-duration" className={labelCls}>{t('instructor.moduleDuration')}</label>
-            <input
-              id="mod-duration"
-              className={inputCls}
-              value={form.duration}
-              onChange={(e) => update({ duration: e.target.value })}
-              placeholder="15 min"
-            />
+        <SegmentedTabs
+          ariaLabel={isEdit ? t('instructor.editModule') : t('instructor.addModule')}
+          value={view}
+          onChange={setView}
+          items={[
+            { id: 'details', label: t('instructor.tabDetails') },
+            { id: 'quiz', label: t('instructor.tabQuiz', { count: form.quizzes.length }) },
+          ]}
+        />
+        {view === 'quiz' ? (
+          <div className="space-y-2.5" data-testid="quiz-editor">
+            {form.quizzes.length === 0 && (
+              <p className="rounded-xl bg-[var(--bg-subtle)] p-4 text-center text-[12.5px] text-[var(--text-secondary)]">
+                {t('instructor.quizEmpty')}
+              </p>
+            )}
+            {form.quizzes.map((q, idx) =>
+              expandedId === q.id ? (
+                <div key={q.id} className="p-3 rounded-xl bg-[var(--bg-subtle)] space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor={`quiz-q-${q.id}`} className="font-mono text-[12px] font-bold text-[var(--accent-text)]">
+                      Q{idx + 1}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => update({ quizzes: form.quizzes.filter((x) => x.id !== q.id) })}
+                      aria-label={t('instructor.quizDelete', { n: idx + 1 })}
+                      className="pressable w-8 h-8 rounded-lg flex items-center justify-center text-[var(--danger)] hover:bg-[var(--bg-surface)]"
+                    >
+                      <Trash size={16} weight="bold" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <textarea
+                    id={`quiz-q-${q.id}`}
+                    rows={2}
+                    className={`${inputCls} h-auto py-2.5 resize-none bg-[var(--bg-surface)]`}
+                    value={q.question}
+                    onChange={(e) => updateQuestion(q.id, { question: e.target.value })}
+                    placeholder={t('instructor.quizQuestionPh')}
+                  />
+                  {q.options.map((opt) => {
+                    const isCorrect = q.correctKey === opt.key;
+                    const letter = opt.key.toUpperCase();
+                    return (
+                      <div
+                        key={opt.key}
+                        className={`flex items-center gap-2 rounded-xl pl-1 pr-2 ${isCorrect ? 'bg-[var(--success-tint)] ring-1 ring-[var(--success-border)]' : ''}`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => updateQuestion(q.id, { correctKey: opt.key })}
+                          aria-pressed={isCorrect}
+                          aria-label={t('instructor.quizMarkCorrect', { key: letter })}
+                          className="pressable w-9 h-9 shrink-0 flex items-center justify-center"
+                        >
+                          {isCorrect ? (
+                            <CheckCircle size={22} weight="fill" className="text-[var(--success)]" aria-hidden="true" />
+                          ) : (
+                            <Circle size={22} className="text-[var(--text-outline)]" aria-hidden="true" />
+                          )}
+                        </button>
+                        <input
+                          className={`${inputCls} h-10 bg-[var(--bg-surface)]`}
+                          value={opt.text}
+                          onChange={(e) => setOptionText(q, opt.key, e.target.value)}
+                          placeholder={opt.key === 'd' ? t('instructor.quizOptionalD') : t('instructor.quizOptionPh', { key: letter })}
+                          aria-label={t('instructor.quizOptionPh', { key: letter })}
+                        />
+                        {isCorrect && (
+                          <span className="shrink-0 text-[11px] font-display font-semibold text-[var(--success-text)]">
+                            {t('instructor.quizCorrect')}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => setExpandedId(q.id)}
+                  className="pressable w-full p-3 rounded-xl bg-[var(--bg-subtle)] flex items-center gap-2.5 text-left"
+                >
+                  <span className="font-mono text-[12px] font-bold text-[var(--accent-text)] shrink-0">Q{idx + 1}</span>
+                  <span className="min-w-0 flex-1 truncate text-[13px] text-[var(--text-primary)]">
+                    {q.question || t('instructor.quizQuestionPh')}
+                  </span>
+                </button>
+              )
+            )}
+            <FieldError message={errors.quiz} />
+            <button
+              type="button"
+              onClick={addQuestion}
+              className="pressable w-full h-11 rounded-xl border border-dashed border-[var(--border-strong)] text-[var(--accent-text)] font-display text-[13px] font-semibold flex items-center justify-center gap-1.5"
+            >
+              <Plus size={16} weight="bold" aria-hidden="true" />
+              {t('instructor.quizAdd')}
+            </button>
           </div>
-          <div className="min-w-0">
-            <label htmlFor="mod-video" className={labelCls}>{t('instructor.moduleVideoUrl')}</label>
-            <input
-              id="mod-video"
-              inputMode="url"
-              className={inputCls}
-              value={form.videoUrl}
-              onChange={(e) => update({ videoUrl: e.target.value })}
-              placeholder="https://youtu.be/…"
+        ) : (
+          <>
+            <div>
+              <label htmlFor="mod-title" className={labelCls}>{t('instructor.moduleTitle')}</label>
+              <input
+                id="mod-title"
+                className={inputCls}
+                value={form.title}
+                onChange={(e) => update({ title: e.target.value })}
+                placeholder={t('instructor.moduleTitlePh')}
+              />
+              <FieldError message={errors.title} />
+            </div>
+            <div>
+              <label htmlFor="mod-summary" className={labelCls}>{t('instructor.moduleSummary')}</label>
+              <textarea
+                id="mod-summary"
+                rows={2}
+                className={`${inputCls} h-auto py-2.5 resize-none`}
+                value={form.summary}
+                onChange={(e) => update({ summary: e.target.value })}
+                placeholder={t('instructor.moduleSummaryPh')}
+              />
+            </div>
+            <div className="grid grid-cols-[7.5rem_1fr] gap-3">
+              <div>
+                <label htmlFor="mod-duration" className={labelCls}>{t('instructor.moduleDuration')}</label>
+                <input
+                  id="mod-duration"
+                  className={inputCls}
+                  value={form.duration}
+                  onChange={(e) => update({ duration: e.target.value })}
+                  placeholder="15 min"
+                />
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="mod-video" className={labelCls}>{t('instructor.moduleVideoUrl')}</label>
+                <input
+                  id="mod-video"
+                  inputMode="url"
+                  className={inputCls}
+                  value={form.videoUrl}
+                  onChange={(e) => update({ videoUrl: e.target.value })}
+                  placeholder="https://youtu.be/…"
+                />
+              </div>
+            </div>
+            <FieldError message={errors.videoUrl} />
+            <div>
+              <label htmlFor="mod-notes" className={labelCls}>{t('instructor.moduleNotesLabel')}</label>
+              <textarea
+                id="mod-notes"
+                rows={4}
+                className={`${inputCls} h-auto py-2.5 resize-none`}
+                value={form.notes}
+                onChange={(e) => update({ notes: e.target.value })}
+                placeholder={t('instructor.moduleNotesPh')}
+              />
+            </div>
+            <ChipGroup
+              legend={t('instructor.labKind')}
+              value={form.interactiveKind}
+              onChange={(interactiveKind) => update({ interactiveKind })}
+              options={LAB_KINDS.map((kind) => ({ value: kind, label: t(`lab.${kind}`) }))}
             />
-          </div>
-        </div>
-        <FieldError message={errors.videoUrl} />
-        <div>
-          <label htmlFor="mod-notes" className={labelCls}>{t('instructor.moduleNotesLabel')}</label>
-          <textarea
-            id="mod-notes"
-            rows={4}
-            className={`${inputCls} h-auto py-2.5 resize-none`}
-            value={form.notes}
-            onChange={(e) => update({ notes: e.target.value })}
-            placeholder={t('instructor.moduleNotesPh')}
-          />
-        </div>
+            <div>
+              <label htmlFor="mod-takeaways" className={labelCls}>{t('instructor.takeaways')}</label>
+              <textarea
+                id="mod-takeaways"
+                rows={3}
+                className={`${inputCls} h-auto py-2.5 resize-none`}
+                value={form.takeaways}
+                onChange={(e) => update({ takeaways: e.target.value })}
+                placeholder={t('instructor.takeawaysPh')}
+              />
+            </div>
+          </>
+        )}
         <div className="flex gap-2 pt-1">
           <button
             type="button"

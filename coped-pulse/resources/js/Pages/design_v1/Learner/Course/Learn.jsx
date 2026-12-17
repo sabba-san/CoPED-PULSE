@@ -1874,7 +1874,7 @@ export default function Learn({
                                                             mediaUrl={activeSafeUrl}
                                                             activeTitle={activeMediaTitle}
                                                             contentType={activeContentType}
-                                                            popupQuiz={activeModuleQuizzes[0] || assessments[0] || null}
+                                                            popupQuiz={activeModuleQuizzes[0] || null}
                                                             isKidTheme={isKssrCourse}
                                                             onEnded={() => handleAutoVideoComplete(activeModule)}
                                                         />

@@ -13,77 +13,6 @@ use Illuminate\Support\Facades\Schema;
 
 class ProgressController extends Controller
 {
-    public function complete(Course $course, Module $module)
-    {
-        abort_if($course->status !== 'published', 404);
-        abort_if($module->course_id !== $course->id, 404);
-
-        $enrollment = Enrollment::where('user_id', auth()->id())
-            ->where('course_id', $course->id)
-            ->firstOrFail();
-
-        if (! Schema::hasTable('module_completions')) {
-            return back()->with('error', 'Progress tracking is unavailable right now. Please ask an administrator to run migrations.');
-        }
-
-        if (Schema::hasTable('module_user')) {
-            auth()->user()->completedModules()->syncWithoutDetaching([$module->id]);
-        }
-
-        ModuleCompletion::firstOrCreate(
-            ['user_id' => auth()->id(), 'module_id' => $module->id],
-            ['course_id' => $course->id]
-        );
-
-        // Cascade down: completing a module completes its lessons,
-        // keeping the parent-check invariant (all children done).
-        if (Schema::hasTable('lesson_completions')) {
-            foreach ($module->lessons()->pluck('id') as $lessonId) {
-                LessonCompletion::firstOrCreate(
-                    ['user_id' => auth()->id(), 'lesson_id' => $lessonId],
-                    ['course_id' => $course->id, 'module_id' => $module->id]
-                );
-            }
-        }
-
-        $this->sync($enrollment, $course);
-
-        return back()->with('success', 'Module completed! Progress updated.');
-    }
-
-    public function uncomplete(Course $course, Module $module)
-    {
-        abort_if($module->course_id !== $course->id, 404);
-
-        $enrollment = Enrollment::where('user_id', auth()->id())
-            ->where('course_id', $course->id)
-            ->firstOrFail();
-
-        if (! Schema::hasTable('module_completions') && ! Schema::hasTable('module_user')) {
-            return back()->with('error', 'Progress tracking is unavailable right now. Please ask an administrator to run migrations.');
-        }
-
-        if (Schema::hasTable('module_user')) {
-            auth()->user()->completedModules()->detach($module->id);
-        }
-
-        if (Schema::hasTable('module_completions')) {
-            ModuleCompletion::where('user_id', auth()->id())
-                ->where('module_id', $module->id)
-                ->delete();
-        }
-
-        if (Schema::hasTable('lesson_completions')) {
-            LessonCompletion::where('user_id', auth()->id())
-                ->where('module_id', $module->id)
-                ->delete();
-        }
-
-        $this->sync($enrollment, $course);
-
-        return back()->with('success', 'Module marked incomplete.');
-    }
-
     public function lessonComplete(Course $course, Module $module, Lesson $lesson)
     {
         abort_if($course->status !== 'published', 404);
@@ -174,7 +103,7 @@ class ProgressController extends Controller
             ->count();
 
         $totalLessons = Schema::hasTable('lessons')
-            ? \App\Models\Lesson::whereIn('module_id', $course->modules()->pluck('id'))->count()
+            ? Lesson::whereIn('module_id', $course->modules()->pluck('id'))->count()
             : 0;
         $doneLessons = Schema::hasTable('lesson_completions')
             ? LessonCompletion::where('user_id', $enrollment->user_id)
@@ -191,6 +120,8 @@ class ProgressController extends Controller
 
         $enrollment->update([
             'progress' => round(min(1, $ratio) * $maxWeight, 2),
+            // Same rule as ModuleCompletionController: without a final quiz, finishing every module completes the course.
+            'completed_at' => ! $hasAssessments && $totalModules > 0 && $doneModules >= $totalModules ? now() : null,
         ]);
     }
 }

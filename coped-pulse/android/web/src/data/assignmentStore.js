@@ -22,6 +22,16 @@ export const MAX_FILE_BYTES = 1.5 * 1024 * 1024;
 
 export const ACCEPTED_FILE_TYPES = '.pdf,.doc,.docx,.txt,.zip,image/*';
 
+/** Checks a file's extension (or image/* MIME type) against ACCEPTED_FILE_TYPES. */
+export function isAcceptedFile(file) {
+  const name = String(file?.name || '').toLowerCase();
+  return ACCEPTED_FILE_TYPES.split(',').some((accepted) =>
+    accepted.endsWith('/*')
+      ? String(file?.type || '').startsWith(accepted.slice(0, -1))
+      : name.endsWith(accepted)
+  );
+}
+
 function load() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
@@ -139,12 +149,36 @@ export function canEditSubmission(assignment, submission, at = new Date()) {
   return acceptsSubmissions(assignment, at) && submission?.status !== 'graded';
 }
 
+/** Attempts allowed: 0 means unlimited; assignments saved before this setting allow 1. */
+export function maxAttemptsOf(assignment) {
+  return Number.isInteger(assignment?.maxAttempts) ? assignment.maxAttempts : 1;
+}
+
+export function attemptNumber(submission) {
+  return submission?.attempt || 1;
+}
+
+/** Highest graded score across the current attempt and earlier ones, or null. */
+export function bestScore(submission) {
+  const scores = [
+    ...(submission?.history || []).map((h) => h.score),
+    submission?.status === 'graded' ? submission.score : null,
+  ].filter((v) => typeof v === 'number');
+  return scores.length ? Math.max(...scores) : null;
+}
+
+/** The best attempt counts, so a pass is kept even while a later attempt waits for grading. */
 export function hasPassed(assignment, submission) {
-  return (
-    submission?.status === 'graded' &&
-    typeof submission.score === 'number' &&
-    submission.score >= (assignment?.passingScore ?? 0)
-  );
+  const best = bestScore(submission);
+  return best !== null && best >= (assignment?.passingScore ?? 0);
+}
+
+/** A failed, graded submission can be tried again while attempts remain. */
+export function canRetry(assignment, submission, at = new Date()) {
+  if (submission?.status !== 'graded' || hasPassed(assignment, submission)) return false;
+  if (!acceptsSubmissions(assignment, at)) return false;
+  const max = maxAttemptsOf(assignment);
+  return max === 0 || attemptNumber(submission) < max;
 }
 
 /**
@@ -154,7 +188,7 @@ export function hasPassed(assignment, submission) {
 export function getRequiredAssignmentStatus(courseId, email) {
   const required = getAssignmentsForCourse(courseId).filter((a) => a.requiredForCompletion);
   const pending = required.filter((a) => !hasPassed(a, getSubmission(a.id, email)));
-  return { total: required.length, pending: pending.length, passed: pending.length === 0 };
+  return { total: required.length, pending: pending.length, passed: pending.length === 0, pendingAssignments: pending };
 }
 
 /* ---------- Instructor: assignments ---------- */
@@ -172,6 +206,7 @@ function assignmentFields(form) {
     allowLate: Boolean(form.allowLate),
     visible: form.visible !== false,
     requiredForCompletion: Boolean(form.requiredForCompletion),
+    maxAttempts: Math.min(10, Math.max(0, toInt(form.maxAttempts, 1))),
   };
 }
 
@@ -231,14 +266,16 @@ export function deleteAssignmentsForModule(courseId, moduleId) {
 /**
  * Create or replace the viewer's submission.
  * file: { name, type, size, dataUrl } | null (null keeps an earlier file unless removeFile).
- * @returns {{ ok: boolean, error?: 'closed'|'graded'|'empty'|'tooLarge'|'storage' }}
+ * @returns {{ ok: boolean, error?: 'closed'|'graded'|'empty'|'tooLarge'|'fileType'|'storage' }}
  */
 export function submitAssignment(assignmentId, viewer, { text, file, removeFile = false }) {
   const assignment = getAssignmentById(assignmentId);
   const existing = getSubmission(assignmentId, viewer?.email);
   if (!assignment || !viewer?.email || !acceptsSubmissions(assignment)) return { ok: false, error: 'closed' };
-  if (existing?.status === 'graded') return { ok: false, error: 'graded' };
+  const retrying = existing?.status === 'graded';
+  if (retrying && !canRetry(assignment, existing)) return { ok: false, error: 'graded' };
   if (file && file.size > MAX_FILE_BYTES) return { ok: false, error: 'tooLarge' };
+  if (file && !isAcceptedFile(file)) return { ok: false, error: 'fileType' };
 
   const allowText = assignment.submissionType !== 'file';
   const allowFile = assignment.submissionType !== 'text';
@@ -269,6 +306,22 @@ export function submitAssignment(assignmentId, viewer, { text, file, removeFile 
     submittedAt: now.toISOString(),
     gradedAt: null,
     gradedBy: '',
+    attempt: attemptNumber(existing) + (retrying ? 1 : 0),
+    // Earlier attempts keep their grade but not their file, to save device storage.
+    history: [
+      ...(existing?.history || []),
+      ...(retrying
+        ? [{
+            attempt: attemptNumber(existing),
+            score: existing.score,
+            feedback: existing.feedback,
+            submittedAt: existing.submittedAt,
+            gradedAt: existing.gradedAt,
+            gradedBy: existing.gradedBy,
+            fileName: existing.fileName,
+          }]
+        : []),
+    ],
   };
   const submissions = existing
     ? state.submissions.map((s) => (s.id === existing.id ? submission : s))
@@ -339,7 +392,8 @@ export function buildGradesCsv(courseId) {
       ...assignments.map((a) => {
         const sub = getSubmission(a.id, email);
         if (!sub) return 'Missing';
-        return sub.status === 'graded' ? `${sub.score}` : 'Submitted';
+        const best = bestScore(sub);
+        return best !== null ? `${best}` : 'Submitted';
       }),
     ]);
   return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\n');

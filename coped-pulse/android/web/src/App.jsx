@@ -6,6 +6,7 @@ import { BottomSheet } from './components/BottomSheet';
 import { RateCourseModal, UnenrollConfirmModal } from './components/CourseActionModals';
 import { SettingsModal } from './components/SettingsModal';
 import { Confetti } from './components/Confetti';
+import { CertificateCelebration } from './components/CertificateCelebration';
 import {
   COURSES,
   DEFAULT_RECENT_SEARCHES,
@@ -24,7 +25,9 @@ import {
   getRequiredAssignmentStatus,
   useAssignmentVersion,
 } from './data/assignmentStore';
-import { DEMO_ACCOUNTS, isInstructorRole } from './data/demoAccounts';
+import { DEMO_ACCOUNTS, DEMO_MODE, isInstructorRole } from './data/demoAccounts';
+import { hashPassword, verifyAccountPassword } from './utils/passwordHash';
+import { pushBackHandler } from './utils/backStack';
 import {
   buildEnrollmentRows,
   buildFeedbackThreads,
@@ -52,10 +55,7 @@ import { LearnTab } from './screens/tabs/LearnTab';
 import { ProfileTab } from './screens/tabs/ProfileTab';
 import { SearchTab } from './screens/tabs/SearchTab';
 
-// TODO(security): Demo quick access is enabled by default for QA testing.
-// Build with VITE_DEMO_MODE=false before production release to disable demo accounts.
 const ACTIVITY_SEEN_KEY = 'coped_pulse_ins_activity_seen_v1';
-const DEMO_MODE = import.meta.env.VITE_DEMO_MODE !== 'false';
 
 const FTUE_STORAGE_KEY = 'coped_pulse_guide_v2_done';
 const THEME_STORAGE_KEY = 'coped_pulse_appearance_v2';
@@ -70,6 +70,29 @@ const USER_SESSIONS_STORAGE_KEY = 'coped_pulse_user_sessions_v2';
 const PATHWAY_STORAGE_KEY = 'coped_pulse_pathway_v2';
 const RECENT_SEARCHES_STORAGE_KEY = 'coped_pulse_recent_searches_v2';
 const SAVED_COURSES_STORAGE_KEY = 'coped_pulse_saved_v2';
+
+const DEFAULT_USER = {
+  name: 'Nadia Rahman',
+  email: 'nadia.rahman@uum.edu.my',
+  phone: '',
+  photoDataUrl: null,
+  roleLabel: 'Enrolled Learner · UUM CoPED',
+};
+
+const EMPTY_LEARNER_STATE = {
+  enrolledIds: [],
+  completedNodeIds: {},
+  streak: 0,
+  certificates: [],
+  lastSession: null,
+};
+
+/** Drops the plain-text password older builds kept on profile objects. */
+function withoutPassword(profile) {
+  if (!profile || !('password' in profile)) return profile;
+  const { password: _password, ...rest } = profile;
+  return rest;
+}
 
 const DEFAULT_LEARNER_STATE = {
   enrolledIds: ['web-18', 'web-22', 'web-16'],
@@ -169,6 +192,8 @@ function AppShell() {
   const [initialFocusIds, setInitialFocusIds] = useState([]);
   const [learnerPreview, setLearnerPreview] = useState(false);
   const [createCourseRequest, setCreateCourseRequest] = useState(0);
+  // Bumped by the dashboard's "Submissions to grade" row; My Courses then shows only courses to grade.
+  const [gradeFocusRequest, setGradeFocusRequest] = useState(0);
   const courseStoreVersion = useCourseStoreVersion();
   const qnaVersion = useQnaVersion();
   const forumVersion = useForumVersion();
@@ -202,6 +227,9 @@ function AppShell() {
   });
 
   const [confettiBurst, setConfettiBurst] = useState(0);
+  // { courseId, title } of a just-issued certificate; drives the congrats sheet.
+  const [certCelebration, setCertCelebration] = useState(null);
+  const [previewCertCourseId, setPreviewCertCourseId] = useState(null);
 
   useEffect(() => {
     try {
@@ -212,11 +240,12 @@ function AppShell() {
     }
   }, [colorTheme, playful]);
 
-  const [systemDark, setSystemDark] = useState(() =>
-    typeof window !== 'undefined' &&
-    window.matchMedia &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-  );
+  const [systemDark, setSystemDark] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    // Android WebView reports the app theme (always light) to matchMedia, so ask the native shell.
+    if (typeof window.CopedNative?.isSystemDark === 'function') return Boolean(window.CopedNative.isSystemDark());
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  });
 
   const [activeOrgId, setActiveOrgId] = useState(ORGANIZATIONS[0].id);
 
@@ -236,18 +265,16 @@ function AppShell() {
   );
 
   const [user, setUser] = useState(() =>
-    readJson(PROFILE_STORAGE_KEY, {
-      name: 'Nadia Rahman',
-      email: 'nadia.rahman@uum.edu.my',
-      phone: '',
-      photoDataUrl: null,
-      roleLabel: 'Enrolled Learner · UUM CoPED',
-      password: '',
-    })
+    withoutPassword(readJson(PROFILE_STORAGE_KEY, DEFAULT_USER))
   );
 
   const [userSessions, setUserSessions] = useState(() =>
-    readJson(USER_SESSIONS_STORAGE_KEY, {})
+    Object.fromEntries(
+      Object.entries(readJson(USER_SESSIONS_STORAGE_KEY, {})).map(([key, snap]) => [
+        key,
+        snap?.user ? { ...snap, user: withoutPassword(snap.user) } : snap,
+      ])
+    )
   );
 
   const [learnerState, setLearnerState] = useState(() =>
@@ -378,11 +405,21 @@ function AppShell() {
   };
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
+    if (typeof window === 'undefined') return undefined;
+    window.__copedSetSystemDark = (dark) => setSystemDark(Boolean(dark));
+    if (typeof window.CopedNative?.isSystemDark === 'function') {
+      return () => {
+        delete window.__copedSetSystemDark;
+      };
+    }
+    if (!window.matchMedia) return undefined;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const handler = (e) => setSystemDark(e.matches);
     mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
+    return () => {
+      mq.removeEventListener('change', handler);
+      delete window.__copedSetSystemDark;
+    };
   }, []);
 
   const isDarkTheme = appearance === 'dark' || (appearance === 'system' && systemDark);
@@ -530,9 +567,12 @@ function AppShell() {
     setRecentSearches([]);
   };
 
-  // Android WebView hardware back-button handler
+  // Android hardware back: App's handler sits at the bottom of the shared back stack (registered once,
+  // reading the latest state through a ref) so sheets and screens pushed later always win.
+  const appBackHandlerRef = useRef(() => false);
+  useEffect(() => pushBackHandler(() => appBackHandlerRef.current()), []);
   useEffect(() => {
-    window.__copedHandleBack = () => {
+    appBackHandlerRef.current = () => {
       if (authModalOpen) {
         setAuthModalOpen(false);
         setPendingAuthAction(null);
@@ -600,9 +640,6 @@ function AppShell() {
       }
       return false;
     };
-    return () => {
-      delete window.__copedHandleBack;
-    };
   }, [
     authModalOpen,
     notificationsOpen,
@@ -668,15 +705,16 @@ function AppShell() {
     const role = isInstructorRole(loggedUser.role) ? loggedUser.role : 'learner';
     const signingInAsInstructor = isInstructorRole(role);
 
-    setUser((prev) => ({
-      ...(savedSnapshot?.user || prev),
-      name: loggedUser.name || savedSnapshot?.user?.name || prev.name,
+    // Never inherit the previous account's profile: start from the snapshot or defaults.
+    const baseUser = withoutPassword(savedSnapshot?.user) || { ...DEFAULT_USER, photoDataUrl: null };
+    setUser({
+      ...baseUser,
+      name: loggedUser.name || baseUser.name,
       email: loggedUser.email,
       phone: savedSnapshot?.user?.phone ?? loggedUser.phone ?? '',
       roleLabel: savedSnapshot?.user?.roleLabel || loggedUser.roleLabel,
       role,
-      password: loggedUser.password || savedSnapshot?.user?.password || prev.password || '',
-    }));
+    });
 
     setSession({
       authenticated: true,
@@ -696,15 +734,7 @@ function AppShell() {
       setIntroCourseId(null);
       setActiveLesson(null);
       setEnrollmentReceipt(null);
-      setLearnerState(
-        savedSnapshot?.learnerState || {
-          enrolledIds: [],
-          completedNodeIds: {},
-          streak: 0,
-          certificates: [],
-          lastSession: null,
-        }
-      );
+      setLearnerState(savedSnapshot?.learnerState || EMPTY_LEARNER_STATE);
       setActiveTab('ins-overview');
       showNotice(t('toast.welcomeBack', { name: loggedUser.name.split(' ')[0] }));
       return;
@@ -758,7 +788,7 @@ function AppShell() {
               })()
             : DEFAULT_LEARNER_STATE.lastSession,
         }
-      : learnerState;
+      : EMPTY_LEARNER_STATE;
 
     const pendingEnrollTarget =
       action?.type === 'enroll-course'
@@ -905,10 +935,19 @@ function AppShell() {
       (acc) => acc.email.toLowerCase() === normalized
     );
     if (savedAcc) {
-      if (savedAcc.password && savedAcc.password !== password) {
-        return { ok: false, messageKey: 'auth.errIncorrectPassword' };
+      if (!(await verifyAccountPassword(savedAcc, password))) {
+        return { ok: false, messageKey: 'auth.errIncorrectCredentials' };
       }
-      completeSessionEntry(savedAcc);
+      if (savedAcc.password) {
+        // Migrate a legacy plain-text entry to a hash on first successful login.
+        const passwordHash = await hashPassword(savedAcc.email, password);
+        setRegisteredAccounts((prev) =>
+          prev.map((acc) =>
+            acc.email.toLowerCase() === normalized ? withoutPassword({ ...acc, passwordHash }) : acc
+          )
+        );
+      }
+      completeSessionEntry(withoutPassword(savedAcc));
       return { ok: true };
     }
 
@@ -918,28 +957,14 @@ function AppShell() {
       );
       if (matchedDemo) {
         if (matchedDemo.password !== password) {
-          return { ok: false, messageKey: 'auth.errIncorrectPassword' };
+          return { ok: false, messageKey: 'auth.errIncorrectCredentials' };
         }
         completeSessionEntry(matchedDemo);
         return { ok: true };
       }
     }
 
-    const derivedName = normalized
-      .split('@')[0]
-      .replace(/[._-]+/g, ' ')
-      .replace(/\b\w/g, (c) => c.toUpperCase());
-
-    completeSessionEntry({
-      name: derivedName,
-      email: email.trim(),
-      phone: '',
-      password,
-      roleLabel: 'Enrolled Learner · UUM CoPED',
-      defaultCourseId: 'web-18',
-      streak: 1,
-    });
-    return { ok: true };
+    return { ok: false, messageKey: 'auth.errIncorrectCredentials' };
   };
 
   const handleRegister = async ({ name, email, password }) => {
@@ -965,7 +990,7 @@ function AppShell() {
       name,
       email: email.trim(),
       phone: '',
-      password,
+      passwordHash: await hashPassword(email, password),
       roleLabel: 'Enrolled Learner · UUM CoPED',
       defaultCourseId: null,
       streak: 1,
@@ -1157,7 +1182,8 @@ function AppShell() {
     node,
     forceTutorial = false,
     initialStage = undefined,
-    customTopicTitle = null
+    customTopicTitle = null,
+    initialSection = 'lesson'
   ) => {
     if (!course?.nodes?.length) {
       showNotice(t('toast.noModulesYet'));
@@ -1177,6 +1203,7 @@ function AppShell() {
       course,
       node,
       initialStage: resolvedStage,
+      initialSection,
       topicTitle,
     });
 
@@ -1294,7 +1321,8 @@ function AppShell() {
       ...prev,
       certificates: [...newlyEarned.map(buildCourseCertificate), ...(prev.certificates || [])],
     }));
-    showNotice(t('toast.certUnlocked'));
+    setConfettiBurst((n) => n + 1);
+    setCertCelebration({ courseId: newlyEarned[0].id, title: newlyEarned[0].title });
     // Re-check when grades change or another learner signs in on this device
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assignmentVersion, session?.email]);
@@ -1364,7 +1392,7 @@ function AppShell() {
     });
 
     if (allCompleted && !alreadyHasCert && requiredPassed) {
-      showNotice(t('toast.certUnlocked'));
+      setCertCelebration({ courseId: course.id, title: course.title });
     } else if (allCompleted && !alreadyHasCert) {
       showNotice(t('assign.toastCertPending', { count: requiredStatus.pending }));
     } else if (!prevNodes.includes(nodeId)) {
@@ -1441,6 +1469,8 @@ function AppShell() {
 
   const handleSignOut = () => {
     setSession(null);
+    setUser(DEFAULT_USER);
+    setLearnerState(EMPTY_LEARNER_STATE);
     setSettingsOpen(false);
     setIntroCourseId(null);
     setEnrollmentReceipt(null);
@@ -1515,6 +1545,17 @@ function AppShell() {
       } w-full h-[100dvh] bg-[var(--bg-canvas)] text-[var(--text-primary)] flex justify-center overflow-hidden`}
     >
       {confettiBurst > 0 && <Confetti key={confettiBurst} />}
+      <CertificateCelebration
+        courseTitle={certCelebration?.title}
+        onClose={() => setCertCelebration(null)}
+        onViewCertificate={() => {
+          setPreviewCertCourseId(certCelebration?.courseId || null);
+          setCertCelebration(null);
+          setActiveLesson(null);
+          setIntroCourseId(null);
+          setActiveTab('profile');
+        }}
+      />
       <div className="w-full max-w-[430px] h-full bg-[var(--bg-canvas)] relative overflow-hidden">
         {phase === 'splash' && (
           <SplashScreen onComplete={() => setPhase('shell')} />
@@ -1570,6 +1611,10 @@ function AppShell() {
                   }}
                   onPreviewAsLearner={handlePreviewAsLearner}
                   onGoCourses={() => setActiveTab('ins-courses')}
+                  onGoGrading={() => {
+                    setGradeFocusRequest((n) => n + 1);
+                    setActiveTab('ins-courses');
+                  }}
                   onOpenLearners={(subTab) => {
                     setLearnersSubTab(subTab);
                     setActiveTab('ins-learners');
@@ -1583,6 +1628,7 @@ function AppShell() {
                   courses={instructorCourses}
                   enrollmentRows={instructorRows}
                   openCreateRequest={createCourseRequest}
+                  gradeFocusRequest={gradeFocusRequest}
                   onNotify={showNotice}
                   onCourseDeleted={handleCourseDeleted}
                   onModuleDeleted={handleModuleDeleted}
@@ -1625,6 +1671,7 @@ function AppShell() {
 
               {!instructorMode && activeTab === 'courses' && (
                 <LearnTab
+                  user={user}
                   isAuthenticated={isAuthenticated}
                   enrolledIds={visibleEnrolledIds}
                   savedIds={savedIds}
@@ -1638,13 +1685,14 @@ function AppShell() {
                   completedNodeIds={visibleCompletedNodeIds}
                   onGoCatalog={() => setActiveTab('catalog')}
                   onGoProfile={() => setActiveTab('profile')}
-                  onStartNode={(course, node, initialStage, topicTitle) =>
+                  onStartNode={(course, node, initialStage, topicTitle, initialSection) =>
                     openLessonWithOptionalFtue(
                       course,
                       node,
                       false,
                       initialStage,
-                      topicTitle
+                      topicTitle,
+                      initialSection
                     )
                   }
                   onReplayTutorial={(course) =>
@@ -1669,6 +1717,8 @@ function AppShell() {
 
               {activeTab === 'profile' && (
                 <ProfileTab
+                  previewCertCourseId={previewCertCourseId}
+                  onPreviewCertShown={() => setPreviewCertCourseId(null)}
                   isAuthenticated={isAuthenticated}
                   user={user}
                   streak={visibleStreak}
@@ -1801,6 +1851,7 @@ function AppShell() {
                 course={activeLesson.course}
                 node={activeLesson.node}
                 initialStage={activeLesson.initialStage}
+                initialSection={activeLesson.initialSection}
                 completedNodeIds={visibleCompletedNodeIds[activeLesson.course.id] || []}
                 isAuthenticated={isAuthenticated}
                 isEnrolled={visibleEnrolledIds.includes(activeLesson.course.id)}
@@ -1830,18 +1881,26 @@ function AppShell() {
               <SettingsModal
                 isAuthenticated={isAuthenticated}
                 user={user}
-                savedPassword={user.password}
+                verifyCurrentPassword={async (currentPass) => {
+                  const normalizedEmail = user.email.toLowerCase();
+                  const account =
+                    registeredAccounts.find((acc) => acc.email.toLowerCase() === normalizedEmail) ||
+                    (DEMO_MODE && DEMO_ACCOUNTS.find((acc) => acc.email.toLowerCase() === normalizedEmail));
+                  // Google-only accounts have no password yet, so any current value is accepted.
+                  if (!account || (!account.password && !account.passwordHash)) return true;
+                  return verifyAccountPassword(account, currentPass);
+                }}
                 activeOrgId={activeOrgId}
                 onOpenSignIn={() => openSignIn(null)}
                 onUpdateProfile={(patch) =>
                   setUser((prev) => ({ ...prev, ...patch }))
                 }
-                onUpdatePassword={(newPass) => {
-                  setUser((prev) => ({ ...prev, password: newPass }));
+                onUpdatePassword={async (newPass) => {
+                  const passwordHash = await hashPassword(user.email, newPass);
                   setRegisteredAccounts((prev) =>
                     prev.map((acc) =>
                       acc.email.toLowerCase() === user.email.toLowerCase()
-                        ? { ...acc, password: newPass }
+                        ? withoutPassword({ ...acc, passwordHash })
                         : acc
                     )
                   );

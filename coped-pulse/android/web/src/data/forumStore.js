@@ -128,15 +128,17 @@ let forums = load();
 let version = 0;
 const listeners = new Set();
 
+/** @returns {boolean} false when the device storage is full (nothing is kept in that case). */
 function commit(next) {
-  forums = next;
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(forums));
+    localStorage.setItem(STORE_KEY, JSON.stringify(next));
   } catch {
-    // ignore quota errors: keep in-memory state so the session still works
+    return false;
   }
+  forums = next;
   version += 1;
   listeners.forEach((fn) => fn());
+  return true;
 }
 
 function subscribe(fn) {
@@ -174,11 +176,11 @@ function authorFields(viewer) {
 }
 
 function mapForum(forumId, fn) {
-  commit(forums.map((f) => (f.id === forumId ? fn(f) : f)));
+  return commit(forums.map((f) => (f.id === forumId ? fn(f) : f)));
 }
 
 function mapTopic(forumId, topicId, fn) {
-  mapForum(forumId, (f) => ({
+  return mapForum(forumId, (f) => ({
     ...f,
     topics: (f.topics || []).map((tp) => (tp.id === topicId ? fn(tp) : tp)),
   }));
@@ -299,8 +301,7 @@ export function ensureAnnouncementsForum(courseId) {
     createdAt: now(),
     topics: [],
   };
-  commit([...forums, forum]);
-  return forum.id;
+  return commit([...forums, forum]) ? forum.id : null;
 }
 
 /**
@@ -341,14 +342,14 @@ export function createForum(courseId, { type, title, description, moduleId, visi
           ]
         : [],
   };
-  commit([...forums, forum]);
-  return forum.id;
+  return commit([...forums, forum]) ? forum.id : null;
 }
 
+/** @returns {boolean} false when the title is empty or storage is full. */
 export function updateForum(forumId, { title, description, moduleId, visible }) {
   const name = clean(title);
-  if (!name) return;
-  mapForum(forumId, (f) => {
+  if (!name) return false;
+  return mapForum(forumId, (f) => {
     const next = {
       ...f,
       title: name,
@@ -405,8 +406,7 @@ export function startTopic(forumId, { title, body, pinned = false }, viewer) {
     createdAt: now(),
     posts: [],
   };
-  mapForum(forumId, (f) => ({ ...f, topics: [topic, ...(f.topics || [])] }));
-  return topic.id;
+  return mapForum(forumId, (f) => ({ ...f, topics: [topic, ...(f.topics || [])] })) ? topic.id : null;
 }
 
 /** @returns {string|null} the new post id */
@@ -424,8 +424,7 @@ export function replyToTopic(forumId, topicId, { body, parentId = null }, viewer
     body: text,
     createdAt: now(),
   };
-  mapTopic(forumId, topicId, (tp) => ({ ...tp, posts: [...(tp.posts || []), post] }));
-  return post.id;
+  return mapTopic(forumId, topicId, (tp) => ({ ...tp, posts: [...(tp.posts || []), post] })) ? post.id : null;
 }
 
 export function togglePin(forumId, topicId) {

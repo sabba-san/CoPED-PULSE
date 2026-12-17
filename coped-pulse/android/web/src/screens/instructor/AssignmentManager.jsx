@@ -10,8 +10,11 @@ import {
   SealCheck,
   Trash,
 } from '@phosphor-icons/react';
-import { BackButton, formatForumStamp, InlineConfirm } from '../../components/ForumThreadView';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { BackButton, formatForumStamp } from '../../components/ForumThreadView';
 import {
+  attemptNumber,
+  bestScore,
   buildGradesCsv,
   countSubmissions,
   createAssignment,
@@ -21,6 +24,7 @@ import {
   getSubmissionsForAssignment,
   gradeSubmission,
   isOverdue,
+  maxAttemptsOf,
   reopenSubmission,
   saveTextFile,
   setAssignmentVisible,
@@ -29,7 +33,7 @@ import {
   useAssignmentVersion,
 } from '../../data/assignmentStore';
 import { useI18n } from '../../i18n/I18nContext';
-import { FieldError, FilterPill, inputCls, labelCls, ToggleSwitch } from './instructorUi';
+import { ChipGroup, FieldError, FilterPill, inputCls, labelCls, ToggleSwitch } from './instructorUi';
 
 const TYPE_KEYS = { text: 'assign.typeText', file: 'assign.typeFile', both: 'assign.typeBoth' };
 
@@ -89,6 +93,7 @@ function AssignmentForm({ course, assignment, onDone, onCancel }) {
     passingScore: String(assignment?.passingScore ?? 50),
     dueAt: toLocalInput(assignment?.dueAt),
     allowLate: assignment ? Boolean(assignment.allowLate) : true,
+    maxAttempts: String(maxAttemptsOf(assignment)),
     requiredForCompletion: Boolean(assignment?.requiredForCompletion),
     visible: assignment ? assignment.visible !== false : true,
   }));
@@ -140,18 +145,15 @@ function AssignmentForm({ course, assignment, onDone, onCancel }) {
         <FieldError message={errors.instructions} />
       </div>
 
-      <div>
-        <label htmlFor="asg-module" className={labelCls}>{t('assign.fieldModule')}</label>
-        <select id="asg-module" className={inputCls} value={form.moduleId} onChange={(e) => update({ moduleId: e.target.value })}>
-          {modules.length === 0 && <option value="">{t('assign.noModules')}</option>}
-          {modules.map((m, idx) => (
-            <option key={m.id} value={m.id}>
-              {idx + 1}. {m.title}
-            </option>
-          ))}
-        </select>
+      <ChipGroup
+        legend={t('assign.fieldModule')}
+        value={form.moduleId}
+        onChange={(moduleId) => update({ moduleId })}
+        options={modules.map((m, idx) => ({ value: m.id, label: t('assign.moduleN', { n: idx + 1 }) }))}
+      >
+        {modules.length === 0 && <p className="text-[12.5px] text-[var(--text-muted)]">{t('assign.noModules')}</p>}
         <FieldError message={errors.moduleId} />
-      </div>
+      </ChipGroup>
 
       <fieldset>
         <legend className={labelCls}>{t('assign.fieldType')}</legend>
@@ -191,6 +193,15 @@ function AssignmentForm({ course, assignment, onDone, onCancel }) {
           <FieldError message={errors.passingScore} />
         </div>
       </div>
+
+      <ChipGroup
+        legend={t('assign.fieldAttempts')}
+        value={form.maxAttempts}
+        onChange={(maxAttempts) => update({ maxAttempts })}
+        options={['1', '2', '3', '5', '0'].map((n) => ({ value: n, label: n === '0' ? t('assign.attemptsUnlimited') : n }))}
+      >
+        <p className="mt-1 text-[11.5px] text-[var(--text-muted)]">{t('assign.attemptsHint')}</p>
+      </ChipGroup>
 
       <div>
         <label htmlFor="asg-due" className={labelCls}>{t('assign.fieldDue')}</label>
@@ -340,6 +351,11 @@ function GradingPanel({ assignmentId, grader, onBack, onNotify }) {
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
+                  {maxAttemptsOf(assignment) !== 1 && (
+                    <span className="px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--text-secondary)] text-[11px] font-display font-semibold">
+                      {t(maxAttemptsOf(assignment) ? 'assign.attemptOf' : 'assign.attemptN', { n: attemptNumber(sub), max: maxAttemptsOf(assignment) })}
+                    </span>
+                  )}
                   {sub.late && (
                     <span className="px-2 py-0.5 rounded-full bg-[var(--warm-tint)] text-[var(--warm-text)] text-[11px] font-display font-semibold">{t('assign.late')}</span>
                   )}
@@ -352,6 +368,13 @@ function GradingPanel({ assignmentId, grader, onBack, onNotify }) {
                   </span>
                 </div>
               </div>
+              {sub.history?.length > 0 && (
+                <p className="text-[11.5px] text-[var(--text-muted)]">
+                  {t('assign.historyTitle', { count: sub.history.length })}:{' '}
+                  {sub.history.map((h) => `#${h.attempt} ${h.score}`).join(' · ')}
+                  {bestScore(sub) !== null && ` · ${t('assign.bestScore')} ${bestScore(sub)} / ${assignment.maxScore}`}
+                </p>
+              )}
               {sub.text && <p className="text-[13px] leading-relaxed text-[var(--text-primary)] whitespace-pre-line rounded-xl bg-[var(--bg-subtle)] p-3">{sub.text}</p>}
               <SubmissionFile submission={sub} />
               <GradeForm assignment={assignment} submission={sub} grader={grader} onSaved={() => onNotify?.(t('assign.toastGraded', { name: sub.userName }))} />
@@ -455,43 +478,31 @@ export function AssignmentManager({ course, user, onNotify }) {
                   <span>{t('assign.gradeCta', { submitted: counts.submitted, needs: counts.needsGrading })}</span>
                 </button>
 
-                {pendingDelete === a.id ? (
-                  <InlineConfirm
-                    message={t('assign.deleteMsg', { title: a.title })}
-                    onCancel={() => setPendingDelete(null)}
-                    onConfirm={() => {
-                      deleteAssignment(a.id);
-                      setPendingDelete(null);
-                      onNotify?.(t('assign.toastDeleted'));
-                    }}
-                  />
-                ) : (
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center gap-1.5 text-[11.5px] font-display font-semibold text-[var(--text-secondary)]">
-                      <ToggleSwitch checked={a.visible !== false} onChange={(v) => setAssignmentVisible(a.id, v)} label={t('forum.fieldVisible')} />
-                      {t('forum.visibleShort')}
-                    </span>
-                    <span className="flex-1" />
-                    <button
-                      type="button"
-                      data-action="edit-assignment"
-                      onClick={() => setView({ kind: 'form', assignment: a })}
-                      aria-label={t('assign.editAria', { title: a.title })}
-                      className="pressable w-9 h-9 rounded-lg bg-[var(--bg-surface)] text-[var(--accent-text)] flex items-center justify-center shrink-0"
-                    >
-                      <PencilSimple size={16} weight="bold" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      data-action="delete-assignment"
-                      onClick={() => setPendingDelete(a.id)}
-                      aria-label={t('assign.deleteAria', { title: a.title })}
-                      className="pressable w-9 h-9 rounded-lg bg-[var(--bg-surface)] text-[var(--danger)] flex items-center justify-center shrink-0"
-                    >
-                      <Trash size={16} weight="bold" aria-hidden="true" />
-                    </button>
-                  </div>
-                )}
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-display font-semibold text-[var(--text-secondary)]">
+                    <ToggleSwitch checked={a.visible !== false} onChange={(v) => setAssignmentVisible(a.id, v)} label={t('forum.fieldVisible')} />
+                    {t('forum.visibleShort')}
+                  </span>
+                  <span className="flex-1" />
+                  <button
+                    type="button"
+                    data-action="edit-assignment"
+                    onClick={() => setView({ kind: 'form', assignment: a })}
+                    aria-label={t('assign.editAria', { title: a.title })}
+                    className="pressable w-9 h-9 rounded-lg bg-[var(--bg-surface)] text-[var(--accent-text)] flex items-center justify-center shrink-0"
+                  >
+                    <PencilSimple size={16} weight="bold" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    data-action="delete-assignment"
+                    onClick={() => setPendingDelete(a)}
+                    aria-label={t('assign.deleteAria', { title: a.title })}
+                    className="pressable w-9 h-9 rounded-lg bg-[var(--bg-surface)] text-[var(--danger)] flex items-center justify-center shrink-0"
+                  >
+                    <Trash size={16} weight="bold" aria-hidden="true" />
+                  </button>
+                </div>
               </li>
             );
           })}
@@ -519,6 +530,19 @@ export function AssignmentManager({ course, user, onNotify }) {
           <span>{t('assign.exportCsv')}</span>
         </button>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={t('assign.deleteAria', { title: pendingDelete?.title || '' })}
+        message={t('assign.deleteMsg', { title: pendingDelete?.title || '' })}
+        confirmLabel={t('common.delete')}
+        onClose={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (!pendingDelete) return;
+          deleteAssignment(pendingDelete.id);
+          onNotify?.(t('assign.toastDeleted'));
+        }}
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\CourseMessage;
 use App\Models\CourseRating;
 use App\Models\ModuleCompletion;
 use App\Models\Organization;
@@ -431,5 +432,23 @@ class StaffCourseTest extends TestCase
             'billing_type' => 'one_time',
             'price' => 120.00,
         ]);
+    }
+
+    public function test_course_show_page_hides_private_messages_between_learners(): void
+    {
+        $staff = $this->staff();
+        $course = Course::factory()->published()->forInstructor($staff)->create();
+        [$alice, $bob] = [$this->learner(), $this->learner()];
+        $broadcast = CourseMessage::create(['course_id' => $course->id, 'sender_id' => $staff->id, 'body' => 'Welcome']);
+        $toInstructor = CourseMessage::create(['course_id' => $course->id, 'sender_id' => $alice->id, 'recipient_id' => $staff->id, 'body' => 'Question']);
+        CourseMessage::create(['course_id' => $course->id, 'sender_id' => $alice->id, 'recipient_id' => $bob->id, 'body' => 'Private']);
+
+        $this->actingAs($staff)
+            ->get(route('staff.courses.show', $course))
+            ->assertInertia(fn ($page) => $page
+                ->has('chatMessages', 2)
+                ->where('chatMessages.0.id', $broadcast->id)
+                ->where('chatMessages.1.id', $toInstructor->id)
+            );
     }
 }

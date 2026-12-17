@@ -7,6 +7,7 @@
 }
 
 :root {
+  color-scheme: light;
   /* Official UUM Executive Academic Surface System (85% Neutral Slate/White · 12% UUM Navy · 3% UUM Gold) */
   --bg-canvas: #f8fafc;
   --bg-surface: #ffffff;
@@ -119,6 +120,7 @@
 }
 
 .theme-dark {
+  color-scheme: dark;
   --bg-canvas: #0f172a;
   --bg-surface: #1e293b;
   --bg-subtle: #253349;

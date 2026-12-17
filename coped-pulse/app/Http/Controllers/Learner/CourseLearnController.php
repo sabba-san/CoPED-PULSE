@@ -30,6 +30,7 @@ class CourseLearnController extends Controller
         $enrollment = $this->findEnrollment($user, $course);
 
         $course->load(['modules.lessons', 'assessments']);
+        $this->revealMiniQuizAnswers($course);
 
         $userEnrollments = Enrollment::where('user_id', $user->id);
 
@@ -65,6 +66,7 @@ class CourseLearnController extends Controller
         $enrollment = $this->findEnrollment($user, $course);
 
         $course->load(['modules.lessons', 'assessments']);
+        $this->revealMiniQuizAnswers($course);
         $module->load(['lessons']);
 
         return Inertia::render('design_v1/Learner/Course/Module', [
@@ -73,6 +75,17 @@ class CourseLearnController extends Controller
             'enrollment' => $enrollment,
             ...$this->progressProps($user, $course),
         ]);
+    }
+
+    /**
+     * Module mini-quizzes are practice checked in the browser, so they keep their
+     * answer key; final assessment answers stay hidden until graded on the server.
+     */
+    private function revealMiniQuizAnswers(Course $course): void
+    {
+        $course->assessments
+            ->filter(fn ($assessment) => $assessment->isMiniQuiz())
+            ->each->makeVisible('correct_option');
     }
 
     private function findEnrollment(User $user, Course $course): Enrollment

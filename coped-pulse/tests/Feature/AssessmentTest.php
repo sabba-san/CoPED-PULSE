@@ -6,6 +6,7 @@ use App\Models\Assessment;
 use App\Models\Course;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AssessmentTest extends TestCase
@@ -153,7 +154,7 @@ class AssessmentTest extends TestCase
 
         $response->assertRedirect();
         $response->assertSessionHas('assessment_passed', false);
-        $response->assertSessionHas('assessment_results');
+        $response->assertSessionHas('assessment_results.correct_options', []);
         $response->assertSessionHas('error', 'Assessment needs review: 1 of 2 answers correct. Check the highlighted questions below or click Restart Quiz.');
 
         $fresh = $enrollment->fresh();
@@ -202,5 +203,49 @@ class AssessmentTest extends TestCase
         $this->actingAs($learner)
             ->get(route('learner.course.learn', $course))
             ->assertOk();
+    }
+
+    public function test_full_score_does_not_complete_course_while_modules_are_unfinished(): void
+    {
+        $course = $this->publishedCourseWithQuiz($this->staff());
+        $course->modules()->create(['title' => 'Unit 1', 'order' => 1]);
+        $learner = $this->learner();
+        $enrollment = $learner->enrollments()->create(['course_id' => $course->id, 'progress' => 0]);
+
+        $this->actingAs($learner)
+            ->post(route('learner.course.assess', $course), [
+                'answers' => $this->answersFor($course, 'b'),
+            ])
+            ->assertSessionHas('assessment_passed', true);
+
+        $fresh = $enrollment->fresh();
+        $this->assertNull($fresh->completed_at);
+        $this->assertEquals(0.00, (float) $fresh->progress);
+    }
+
+    public function test_learn_page_hides_final_answer_key_but_keeps_mini_quiz_key(): void
+    {
+        $course = $this->publishedCourseWithQuiz($this->staff(), 1);
+        $module = $course->modules()->create(['title' => 'Unit 1', 'order' => 1]);
+        Assessment::create([
+            'course_id' => $course->id,
+            'module_id' => $module->id,
+            'question' => 'Practice?',
+            'option_a' => 'A',
+            'option_b' => 'B',
+            'option_c' => 'C',
+            'option_d' => 'D',
+            'correct_option' => 'c',
+        ]);
+        $learner = $this->learner();
+        $learner->enrollments()->create(['course_id' => $course->id]);
+
+        $this->actingAs($learner)
+            ->get(route('learner.course.learn', $course))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('course.assessments.0.module_id', null)
+                ->missing('course.assessments.0.correct_option')
+                ->where('course.assessments.1.correct_option', 'c')
+            );
     }
 }

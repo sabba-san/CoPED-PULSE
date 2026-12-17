@@ -43,6 +43,7 @@ export function InstructorDashboardTab({
   onCreateCourse,
   onPreviewAsLearner,
   onGoCourses,
+  onGoGrading,
   onOpenLearners,
 }) {
   const { t } = useI18n();
@@ -50,7 +51,7 @@ export function InstructorDashboardTab({
   const todo = [
     { id: 'questions', count: attention?.questions, Icon: ChatCircleText, cls: 'bg-[var(--accent-tint)] text-[var(--accent-text)]', label: t('instructor.attnQuestions'), onClick: () => onOpenLearners('qna') },
     { id: 'discussions', count: attention?.discussions, Icon: ChatsCircle, cls: 'bg-[var(--accent-tint)] text-[var(--accent-text)]', label: t('instructor.attnDiscussions'), onClick: () => onOpenLearners('forums') },
-    { id: 'grade', count: attention?.toGrade, Icon: ClipboardText, cls: 'bg-[var(--warm-tint)] text-[var(--warm-text)]', label: t('instructor.attnToGrade'), onClick: onGoCourses },
+    { id: 'grade', count: attention?.toGrade, Icon: ClipboardText, cls: 'bg-[var(--warm-tint)] text-[var(--warm-text)]', label: t('instructor.attnToGrade'), onClick: onGoGrading || onGoCourses },
     { id: 'drafts', count: attention?.drafts, Icon: NotePencil, cls: 'bg-[var(--bg-container)] text-[var(--text-primary)]', label: t('instructor.attnDrafts'), onClick: onGoCourses },
   ].filter((item) => item.count > 0);
 

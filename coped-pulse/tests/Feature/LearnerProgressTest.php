@@ -5,9 +5,6 @@ namespace Tests\Feature;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Lesson;
-use App\Models\Module;
-use App\Models\ModuleCompletion;
-use App\Models\LessonCompletion;
 use App\Models\Note;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -185,5 +182,21 @@ class LearnerProgressTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors(['daily_goal_items']);
+    }
+
+    public function test_completing_every_lesson_completes_a_course_without_final_quiz(): void
+    {
+        $learner = $this->learner();
+        [$course, $modules, $enrollment] = $this->enrolledCourse($learner, 1, 1);
+        $module = $modules->first();
+        $lesson = $module->lessons()->first();
+
+        $this->actingAs($learner)
+            ->post(route('learner.course.module.lesson.complete', [$course, $module, $lesson]))
+            ->assertRedirect();
+
+        $fresh = $enrollment->fresh();
+        $this->assertEquals(100.00, (float) $fresh->progress);
+        $this->assertNotNull($fresh->completed_at);
     }
 }
