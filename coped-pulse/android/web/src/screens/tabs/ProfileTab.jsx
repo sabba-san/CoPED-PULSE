@@ -184,10 +184,10 @@ export function ProfileTab({
 
       const dataUrl = canvas.toDataURL('image/png');
       const safeCode = String(cert.verifyCode || 'certificate').replace(/[^A-Za-z0-9_-]/g, '_');
-      const fileName = `CoPED_PULSE_${safeCode}.png`;
+      const fileName = `CoPED_PULSE_${safeCode}.pdf`;
 
-      if (window.CopedNative && typeof window.CopedNative.saveCertificatePng === 'function') {
-        const ok = window.CopedNative.saveCertificatePng(dataUrl, fileName);
+      if (window.CopedNative && typeof window.CopedNative.saveCertificatePdf === 'function') {
+        const ok = window.CopedNative.saveCertificatePdf(dataUrl, fileName);
         if (ok) {
           showToast(t('profile.toastPdf'));
           setTimeout(() => setPreviewCert(null), 900);
@@ -195,10 +195,10 @@ export function ProfileTab({
         }
       }
 
-      // Browser fallback download
+      // shortcut: outside the APK (browser dev only) the certificate still downloads as PNG; add a PDF builder if the web build ships.
       const link = document.createElement('a');
       link.href = dataUrl;
-      link.download = fileName;
+      link.download = fileName.replace(/\.pdf$/, '.png');
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
