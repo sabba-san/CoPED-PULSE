@@ -124,3 +124,40 @@ export function FieldError({ message }) {
     </p>
   );
 }
+
+/**
+ * Single-choice picker drawn in-app. Used instead of a native <select>, which Android shows as a system popup.
+ * `stacked` lays options out as full-width rows (for long labels such as module titles).
+ * @param {{ legend: string, options: Array<{ value: string, label: string }>, value: string, onChange: (value: string) => void, stacked?: boolean, children?: React.ReactNode }} props
+ */
+export function ChipGroup({ legend, options, value, onChange, stacked = false, children }) {
+  return (
+    <fieldset>
+      <legend className={labelCls}>{legend}</legend>
+      <div className={stacked ? 'flex flex-col gap-1.5' : 'flex flex-wrap gap-2'} role="radiogroup" aria-label={legend}>
+        {options.map((opt) => {
+          const active = value === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => onChange(opt.value)}
+              className={`pressable font-display text-[12.5px] border transition-colors ${
+                stacked ? 'w-full min-h-10 px-3.5 py-2 rounded-xl text-left truncate' : 'h-9 px-3.5 rounded-full'
+              } ${
+                active
+                  ? 'bg-[var(--accent-tint)] border-[var(--accent-primary)] text-[var(--accent-text)] font-semibold'
+                  : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-secondary)] font-medium'
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+      {children}
+    </fieldset>
+  );
+}

@@ -5,24 +5,39 @@ import { formatFileSize, SubmissionFile } from '../screens/instructor/Assignment
 import {
   ACCEPTED_FILE_TYPES,
   acceptsSubmissions,
+  attemptNumber,
+  bestScore,
   canEditSubmission,
+  canRetry,
   getSubmission,
   hasPassed,
   isOverdue,
   MAX_FILE_BYTES,
+  maxAttemptsOf,
   submitAssignment,
   useAssignmentVersion,
 } from '../data/assignmentStore';
 import { useI18n } from '../i18n/I18nContext';
 
-function timeRemaining(dueAt, t) {
-  const ms = new Date(dueAt).getTime() - Date.now();
+const DAY_MS = 86400000;
+const HOUR_MS = 3600000;
+const pad2 = (n) => String(n).padStart(2, '0');
+
+/** "2 days 4 h left" / "1 h 23 m 05 s left" / "Overdue by 2 h 10 m". */
+function timeRemaining(dueAt, now, t) {
+  const ms = new Date(dueAt).getTime() - now;
   if (!Number.isFinite(ms)) return '';
   const abs = Math.abs(ms);
-  const days = Math.floor(abs / 86400000);
-  const hours = Math.floor((abs % 86400000) / 3600000);
-  const span = days > 0 ? t('assign.spanDays', { days, hours }) : t('assign.spanHours', { hours: Math.max(1, hours) });
-  return ms >= 0 ? t('assign.remaining', { span }) : t('assign.overdueBy', { span });
+  const d = Math.floor(abs / DAY_MS);
+  const h = Math.floor((abs % DAY_MS) / HOUR_MS);
+  const m = Math.floor((abs % HOUR_MS) / 60000);
+  const sec = Math.floor((abs % 60000) / 1000);
+  if (ms < 0) {
+    const span = d > 0 ? t('assign.spanDH', { d, h }) : t('assign.spanHM', { h, m });
+    return t('assign.overdueBy', { span });
+  }
+  const span = d > 0 ? t('assign.spanDH', { d, h }) : t('assign.spanHMS', { h, m: pad2(m), s: pad2(sec) });
+  return t('assign.remaining', { span });
 }
 
 function StatusRow({ label, children, tone }) {
@@ -55,6 +70,18 @@ export function AssignmentCard({ assignment, user }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  // Live countdown: every second inside the last day, every minute before that.
+  const dueMs = assignment.dueAt ? new Date(assignment.dueAt).getTime() : NaN;
+  const retry = canRetry(assignment, submission);
+  const countdownActive = Number.isFinite(dueMs) && (submission?.status !== 'graded' || retry);
+  const tickMs = countdownActive && Math.abs(dueMs - now) < DAY_MS ? 1000 : 60000;
+  useEffect(() => {
+    if (!countdownActive) return undefined;
+    const id = setInterval(() => setNow(Date.now()), tickMs);
+    return () => clearInterval(id);
+  }, [countdownActive, tickMs]);
 
   useEffect(() => {
     setEditing(false);
@@ -62,11 +89,16 @@ export function AssignmentCard({ assignment, user }) {
   }, [assignment.id]);
 
   const open = acceptsSubmissions(assignment);
-  const editable = canEditSubmission(assignment, submission);
+  const editable = canEditSubmission(assignment, submission) || retry;
   const allowText = assignment.submissionType !== 'file';
   const allowFile = assignment.submissionType !== 'text';
   const graded = submission?.status === 'graded';
   const passed = hasPassed(assignment, submission);
+  const best = bestScore(submission);
+  const maxAttempts = maxAttemptsOf(assignment);
+  const attempt = attemptNumber(submission);
+  const history = submission?.history || [];
+  const outOfAttempts = graded && !passed && !retry && open && maxAttempts !== 1;
   const showForm = editable && (editing || !submission);
 
   const startEditing = () => {
@@ -104,6 +136,7 @@ export function AssignmentCard({ assignment, user }) {
       const key = {
         empty: allowText && allowFile ? 'assign.errEmptyBoth' : allowFile ? 'assign.errEmptyFile' : 'assign.errEmptyText',
         tooLarge: 'assign.errTooLarge',
+        fileType: 'assign.errFileType',
         closed: 'assign.errClosed',
         graded: 'assign.errGraded',
         storage: 'assign.errStorageLearner',
@@ -152,15 +185,24 @@ export function AssignmentCard({ assignment, user }) {
           {graded ? t('assign.statusGraded') : submission ? t('assign.statusAwaitingGrade') : t('assign.statusNotGraded')}
         </StatusRow>
         <StatusRow label={t('assign.rowDue')}>{assignment.dueAt ? formatForumStamp(assignment.dueAt, lang) : t('assign.noDue')}</StatusRow>
-        {assignment.dueAt && !graded && (
-          <StatusRow label={t('assign.rowRemaining')} tone={isOverdue(assignment) ? 'warm' : undefined}>
-            {timeRemaining(assignment.dueAt, t)}
+        {maxAttempts !== 1 && (
+          <StatusRow label={t('assign.rowAttempts')}>
+            {submission
+              ? t(maxAttempts ? 'assign.attemptOf' : 'assign.attemptN', { n: attempt, max: maxAttempts })
+              : maxAttempts
+                ? String(maxAttempts)
+                : t('assign.attemptsUnlimited')}
+          </StatusRow>
+        )}
+        {assignment.dueAt && (!graded || retry) && (
+          <StatusRow label={t('assign.rowRemaining')} tone={dueMs - now < HOUR_MS ? 'warm' : undefined}>
+            <span className="tabular-nums">{timeRemaining(assignment.dueAt, now, t)}</span>
             {isOverdue(assignment) && !assignment.allowLate ? ` · ${t('assign.closed')}` : ''}
           </StatusRow>
         )}
-        {graded && (
-          <StatusRow label={t('assign.rowGrade')} tone={passed ? 'success' : 'warm'}>
-            {`${submission.score} / ${assignment.maxScore}`} · {passed ? t('assign.passed') : t('assign.notPassed', { pass: assignment.passingScore })}
+        {best !== null && (
+          <StatusRow label={history.length ? t('assign.bestScore') : t('assign.rowGrade')} tone={passed ? 'success' : 'warm'}>
+            {`${best} / ${assignment.maxScore}`} · {passed ? t('assign.passed') : t('assign.notPassed', { pass: assignment.passingScore })}
           </StatusRow>
         )}
         {submission && (
@@ -175,6 +217,25 @@ export function AssignmentCard({ assignment, user }) {
           </p>
           <p className="text-[13px] leading-relaxed text-[var(--text-primary)] whitespace-pre-line">{submission.feedback}</p>
         </div>
+      )}
+
+      {history.length > 0 && (
+        <details className="rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-[12.5px]">
+          <summary className="cursor-pointer font-display font-semibold text-[var(--text-secondary)]">
+            {t('assign.historyTitle', { count: history.length })}
+          </summary>
+          <ul className="mt-2 space-y-2">
+            {history.map((h) => (
+              <li key={h.attempt} className="space-y-0.5">
+                <p className="text-[var(--text-primary)]">
+                  {t('assign.attemptN', { n: h.attempt })} · <span className="tabular-nums">{`${h.score} / ${assignment.maxScore}`}</span> ·{' '}
+                  <span className="text-[var(--text-muted)]">{formatForumStamp(h.submittedAt, lang)}</span>
+                </p>
+                {h.feedback && <p className="text-[12px] text-[var(--text-muted)] whitespace-pre-line">{h.feedback}</p>}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
 
       {submission && !showForm && (
@@ -266,12 +327,18 @@ export function AssignmentCard({ assignment, user }) {
       ) : submission && editable ? (
         <button
           type="button"
-          data-action="edit-submission"
+          data-action={retry ? 'retry-assignment' : 'edit-submission'}
           onClick={startEditing}
-          className="pressable w-full h-11 rounded-xl bg-[var(--bg-subtle)] text-[var(--accent-text)] font-display text-sm font-semibold"
+          className={`pressable w-full h-11 rounded-xl font-display text-sm font-semibold ${
+            retry ? 'bg-[var(--warm-tint)] text-[var(--warm-text)]' : 'bg-[var(--bg-subtle)] text-[var(--accent-text)]'
+          }`}
         >
-          {t('assign.editSubmission')}
+          {retry
+            ? t(maxAttempts ? 'assign.tryAgain' : 'assign.tryAgainUnlimited', { n: attempt + 1, max: maxAttempts })
+            : t('assign.editSubmission')}
         </button>
+      ) : outOfAttempts ? (
+        <p className="text-[12px] text-[var(--text-muted)]">{t('assign.noAttemptsLeft')}</p>
       ) : (
         !submission &&
         !open && <p className="text-[12px] text-[var(--text-muted)]">{t('assign.closedNoSubmission')}</p>

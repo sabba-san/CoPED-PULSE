@@ -1,41 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from '@phosphor-icons/react';
+import { pushBackHandler } from '../utils/backStack';
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-// Global LIFO stack that chains cleanly with App.jsx's window.__copedHandleBack
-const backHandlers = [];
-let previousGlobalBack = null;
-
-function registerBackHandler(fn) {
-  if (typeof window !== 'undefined' && backHandlers.length === 0) {
-    previousGlobalBack = window.__copedHandleBack || null;
-  }
-  backHandlers.push(fn);
-  if (typeof window !== 'undefined') {
-    window.__copedHandleBack = () => {
-      const top = backHandlers[backHandlers.length - 1];
-      if (top) {
-        top();
-        return true;
-      }
-      return previousGlobalBack ? previousGlobalBack() : false;
-    };
-  }
-  return () => {
-    const idx = backHandlers.lastIndexOf(fn);
-    if (idx !== -1) backHandlers.splice(idx, 1);
-    if (typeof window !== 'undefined' && backHandlers.length === 0) {
-      if (previousGlobalBack) {
-        window.__copedHandleBack = previousGlobalBack;
-      } else {
-        delete window.__copedHandleBack;
-      }
-      previousGlobalBack = null;
-    }
-  };
-}
 
 export function BottomSheet({
   open,
@@ -109,7 +77,7 @@ export function BottomSheet({
       }
     };
 
-    const unregisterBack = registerBackHandler(() => {
+    const unregisterBack = pushBackHandler(() => {
       onCloseRef.current?.();
     });
 

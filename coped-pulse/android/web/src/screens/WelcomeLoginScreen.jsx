@@ -12,12 +12,9 @@ import {
 } from '@phosphor-icons/react';
 import { BottomSheet } from '../components/BottomSheet';
 import { LanguageToggle } from '../components/LanguageToggle';
-import { DEMO_ACCOUNTS, DEMO_PASSWORD, isInstructorRole } from '../data/demoAccounts';
+import { DEMO_ACCOUNTS, DEMO_MODE, DEMO_PASSWORD, isInstructorRole } from '../data/demoAccounts';
 import { useI18n } from '../i18n/I18nContext';
 
-// TODO(security): Demo quick access is enabled by default for QA testing.
-// Build with VITE_DEMO_MODE=false before production release to disable demo accounts.
-const DEMO_MODE = import.meta.env.VITE_DEMO_MODE !== 'false';
 const MIN_PASSWORD_LENGTH = 6;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

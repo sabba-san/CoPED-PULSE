@@ -17,6 +17,8 @@ import { AnnouncementsBanner } from '../components/AnnouncementsBanner';
 import { CourseForumsPanel } from '../components/CourseForumsPanel';
 import { CourseQnaPanel } from '../components/CourseQnaPanel';
 import { getAnnouncementsForum } from '../data/forumStore';
+import { readReplies } from '../data/instructorData';
+import { formatShortDate } from './instructor/instructorUi';
 import { getPlanarTokens } from '../components/PlanarCourseCard';
 import { PATHWAY_ROLES } from '../data/curriculum';
 import { useI18n } from '../i18n/I18nContext';
@@ -43,7 +45,7 @@ export function CourseIntroductionScreen({
   user = null,
   onRequireSignIn,
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [activeSection, setActiveSection] = useState('about');
   const [expandedModuleIdx, setExpandedModuleIdx] = useState(0);
   const [showEnrollConfirm, setShowEnrollConfirm] = useState(false);
@@ -92,6 +94,10 @@ export function CourseIntroductionScreen({
 
   const isCommercial = course.billingType !== 'free' && Number(course.price || 0) > 0;
   const stats = getCourseRatingStats(course, userRating);
+  const reviewReplies = readReplies();
+  // Same thread ids as buildFeedbackThreads, so instructor replies line up with their review
+  const replyThreadId = (rev) =>
+    `rev-${course.id}-${rev.isMine ? 'device' : (course.baseReviews || []).indexOf(rev)}`;
   const tok = getPlanarTokens(course.colorKey);
   const modules = course.syllabusModules || [];
   const totalLessons = modules.reduce((acc, m) => acc + (m.lessonsCount || m.lessons?.length || 1), 0);
@@ -233,7 +239,7 @@ export function CourseIntroductionScreen({
             </div>
 
             <div className="flex items-center gap-1 text-[13px] font-semibold text-[var(--text-primary)] tabular-nums shrink-0">
-              <Star size={15} weight="fill" className="text-[#d97706]" aria-hidden="true" />
+              <Star size={15} weight="fill" className="text-[var(--uum-gold)]" aria-hidden="true" />
               <span>{stats.count > 0 ? stats.average.toFixed(1) : t('common.new')}</span>
               <span className="text-[var(--text-secondary)] font-normal">({stats.count})</span>
             </div>
@@ -561,7 +567,7 @@ export function CourseIntroductionScreen({
                       weight={s <= Math.round(stats.average) ? 'fill' : 'regular'}
                       className={
                         s <= Math.round(stats.average)
-                          ? 'text-[#d97706]'
+                          ? 'text-[var(--uum-gold)]'
                           : 'text-[var(--border-strong)]'
                       }
                     />
@@ -616,7 +622,7 @@ export function CourseIntroductionScreen({
                         size={24}
                         weight={inlineRating >= s ? 'fill' : 'regular'}
                         className={
-                          inlineRating >= s ? 'text-[#d97706]' : 'text-[var(--border-strong)]'
+                          inlineRating >= s ? 'text-[var(--uum-gold)]' : 'text-[var(--border-strong)]'
                         }
                       />
                     </button>
@@ -669,7 +675,7 @@ export function CourseIntroductionScreen({
                         size={13}
                         weight={s <= rev.rating ? 'fill' : 'regular'}
                         className={
-                          s <= rev.rating ? 'text-[#d97706]' : 'text-[var(--border-strong)]'
+                          s <= rev.rating ? 'text-[var(--uum-gold)]' : 'text-[var(--border-strong)]'
                         }
                       />
                     ))}
@@ -679,6 +685,21 @@ export function CourseIntroductionScreen({
                       {rev.review}
                     </p>
                   )}
+                  {(reviewReplies[replyThreadId(rev)] || []).map((reply) => (
+                    <div
+                      key={reply.id}
+                      className="ml-[18px] mt-2 rounded-xl bg-[var(--accent-tint)] border-l-[3px] border-[var(--accent-primary)] p-3 space-y-1"
+                    >
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--uum-gold-tint)] border border-[var(--uum-gold-border)] text-[var(--uum-gold-text)] text-[10.5px] font-display font-semibold">
+                          {t('instructor.roleBadge')}
+                        </span>
+                        <span className="font-display text-[12.5px] font-semibold text-[var(--text-primary)]">{reply.author}</span>
+                        <span className="text-[11px] text-[var(--text-muted)]">{formatShortDate(reply.at, lang)}</span>
+                      </div>
+                      <p className="text-[12.5px] text-[var(--text-primary)] leading-relaxed">{reply.text}</p>
+                    </div>
+                  ))}
                 </article>
               ))}
             </div>
@@ -714,6 +735,7 @@ export function CourseIntroductionScreen({
         style={{ paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom, 0.875rem))' }}
       >
         <div className="flex items-center justify-between gap-4">
+          {!isEnrolled && (
           <div className="flex flex-col shrink-0">
             <span className="text-[11px] text-[var(--text-secondary)] font-medium">
               {t('detail.courseFee')}
@@ -726,6 +748,7 @@ export function CourseIntroductionScreen({
               {isCommercial ? `RM ${Number(course.price).toFixed(0)}` : t('common.free')}
             </span>
           </div>
+          )}
 
           <button
             type="button"

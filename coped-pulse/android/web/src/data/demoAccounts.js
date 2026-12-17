@@ -1,4 +1,10 @@
-export const DEMO_PASSWORD = 'coped2026';
+// Release builds (vite build) ship without demo accounts unless built with VITE_DEMO_MODE=true;
+// dev server keeps them unless VITE_DEMO_MODE=false. Constant-folded so the password is stripped.
+export const DEMO_MODE = import.meta.env.PROD
+  ? import.meta.env.VITE_DEMO_MODE === 'true'
+  : import.meta.env.VITE_DEMO_MODE !== 'false';
+
+export const DEMO_PASSWORD = DEMO_MODE ? 'coped2026' : '';
 
 export const DEMO_ACCOUNTS = [
   {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowsLeftRight,
   Certificate,
@@ -34,9 +34,20 @@ export function ProfileTab({
   onPreviewAsLearner,
   onSwitchRole,
   onSignOut,
+  previewCertCourseId = null,
+  onPreviewCertShown,
 }) {
   const { t } = useI18n();
   const [previewCert, setPreviewCert] = useState(null);
+
+  // Opened from the "course completed" sheet: show that certificate straight away.
+  useEffect(() => {
+    if (!previewCertCourseId) return;
+    const cert = (certificates || []).find((c) => c.courseId === previewCertCourseId);
+    if (cert) setPreviewCert(cert);
+    onPreviewCertShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewCertCourseId, certificates]);
   const [toast, setToast] = useState('');
 
   const showToast = (msg) => {

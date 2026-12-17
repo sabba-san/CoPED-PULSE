@@ -208,6 +208,7 @@ export function ForumThreadView({ forumId, topicId, viewer, onBack }) {
   useForumVersion();
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState(null);
+  const [sendError, setSendError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const forum = getForumById(forumId);
@@ -234,7 +235,11 @@ export function ForumThreadView({ forumId, topicId, viewer, onBack }) {
   const send = (e) => {
     e.preventDefault();
     if (!draft.trim()) return;
-    replyToTopic(forum.id, topic.id, { body: draft, parentId: replyTo?.id || null }, viewer);
+    if (!replyToTopic(forum.id, topic.id, { body: draft, parentId: replyTo?.id || null }, viewer)) {
+      setSendError(t('assign.errStorage'));
+      return;
+    }
+    setSendError('');
     setDraft('');
     setReplyTo(null);
   };
@@ -344,6 +349,11 @@ export function ForumThreadView({ forumId, topicId, viewer, onBack }) {
             placeholder={mustPostFirst ? t('forum.answerPh') : t('forum.replyPh')}
             className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-outline)] resize-none focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/35"
           />
+          {sendError && (
+            <p role="alert" className="text-[11.5px] font-semibold text-[var(--danger)]">
+              {sendError}
+            </p>
+          )}
           <button
             type="submit"
             disabled={!draft.trim()}

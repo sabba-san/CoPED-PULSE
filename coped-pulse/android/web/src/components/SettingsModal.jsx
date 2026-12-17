@@ -17,7 +17,7 @@ import { useI18n } from '../i18n/I18nContext';
 export function SettingsModal({
   isAuthenticated = true,
   user,
-  savedPassword,
+  verifyCurrentPassword,
   activeOrgId,
   onOpenSignIn,
   onUpdateProfile,
@@ -159,7 +159,7 @@ export function SettingsModal({
     setTimeout(() => setProfileNotice(''), 2600);
   };
 
-  const handleSavePassword = (e) => {
+  const handleSavePassword = async (e) => {
     e.preventDefault();
     setPasswordError('');
     setPasswordNotice('');
@@ -168,7 +168,7 @@ export function SettingsModal({
       setPasswordError(t('settings.errCurrentPassRequired'));
       return;
     }
-    if (savedPassword && currentPassword !== savedPassword) {
+    if (!(await verifyCurrentPassword(currentPassword))) {
       setPasswordError(t('settings.errCurrentPassMismatch'));
       return;
     }
@@ -181,7 +181,7 @@ export function SettingsModal({
       return;
     }
 
-    onUpdatePassword(newPassword);
+    await onUpdatePassword(newPassword);
     setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');

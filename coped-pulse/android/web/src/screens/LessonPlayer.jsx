@@ -31,8 +31,10 @@ import { CourseQnaPanel } from '../components/CourseQnaPanel';
 import { CourseForumsPanel } from '../components/CourseForumsPanel';
 import { getDiscussionForums, useForumVersion } from '../data/forumStore';
 import { AssignmentCard } from '../components/AssignmentCard';
-import { getAssignmentsForCourse, getRequiredAssignmentStatus, useAssignmentVersion } from '../data/assignmentStore';
+import { getAssignmentsForCourse, getRequiredAssignmentStatus, getSubmission, useAssignmentVersion } from '../data/assignmentStore';
+import { SegmentedTabs } from './instructor/instructorUi';
 import { extractYouTubeVideoId } from '../utils/youtube';
+import { pushBackHandler } from '../utils/backStack';
 
 const NOTES_STORAGE_PREFIX = 'coped_pulse_notes_v3_';
 const BIT_VALUES = [16, 8, 4, 2, 1];
@@ -55,6 +57,7 @@ export function LessonPlayer({
   course,
   node,
   initialStage,
+  initialSection = 'lesson',
   completedNodeIds = [],
   isAuthenticated = false,
   isEnrolled = true,
@@ -93,11 +96,14 @@ export function LessonPlayer({
 
   const activeModule = modules[moduleIndex] || modules[0] || null;
   const moduleLessons = activeModule?.lessons || [];
+  // Stage 2 list: instructor-written takeaways, else the lesson titles
+  const takeawayItems = activeModule?.takeaways?.length ? activeModule.takeaways : moduleLessons.map((les) => les.title);
   const activeSubLesson = moduleLessons[lessonIndex] || moduleLessons[0] || null;
   useForumVersion();
   const moduleForums = course && activeModule ? getDiscussionForums(course.id, { moduleId: activeModule.id }) : [];
   useAssignmentVersion();
   const moduleAssignments = course && activeModule ? getAssignmentsForCourse(course.id, { moduleId: activeModule.id }) : [];
+  const pendingTaskCount = moduleAssignments.filter((a) => !getSubmission(a.id, user?.email || '')).length;
   const requiredStatus = course && isEnrolled ? getRequiredAssignmentStatus(course.id, user?.email) : { pending: 0 };
 
   // Real chapter completion tracking (certificate unlocks ONLY when all chapters are done)
@@ -175,6 +181,8 @@ export function LessonPlayer({
   const [quizIndex, setQuizIndex] = useState(0);
   const [answersByQId, setAnswersByQId] = useState({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
+  // 'lesson' (the 4 stages) | 'tasks' (assignments + topic discussion) | 'qna'
+  const [section, setSection] = useState(initialSection || 'lesson');
 
   const fileInputRef = useRef(null);
 
@@ -182,9 +190,10 @@ export function LessonPlayer({
     setModuleIndex(initialModuleIndex);
     setLessonIndex(0);
     setStage(initialStage ?? node?.stage ?? 0);
+    setSection(initialSection || 'lesson');
     setShowTranscript(false);
     setShowCommercialConfirm(false);
-  }, [course?.id, initialModuleIndex, initialStage, node?.stage]);
+  }, [course?.id, initialModuleIndex, initialStage, node?.stage, initialSection]);
 
   useEffect(() => {
     setLessonIndex(0);
@@ -216,6 +225,20 @@ export function LessonPlayer({
     setStage(nextStage);
     onStageChange?.(nextStage, overrideMod);
   };
+
+  // Android back steps to the previous stage; on the first stage it falls through so App closes the lesson.
+  // Registered once (latest state via ref) so sheets opened later stay above it on the back stack.
+  const stageBackRef = useRef(() => false);
+  stageBackRef.current = () => {
+    if (section !== 'lesson') {
+      setSection('lesson');
+      return true;
+    }
+    if (stage === 0) return false;
+    updateStage(stage - 1);
+    return true;
+  };
+  useEffect(() => pushBackHandler(() => stageBackRef.current()), []);
 
   const selectChapter = (idx) => {
     const targetMod = modules[idx];
@@ -304,8 +327,8 @@ export function LessonPlayer({
         onCompleteNode(course.id, activeModule.id);
       }
       if (willCompleteCourse) {
+        // App shows the certificate congrats sheet (or the pending-assignment notice).
         onClose();
-        onOpenProfileCerts();
       } else if (nextIncompleteIndex >= 0) {
         selectChapter(nextIncompleteIndex);
       } else {
@@ -332,8 +355,8 @@ export function LessonPlayer({
         onCompleteNode(course.id, activeModule.id);
       }
       if (willCompleteCourse) {
+        // App shows the certificate congrats sheet (or the pending-assignment notice).
         onClose();
-        onOpenProfileCerts();
       } else if (nextIncompleteIndex >= 0) {
         selectChapter(nextIncompleteIndex);
       } else {
@@ -568,7 +591,12 @@ export function LessonPlayer({
             />
           </button>
 
-          <span className="text-[11px] font-medium text-[var(--text-secondary)] inline-flex items-center gap-1 min-w-0">
+          <button
+            type="button"
+            disabled={!(isEnrolled && remainingCount === 0 && requiredStatus.pending > 0)}
+            onClick={() => setSection('tasks')}
+            className="text-[11px] font-medium text-[var(--text-secondary)] inline-flex items-center gap-1 min-w-0 disabled:cursor-default enabled:underline enabled:decoration-dotted"
+          >
             <SealCheck
               size={15}
               weight={remainingCount === 0 ? 'fill' : 'duotone'}
@@ -586,10 +614,37 @@ export function LessonPlayer({
                 ? t('lesson.certUnlockedShort')
                 : t('lesson.chaptersLeftForCert', { count: remainingCount })}
             </span>
-          </span>
+          </button>
         </div>
 
+        {/* Lesson | Tasks | Q&A (enrolled learners only; the stages stay as they were) */}
+        {isAuthenticated && isEnrolled && (
+          <SegmentedTabs
+            ariaLabel={t('lesson.sectionsAria')}
+            value={section}
+            onChange={setSection}
+            items={[
+              { id: 'lesson', label: t('lesson.sectionLesson') },
+              {
+                id: 'tasks',
+                label: (
+                  <span className="inline-flex items-center justify-center gap-1.5">
+                    {t('lesson.sectionTasks')}
+                    {pendingTaskCount > 0 && (
+                      <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--uum-gold)] text-white text-[10.5px] font-bold leading-[18px] tabular-nums">
+                        {pendingTaskCount}
+                      </span>
+                    )}
+                  </span>
+                ),
+              },
+              { id: 'qna', label: t('lesson.sectionQna') },
+            ]}
+          />
+        )}
+
         {/* 4-Stage Tab Switcher */}
+        {section === 'lesson' && (
         <nav
           aria-label="Lesson stages"
           className="grid grid-cols-4 gap-1 p-1 bg-[var(--bg-subtle)] rounded-xl"
@@ -613,9 +668,10 @@ export function LessonPlayer({
             );
           })}
         </nav>
+        )}
 
         {/* STAGE 0: CONCEPT (REAL WEB LESSONS, VIDEO, ARTICLES, TRANSCRIPTS) */}
-        {stage === 0 && (
+        {section === 'lesson' && stage === 0 && (
           <section className="flex flex-col gap-4 animate-card-rise">
             {/* Sub-lesson switcher if module has multiple lessons */}
             {moduleLessons.length > 1 && (
@@ -776,7 +832,7 @@ export function LessonPlayer({
         )}
 
         {/* STAGE 1: INTERACTIVE LAB */}
-        {stage === 1 && (
+        {section === 'lesson' && stage === 1 && (
           <section className="flex flex-col gap-4 animate-card-rise">
             <div className="bg-[var(--bg-subtle)] rounded-2xl p-4 flex items-start gap-3">
               <TerminalWindow size={20} weight="duotone" className="text-[var(--accent-text)] shrink-0 mt-0.5" aria-hidden="true" />
@@ -795,7 +851,7 @@ export function LessonPlayer({
               <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
-                    Python &amp; AI Runner
+                    {t('lab.python')}
                   </h2>
                   <span className="font-mono text-[11px] text-[var(--accent-text)] bg-[var(--bg-subtle)] px-2.5 py-1 rounded-full">
                     main.py · {t('lesson.targetOutput')}
@@ -1070,7 +1126,7 @@ print("Total =", total)`}
         )}
 
         {/* STAGE 2: NOTES & PAPER-SCAN */}
-        {stage === 2 && (
+        {section === 'lesson' && stage === 2 && (
           <section className="flex flex-col gap-4 animate-card-rise">
             <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
               <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
@@ -1081,12 +1137,12 @@ print("Total =", total)`}
                 {activeModule?.desc || course.shortDesc}
               </p>
 
-              {moduleLessons.length > 0 && (
+              {takeawayItems.length > 0 && (
                 <ul className="flex flex-col gap-2">
-                  {moduleLessons.map((les) => (
-                    <li key={les.id} className="flex items-start gap-2 text-[13px] text-[var(--text-primary)]">
+                  {takeawayItems.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2 text-[13px] text-[var(--text-primary)]">
                       <CheckCircle size={17} weight="fill" className="text-[var(--success)] shrink-0 mt-0.5" aria-hidden="true" />
-                      <span>{les.title}</span>
+                      <span>{item}</span>
                     </li>
                   ))}
                 </ul>
@@ -1142,14 +1198,19 @@ print("Total =", total)`}
                 </div>
               )}
             </article>
+          </section>
+        )}
+
+        {/* TASKS: assignments + topic discussion for this chapter */}
+        {section === 'tasks' && (
+          <section className="flex flex-col gap-4 animate-card-rise">
             {/* Assignments attached to this module, enrolled learners only */}
-            {isAuthenticated && isEnrolled &&
-              moduleAssignments.map((assignment) => (
-                <AssignmentCard key={assignment.id} assignment={assignment} user={user} />
-              ))}
+            {moduleAssignments.map((assignment) => (
+              <AssignmentCard key={assignment.id} assignment={assignment} user={user} />
+            ))}
 
             {/* Topic discussion forum(s) attached to this module, enrolled learners only */}
-            {isAuthenticated && isEnrolled && moduleForums.length > 0 && (
+            {moduleForums.length > 0 && (
               <button
                 type="button"
                 data-action="open-topic-discussion"
@@ -1171,23 +1232,33 @@ print("Total =", total)`}
               </button>
             )}
 
-            {/* Course Q&A (shared with Instructor) — enrolled learners only */}
-            {isAuthenticated && isEnrolled && (
-              <article
-                data-testid="lesson-qna"
-                className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3"
-              >
-                <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
-                  {t('qna.lessonTitle')}
-                </h2>
-                <CourseQnaPanel course={course} user={user} isAuthenticated={isAuthenticated} compact />
-              </article>
+            {moduleAssignments.length === 0 && moduleForums.length === 0 && (
+              <div className="rounded-2xl bg-[var(--bg-subtle)] p-5 text-center space-y-1.5">
+                <ChatsCircle size={24} weight="duotone" className="mx-auto text-[var(--accent-text)]" aria-hidden="true" />
+                <p className="font-display text-[13.5px] font-semibold text-[var(--text-primary)]">{t('lesson.noTasks')}</p>
+              </div>
             )}
           </section>
         )}
 
+        {/* Q&A with the instructor */}
+        {section === 'qna' && (
+          <section className="flex flex-col gap-4 animate-card-rise">
+            {/* Course Q&A, shared with the instructor */}
+            <article
+              data-testid="lesson-qna"
+              className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3"
+            >
+              <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                {t('qna.lessonTitle')}
+              </h2>
+              <CourseQnaPanel course={course} user={user} isAuthenticated={isAuthenticated} compact />
+            </article>
+          </section>
+        )}
+
         {/* STAGE 3: REAL MULTI-QUESTION QUIZ FROM WEB DATABASE */}
-        {stage === 3 && (
+        {section === 'lesson' && stage === 3 && (
           <section className="flex flex-col gap-4 animate-card-rise">
             {finalAssessmentLocked ? (
               <article className="bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-4">
@@ -1342,7 +1413,8 @@ print("Total =", total)`}
                           onCompleteNode(course.id, activeModule.id);
                         }
                         onClose();
-                        onOpenProfileCerts();
+                        // A newly issued certificate gets the congrats sheet instead.
+                        if (!willCompleteCourse) onOpenProfileCerts();
                       }}
                       className="pressable w-full h-11 rounded-xl bg-[var(--bg-subtle)] text-[var(--accent-text)] font-display text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"
                     >
@@ -1368,7 +1440,35 @@ print("Total =", total)`}
                   )
                 )}
               </article>
-            ) : null}
+            ) : (
+              <article className="bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-4">
+                <span className="self-start px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--accent-text)] text-[11px] font-display font-semibold">
+                  {t('lesson.moduleQuiz')}
+                </span>
+                <div className="flex items-start gap-3">
+                  <span className="w-11 h-11 rounded-2xl bg-[var(--success-tint)] text-[var(--success)] flex items-center justify-center shrink-0">
+                    <CheckCircle size={24} weight="duotone" aria-hidden="true" />
+                  </span>
+                  <div className="space-y-1">
+                    <h3 className="font-display text-[15.5px] font-bold text-[var(--text-primary)]">
+                      {t('lesson.noQuizTitle')}
+                    </h3>
+                    <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">{t('lesson.noQuizBody')}</p>
+                  </div>
+                </div>
+                <ul className="rounded-xl bg-[var(--bg-subtle)] p-3 flex flex-col gap-2">
+                  {['lesson.stageConcept', 'lesson.stageLab', 'lesson.stageNotes'].map((key) => (
+                    <li key={key} className="flex items-center justify-between text-[12.5px]">
+                      <span className="font-display font-medium text-[var(--text-primary)]">{t(key)}</span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-[var(--success-text)]">
+                        <CheckCircle size={14} weight="fill" className="text-[var(--success)]" aria-hidden="true" />
+                        {t('common.done')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            )}
           </section>
         )}
       </div>
@@ -1378,6 +1478,15 @@ print("Total =", total)`}
         className="fixed bottom-0 inset-x-0 z-40 max-w-[430px] mx-auto footer-translucent px-4 pt-3 border-t border-[var(--border-hairline)]/60"
         style={{ paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom, 0.875rem))' }}
       >
+        {section !== 'lesson' ? (
+          <button
+            type="button"
+            onClick={() => setSection('lesson')}
+            className="pressable w-full h-11 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[13.5px] font-semibold"
+          >
+            {t('lesson.backToLesson')}
+          </button>
+        ) : (
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
@@ -1414,6 +1523,7 @@ print("Total =", total)`}
             )}
           </button>
         </div>
+        )}
       </footer>
 
       {/* Topic discussion forums for the active module */}

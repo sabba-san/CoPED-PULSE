@@ -4,6 +4,7 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import {
   COURSE_CATEGORIES,
+  CUSTOM_CATEGORY,
   COURSE_MODES,
   createCourse,
   deleteModule,
@@ -16,7 +17,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { deleteAssignmentsForModule, getAssignmentsForCourse, useAssignmentVersion } from '../../data/assignmentStore';
 import { AssignmentManager } from './AssignmentManager';
 import { ForumManager } from './ForumManager';
-import { FieldError, inputCls, labelCls, SegmentedTabs, ToggleSwitch } from './instructorUi';
+import { ChipGroup, FieldError, inputCls, labelCls, SegmentedTabs, ToggleSwitch } from './instructorUi';
 import { ModuleFormSheet } from './ModuleFormSheet';
 import { ReadingPageSheet } from './ReadingPageSheet';
 
@@ -31,6 +32,7 @@ function formFromCourse(course) {
     return {
       title: '',
       categoryId: COURSE_CATEGORIES[0].id,
+      customCategory: '',
       mode: 'self-paced',
       fee: '0',
       description: '',
@@ -40,6 +42,7 @@ function formFromCourse(course) {
   return {
     title: course.title || '',
     categoryId: course.categoryId || COURSE_CATEGORIES[0].id,
+    customCategory: course.categoryId === CUSTOM_CATEGORY.id ? course.topic || '' : '',
     mode: course.mode || 'self-paced',
     fee: String(course.billingType === 'free' ? 0 : Number(course.price || 0)),
     description: course.shortDesc || '',
@@ -215,6 +218,10 @@ export function CourseEditorSheet({
     const next = {};
     if (form.title.trim().length < 3) next.title = t('instructor.errTitle');
     if (form.description.trim().length < 10) next.description = t('instructor.errDescription');
+    const customName = form.customCategory.trim();
+    if (form.categoryId === CUSTOM_CATEGORY.id && (customName.length < 2 || customName.length > 40)) {
+      next.customCategory = t('instructor.errCustomCategory');
+    }
     const feeNum = Number(form.fee);
     if (form.fee === '' || Number.isNaN(feeNum) || feeNum < 0) next.fee = t('instructor.errFee');
     setErrors(next);
@@ -272,15 +279,29 @@ export function CourseEditorSheet({
               <FieldError message={errors.title} />
             </div>
 
-            <div className="grid grid-cols-[1fr_7.5rem] gap-3">
-              <div className="min-w-0">
-                <label htmlFor="course-category" className={labelCls}>{t('instructor.fieldCategory')}</label>
-                <select id="course-category" className={inputCls} value={form.categoryId} onChange={(e) => update({ categoryId: e.target.value })}>
-                  {COURSE_CATEGORIES.map((c) => (
-                    <option key={c.id} value={c.id}>{t(c.labelKey)}</option>
-                  ))}
-                </select>
-              </div>
+            <ChipGroup
+              legend={t('instructor.fieldCategory')}
+              value={form.categoryId}
+              onChange={(categoryId) => update({ categoryId })}
+              options={[...COURSE_CATEGORIES, CUSTOM_CATEGORY].map((c) => ({ value: c.id, label: t(c.labelKey) }))}
+            >
+              {form.categoryId === CUSTOM_CATEGORY.id && (
+                <div className="mt-2.5">
+                  <label htmlFor="course-custom-category" className={labelCls}>{t('instructor.fieldCustomCategory')}</label>
+                  <input
+                    id="course-custom-category"
+                    className={inputCls}
+                    maxLength={40}
+                    value={form.customCategory}
+                    onChange={(e) => update({ customCategory: e.target.value })}
+                    placeholder={t('instructor.fieldCustomCategoryPh')}
+                  />
+                  <FieldError message={errors.customCategory} />
+                </div>
+              )}
+            </ChipGroup>
+
+            <div className="grid grid-cols-[7.5rem_1fr] gap-3">
               <div>
                 <label htmlFor="course-fee" className={labelCls}>{t('instructor.fieldFee')}</label>
                 <input
@@ -293,8 +314,8 @@ export function CourseEditorSheet({
                 />
                 <FieldError message={errors.fee} />
               </div>
+              <p className="self-end pb-2.5 text-[11.5px] leading-snug text-[var(--text-muted)]">{t('instructor.feeHint')}</p>
             </div>
-            <p className="-mt-2 text-[11.5px] text-[var(--text-muted)]">{t('instructor.feeHint')}</p>
 
             <fieldset>
               <legend className={labelCls}>{t('instructor.fieldMode')}</legend>

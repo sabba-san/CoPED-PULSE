@@ -19,6 +19,7 @@ import {
   useForumVersion,
 } from '../data/forumStore';
 import { useI18n } from '../i18n/I18nContext';
+import { pushBackHandler } from '../utils/backStack';
 
 const fieldCls =
   'w-full px-3 py-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-outline)] resize-none focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/35';
@@ -39,7 +40,11 @@ export function TopicComposer({ forum, viewer, onDone, onCancel }) {
       return;
     }
     const id = startTopic(forum.id, { title, body, pinned }, viewer);
-    if (id) onDone?.(id);
+    if (!id) {
+      setError(t('assign.errStorage'));
+      return;
+    }
+    onDone?.(id);
   };
 
   return (
@@ -200,6 +205,13 @@ export function CourseForumsPanel({ course, viewer, moduleId, initialForumId = n
     setForumId(initialForumId);
     setTopicId(null);
   }, [initialForumId, course?.id]);
+
+  // Android back closes the open thread, then a forum opened from the list.
+  useEffect(() => {
+    if (topicId) return pushBackHandler(() => setTopicId(null));
+    if (forumId && forumId !== initialForumId) return pushBackHandler(() => setForumId(null));
+    return undefined;
+  }, [topicId, forumId, initialForumId]);
 
   if (!course) return null;
 

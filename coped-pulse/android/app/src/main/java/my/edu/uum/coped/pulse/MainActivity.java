@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -17,6 +18,7 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.MimeTypeMap;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -92,6 +94,10 @@ public class MainActivity extends AppCompatActivity {
     private ValueCallback<Uri[]> filePathCallback;
     private Uri cameraImageUri;
     private String activeHost;
+    /** Main-frame URL, updated on the UI thread so bridge calls (binder thread) can check the origin. */
+    private volatile String mainFrameUrl = SHELL_ASSET_URL;
+    private String[] pendingMimeTypes = new String[0];
+    private boolean pendingCaptureEnabled;
 
     private final ActivityResultLauncher<Intent> fileChooserLauncher =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -147,10 +153,11 @@ public class MainActivity extends AppCompatActivity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
+        // App loads over https://appassets.androidplatform.net via WebViewAssetLoader, so no file:// access is needed.
+        settings.setAllowFileAccess(false);
         settings.setLoadsImagesAutomatically(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
 
@@ -213,7 +220,14 @@ public class MainActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                super.onPageStarted(view, url, favicon);
+                mainFrameUrl = url;
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
+                mainFrameUrl = url;
                 super.onPageFinished(view, url);
                 Uri uri = Uri.parse(url);
                 if (("http".equals(uri.getScheme()) || "https".equals(uri.getScheme()))
@@ -270,8 +284,11 @@ public class MainActivity extends AppCompatActivity {
                     filePathCallback.onReceiveValue(null);
                 }
                 filePathCallback = callback;
+                pendingMimeTypes = toMimeTypes(fileChooserParams.getAcceptTypes());
+                pendingCaptureEnabled = fileChooserParams.isCaptureEnabled();
 
-                if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA)
+                if (pendingCaptureEnabled
+                    && ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA)
                     != PackageManager.PERMISSION_GRANTED) {
                     cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
                 } else {
@@ -299,6 +316,7 @@ public class MainActivity extends AppCompatActivity {
                         } else {
                             setEnabled(false);
                             getOnBackPressedDispatcher().onBackPressed();
+                            setEnabled(true);
                         }
                     }
                 );
@@ -352,6 +370,23 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private boolean isSystemNightMode() {
+        int night = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return night == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** uiMode is in configChanges, so push the phone's light/dark switch to the web app ourselves. */
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (webView != null) {
+            webView.evaluateJavascript(
+                "window.__copedSetSystemDark&&window.__copedSetSystemDark(" + isSystemNightMode() + ")",
+                null
+            );
+        }
+    }
+
     private boolean isDarkBarsSaved() {
         return getSharedPreferences(NATIVE_PREFS, MODE_PRIVATE).getBoolean(PREF_DARK_BARS, false);
     }
@@ -378,7 +413,8 @@ public class MainActivity extends AppCompatActivity {
     private void launchFileChooser() {
         List<Intent> extraIntents = new ArrayList<>();
 
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+        if (pendingCaptureEnabled
+            && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
             == PackageManager.PERMISSION_GRANTED) {
             Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             try {
@@ -398,7 +434,9 @@ public class MainActivity extends AppCompatActivity {
         Intent contentIntent = new Intent(Intent.ACTION_GET_CONTENT);
         contentIntent.addCategory(Intent.CATEGORY_OPENABLE);
         contentIntent.setType("*/*");
-        contentIntent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "application/pdf"});
+        if (pendingMimeTypes.length > 0) {
+            contentIntent.putExtra(Intent.EXTRA_MIME_TYPES, pendingMimeTypes);
+        }
 
         Intent chooser = Intent.createChooser(contentIntent, "Select Worksheet or Take Photo");
         if (!extraIntents.isEmpty()) {
@@ -415,6 +453,35 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** Maps an <input accept> list (".docx", "image/*", comma-joined entries) to MIME types; empty means any file. */
+    private static String[] toMimeTypes(String[] acceptTypes) {
+        List<String> mimeTypes = new ArrayList<>();
+        if (acceptTypes == null) {
+            return new String[0];
+        }
+        for (String entry : acceptTypes) {
+            if (entry == null) {
+                continue;
+            }
+            for (String token : entry.split(",")) {
+                String type = token.trim().toLowerCase();
+                if (type.startsWith(".")) {
+                    type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(type.substring(1));
+                }
+                if (type != null && type.contains("/") && !mimeTypes.contains(type)) {
+                    mimeTypes.add(type);
+                }
+            }
+        }
+        return mimeTypes.toArray(new String[0]);
+    }
+
+    /** Bridge calls are only honoured while the main frame shows the bundled app origin. */
+    private boolean isAppOrigin() {
+        Uri uri = Uri.parse(mainFrameUrl == null ? "" : mainFrameUrl);
+        return "https".equals(uri.getScheme()) && ASSET_HOST.equalsIgnoreCase(uri.getHost());
+    }
+
     private void openExternal(Uri uri) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, uri));
@@ -422,10 +489,24 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // shortcut: addJavascriptInterface is visible to every frame and the origin check only covers the
+    // main frame; move to WebViewCompat.addWebMessageListener once the JS callers can go async.
     private final class CertificateBridge {
+        /** The phone's dark mode; the WebView's prefers-color-scheme follows the (light) app theme instead. */
+        @JavascriptInterface
+        public boolean isSystemDark() {
+            if (!isAppOrigin()) {
+                return false;
+            }
+            return isSystemNightMode();
+        }
+
         /** Called by the web app whenever its Light/Dark appearance changes. */
         @JavascriptInterface
         public void setSystemBarTheme(boolean dark) {
+            if (!isAppOrigin()) {
+                return;
+            }
             SharedPreferences.Editor editor =
                 getSharedPreferences(NATIVE_PREFS, MODE_PRIVATE).edit();
             editor.putBoolean(PREF_DARK_BARS, dark).apply();
@@ -434,6 +515,9 @@ public class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public boolean saveCertificatePng(String base64Png, String rawFileName) {
+            if (!isAppOrigin()) {
+                return false;
+            }
             if (base64Png == null || base64Png.isEmpty() || base64Png.length() > 6_000_000) {
                 return false;
             }
@@ -514,6 +598,9 @@ public class MainActivity extends AppCompatActivity {
         /** Saves an offline chapter study guide (HTML/TXT) to Downloads/CoPED-PULSE or share sheet. */
         @JavascriptInterface
         public boolean saveStudyGuideFile(String textContent, String rawFileName, String mimeType) {
+            if (!isAppOrigin()) {
+                return false;
+            }
             if (textContent == null || textContent.isEmpty() || textContent.length() > 3_000_000) {
                 return false;
             }
@@ -579,6 +666,9 @@ public class MainActivity extends AppCompatActivity {
         /** Reports whether a Google Web OAuth Client ID has been configured in strings.xml. */
         @JavascriptInterface
         public boolean isGoogleSignInConfigured() {
+            if (!isAppOrigin()) {
+                return false;
+            }
             String clientId = getString(R.string.google_web_client_id);
             return clientId != null && !clientId.trim().isEmpty();
         }
@@ -586,6 +676,9 @@ public class MainActivity extends AppCompatActivity {
         /** Launches native Android Credential Manager Google Sign-In sheet and calls window.__onGoogleSignInResult. */
         @JavascriptInterface
         public void signInWithGoogle() {
+            if (!isAppOrigin()) {
+                return;
+            }
             runOnUiThread(() -> {
                 String webClientId = getString(R.string.google_web_client_id);
                 if (webClientId == null || webClientId.trim().isEmpty()) {
