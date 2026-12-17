@@ -148,6 +148,8 @@ class CourseController extends Controller
             "enrollments.user:{$userColumns}",
         ]);
 
+        $course->assessments->makeVisible('correct_option');
+
         $moduleCompletions = ModuleCompletion::where('course_id', $course->id)->get();
 
         $moduleCounts = $moduleCompletions->groupBy('module_id')->map->count();
@@ -162,6 +164,7 @@ class CourseController extends Controller
             'instructors' => User::where('role', 'staff')->orderBy('name')->get(['id', 'name', 'email']),
             'isCoordinator' => auth()->user()->isCoordinator(),
             'chatMessages' => CourseMessage::where('course_id', $course->id)
+                ->visibleToStaff([$course->instructor_id, auth()->id()])
                 ->with(['sender:id,name,email,role,phone', 'recipient:id,name,email,role,phone'])
                 ->orderBy('created_at', 'asc')
                 ->limit(200)

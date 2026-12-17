@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
-use App\Models\Enrollment;
+use App\Models\ModuleCompletion;
 use App\Models\User;
 use Database\Seeders\CourseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,7 +16,7 @@ class NewCourseAssessmentTest extends TestCase
     private function learner(): User
     {
         return User::factory()->learner()->create([
-            'email' => 'genai_learner_' . uniqid() . '@example.com',
+            'email' => 'genai_learner_'.uniqid().'@example.com',
         ]);
     }
 
@@ -112,6 +112,9 @@ class NewCourseAssessmentTest extends TestCase
         $course = Course::where('title', 'Kecerdasan Buatan Generatif & Kejuruteraan Prompt untuk Profesional')->firstOrFail();
         $learner = $this->learner();
         $enrollment = $learner->enrollments()->create(['course_id' => $course->id]);
+        foreach ($course->modules as $module) {
+            ModuleCompletion::create(['user_id' => $learner->id, 'course_id' => $course->id, 'module_id' => $module->id]);
+        }
 
         $finalAssessments = $course->assessments()->whereNull('module_id')->get();
         $answers = $finalAssessments->mapWithKeys(fn ($a) => [$a->id => $a->correct_option])->all();
@@ -187,4 +190,3 @@ class NewCourseAssessmentTest extends TestCase
         }
     }
 }
-

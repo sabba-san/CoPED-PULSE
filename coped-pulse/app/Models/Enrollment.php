@@ -39,6 +39,18 @@ class Enrollment extends Model
         return ! is_null($this->completed_at);
     }
 
+    /**
+     * Whether the learner has completed every module of the enrolled course.
+     */
+    public function hasCompletedAllModules(): bool
+    {
+        $doneModules = ModuleCompletion::where('user_id', $this->user_id)
+            ->where('course_id', $this->course_id)
+            ->count();
+
+        return $doneModules >= $this->course->modules()->count();
+    }
+
     public function scopeCompleted($query)
     {
         return $query->whereNotNull('completed_at');

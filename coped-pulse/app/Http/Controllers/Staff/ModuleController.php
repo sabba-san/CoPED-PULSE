@@ -67,10 +67,10 @@ class ModuleController extends Controller
         // Handle File Upload if a document/slide is uploaded
         if ($request->hasFile('file')) {
             $file = $request->file('file');
-            $filename = time() . '_' . preg_replace('/\s+/', '_', $file->getClientOriginalName());
+            $filename = time().'_'.preg_replace('/\s+/', '_', $file->getClientOriginalName());
             $filePath = $file->storeAs('modules', $filename, 'public');
             $validated['content_type'] = 'file';
-            $validated['media_url'] = '/storage/' . $filePath;
+            $validated['media_url'] = '/storage/'.$filePath;
         }
 
         $module = $course->modules()->create([
@@ -102,10 +102,10 @@ class ModuleController extends Controller
 
         if ($request->hasFile('file')) {
             $file = $request->file('file');
-            $filename = time() . '_' . preg_replace('/\s+/', '_', $file->getClientOriginalName());
+            $filename = time().'_'.preg_replace('/\s+/', '_', $file->getClientOriginalName());
             $filePath = $file->storeAs('modules', $filename, 'public');
             $validated['content_type'] = 'file';
-            $validated['media_url'] = '/storage/' . $filePath;
+            $validated['media_url'] = '/storage/'.$filePath;
         }
 
         $module->update(
@@ -144,9 +144,10 @@ class ModuleController extends Controller
         $this->authorize('update', $module);
 
         $course->load('instructor:id,name');
-        $assessments = $course->assessments()->forModule($module->id)->get();
-        $finalAssessments = $course->assessments()->final()->get();
+        $assessments = $course->assessments()->forModule($module->id)->get()->makeVisible('correct_option');
+        $finalAssessments = $course->assessments()->final()->get()->makeVisible('correct_option');
         $course->load('assessments');
+        $course->assessments->makeVisible('correct_option');
         $module->load('lessons');
 
         return Inertia::render('design_v1/Staff/Modules/Edit', [

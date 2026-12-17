@@ -70,6 +70,8 @@ class CourseChatController extends Controller
                     ->orWhere('sender_id', $user->id)
                     ->orWhere('recipient_id', $user->id);
             });
+        } else {
+            $query->visibleToStaff([$course->instructor_id, $user->id]);
         }
 
         $messages = $query->with(['sender:id,name,email,role,phone', 'recipient:id,name,email,role,phone'])
