@@ -34,13 +34,13 @@ const FIELD_STEP = {
 const COURSE_MODES = [
     {
         id: 'certification',
-        label: '🎓 Professional Certification (Adult Upskilling)',
+        label: 'Professional Certification (Adult Upskilling)',
         description:
             'Institutional layout with video lectures, reading guides, practice quizzes, and 100% mastery PDF certification.',
     },
     {
         id: 'school',
-        label: '🎮 School Interactive & Gamified (KSSR / KSSM)',
+        label: 'School Interactive & Gamified (KSSR / KSSM)',
         description:
             'Colourful student-friendly template with progress tracking, Khan Academy mastery tiles, interactive manipulatives, in-video pop-up quizzes, and hybrid paper-scan worksheets.',
     },
@@ -389,7 +389,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                     <p className="text-xs text-gray-500 mb-3">
                                         Choose a flat theme color for catalog cards, header banners, and student certificates.
                                     </p>
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
                                         {COURSE_THEME_COLORS.map((color) => {
                                             const isSelected = data.category_logo === color.key;
                                             return (
@@ -404,7 +404,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                                     }`}
                                                 >
                                                     <span
-                                                        className="w-5 h-5 rounded-full shrink-0 border border-black/15 flex items-center justify-center text-[10px] text-white font-black"
+                                                        className={`w-5 h-5 rounded-full shrink-0 border border-black/15 flex items-center justify-center text-[10px] font-black ${color.key === 'white' ? 'text-[#111827]' : 'text-white'}`}
                                                         style={{ backgroundColor: color.hex }}
                                                     >
                                                         {isSelected && '✓'}

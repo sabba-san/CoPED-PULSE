@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\StoreLessonRequest;
 use App\Http\Requests\Staff\UpdateLessonRequest;
 use App\Models\Course;
+use App\Models\ForumPost;
 use App\Models\Lesson;
 use App\Models\Module;
 use Illuminate\Http\Request;
@@ -35,6 +36,16 @@ class LessonController extends Controller
             fn ($value, $key) => Schema::hasColumn('lessons', $key),
             ARRAY_FILTER_USE_BOTH
         );
+    }
+
+    /**
+     * Optionally post a forum subtopic's description as the first message, written by the instructor.
+     */
+    private function postForumPrompt(Request $request, Module $module, Lesson $lesson): void
+    {
+        if ($lesson->content_type === 'forum' && $request->boolean('post_first_message') && filled($lesson->content)) {
+            ForumPost::postPrompt($module, $lesson, $request->user(), $lesson->content);
+        }
     }
 
     private function storeUploadedFile(Request $request, array &$validated): void
@@ -71,7 +82,7 @@ class LessonController extends Controller
         $validated = $request->validated();
         $this->storeUploadedFile($request, $validated);
 
-        $module->lessons()->create($this->existingColumns([
+        $lesson = $module->lessons()->create($this->existingColumns([
             'title' => $validated['title'],
             'content' => ! empty($validated['content']) ? $validated['content'] : null,
             'content_type' => $validated['content_type'],
@@ -79,6 +90,8 @@ class LessonController extends Controller
             'transcript' => ! empty($validated['transcript']) ? $validated['transcript'] : null,
             'order' => ($module->lessons()->max('order') ?? 0) + 1,
         ]));
+
+        $this->postForumPrompt($request, $module, $lesson);
 
         return back()->with('success', 'Subtopic added.');
     }
@@ -108,8 +121,10 @@ class LessonController extends Controller
         $this->storeUploadedFile($request, $validated);
 
         $lesson->update($this->existingColumns(
-            Arr::only($validated, ['title', 'content', 'content_type', 'content_url', 'transcript'])
+            Arr::only($validated, ['title', 'content', 'content_type', 'content_url', 'transcript', 'is_hidden'])
         ));
+
+        $this->postForumPrompt($request, $module, $lesson->refresh());
 
         return back()->with('success', 'Subtopic updated.');
     }

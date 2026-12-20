@@ -17,7 +17,9 @@ class ProgressController extends Controller
     {
         abort_if($course->status !== 'published', 404);
         abort_if($module->course_id !== $course->id, 404);
+        abort_if($module->is_hidden, 404);
         abort_if($lesson->module_id !== $module->id, 404);
+        abort_if($lesson->is_hidden, 404);
 
         $enrollment = Enrollment::where('user_id', auth()->id())
             ->where('course_id', $course->id)
@@ -33,9 +35,11 @@ class ProgressController extends Controller
         );
 
         // Cascade up: all lessons done → parent module complete.
-        $total = $module->lessons()->count();
+        $visibleLessonIds = $module->lessons()->visible()->pluck('id');
+        $total = $visibleLessonIds->count();
         $done = LessonCompletion::where('user_id', auth()->id())
             ->where('module_id', $module->id)
+            ->whereIn('lesson_id', $visibleLessonIds)
             ->count();
 
         if ($total > 0 && $done >= $total) {
@@ -58,7 +62,9 @@ class ProgressController extends Controller
     public function lessonUncomplete(Course $course, Module $module, Lesson $lesson)
     {
         abort_if($module->course_id !== $course->id, 404);
+        abort_if($module->is_hidden, 404);
         abort_if($lesson->module_id !== $module->id, 404);
+        abort_if($lesson->is_hidden, 404);
 
         $enrollment = Enrollment::where('user_id', auth()->id())
             ->where('course_id', $course->id)
@@ -97,17 +103,21 @@ class ProgressController extends Controller
             return;
         }
 
-        $totalModules = $course->modules()->count();
+        $visibleModuleIds = $course->modules()->visible()->pluck('id');
+        $totalModules = $visibleModuleIds->count();
         $doneModules = ModuleCompletion::where('user_id', $enrollment->user_id)
             ->where('course_id', $course->id)
+            ->whereIn('module_id', $visibleModuleIds)
             ->count();
 
-        $totalLessons = Schema::hasTable('lessons')
-            ? Lesson::whereIn('module_id', $course->modules()->pluck('id'))->count()
-            : 0;
+        $visibleLessonIds = Schema::hasTable('lessons')
+            ? Lesson::whereIn('module_id', $visibleModuleIds)->visible()->pluck('id')
+            : collect();
+        $totalLessons = $visibleLessonIds->count();
         $doneLessons = Schema::hasTable('lesson_completions')
             ? LessonCompletion::where('user_id', $enrollment->user_id)
                 ->where('course_id', $course->id)
+                ->whereIn('lesson_id', $visibleLessonIds)
                 ->count()
             : 0;
 

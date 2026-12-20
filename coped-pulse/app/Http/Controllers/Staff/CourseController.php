@@ -10,6 +10,7 @@ use App\Models\ModuleCompletion;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -143,7 +144,7 @@ class CourseController extends Controller
             'modules' => function ($q) {
                 $q->orderBy('order');
             },
-            'modules.lessons',
+            'modules.lessons.materials',
             'assessments',
             "enrollments.user:{$userColumns}",
         ]);
@@ -245,6 +246,58 @@ class CourseController extends Controller
         ]);
 
         return back()->with('success', 'Buku teks PDF uploaded successfully.');
+    }
+
+    public function uploadCover(Request $request, Course $course): RedirectResponse
+    {
+        $this->authorize('update', $course);
+
+        $validated = $request->validate([
+            'cover_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ]);
+
+        $path = $validated['cover_image']->store('course-covers', 'public');
+
+        $course->update(['cover_image_url' => '/storage/'.$path, 'cover_zoom' => 1, 'cover_x' => 50, 'cover_y' => 50]);
+
+        return back()->with('success', 'Header picture updated.');
+    }
+
+    public function updateCover(Request $request, Course $course): RedirectResponse
+    {
+        $this->authorize('update', $course);
+
+        $validated = $request->validate([
+            'pattern' => ['nullable', 'integer', 'between:1,16'],
+            'category_logo' => ['nullable', 'string', 'max:50'],
+            'cover_zoom' => ['nullable', 'numeric', 'between:1,3'],
+            'cover_x' => ['nullable', 'integer', 'between:0,100'],
+            'cover_y' => ['nullable', 'integer', 'between:0,100'],
+        ]);
+
+        $changes = Arr::only($validated, ['cover_zoom', 'cover_x', 'cover_y', 'category_logo']);
+
+        if (! empty($validated['pattern'])) {
+            $changes = [
+                'cover_image_url' => '/images/course-headers/pattern-'.$validated['pattern'].'.svg',
+                'cover_zoom' => 1,
+                'cover_x' => 50,
+                'cover_y' => 50,
+            ];
+        }
+
+        $course->update($changes);
+
+        return back()->with('success', 'Header picture updated.');
+    }
+
+    public function removeCover(Course $course): RedirectResponse
+    {
+        $this->authorize('update', $course);
+
+        $course->update(['cover_image_url' => null, 'cover_zoom' => 1, 'cover_x' => 50, 'cover_y' => 50]);
+
+        return back()->with('success', 'Header picture removed.');
     }
 
     public function assignInstructor(Request $request, Course $course): RedirectResponse

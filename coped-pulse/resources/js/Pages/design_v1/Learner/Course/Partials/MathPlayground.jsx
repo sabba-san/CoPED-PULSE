@@ -1,81 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import KssmManipulative, { KSSM_PROBLEMS, KSSM_MODE_IDS, kssmInit, isKssmCorrect, kssmDemo } from './KssmManipulatives';
 import { renderMathText } from '@/Utils/mathTypography';
+import { MANIPULATIVE_MODES } from '@/Utils/interactiveModes';
 
-const MANIPULATIVE_MODES = [
-    {
-        id: 'counting-box',
-        shortLabel: '🍎 Kotak Bilang',
-        title: 'Nombor Hingga 100: Masukkan Objek ke Dalam Kotak',
-        year: 1,
-    },
-    {
-        id: 'place-value',
-        shortLabel: '🧱 Blok Puluh & Sa',
-        title: 'Nilai Tempat: Bina Nombor & Operasi Tambah/Tolak',
-        year: 1,
-    },
-    {
-        id: 'fraction-grid',
-        shortLabel: '🍕 Pecahan & Perpuluhan',
-        title: 'Pecahan Wajar & Perpuluhan Persepuluh',
-        year: 2,
-    },
-    {
-        id: 'money-clock',
-        shortLabel: '💵 Wang RM & Jam',
-        title: 'Pengiraan Wang RM & Muka Jam Analog',
-        year: 2,
-    },
-    {
-        id: 'measurement-metric',
-        shortLabel: '🧪 Sukatan Metrik',
-        title: 'Sukatan Cecair (l/ml) & Panjang (m/cm)',
-        year: 3,
-    },
-    {
-        id: 'polygon-explorer',
-        shortLabel: '🔷 Poligon Sekata',
-        title: 'Peneroka Bucu & Paksi Simetri Poligon Sekata',
-        year: 3,
-    },
-    {
-        id: 'linear-balance',
-        shortLabel: '⚖️ Timbangan Linear',
-        title: 'Timbangan Persamaan Linear & Susun Langkah',
-        year: 'F1',
-    },
-    {
-        id: 'algebra-match',
-        shortLabel: '🎯 Padanan Algebra',
-        title: 'Klasifikasi & Padanan Persamaan Linear',
-        year: 'F1',
-    },
-    {
-        id: 'quadratic-explorer',
-        shortLabel: '📈 Graf Kuadratik',
-        title: 'Peneroka Graf Fungsi Kuadratik',
-        year: 'F4',
-    },
-    {
-        id: 'number-base-factor',
-        shortLabel: '🔢 Pemfaktoran & Asas 2',
-        title: 'Pemfaktoran Kuadratik & Penukar Asas Nombor',
-        year: 'F4',
-    },
-    {
-        id: 'addmath-functions',
-        shortLabel: '🔀 Fungsi & Kuadratik',
-        title: 'Fungsi Gubahan, Songsang & Pembeza Layan',
-        year: 'F4_ADD',
-    },
-    {
-        id: 'addmath-prog-log',
-        shortLabel: '📐 Janjang & Indeks',
-        title: 'Janjang, Indeks & Logaritma',
-        year: 'F4_ADD',
-    },
-];
 
 const PROBLEMS_BY_MODE = {
     ...KSSM_PROBLEMS,
@@ -355,17 +282,25 @@ export default function MathPlayground({
     moduleIndex = 0,
     moduleTitle = '',
     onCompleteStep = null,
+    allowedModes = null,
 }) {
     // 'F1' / 'F4' / 'F4_ADD' are KSSM secondary levels; check them before any Number() coercion (would be NaN).
     const currentYear = ['F1', 'F4', 'F4_ADD'].includes(yearLevel) ? yearLevel : Number(yearLevel) || 1;
     const availableModes = useMemo(() => {
+        if (Array.isArray(allowedModes) && allowedModes.length > 0) {
+            const chosen = MANIPULATIVE_MODES.filter((m) => allowedModes.includes(m.id));
+            if (chosen.length > 0) return chosen;
+        }
         const list = MANIPULATIVE_MODES.filter((m) => m.year === currentYear);
         return list.length > 0 ? list : MANIPULATIVE_MODES.filter((m) => m.year === 1);
-    }, [currentYear]);
+    }, [currentYear, allowedModes]);
 
-    const [activeMode, setActiveMode] = useState(() =>
-        getDefaultModeForCourse(currentYear, moduleIndex, moduleTitle)
-    );
+    const pickDefaultMode = () => {
+        const auto = getDefaultModeForCourse(currentYear, moduleIndex, moduleTitle);
+        return availableModes.some((m) => m.id === auto) ? auto : availableModes[0]?.id || auto;
+    };
+
+    const [activeMode, setActiveMode] = useState(pickDefaultMode);
     const [problemIdx, setProblemIdx] = useState(0);
     const [completedByMode, setCompletedByMode] = useState({});
     const [showHint, setShowHint] = useState(false);
@@ -385,10 +320,9 @@ export default function MathPlayground({
     const [kssmValue, setKssmValue] = useState(null);
 
     useEffect(() => {
-        const nextMode = getDefaultModeForCourse(currentYear, moduleIndex, moduleTitle);
-        setActiveMode(nextMode);
+        setActiveMode(pickDefaultMode());
         setProblemIdx(0);
-    }, [currentYear, moduleIndex, moduleTitle]);
+    }, [currentYear, moduleIndex, moduleTitle, availableModes]);
 
     useEffect(() => {
         if (!availableModes.some((m) => m.id === activeMode)) {

@@ -1,6 +1,7 @@
 import { Head, Link, useForm, router, usePage } from '@inertiajs/react';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import StaffLayout from '@/Layouts/design_v1/StaffLayout';
+import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
 import ModuleCard from './Partials/ModuleCard';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
 import {
@@ -16,7 +17,6 @@ import {
     MegaphoneIcon,
     MessageCircleIcon,
     PenLineIcon,
-    TargetIcon,
 } from '@/Components/flat/icons';
 import {
     formatEmbedUrl,
@@ -240,6 +240,26 @@ export default function Edit({
     // Edit Mode Toggle: true (interactive builder) | false (read-only canvas)
     const [editMode, setEditMode] = useState(true);
     const [previewMaterial, setPreviewMaterial] = useState(null);
+    const [previewChapter, setPreviewChapter] = useState(null);
+    const [coverFit, setCoverFit] = useState({
+        zoom: Number(course.cover_zoom) || 1,
+        x: course.cover_x ?? 50,
+        y: course.cover_y ?? 50,
+    });
+    const [showCoverEditor, setShowCoverEditor] = useState(false);
+    const [coverDraft, setCoverDraft] = useState({ zoom: 1, x: 50, y: 50 });
+    const coverDrag = useRef(null);
+    const isPresetCover = (course.cover_image_url || '').startsWith('/images/course-headers/');
+    const [ask, confirmDialog] = useConfirmDialog();
+
+    const deleteAllFinalQuestions = () => {
+        ask({
+            title: 'Delete all final assessment questions?',
+            message: 'Every question in the Final Assessment will be removed. This cannot be undone.',
+            confirmLabel: 'Delete all',
+            onConfirm: () => router.delete(route('staff.courses.assessments.destroy-all', course.id), { preserveScroll: true }),
+        });
+    };
 
     // Settings sub-tab: 'identity' | 'pricing' | 'cert'
     const [settingsTab, setSettingsTab] = useState('identity');
@@ -308,6 +328,7 @@ export default function Edit({
         const others = RANDOM_THEME_KEYS.filter((k) => k !== data.category_logo);
         const next = others[Math.floor(Math.random() * others.length)] || RANDOM_THEME_KEYS[0];
         setData('category_logo', next);
+        router.put(route('staff.courses.cover.update', course.id), { category_logo: next }, { preserveScroll: true });
     };
 
     const submitCourse = (e) => {
@@ -330,10 +351,11 @@ export default function Edit({
         });
     };
 
-    const addModule = () => {
+    const addModule = (kind = 'link') => {
+        const isForum = kind === 'forum';
         router.post(route('staff.courses.modules.store', course.id), {
-            title: 'Untitled Module',
-            content_type: 'link',
+            title: isForum ? 'Discussion Forum' : 'Untitled Module',
+            content_type: isForum ? 'forum' : 'link',
         });
     };
 
@@ -444,6 +466,7 @@ export default function Edit({
 
     return (
         <StaffLayout>
+            {confirmDialog}
             <Head title={`${course.title} · Course Management`} />
 
             <div className="mb-6 space-y-4">
@@ -451,13 +474,20 @@ export default function Edit({
 
                 {/* Course Header */}
                 <div className="overflow-hidden rounded-lg border-2 border-[#E5E7EB] bg-white">
-                    <div className="p-4 sm:p-5">
+                    <div
+                        className="p-4 sm:p-5"
+                        style={{ backgroundColor: `${COURSE_THEME_COLORS.find((c) => c.key === data.category_logo)?.hex || '#111827'}99` }}
+                    >
                         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                             <div className="flex min-w-0 flex-1 items-start gap-3">
                                 <CourseLogoBadge
                                     category={data.category_logo || 'general'}
                                     size="tile"
                                     courseId={course.id}
+                                    coverImage={course.cover_image_url}
+                                    coverZoom={course.cover_zoom}
+                                    coverX={course.cover_x}
+                                    coverY={course.cover_y}
                                     className="hidden !h-28 !w-28 !shrink-0 !rounded-lg !border-0 !p-0 md:flex"
                                 />
                                 <div className="min-w-0 flex-1 space-y-1.5">
@@ -468,7 +498,7 @@ export default function Edit({
                                     </div>
 
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-[11px] font-bold text-[#64748B]">
+                                        <span className="text-[11px] font-bold text-[#374151]">
                                             {course.instructor?.name
                                                 ? `Instructed by ${course.instructor.name}`
                                                 : 'Instructed by Faculty Instructor'}
@@ -762,15 +792,6 @@ export default function Edit({
                                             </p>
                                         )}
                                     </div>
-                                    {editMode && (
-                                        <button
-                                            type="button"
-                                            onClick={addModule}
-                                            className="px-4 py-2 text-xs font-semibold text-white bg-[#111827] hover:bg-gray-800 rounded transition-colors shrink-0"
-                                        >
-                                            + Add topic
-                                        </button>
-                                    )}
                                 </div>
 
                                 {/* Topic Sections List */}
@@ -786,6 +807,7 @@ export default function Edit({
                                                 enrolledCount={enrolledCount}
                                                 editMode={editMode}
                                                 onAddActivity={openAddActivityModal}
+                                                onPreviewChapter={setPreviewChapter}
                                                 onQuickRename={handleQuickRename}
                                                 onPreviewMaterial={setPreviewMaterial}
                                             />
@@ -797,7 +819,7 @@ export default function Edit({
                                             {editMode && (
                                                 <button
                                                     type="button"
-                                                    onClick={addModule}
+                                                    onClick={() => addModule()}
                                                     className="px-4 py-2 text-xs font-semibold text-white bg-[#111827] hover:bg-gray-800 rounded"
                                                 >
                                                     + Add first topic
@@ -808,8 +830,9 @@ export default function Edit({
                                 </div>
 
                                 {/* Final Assessment Section Card */}
-                                <div id="final-exam-section" className="bg-white border border-[#D1D5DB] rounded overflow-hidden scroll-mt-24">
-                                    <div className="px-4 sm:px-5 py-3.5 bg-[#F8FAFC] border-b border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                {finalAssessments.length > 0 && (
+                                <div id="final-exam-section" className="bg-[#F8FAFC] rounded border border-[#CBD5E1] scroll-mt-24 overflow-hidden">
+                                    <div className="px-4 sm:px-5 py-3.5 bg-[#EDF1F7] border-b border-[#CBD5E1] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                         <div>
                                             <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 block">
                                                 Course Certification Requirement
@@ -819,12 +842,23 @@ export default function Edit({
                                             </h3>
                                         </div>
                                         {modules.length > 0 && editMode ? (
+                                            <div className="flex items-center gap-1.5 shrink-0">
                                             <Link
-                                                href={`${route('staff.courses.modules.edit', [course.id, modules[0].id])}?tab=assessment`}
-                                                className="px-3.5 py-1.5 bg-[#111827] hover:bg-gray-800 text-white font-semibold text-xs rounded shrink-0 transition-colors"
+                                                href={route('staff.courses.assessments.index', course.id)}
+                                                className="px-2.5 py-1 text-xs font-semibold bg-white hover:bg-[#F3F4F6] text-[#111827] border border-[#D1D5DB] rounded shrink-0 transition-colors"
                                             >
-                                                Edit final assessment →
+                                                Edit final assessment
                                             </Link>
+                                            {finalAssessments.length > 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={deleteAllFinalQuestions}
+                                                    className="px-2.5 py-1 text-xs font-semibold bg-white hover:bg-[#FEF2F2] text-[#DC2626] border border-[#D1D5DB] rounded transition-colors"
+                                                >
+                                                    Delete
+                                                </button>
+                                            )}
+                                            </div>
                                         ) : (
                                             <span className="text-xs font-medium text-gray-500 shrink-0">
                                                 100% score required for certificate
@@ -835,16 +869,32 @@ export default function Edit({
                                         Learners must complete all course topics and score 100% on the Final Assessment to unlock their verified certificate.
                                     </div>
                                 </div>
+                                )}
 
                                 {editMode && modules.length > 0 && (
                                     <div className="pt-2">
                                         <button
                                             type="button"
-                                            onClick={addModule}
-                                            className="w-full py-2.5 text-xs font-semibold text-[#111827] bg-white border border-dashed border-[#D1D5DB] rounded hover:bg-[#F3F4F6] transition-colors"
+                                            onClick={() => addModule()}
+                                            className="w-full py-2.5 text-xs font-semibold text-white bg-[#111827] hover:bg-gray-800 rounded transition-colors"
                                         >
                                             + Add topic section
                                         </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => addModule('forum')}
+                                            className="mt-2 w-full py-2.5 text-xs font-semibold text-white bg-[#111827] hover:bg-gray-800 rounded transition-colors"
+                                        >
+                                            + Add discussion forum chapter
+                                        </button>
+                                        {finalAssessments.length === 0 && (
+                                            <Link
+                                                href={route('staff.courses.assessments.index', course.id)}
+                                                className="mt-2 block w-full py-2.5 text-center text-xs font-semibold text-white bg-[#111827] hover:bg-gray-800 rounded transition-colors"
+                                            >
+                                                + Create Final Assessment
+                                            </Link>
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -1063,14 +1113,17 @@ export default function Edit({
                                     <p className="text-xs text-gray-500 mb-3">
                                         Choose a flat theme color for catalog cards, header banners, and student certificates.
                                     </p>
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
                                         {COURSE_THEME_COLORS.map((color) => {
                                             const isSelected = data.category_logo === color.key;
                                             return (
                                                 <button
                                                     key={color.key}
                                                     type="button"
-                                                    onClick={() => setData('category_logo', color.key)}
+                                                    onClick={() => {
+                                                        setData('category_logo', color.key);
+                                                        router.put(route('staff.courses.cover.update', course.id), { category_logo: color.key }, { preserveScroll: true });
+                                                    }}
                                                     className={`flex items-center gap-2.5 p-3 rounded-md border-2 text-left transition-all ${
                                                         isSelected
                                                             ? 'border-[#111827] bg-[#F9FAFB] ring-2 ring-[#111827]'
@@ -1078,7 +1131,7 @@ export default function Edit({
                                                     }`}
                                                 >
                                                     <span
-                                                        className="w-5 h-5 rounded-full shrink-0 border border-black/15 flex items-center justify-center text-[10px] text-white font-black"
+                                                        className={`w-5 h-5 rounded-full shrink-0 border border-black/15 flex items-center justify-center text-[10px] font-black ${color.key === 'white' ? 'text-[#111827]' : 'text-white'}`}
                                                         style={{ backgroundColor: color.hex }}
                                                     >
                                                         {isSelected && '✓'}
@@ -1090,6 +1143,112 @@ export default function Edit({
                                             );
                                         })}
                                     </div>
+                                </div>
+
+                                {/* Header Picture (left badge) */}
+                                <div>
+                                    <label className="block text-sm font-bold text-[#111827] mb-1">Header Picture</label>
+                                    <p className="text-xs text-gray-500 mb-3">
+                                        Pick a ready-made pattern or upload your own picture (JPG, PNG or WebP, up to 4 MB).
+                                    </p>
+
+                                    <div className="@container">
+                                    <div className="grid grid-cols-9 gap-2 max-h-[calc((100cqw-4rem)/9+6px)] overflow-y-auto overflow-x-hidden p-0.5">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const options = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].filter((n) => course.cover_image_url !== `/images/course-headers/pattern-${n}.svg`);
+                                                const pick = options[Math.floor(Math.random() * options.length)];
+                                                router.put(route('staff.courses.cover.update', course.id), { pattern: pick }, { preserveScroll: true });
+                                            }}
+                                            title="Pick a random pattern"
+                                            className={`aspect-square rounded-md border-2 text-[10px] font-bold text-gray-600 flex items-center justify-center text-center px-1 transition-all ${
+                                                !course.cover_image_url ? 'border-[#111827] ring-2 ring-[#111827]' : 'border-[#E5E7EB] hover:border-gray-400'
+                                            }`}
+                                        >
+                                            Automatic
+                                        </button>
+                                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((n) => {
+                                            const url = `/images/course-headers/pattern-${n}.svg`;
+                                            const isChosen = course.cover_image_url === url;
+                                            return (
+                                                <button
+                                                    key={n}
+                                                    type="button"
+                                                    onClick={() => router.put(route('staff.courses.cover.update', course.id), { pattern: n }, { preserveScroll: true })}
+                                                    aria-label={`Pattern ${n}`}
+                                                    className={`relative aspect-square rounded-md border-2 overflow-hidden transition-all ${
+                                                        isChosen ? 'border-[#111827] ring-2 ring-[#111827]' : 'border-[#E5E7EB] hover:border-gray-400'
+                                                    }`}
+                                                    style={{ backgroundColor: `${COURSE_THEME_COLORS.find((c) => c.key === data.category_logo)?.hex || '#111827'}99` }}
+                                                >
+                                                    <img src={url} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    </div>
+
+                                    <div className="mt-3 flex items-center gap-4 p-3 rounded-md border-2 border-[#E5E7EB]">
+                                        <div className="relative w-24 h-24 rounded-md overflow-hidden border border-[#E5E7EB] bg-[#F3F4F6] shrink-0">
+                                            {course.cover_image_url && !isPresetCover ? (
+                                                <img
+                                                    src={course.cover_image_url}
+                                                    alt=""
+                                                    className="absolute inset-0 w-full h-full object-cover"
+                                                    style={{
+                                                        objectPosition: `${coverFit.x}% ${coverFit.y}%`,
+                                                        transform: `scale(${coverFit.zoom})`,
+                                                        transformOrigin: `${coverFit.x}% ${coverFit.y}%`,
+                                                    }}
+                                                />
+                                            ) : (
+                                                <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-gray-500 text-center px-2">
+                                                    No uploaded picture
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <label className="px-3 py-1.5 text-xs font-bold bg-[#111827] hover:bg-black text-white rounded cursor-pointer transition-colors">
+                                                {course.cover_image_url && !isPresetCover ? 'Change picture' : 'Upload picture'}
+                                                <input
+                                                    type="file"
+                                                    accept="image/png,image/jpeg,image/webp"
+                                                    className="hidden"
+                                                    onChange={(e) => {
+                                                        const file = e.target.files?.[0];
+                                                        if (file) {
+                                                            router.post(route('staff.courses.cover.upload', course.id), { cover_image: file }, {
+                                                                forceFormData: true,
+                                                                preserveScroll: true,
+                                                                onSuccess: () => setCoverFit({ zoom: 1, x: 50, y: 50 }),
+                                                            });
+                                                        }
+                                                        e.target.value = '';
+                                                    }}
+                                                />
+                                            </label>
+                                            {course.cover_image_url && !isPresetCover && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { setCoverDraft(coverFit); setShowCoverEditor(true); }}
+                                                    className="px-3 py-1.5 text-xs font-bold text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors"
+                                                >
+                                                    Adjust picture
+                                                </button>
+                                            )}
+                                            {course.cover_image_url && !isPresetCover && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => router.delete(route('staff.courses.cover.remove', course.id), { preserveScroll: true })}
+                                                    className="px-3 py-1.5 text-xs font-bold text-red-600 bg-white border border-[#D1D5DB] hover:bg-red-50 rounded transition-colors"
+                                                >
+                                                    Remove
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+
                                 </div>
 
                                 <div>
@@ -2008,170 +2167,110 @@ export default function Edit({
                                 </p>
                             </div>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                            {activeModule && (
-                                <Link
-                                    href={route('staff.courses.modules.edit', [course.id, activeModule.id])}
-                                    className="px-3.5 py-1.5 bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs rounded transition-colors"
-                                >
-                                    Edit This Unit
-                                </Link>
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => setMode('editor')}
-                                className="px-3.5 py-1.5 bg-gray-800 hover:bg-gray-700 text-white font-bold text-xs rounded transition-colors"
-                            >
-                                Switch to Studio Editor
-                            </button>
-                        </div>
                     </div>
 
-                    {/* 2-Column Student Theater Stage */}
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                        {/* Left Column: Media Stage & Unit Detail */}
-                        <div className="lg:col-span-8 space-y-6">
-                            {activeModule ? (
-                                <div className="bg-white rounded-lg border-2 border-[#E5E7EB] overflow-hidden">
-                                    {/* Media Frame */}
-                                    <div
-                                        key={activeSafeUrl || activeModule.id}
-                                        className="aspect-video bg-[#111827] flex items-center justify-center relative overflow-hidden border-b-2 border-[#E5E7EB]"
-                                    >
-                                        {activeEmbedUrl && isVideo ? (
-                                            <>
-                                                {getYouTubeId(activeSafeUrl) && (
-                                                    <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#111827]/90 border border-gray-700 text-[11px] font-bold text-white uppercase tracking-wider">
-                                                        <span className="w-2 h-2 rounded-full bg-[#10B981]" />
-                                                        <span>Live YouTube Preview</span>
-                                                    </div>
-                                                )}
-                                                <iframe
-                                                    src={activeEmbedUrl}
-                                                    title={selectedMediaTitle || activeModule.title}
-                                                    className="w-full h-full border-0"
-                                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                                    allowFullScreen
-                                                />
-                                            </>
-                                        ) : isVideo && isVideoFile(activeSafeUrl) ? (
-                                            <video
-                                                src={activeSafeUrl}
-                                                controls
-                                                className="w-full h-full bg-black"
-                                            >
-                                                Your browser does not support the video tag.
-                                            </video>
-                                        ) : activeSafeUrl ? (
-                                            <div className="p-8 text-center text-white space-y-4">
-                                                <div className="w-14 h-14 bg-gray-800 rounded-lg flex items-center justify-center mx-auto text-2xl">
-                                                    <FileTextIcon className="h-7 w-7" />
-                                                </div>
-                                                <div>
-                                                    <p className="font-bold text-lg">{selectedMediaTitle || activeModule.title}</p>
-                                                    <p className="text-xs text-gray-400 mt-1">Uploaded document or external resource link</p>
-                                                </div>
-                                                <a
-                                                    href={activeSafeUrl}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs rounded transition-transform active:scale-95"
-                                                >
-                                                    Open Attached Material ↗
-                                                </a>
-                                            </div>
-                                        ) : (
-                                            <div className="text-center p-8 text-gray-400 space-y-3">
-                                                <FilmIcon className="mx-auto h-10 w-10" />
-                                                <p className="text-sm font-bold text-gray-300">No media uploaded for this unit yet.</p>
-                                                <p className="text-xs text-gray-500">Instructors can attach videos, slides, or links via the Studio Editor.</p>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Unit Navigation Bar */}
-                                    <div className="bg-[#F9FAFB] border-b-2 border-[#E5E7EB] px-6 py-3.5 flex items-center justify-between gap-4">
-                                        <button
-                                            type="button"
-                                            disabled={!prevModule}
-                                            onClick={() => prevModule && handleSelectModule(prevModule.id)}
-                                            className="px-3 py-1.5 text-xs font-bold bg-white border-2 border-[#E5E7EB] text-[#111827] rounded hover:border-[#111827] disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                                        >
-                                            ← Previous Unit
-                                        </button>
-                                        <span className="text-xs font-bold text-gray-500">
-                                            Unit {activeIndex + 1} of {modules.length}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            disabled={!nextModule}
-                                            onClick={() => nextModule && handleSelectModule(nextModule.id)}
-                                            className="px-3 py-1.5 text-xs font-bold bg-white border-2 border-[#E5E7EB] text-[#111827] rounded hover:border-[#111827] disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                                        >
-                                            Next Unit →
-                                        </button>
-                                    </div>
-
-                                    {/* Unit Info & Attachments */}
-                                    <div className="p-6 space-y-6">
-                                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b-2 border-[#E5E7EB]">
-                                            <div>
-                                                <div className="flex items-center gap-2 text-xs font-bold text-[#10B981] uppercase tracking-wider mb-1">
-                                                    <span>Unit {activeIndex + 1}</span>
-                                                    <span>·</span>
-                                                    <span>{activeModule.content_type?.toUpperCase() || 'LINK'}</span>
-                                                </div>
-                                                <h2 className="text-xl font-extrabold text-[#111827]">
-                                                    {activeModule.title}
-                                                </h2>
-                                            </div>
-                                        </div>
-
-                                        {activeModule.description && (
-                                            <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
-                                                {activeModule.description}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="bg-white rounded-lg border-2 border-[#E5E7EB] p-12 text-center text-gray-500">
-                                    <p className="text-base font-bold text-[#111827] mb-1">No module selected</p>
-                                    <p className="text-xs">Add a module in the editor or select one from the sidebar.</p>
-                                </div>
-                            )}
+                    {activeModule ? (
+                        <iframe
+                            title="Learner view"
+                            src={`${route('staff.courses.modules.preview', [course.id, activeModule.id])}?embed=course`}
+                            className="w-full h-[85vh] border-2 border-[#E5E7EB] rounded-lg bg-white"
+                        />
+                    ) : (
+                        <div className="bg-white rounded-lg border-2 border-[#E5E7EB] p-8 text-center text-sm font-semibold text-gray-500">
+                            Add a topic to preview the learner view.
                         </div>
+                    )}
+                </div>
+            )}
 
-                        {/* Right Column: Units Playlist Sidebar */}
-                        <div className="lg:col-span-4 space-y-4">
-                            <div className="bg-white rounded-lg border-2 border-[#E5E7EB] p-5 space-y-3">
-                                <h3 className="font-extrabold text-xs uppercase tracking-wider text-[#111827]">
-                                    Course Curriculum ({modules.length} Units)
-                                </h3>
-                                <div className="space-y-2">
-                                    {modules.map((m, idx) => {
-                                        const isSelected = m.id === activeModule?.id;
-                                        return (
-                                            <button
-                                                key={m.id}
-                                                type="button"
-                                                onClick={() => handleSelectModule(m.id)}
-                                                className={`w-full text-left p-3 rounded-md border-2 transition-all flex items-start gap-3 ${
-                                                    isSelected
-                                                        ? 'bg-[#111827] border-[#111827] text-white'
-                                                        : 'bg-white border-[#E5E7EB] text-gray-800 hover:border-gray-400'
-                                                }`}
-                                            >
-                                                <span className={`w-6 h-6 rounded flex items-center justify-center text-xs font-black shrink-0 ${
-                                                    isSelected ? 'bg-[#10B981] text-white' : 'bg-gray-100 text-gray-700'
-                                                }`}>
-                                                    {idx + 1}
-                                                </span>
-                                                <span className="truncate flex-1 font-bold text-xs">{m.title}</span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
+            {showCoverEditor && course.cover_image_url && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" role="dialog" aria-modal="true">
+                    <div className="bg-white rounded-lg border-2 border-[#111827] w-full max-w-sm overflow-hidden">
+                        <div className="px-5 py-3 border-b border-[#E5E7EB]">
+                            <h3 className="font-display font-extrabold text-[#111827]">Adjust picture</h3>
+                            <p className="text-xs text-gray-500">Drag the picture to move it. Use the slider to zoom.</p>
+                        </div>
+                        <div className="p-5 space-y-4">
+                            <div
+                                className="relative mx-auto w-64 h-64 rounded-lg overflow-hidden border-2 border-[#111827] bg-[#F3F4F6] cursor-grab active:cursor-grabbing touch-none select-none"
+                                onPointerDown={(e) => {
+                                    e.currentTarget.setPointerCapture(e.pointerId);
+                                    coverDrag.current = { px: e.clientX, py: e.clientY, x: coverDraft.x, y: coverDraft.y };
+                                }}
+                                onPointerMove={(e) => {
+                                    const d = coverDrag.current;
+                                    if (!d) return;
+                                    const size = e.currentTarget.clientWidth;
+                                    const clamp = (v) => Math.min(100, Math.max(0, v));
+                                    setCoverDraft((c) => ({
+                                        ...c,
+                                        x: clamp(Math.round(d.x - ((e.clientX - d.px) / size) * 100)),
+                                        y: clamp(Math.round(d.y - ((e.clientY - d.py) / size) * 100)),
+                                    }));
+                                }}
+                                onPointerUp={() => { coverDrag.current = null; }}
+                                onPointerCancel={() => { coverDrag.current = null; }}
+                                onWheel={(e) => {
+                                    setCoverDraft((c) => ({ ...c, zoom: Math.min(3, Math.max(1, Number((c.zoom - e.deltaY * 0.002).toFixed(2)))) }));
+                                }}
+                            >
+                                <img
+                                    src={course.cover_image_url}
+                                    alt=""
+                                    draggable={false}
+                                    className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                                    style={{
+                                        objectPosition: `${coverDraft.x}% ${coverDraft.y}%`,
+                                        transform: `scale(${coverDraft.zoom})`,
+                                        transformOrigin: `${coverDraft.x}% ${coverDraft.y}%`,
+                                    }}
+                                />
+                            </div>
+                            <div className="flex items-center gap-3 text-gray-600">
+                                <span className="text-lg font-bold leading-none">&minus;</span>
+                                <input
+                                    type="range"
+                                    min={1}
+                                    max={3}
+                                    step={0.05}
+                                    value={coverDraft.zoom}
+                                    onChange={(e) => setCoverDraft({ ...coverDraft, zoom: Number(e.target.value) })}
+                                    className="flex-1 accent-[#10B981]"
+                                    aria-label="Zoom"
+                                />
+                                <span className="text-lg font-bold leading-none">+</span>
+                            </div>
+                        </div>
+                        <div className="px-5 py-3 border-t border-[#E5E7EB] flex items-center justify-between gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setCoverDraft({ zoom: 1, x: 50, y: 50 })}
+                                className="px-3 py-1.5 text-xs font-bold text-gray-700 bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors"
+                            >
+                                Reset
+                            </button>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowCoverEditor(false)}
+                                    className="px-3 py-1.5 text-xs font-bold text-gray-700 bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setCoverFit(coverDraft);
+                                        router.put(route('staff.courses.cover.update', course.id), {
+                                            cover_zoom: coverDraft.zoom,
+                                            cover_x: coverDraft.x,
+                                            cover_y: coverDraft.y,
+                                        }, { preserveScroll: true, onSuccess: () => setShowCoverEditor(false) });
+                                    }}
+                                    className="px-3 py-1.5 text-xs font-bold bg-[#10B981] hover:bg-[#059669] text-white rounded transition-colors"
+                                >
+                                    Save
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -2205,7 +2304,7 @@ export default function Edit({
                         <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
                             {/* Tile 1: Video / URL */}
                             <Link
-                                href={`${route('staff.courses.modules.edit', [course.id, activityModalModule.id])}?tab=materials&subtab=subtopics`}
+                                href={`${route('staff.courses.modules.edit', [course.id, activityModalModule.id])}?tab=materials&subtab=subtopics&type=link`}
                                 className="p-4 rounded-md border-2 border-[#E5E7EB] hover:border-[#1D4ED8] hover:bg-[#F8FAFC] text-left transition-all group"
                             >
                                 <span className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D4ED8]"><FilmIcon className="h-5 w-5" /></span>
@@ -2237,6 +2336,23 @@ export default function Edit({
                                 </span>
                             </Link>
 
+                            {/* Tile: Discussion Forum subtopic */}
+                            <Link
+                                href={`${route('staff.courses.modules.edit', [course.id, activityModalModule.id])}?tab=materials&subtab=subtopics&type=forum`}
+                                className="p-4 rounded-md border-2 border-[#E5E7EB] hover:border-[#1D4ED8] hover:bg-[#F8FAFC] text-left transition-all group"
+                            >
+                                <span className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D4ED8]"><MessageCircleIcon className="h-5 w-5" /></span>
+                                <h4 className="font-extrabold text-sm text-[#0F172A] group-hover:text-[#1D4ED8]">
+                                    Discussion Forum
+                                </h4>
+                                <p className="text-xs text-[#475569] mt-1">
+                                    Let learners discuss and chat with each other, starting from your question.
+                                </p>
+                                <span className="inline-block mt-3 text-[11px] font-bold text-[#1D4ED8]">
+                                    Add Forum →
+                                </span>
+                            </Link>
+
                             {/* Tile 3: Optional Practice Quiz */}
                             <Link
                                 href={`${route('staff.courses.modules.edit', [course.id, activityModalModule.id])}?tab=quizzes`}
@@ -2254,22 +2370,7 @@ export default function Edit({
                                 </span>
                             </Link>
 
-                            {/* Tile 4: Final Exam Question */}
-                            <Link
-                                href={`${route('staff.courses.modules.edit', [course.id, activityModalModule.id])}?tab=assessment`}
-                                className="p-4 rounded-md border-2 border-[#E5E7EB] hover:border-[#1D4ED8] hover:bg-[#F8FAFC] text-left transition-all group"
-                            >
-                                <span className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D4ED8]"><TargetIcon className="h-5 w-5" /></span>
-                                <h4 className="font-extrabold text-sm text-[#0F172A] group-hover:text-[#1D4ED8]">
-                                    Final Exam Question
-                                </h4>
-                                <p className="text-xs text-[#475569] mt-1">
-                                    Add a comprehensive question to the official Course Final Exam.
-                                </p>
-                                <span className="inline-block mt-3 text-[11px] font-bold text-[#1D4ED8]">
-                                    Add Exam Question →
-                                </span>
-                            </Link>
+                            {/* Tile 3: Optional Practice Quiz */}
                         </div>
 
                         {/* Modal Footer */}
@@ -2360,6 +2461,42 @@ export default function Edit({
                 </div>
             )}
 
+            {previewChapter && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+                    role="dialog"
+                    aria-modal="true"
+                    onClick={() => setPreviewChapter(null)}
+                >
+                    <div
+                        className="bg-white rounded-xl w-full max-w-6xl h-[90vh] flex flex-col overflow-hidden border border-[#E5E7EB]"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="px-5 py-3 border-b border-[#E5E7EB] flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Learner preview</p>
+                                <h3 className="font-display font-extrabold text-[#111827] truncate">{previewChapter.title}</h3>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setPreviewChapter(null)}
+                                aria-label="Close preview"
+                                className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-[#111827] hover:bg-[#F3F4F6] rounded-md transition-colors"
+                            >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                        <iframe
+                            title="Learner preview"
+                            src={`${route('staff.courses.modules.preview', [course.id, previewChapter.id])}?embed=1`}
+                            className="flex-1 w-full border-0"
+                        />
+                    </div>
+                </div>
+            )}
+
             {previewMaterial && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
                     <div className="bg-white rounded-lg border-2 border-[#111827] w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
@@ -2369,7 +2506,11 @@ export default function Edit({
                                 <h3 className="font-extrabold text-sm truncate font-display">
                                     {previewMaterial.title}
                                 </h3>
-                                {(() => {
+                                {previewMaterial.items ? (
+                                    <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                                        {previewMaterial.items.length} MATERIAL{previewMaterial.items.length === 1 ? '' : 'S'}
+                                    </span>
+                                ) : (() => {
                                     const url = safeUrl(previewMaterial.url) || '';
                                     const isPdf = isPdfFile(url, previewMaterial.contentType);
                                     const isVid = isVideoUrl(url, previewMaterial.contentType);
@@ -2395,11 +2536,18 @@ export default function Edit({
                         </div>
 
                         {/* Body */}
-                        <div className="p-4 overflow-y-auto flex-1 bg-[#F9FAFB]">
-                            {(() => {
-                                const url = safeUrl(previewMaterial.url);
-                                const isPdf = isPdfFile(url, previewMaterial.contentType);
-                                const isVid = isVideoUrl(url, previewMaterial.contentType);
+                        <div className="p-4 overflow-y-auto flex-1 bg-[#F9FAFB] space-y-6">
+                            {(previewMaterial.items || [previewMaterial]).map((item, itemIdx) => (
+                                <div key={itemIdx} className="space-y-2">
+                                    {previewMaterial.items && (
+                                        <p className="text-sm font-bold text-[#111827]">
+                                            {itemIdx + 1}. {item.title}
+                                        </p>
+                                    )}
+                                    {(() => {
+                                const url = safeUrl(item.url);
+                                const isPdf = isPdfFile(url, item.contentType);
+                                const isVid = isVideoUrl(url, item.contentType);
 
                                 if (isPdf) {
                                     return (
@@ -2417,7 +2565,7 @@ export default function Edit({
                                                 </a>
                                             </div>
                                             <div className="border-2 border-[#E5E7EB] rounded-md overflow-hidden bg-white">
-                                                <iframe src={url} title={previewMaterial.title} className="w-full h-[500px] border-0" />
+                                                <iframe src={url} title={item.title} className="w-full h-[500px] border-0" />
                                             </div>
                                         </div>
                                     );
@@ -2428,7 +2576,7 @@ export default function Edit({
                                         <div className="aspect-video w-full bg-[#111827] rounded-md overflow-hidden border-2 border-[#E5E7EB]">
                                             <iframe
                                                 src={formatEmbedUrl(url)}
-                                                title={previewMaterial.title}
+                                                title={item.title}
                                                 className="w-full h-full border-0"
                                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                                                 allowFullScreen
@@ -2453,7 +2601,9 @@ export default function Edit({
                                         )}
                                     </div>
                                 );
-                            })()}
+                                                                })()}
+                                </div>
+                            ))}
                         </div>
 
                         {/* Footer */}

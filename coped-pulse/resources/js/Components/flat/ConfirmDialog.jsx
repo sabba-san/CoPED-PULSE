@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 const confirmTones = {
@@ -102,4 +102,32 @@ export default function ConfirmDialog({
         </div>,
         document.body,
     );
+}
+
+/**
+ * Imperative wrapper: const [ask, confirmDialog] = useConfirmDialog();
+ * ask({ title, message, confirmLabel, onConfirm }) and render {confirmDialog} in the JSX.
+ */
+export function useConfirmDialog() {
+    const [request, setRequest] = useState(null);
+
+    const ask = useCallback((options) => setRequest(options), []);
+    const close = useCallback(() => setRequest(null), []);
+
+    const dialog = (
+        <ConfirmDialog
+            open={request !== null}
+            title={request?.title || 'Are you sure?'}
+            message={request?.message}
+            confirmLabel={request?.confirmLabel}
+            onCancel={close}
+            onConfirm={() => {
+                const run = request?.onConfirm;
+                close();
+                run?.();
+            }}
+        />
+    );
+
+    return [ask, dialog];
 }

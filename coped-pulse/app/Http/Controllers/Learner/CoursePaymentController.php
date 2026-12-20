@@ -151,7 +151,7 @@ class CoursePaymentController extends Controller
                     'id' => $payment->course->id,
                     'title' => $payment->course->title,
                     'instructor' => $payment->course->instructor?->name,
-                    'modulesCount' => $payment->course->modules()->count(),
+                    'modulesCount' => $payment->course->modules()->visible()->count(),
                 ],
             ],
         ]);

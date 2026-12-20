@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\CourseChatController;
+use App\Http\Controllers\ForumPostController;
 use App\Http\Controllers\Learner\AssessmentController;
 use App\Http\Controllers\Learner\CatalogController;
 use App\Http\Controllers\Learner\CertificateController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Staff\CourseController;
 use App\Http\Controllers\Staff\DashboardController;
 use App\Http\Controllers\Staff\LessonController;
+use App\Http\Controllers\Staff\LessonMaterialController;
 use App\Http\Controllers\Staff\ModuleController;
 use App\Http\Controllers\Staff\OrganizationController;
 use App\Models\Course;
@@ -139,12 +141,28 @@ Route::middleware('auth')->group(function () {
         Route::get('organization', [OrganizationController::class, 'show'])->name('organization.show');
         Route::resource('courses', CourseController::class);
         Route::post('courses/{course}/bundle', [CourseController::class, 'uploadBundle'])->name('courses.bundle.upload');
+        Route::post('courses/{course}/cover', [CourseController::class, 'uploadCover'])->name('courses.cover.upload');
+        Route::put('courses/{course}/cover', [CourseController::class, 'updateCover'])->name('courses.cover.update');
+        Route::delete('courses/{course}/cover', [CourseController::class, 'removeCover'])->name('courses.cover.remove');
         Route::post('courses/{course}/deploy', [CourseController::class, 'deploy'])->name('courses.deploy');
         Route::post('courses/{course}/assign-instructor', [CourseController::class, 'assignInstructor'])->name('courses.assign-instructor');
+        Route::get('courses/{course}/modules/{module}/preview', [ModuleController::class, 'preview'])
+            ->scopeBindings()
+            ->name('courses.modules.preview');
         Route::resource('courses.modules', ModuleController::class)
             ->only(['store', 'edit', 'update', 'destroy']);
+        Route::post('courses/{course}/modules/{module}/lessons/{lesson}/materials', [LessonMaterialController::class, 'store'])
+            ->name('courses.modules.lessons.materials.store');
+        Route::put('courses/{course}/modules/{module}/lessons/{lesson}/materials/{material}', [LessonMaterialController::class, 'update'])
+            ->name('courses.modules.lessons.materials.update');
+        Route::delete('courses/{course}/modules/{module}/lessons/{lesson}/materials/{material}', [LessonMaterialController::class, 'destroy'])
+            ->name('courses.modules.lessons.materials.destroy');
         Route::resource('courses.modules.lessons', LessonController::class)
             ->only(['store', 'update', 'destroy']);
+        Route::delete('courses/{course}/modules/{module}/assessments', [App\Http\Controllers\Staff\AssessmentController::class, 'destroyForModule'])
+            ->name('courses.modules.assessments.destroy-all');
+        Route::delete('courses/{course}/assessments', [App\Http\Controllers\Staff\AssessmentController::class, 'destroyAll'])
+            ->name('courses.assessments.destroy-all');
         Route::resource('courses.assessments', App\Http\Controllers\Staff\AssessmentController::class)
             ->only(['index', 'store', 'update', 'destroy']);
     });
@@ -153,4 +171,7 @@ Route::middleware('auth')->group(function () {
     Route::get('courses/{course}/chat/messages', [CourseChatController::class, 'index'])->name('courses.chat.messages.index');
     Route::post('courses/{course}/chat/messages', [CourseChatController::class, 'store'])->name('courses.chat.messages.store');
     Route::post('courses/{course}/chat/mark-read', [CourseChatController::class, 'markRead'])->name('courses.chat.mark-read');
+    Route::get('courses/{course}/forum/posts', [ForumPostController::class, 'index'])->name('courses.forum.posts.index');
+    Route::post('courses/{course}/forum/posts', [ForumPostController::class, 'store'])->name('courses.forum.posts.store');
+    Route::delete('courses/{course}/forum/posts/{post}', [ForumPostController::class, 'destroy'])->name('courses.forum.posts.destroy');
 });

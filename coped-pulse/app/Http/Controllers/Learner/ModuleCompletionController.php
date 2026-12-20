@@ -21,6 +21,7 @@ class ModuleCompletionController extends Controller
     {
         abort_if($course->status !== 'published', 404);
         abort_if($module->course_id !== $course->id, 404);
+        abort_if($module->is_hidden, 404);
 
         $enrollment = Enrollment::where('user_id', auth()->id())
             ->where('course_id', $course->id)
@@ -43,7 +44,7 @@ class ModuleCompletionController extends Controller
 
         // 3. Cascade down to child lessons
         if (Schema::hasTable('lesson_completions')) {
-            foreach ($module->lessons()->pluck('id') as $lessonId) {
+            foreach ($module->lessons()->visible()->pluck('id') as $lessonId) {
                 LessonCompletion::firstOrCreate(
                     ['user_id' => $user->id, 'lesson_id' => $lessonId],
                     ['course_id' => $course->id, 'module_id' => $module->id]
@@ -52,14 +53,16 @@ class ModuleCompletionController extends Controller
         }
 
         // 4. Auto-calculate weighted progress:
-        $totalModules = $course->modules()->count();
+        $visibleModuleIds = $course->modules()->visible()->pluck('id');
+        $totalModules = $visibleModuleIds->count();
         if (Schema::hasTable('module_user')) {
             $doneModules = $user->completedModules()
-                ->whereIn('modules.id', $course->modules()->pluck('id'))
+                ->whereIn('modules.id', $visibleModuleIds)
                 ->count();
         } else {
             $doneModules = ModuleCompletion::where('user_id', $user->id)
                 ->where('course_id', $course->id)
+                ->whereIn('module_id', $visibleModuleIds)
                 ->count();
         }
 
@@ -91,6 +94,7 @@ class ModuleCompletionController extends Controller
     public function destroy(Course $course, Module $module): RedirectResponse
     {
         abort_if($module->course_id !== $course->id, 404);
+        abort_if($module->is_hidden, 404);
 
         $enrollment = Enrollment::where('user_id', auth()->id())
             ->where('course_id', $course->id)
@@ -114,14 +118,16 @@ class ModuleCompletionController extends Controller
                 ->delete();
         }
 
-        $totalModules = $course->modules()->count();
+        $visibleModuleIds = $course->modules()->visible()->pluck('id');
+        $totalModules = $visibleModuleIds->count();
         if (Schema::hasTable('module_user')) {
             $doneModules = $user->completedModules()
-                ->whereIn('modules.id', $course->modules()->pluck('id'))
+                ->whereIn('modules.id', $visibleModuleIds)
                 ->count();
         } else {
             $doneModules = ModuleCompletion::where('user_id', $user->id)
                 ->where('course_id', $course->id)
+                ->whereIn('module_id', $visibleModuleIds)
                 ->count();
         }
 

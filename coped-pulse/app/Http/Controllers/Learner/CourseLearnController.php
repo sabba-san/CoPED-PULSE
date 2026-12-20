@@ -29,7 +29,7 @@ class CourseLearnController extends Controller
         $user = $request->user();
         $enrollment = $this->findEnrollment($user, $course);
 
-        $course->load(['modules.lessons', 'assessments']);
+        $this->loadVisibleCurriculum($course);
         $this->revealMiniQuizAnswers($course);
 
         $userEnrollments = Enrollment::where('user_id', $user->id);
@@ -65,15 +65,30 @@ class CourseLearnController extends Controller
         $user = $request->user();
         $enrollment = $this->findEnrollment($user, $course);
 
-        $course->load(['modules.lessons', 'assessments']);
+        abort_if($module->is_hidden, 404);
+
+        $this->loadVisibleCurriculum($course);
         $this->revealMiniQuizAnswers($course);
-        $module->load(['lessons']);
+        $module->load(['lessons' => fn ($query) => $query->visible(), 'lessons.materials']);
 
         return Inertia::render('design_v1/Learner/Course/Module', [
             'course' => $course,
             'module' => $module,
             'enrollment' => $enrollment,
             ...$this->progressProps($user, $course),
+        ]);
+    }
+
+    /**
+     * Learners only see modules and lessons the instructor has not hidden.
+     */
+    private function loadVisibleCurriculum(Course $course): void
+    {
+        $course->load([
+            'modules' => fn ($query) => $query->visible(),
+            'modules.lessons' => fn ($query) => $query->visible(),
+            'modules.lessons.materials',
+            'assessments',
         ]);
     }
 

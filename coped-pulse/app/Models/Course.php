@@ -28,6 +28,10 @@ class Course extends Model
         'cert_url',
         'bundle_title',
         'bundle_url',
+        'cover_image_url',
+        'cover_zoom',
+        'cover_x',
+        'cover_y',
     ];
 
     protected $casts = [

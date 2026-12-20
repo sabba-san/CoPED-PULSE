@@ -20,7 +20,7 @@ class CatalogController extends Controller
             : null;
 
         $query = Course::with('instructor')
-            ->withCount('modules')
+            ->withCount(['modules' => fn ($q) => $q->visible()])
             ->where('status', 'published');
 
         if ($q !== '') {
@@ -51,9 +51,10 @@ class CatalogController extends Controller
         $course->load([
             'instructor',
             'modules' => fn ($query) => $query
+                ->visible()
                 ->select('id', 'course_id', 'title', 'description', 'order')
-                ->withCount('lessons'),
-        ])->loadCount('modules');
+                ->withCount(['lessons' => fn ($q) => $q->visible()]),
+        ])->loadCount(['modules' => fn ($q) => $q->visible()]);
 
         $courseRatings = CourseRating::where('course_id', $course->id);
         $ratingSummary = (clone $courseRatings)

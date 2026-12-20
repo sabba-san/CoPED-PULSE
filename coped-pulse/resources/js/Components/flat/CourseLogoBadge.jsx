@@ -106,9 +106,25 @@ export const COURSE_THEME_COLORS = [
         agency: 'Universiti Utara Malaysia',
         icon: BookIcon,
     },
+    {
+        key: 'white',
+        name: 'Clean White',
+        hex: '#FFFFFF',
+        bg: 'bg-white',
+        text: 'text-[#111827]',
+        border: 'border-[#D1D5DB]',
+        accent: '#9CA3AF',
+        badgeBg: 'bg-white',
+        badgeText: 'text-[#111827]',
+        badgeBorder: 'border-[#D1D5DB]',
+        label: 'UUM · CoPED',
+        title: 'Applied Curriculum',
+        agency: 'Universiti Utara Malaysia',
+        icon: BookIcon,
+    },
 ];
 
-export const RANDOM_THEME_KEYS = COURSE_THEME_COLORS.map((c) => c.key);
+export const RANDOM_THEME_KEYS = COURSE_THEME_COLORS.filter((c) => c.key !== 'white').map((c) => c.key);
 export const getRandomThemeKey = () =>
     RANDOM_THEME_KEYS[Math.floor(Math.random() * RANDOM_THEME_KEYS.length)];
 
@@ -146,13 +162,17 @@ export default function CourseLogoBadge({
     size = 'tile', // 'tile' | 'badge' | 'icon'
     subtitle = null,
     courseId = null,
+    coverImage = null,
+    coverZoom = 1,
+    coverX = 50,
+    coverY = 50,
     artworkOnly = false,
     artworkCompact = false,
     className = '',
 }) {
     const config = LOGO_CONFIG[category] || LOGO_CONFIG.charcoal || LOGO_CONFIG.general;
     const IconComponent = config.icon || BookIcon;
-    const artwork = courseId ? getCourseArtwork(courseId, category) : null;
+    const artwork = !coverImage && courseId ? getCourseArtwork(courseId, category) : null;
 
     if (size === 'badge') {
         return (
@@ -179,15 +199,32 @@ export default function CourseLogoBadge({
     // Default: 'tile' (Used on left of course cards & top banners)
     return (
         <div
-            className={`relative isolate overflow-hidden ${config.bg} ${artwork ? 'text-white' : config.text} p-5 flex flex-col justify-center items-center text-center w-full md:w-44 shrink-0 border-b-2 md:border-b-0 md:border-r-2 border-[#E5E7EB] ${className}`}
+            style={config.hex ? { backgroundColor: artwork ? config.hex : `${config.hex}99` } : undefined}
+            className={`relative isolate overflow-hidden ${config.hex ? '' : config.bg} ${artwork || coverImage ? 'text-white' : config.text} p-5 flex flex-col justify-center items-center text-center w-full md:w-44 shrink-0 border-b-2 md:border-b-0 md:border-r-2 border-[#E5E7EB] ${className}`}
         >
+            {coverImage && (
+                <>
+                    <img
+                        src={coverImage}
+                        alt=""
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                        style={{
+                            objectPosition: `${coverX ?? 50}% ${coverY ?? 50}%`,
+                            transform: `scale(${Number(coverZoom) || 1})`,
+                            transformOrigin: `${coverX ?? 50}% ${coverY ?? 50}%`,
+                        }}
+                    />
+                    {!artworkOnly && <div className="pointer-events-none absolute inset-0 bg-black/25" />}
+                </>
+            )}
             {artwork && (
                 <>
                     <img
                         src={`/images/course-headers/${artwork}.svg`}
                         alt=""
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
                     />
                     {!artworkOnly && <div className="pointer-events-none absolute inset-0 bg-black/25" />}
                 </>

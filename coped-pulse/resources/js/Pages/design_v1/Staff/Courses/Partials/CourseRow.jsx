@@ -494,9 +494,16 @@ export default function CourseRow({
                         size="tile"
                         subtitle={hasStudents ? `${avg}% Avg. Progress` : isPublished ? 'No learners yet' : 'Draft Course'}
                         courseId={course.id}
+                        coverImage={course.cover_image_url}
+                        coverZoom={course.cover_zoom}
+                        coverX={course.cover_x}
+                        coverY={course.cover_y}
                         className="!h-28 !w-full !border-r-0 !border-b-2 !p-0 sm:!h-auto sm:!w-44 sm:!border-r-2 sm:!border-b-0"
                     />
-                    <div className="flex min-w-0 flex-1 flex-col justify-between gap-5 p-4 md:flex-row md:items-center sm:p-6">
+                    <div
+                        className="flex min-w-0 flex-1 flex-col justify-between gap-5 p-4 md:flex-row md:items-center sm:p-6"
+                        style={{ backgroundColor: `${(LOGO_CONFIG[course.category_logo] || LOGO_CONFIG.charcoal).hex}99` }}
+                    >
                         {/* Left: Metadata + Title */}
                         <div className="min-w-0 flex-1">
                             {/* Badges strip */}

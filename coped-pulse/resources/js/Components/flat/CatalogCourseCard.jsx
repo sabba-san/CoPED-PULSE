@@ -48,6 +48,10 @@ export default function CatalogCourseCard({
                         size="tile"
                         subtitle={`${course.modules_count ?? 0} modules`}
                         courseId={course.id}
+                        coverImage={course.cover_image_url}
+                        coverZoom={course.cover_zoom}
+                        coverX={course.cover_x}
+                        coverY={course.cover_y}
                         artworkCompact
                         className="!h-14 !w-14 !rounded-md !border-0 !p-0"
                     />
@@ -121,6 +125,10 @@ export default function CatalogCourseCard({
                         size="tile"
                         subtitle={`${course.modules_count ?? 0} modules`}
                         courseId={course.id}
+                        coverImage={course.cover_image_url}
+                        coverZoom={course.cover_zoom}
+                        coverX={course.cover_x}
+                        coverY={course.cover_y}
                         className="!w-full !aspect-video !border-b-2 !border-r-0 !p-0"
                     />
 
