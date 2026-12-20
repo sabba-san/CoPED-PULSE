@@ -56,12 +56,17 @@ export function QnaThreadCard({ thread, canReply, replyAuthor, instructorView = 
   const { t, lang } = useI18n();
   const [replyOpen, setReplyOpen] = useState(false);
   const [draft, setDraft] = useState('');
+  const [sendError, setSendError] = useState('');
   const answered = isThreadAnswered(thread);
 
   const send = (e) => {
     e.preventDefault();
     if (!draft.trim()) return;
-    postReply(thread.id, { ...replyAuthor, message: draft });
+    if (!postReply(thread.id, { ...replyAuthor, message: draft })) {
+      setSendError(t('assign.errStorage'));
+      return;
+    }
+    setSendError('');
     setDraft('');
     setReplyOpen(false);
   };
@@ -98,6 +103,7 @@ export function QnaThreadCard({ thread, canReply, replyAuthor, instructorView = 
 
       {canReply &&
         (replyOpen ? (
+          <>
           <form className="flex items-end gap-2 pt-1" onSubmit={send}>
             <label htmlFor={`qna-reply-${thread.id}`} className="sr-only">{t('qna.replyPh')}</label>
             <textarea
@@ -119,6 +125,12 @@ export function QnaThreadCard({ thread, canReply, replyAuthor, instructorView = 
               <span>{instructorView ? t('qna.sendReply') : t('qna.postReply')}</span>
             </button>
           </form>
+          {sendError && (
+            <p role="alert" className="text-[11.5px] font-semibold text-[var(--danger)]">
+              {sendError}
+            </p>
+          )}
+          </>
         ) : (
           <button
             type="button"
@@ -149,7 +161,10 @@ export function CourseQnaPanel({ course, user, isAuthenticated, onRequireSignIn,
       setError(t('qna.errQuestion'));
       return;
     }
-    postQuestion({ course, author, question });
+    if (!postQuestion({ course, author, question })) {
+      setError(t('assign.errStorage'));
+      return;
+    }
     setQuestion('');
     setError('');
   };

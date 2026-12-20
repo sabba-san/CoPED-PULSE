@@ -2,17 +2,46 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\AuthorizesCourseAccess;
 use App\Models\Course;
 use App\Models\CourseMessage;
 use App\Models\Enrollment;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class CourseChatController extends Controller
 {
-    use AuthorizesCourseAccess;
+    /**
+     * Only coordinators, the course's own instructor and its enrolled
+     * learners take part in a course chat.
+     */
+    protected function isCourseParticipant(User $user, Course $course): bool
+    {
+        if ($user->isCoordinator() || $course->instructor_id === $user->id) {
+            return true;
+        }
+
+        return $user->isLearner()
+            && Enrollment::where('user_id', $user->id)
+                ->where('course_id', $course->id)
+                ->exists();
+    }
+
+    /**
+     * Authorize user access to the course chat.
+     */
+    protected function authorizeCourseAccess(?User $user, Course $course): void
+    {
+        if (! $user) {
+            abort(401);
+        }
+
+        if (! $this->isCourseParticipant($user, $course)) {
+            abort(403, 'Unauthorized access to course chat.');
+        }
+    }
 
     /**
      * List chat messages for the course.
@@ -20,7 +49,7 @@ class CourseChatController extends Controller
     public function index(Request $request, Course $course): JsonResponse
     {
         $user = $request->user();
-        $this->authorizeCourseAccess($user, $course, 'Unauthorized access to course chat.');
+        $this->authorizeCourseAccess($user, $course);
 
         $query = CourseMessage::where('course_id', $course->id);
 
@@ -41,6 +70,8 @@ class CourseChatController extends Controller
                     ->orWhere('sender_id', $user->id)
                     ->orWhere('recipient_id', $user->id);
             });
+        } else {
+            $query->visibleToStaff([$course->instructor_id, $user->id]);
         }
 
         $messages = $query->with(['sender:id,name,email,role,phone', 'recipient:id,name,email,role,phone'])
@@ -57,12 +88,22 @@ class CourseChatController extends Controller
     public function store(Request $request, Course $course): JsonResponse|RedirectResponse
     {
         $user = $request->user();
-        $this->authorizeCourseAccess($user, $course, 'Unauthorized access to course chat.');
+        $this->authorizeCourseAccess($user, $course);
 
         $validated = $request->validate([
             'body' => ['required', 'string', 'max:5000'],
             'recipient_id' => ['nullable', 'exists:users,id'],
         ]);
+
+        if (! empty($validated['recipient_id'])) {
+            $recipient = User::findOrFail($validated['recipient_id']);
+
+            if (! $this->isCourseParticipant($recipient, $course)) {
+                throw ValidationException::withMessages([
+                    'recipient_id' => 'The recipient is not part of this course.',
+                ]);
+            }
+        }
 
         $message = CourseMessage::create([
             'course_id' => $course->id,
@@ -87,7 +128,7 @@ class CourseChatController extends Controller
     public function markRead(Request $request, Course $course): JsonResponse|RedirectResponse
     {
         $user = $request->user();
-        $this->authorizeCourseAccess($user, $course, 'Unauthorized access to course chat.');
+        $this->authorizeCourseAccess($user, $course);
 
         $query = CourseMessage::where('course_id', $course->id)
             ->whereNull('read_at')

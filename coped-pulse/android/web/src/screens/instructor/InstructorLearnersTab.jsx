@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowBendUpLeft, ChatCircleText, PaperPlaneRight, Star, UsersThree } from '@phosphor-icons/react';
 import { QnaThreadCard } from '../../components/CourseQnaPanel';
+import { ForumStateChips, ForumThreadView, ForumTypeBadge, formatForumStamp } from '../../components/ForumThreadView';
+import { getAllDiscussionTopics, topicNeedsAttention, topicUpdatedAt, useForumVersion } from '../../data/forumStore';
 import { PAYMENT_METHOD_KEYS, readReplies, writeReplies } from '../../data/instructorData';
 import { getThreads, isThreadAnswered, useQnaVersion } from '../../data/qnaStore';
 import { useI18n } from '../../i18n/I18nContext';
@@ -268,10 +270,68 @@ function InstructorQnaList({ threads, user, courseFilter }) {
   );
 }
 
-export function InstructorLearnersTab({ user, courses, enrollmentRows, feedbackThreads }) {
+function InstructorDiscussionList({ entries, user, courseFilter }) {
+  const { t, lang } = useI18n();
+  const [status, setStatus] = useState('needs');
+  const [open, setOpen] = useState(null);
+  const viewer = { name: user?.name || 'Instructor', email: user?.email || '', role: 'instructor' };
+
+  if (open) {
+    return <ForumThreadView forumId={open.forumId} topicId={open.topicId} viewer={viewer} onBack={() => setOpen(null)} />;
+  }
+
+  const needs = entries.filter(({ topic }) => topicNeedsAttention(topic));
+  const visible = status === 'needs' ? needs : entries;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label={t('forum.statusFilterAria')}>
+        <FilterPill active={status === 'needs'} onClick={() => setStatus('needs')} data-forum-filter="needs">
+          {t('forum.filterNeedsLook', { count: needs.length })}
+        </FilterPill>
+        <FilterPill active={status === 'all'} onClick={() => setStatus('all')} data-forum-filter="all">
+          {t('qna.filterAll', { count: entries.length })}
+        </FilterPill>
+      </div>
+      {visible.length === 0 ? (
+        <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)]/70 p-7 text-center space-y-2 card-elevated">
+          <ChatCircleText size={28} weight="duotone" className="mx-auto text-[var(--accent-text)]" aria-hidden="true" />
+          <p className="text-[13px] text-[var(--text-secondary)]">
+            {status === 'needs' ? t('forum.emptyNeedsLook') : t('forum.emptyInstructor')}
+          </p>
+        </section>
+      ) : (
+        <ul className="flex flex-col gap-2.5" data-testid="instructor-discussion-list">
+          {visible.map(({ forum, topic }) => (
+            <li key={topic.id}>
+              <button
+                type="button"
+                data-topic-id={topic.id}
+                onClick={() => setOpen({ forumId: forum.id, topicId: topic.id })}
+                className="pressable w-full text-left p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)]/60 card-elevated space-y-1.5"
+              >
+                <div className="flex items-center gap-2 flex-wrap">
+                  <ForumTypeBadge type={forum.type} />
+                  <ForumStateChips pinned={topic.pinned} locked={topic.locked} />
+                </div>
+                <p className="font-display text-[13.5px] font-semibold text-[var(--text-primary)] line-clamp-2">{topic.title}</p>
+                <p className="text-[11.5px] text-[var(--text-muted)] truncate">
+                  {forum.title} · {t('forum.repliesCount', { count: (topic.posts || []).length })} · {formatForumStamp(topicUpdatedAt(topic), lang)}
+                </p>
+                {courseFilter === 'all' && <p className="text-[11.5px] text-[var(--text-muted)] truncate">{forum.courseTitle}</p>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function InstructorLearnersTab({ user, courses, enrollmentRows, feedbackThreads, initialSubTab = 'enrolled' }) {
   const { t, lang } = useI18n();
   const [courseFilter, setCourseFilter] = useState('all');
-  const [subTab, setSubTab] = useState('enrolled');
+  const [subTab, setSubTab] = useState(initialSubTab);
 
   const courseTitleOf = (id) => courses.find((c) => c.id === id)?.title || '';
 
@@ -290,6 +350,16 @@ export function InstructorLearnersTab({ user, courses, enrollmentRows, feedbackT
     // qnaVersion re-derives after any learner/instructor post
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courses, courseFilter, qnaVersion]);
+  const forumVersion = useForumVersion();
+  const discussionEntries = useMemo(() => {
+    const ids = courses.filter((c) => courseFilter === 'all' || c.id === courseFilter).map((c) => c.id);
+    return getAllDiscussionTopics(ids).map((entry) => ({
+      ...entry,
+      forum: { ...entry.forum, courseTitle: courseTitleOf(entry.forum.courseId) },
+    }));
+    // forumVersion re-derives after any forum post or moderation action
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courses, courseFilter, forumVersion]);
 
   return (
     <div className="h-full overflow-y-auto scroll-contain no-scrollbar px-4 bg-[var(--bg-canvas)]" style={SCREEN_PADDING_STYLE}>
@@ -312,12 +382,16 @@ export function InstructorLearnersTab({ user, courses, enrollmentRows, feedbackT
           items={[
             { id: 'enrolled', label: t('instructor.tabEnrolled', { count: rows.length }) },
             { id: 'qna', label: t('instructor.tabQna', { count: qnaThreads.length }) },
+            { id: 'forums', label: t('forum.tabForumsShort', { count: discussionEntries.length }) },
             { id: 'reviews', label: t('instructor.tabReviews', { count: threads.length }) },
           ]}
         />
 
         {subTab === 'enrolled' && <EnrolledList rows={rows} courseTitleOf={courseTitleOf} t={t} lang={lang} />}
         {subTab === 'qna' && <InstructorQnaList threads={qnaThreads} user={user} courseFilter={courseFilter} />}
+        {subTab === 'forums' && (
+          <InstructorDiscussionList entries={discussionEntries} user={user} courseFilter={courseFilter} />
+        )}
         {subTab === 'reviews' && (
           <FeedbackList threads={threads} courseTitleOf={courseTitleOf} user={user} t={t} lang={lang} />
         )}

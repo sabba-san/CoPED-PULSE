@@ -5,6 +5,20 @@ import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
 import ModuleCard from './Partials/ModuleCard';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
 import {
+    CreditCardIcon,
+    DicesIcon,
+    EyeIcon,
+    FileTextIcon,
+    FilmIcon,
+    GamepadIcon,
+    GiftIcon,
+    GraduationCapIcon,
+    MagnifyingGlassIcon,
+    MegaphoneIcon,
+    MessageCircleIcon,
+    PenLineIcon,
+} from '@/Components/flat/icons';
+import {
     formatEmbedUrl,
     getYouTubeId,
     isPdfFile,
@@ -937,12 +951,14 @@ export default function Edit({
                                         {[
                                             {
                                                 id: 'certification',
+                                                icon: GraduationCapIcon,
                                                 label: 'Professional Certification (Adult Upskilling)',
                                                 description:
                                                     'Institutional layout with video lectures, reading guides, practice quizzes, and 100% mastery PDF certification.',
                                             },
                                             {
                                                 id: 'school',
+                                                icon: GamepadIcon,
                                                 label: 'School Interactive & Gamified (KSSR / KSSM)',
                                                 description:
                                                     'Colourful student-friendly template with progress tracking, Khan Academy mastery tiles, interactive manipulatives, in-video pop-up quizzes, and hybrid paper-scan worksheets.',
@@ -961,7 +977,8 @@ export default function Edit({
                                                     }`}
                                                 >
                                                     <div className="flex items-center justify-between gap-2">
-                                                        <span className="text-xs sm:text-sm font-extrabold text-[#111827]">
+                                                        <span className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#111827]">
+                                                            <mOpt.icon className="h-4 w-4 shrink-0 text-[#1D4ED8]" />
                                                             {mOpt.label}
                                                         </span>
                                                         <span
@@ -1089,6 +1106,7 @@ export default function Edit({
                                             onClick={pickRandomColor}
                                             className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-700 bg-[#F3F4F6] hover:bg-gray-200 border border-[#E5E7EB] px-2.5 py-1 rounded transition-colors"
                                         >
+                                            <DicesIcon className="h-3.5 w-3.5" />
                                             <span>Random Color</span>
                                         </button>
                                     </div>
@@ -1281,7 +1299,7 @@ export default function Edit({
                                         }`}
                                     >
                                         <div className="flex items-center justify-between mb-2">
-                                            <span className="text-2xl">🎁</span>
+                                            <GiftIcon className="h-6 w-6 text-[#475569]" />
                                             <span className={`text-xs font-extrabold px-2 py-0.5 rounded ${
                                                 data.billing_type === 'free' ? 'bg-[#10B981] text-white' : 'bg-gray-100 text-gray-700'
                                             }`}>
@@ -1308,7 +1326,7 @@ export default function Edit({
                                         }`}
                                     >
                                         <div className="flex items-center justify-between mb-2">
-                                            <span className="text-2xl">💳</span>
+                                            <CreditCardIcon className="h-6 w-6 text-[#475569]" />
                                             <span className={`text-xs font-extrabold px-2 py-0.5 rounded ${
                                                 data.billing_type !== 'free' ? 'bg-[#10B981] text-white' : 'bg-gray-100 text-gray-700'
                                             }`}>
@@ -1464,7 +1482,7 @@ export default function Edit({
                                             placeholder="Search by name or email..."
                                             className="w-full pl-9 pr-4 py-2 bg-[#F9FAFB] border-2 border-[#E5E7EB] rounded-md text-xs text-[#111827] font-semibold focus:bg-white focus:border-[#111827] focus:outline-none"
                                         />
-                                        <span className="absolute left-3 top-2.5 text-xs text-gray-400">🔍</span>
+                                        <MagnifyingGlassIcon className="absolute left-3 top-2.5 h-3.5 w-3.5 text-gray-400" />
                                     </div>
                                     {participantSearch && (
                                         <button
@@ -1588,9 +1606,10 @@ export default function Edit({
                                                                     setMobileChatView('thread');
                                                                     setCourseTab('chat');
                                                                 }}
-                                                                className="px-2.5 py-1 text-[10px] font-extrabold bg-white text-[#111827] border-2 border-[#111827] rounded hover:bg-[#111827] hover:text-white transition-colors"
+                                                                className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-extrabold bg-white text-[#111827] border-2 border-[#111827] rounded hover:bg-[#111827] hover:text-white transition-colors"
                                                             >
-                                                                💬 Chat
+                                                                <MessageCircleIcon className="h-3 w-3" />
+                                                                Chat
                                                             </button>
                                                         ) : (
                                                             <span className="text-[10px] font-bold text-gray-400">Instructor</span>
@@ -1771,7 +1790,7 @@ export default function Edit({
                                                 placeholder="Search student by name or email..."
                                                 className="w-full pl-8 pr-3 py-1.5 bg-[#F9FAFB] border border-[#E5E7EB] rounded text-xs text-[#111827] focus:bg-white focus:border-[#111827] focus:outline-none"
                                             />
-                                            <span className="absolute left-2.5 top-2 text-xs text-gray-400">🔍</span>
+                                            <MagnifyingGlassIcon className="absolute left-2.5 top-2 h-3.5 w-3.5 text-gray-400" />
                                         </div>
                                     </div>
 
@@ -1793,7 +1812,7 @@ export default function Edit({
                                             <span className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-black shrink-0 ${
                                                 selectedStudentId === null ? 'bg-white text-[#111827]' : 'bg-[#111827] text-white'
                                             }`}>
-                                                📢
+                                                <MegaphoneIcon className="h-4 w-4" />
                                             </span>
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center justify-between gap-1">
@@ -1812,7 +1831,7 @@ export default function Edit({
                                                     selectedStudentId === null ? 'text-gray-300' : 'text-gray-500'
                                                 }`}>
                                                     {lastGroupMessage
-                                                        ? `${lastGroupMessage.sender?.name || 'Someone'}: ${lastGroupMessage.body.replace('[WhatsApp] ', '')}`
+                                                        ? `${lastGroupMessage.sender?.name || 'Someone'}: ${lastGroupMessage.body}`
                                                         : 'Broadcast announcements to all students'}
                                                 </p>
                                                 <span className={`inline-block mt-1 text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded border ${
@@ -1891,7 +1910,7 @@ export default function Edit({
                                                             <p className={`text-[11px] truncate mt-0.5 ${
                                                                 isSelected ? 'text-gray-300' : 'text-gray-500'
                                                             }`}>
-                                                                {lastDM ? lastDM.body.replace('[WhatsApp] ', '') : 'No direct messages yet'}
+                                                                {lastDM ? lastDM.body : 'No direct messages yet'}
                                                             </p>
                                                         </div>
                                                     </button>
@@ -1921,7 +1940,7 @@ export default function Edit({
                                             {selectedStudentId === null ? (
                                                 <>
                                                     <span className="w-9 h-9 rounded-full bg-[#111827] text-white flex items-center justify-center text-base font-bold shrink-0">
-                                                        📢
+                                                        <MegaphoneIcon className="h-4 w-4" />
                                                     </span>
                                                     <div>
                                                         <h4 className="text-sm font-extrabold text-[#111827]">
@@ -1980,7 +1999,7 @@ export default function Edit({
                                     <div ref={chatContainerRef} className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-3 bg-[#F9FAFB] min-h-[380px] max-h-[440px]">
                                         {activeThreadMessages.length === 0 ? (
                                             <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-2">
-                                                <span className="text-3xl">💬</span>
+                                                <MessageCircleIcon className="h-8 w-8 text-gray-400" />
                                                 <h5 className="text-sm font-bold text-gray-700">
                                                     No messages in this thread yet.
                                                 </h5>
@@ -2020,7 +2039,7 @@ export default function Edit({
                                                                     : 'bg-white text-[#111827] border-[#E5E7EB]'
                                                             }`}
                                                         >
-                                                            <p className="whitespace-pre-wrap break-words">{msg.body.replace('[WhatsApp] ', '')}</p>
+                                                            <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                                                         </div>
                                                     </div>
                                                 );
@@ -2136,6 +2155,9 @@ export default function Edit({
                     {/* Instructor Overlay Banner */}
                     <div className="bg-[#111827] text-white border-2 border-gray-900 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
+                            <span className="w-8 h-8 rounded-md bg-[#10B981] text-white flex items-center justify-center text-sm font-extrabold shrink-0">
+                                <EyeIcon className="h-4 w-4" />
+                            </span>
                             <div>
                                 <p className="text-sm font-bold">
                                     Learner Preview Mode · Active Unit: <span className="text-[#10B981]">{activeModule?.title || 'No Unit Selected'}</span>
@@ -2283,16 +2305,16 @@ export default function Edit({
                             {/* Tile 1: Video / URL */}
                             <Link
                                 href={`${route('staff.courses.modules.edit', [course.id, activityModalModule.id])}?tab=materials&subtab=subtopics&type=link`}
-                                className="p-4 rounded-md border-2 border-[#E5E7EB] hover:border-[#10B981] hover:bg-[#F9FAFB] text-left transition-all group"
+                                className="p-4 rounded-md border-2 border-[#E5E7EB] hover:border-[#1D4ED8] hover:bg-[#F8FAFC] text-left transition-all group"
                             >
-                                <span className="text-3xl block mb-2">🎬</span>
-                                <h4 className="font-extrabold text-sm text-[#111827] group-hover:text-[#10B981]">
+                                <span className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D4ED8]"><FilmIcon className="h-5 w-5" /></span>
+                                <h4 className="font-extrabold text-sm text-[#0F172A] group-hover:text-[#1D4ED8]">
                                     Video / URL Lecture
                                 </h4>
-                                <p className="text-xs text-gray-500 mt-1">
+                                <p className="text-xs text-[#475569] mt-1">
                                     Attach YouTube, Vimeo, or direct streaming video URLs to this module.
                                 </p>
-                                <span className="inline-block mt-3 text-[11px] font-bold text-[#10B981]">
+                                <span className="inline-block mt-3 text-[11px] font-bold text-[#1D4ED8]">
                                     Add Video Unit →
                                 </span>
                             </Link>
@@ -2300,16 +2322,16 @@ export default function Edit({
                             {/* Tile 2: Slide / File */}
                             <Link
                                 href={`${route('staff.courses.modules.edit', [course.id, activityModalModule.id])}?tab=materials&subtab=subtopics&type=file`}
-                                className="p-4 rounded-md border-2 border-[#E5E7EB] hover:border-[#10B981] hover:bg-[#F9FAFB] text-left transition-all group"
+                                className="p-4 rounded-md border-2 border-[#E5E7EB] hover:border-[#1D4ED8] hover:bg-[#F8FAFC] text-left transition-all group"
                             >
-                                <span className="text-3xl block mb-2">📄</span>
-                                <h4 className="font-extrabold text-sm text-[#111827] group-hover:text-[#10B981]">
+                                <span className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D4ED8]"><FileTextIcon className="h-5 w-5" /></span>
+                                <h4 className="font-extrabold text-sm text-[#0F172A] group-hover:text-[#1D4ED8]">
                                     Slide / PDF Document
                                 </h4>
-                                <p className="text-xs text-gray-500 mt-1">
+                                <p className="text-xs text-[#475569] mt-1">
                                     Upload lecture slides, PDF handbooks, or doc worksheets (up to 15MB).
                                 </p>
-                                <span className="inline-block mt-3 text-[11px] font-bold text-[#10B981]">
+                                <span className="inline-block mt-3 text-[11px] font-bold text-[#1D4ED8]">
                                     Upload Document →
                                 </span>
                             </Link>
@@ -2317,16 +2339,16 @@ export default function Edit({
                             {/* Tile: Discussion Forum subtopic */}
                             <Link
                                 href={`${route('staff.courses.modules.edit', [course.id, activityModalModule.id])}?tab=materials&subtab=subtopics&type=forum`}
-                                className="p-4 rounded-md border-2 border-[#E5E7EB] hover:border-[#10B981] hover:bg-[#F9FAFB] text-left transition-all group"
+                                className="p-4 rounded-md border-2 border-[#E5E7EB] hover:border-[#1D4ED8] hover:bg-[#F8FAFC] text-left transition-all group"
                             >
-                                <span className="text-3xl block mb-2">💬</span>
-                                <h4 className="font-extrabold text-sm text-[#111827] group-hover:text-[#10B981]">
+                                <span className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D4ED8]"><MessageCircleIcon className="h-5 w-5" /></span>
+                                <h4 className="font-extrabold text-sm text-[#0F172A] group-hover:text-[#1D4ED8]">
                                     Discussion Forum
                                 </h4>
-                                <p className="text-xs text-gray-500 mt-1">
+                                <p className="text-xs text-[#475569] mt-1">
                                     Let learners discuss and chat with each other, starting from your question.
                                 </p>
-                                <span className="inline-block mt-3 text-[11px] font-bold text-[#10B981]">
+                                <span className="inline-block mt-3 text-[11px] font-bold text-[#1D4ED8]">
                                     Add Forum →
                                 </span>
                             </Link>
@@ -2334,16 +2356,16 @@ export default function Edit({
                             {/* Tile 3: Optional Practice Quiz */}
                             <Link
                                 href={`${route('staff.courses.modules.edit', [course.id, activityModalModule.id])}?tab=quizzes`}
-                                className="p-4 rounded-md border-2 border-[#E5E7EB] hover:border-[#10B981] hover:bg-[#F9FAFB] text-left transition-all group"
+                                className="p-4 rounded-md border-2 border-[#E5E7EB] hover:border-[#1D4ED8] hover:bg-[#F8FAFC] text-left transition-all group"
                             >
-                                <span className="text-3xl block mb-2">📝</span>
-                                <h4 className="font-extrabold text-sm text-[#111827] group-hover:text-[#10B981]">
+                                <span className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D4ED8]"><PenLineIcon className="h-5 w-5" /></span>
+                                <h4 className="font-extrabold text-sm text-[#0F172A] group-hover:text-[#1D4ED8]">
                                     Optional Practice Quiz
                                 </h4>
-                                <p className="text-xs text-gray-500 mt-1">
+                                <p className="text-xs text-[#475569] mt-1">
                                     Add quick knowledge check questions attached to this specific module.
                                 </p>
-                                <span className="inline-block mt-3 text-[11px] font-bold text-[#10B981]">
+                                <span className="inline-block mt-3 text-[11px] font-bold text-[#1D4ED8]">
                                     Build Unit Quiz →
                                 </span>
                             </Link>

@@ -6,8 +6,15 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.pdf.PdfDocument;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -16,6 +23,7 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.MimeTypeMap;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -37,12 +45,27 @@ import androidx.core.content.FileProvider;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
 import androidx.webkit.WebViewAssetLoader;
 
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -59,8 +82,8 @@ public class MainActivity extends AppCompatActivity {
     private static final String ASSET_HOST = "appassets.androidplatform.net";
     private static final String NATIVE_PREFS = "coped_pulse_native";
     private static final String PREF_DARK_BARS = "dark_bars";
-    /** System bars match the web canvas: --bg-canvas light #FAF8FF / dark #0F172A. */
-    private static final int LIGHT_CANVAS = Color.parseColor("#FAF8FF");
+    /** System bars match the web canvas: --bg-canvas light #F8FAFC / dark #0F172A. */
+    private static final int LIGHT_CANVAS = Color.parseColor("#F8FAFC");
     private static final int DARK_CANVAS = Color.parseColor("#0F172A");
     private static final String SHELL_ASSET_URL = "https://" + ASSET_HOST + "/assets/index.html";
     private static final List<String> YOUTUBE_EMBED_DOMAINS = Arrays.asList(
@@ -77,6 +100,10 @@ public class MainActivity extends AppCompatActivity {
     private ValueCallback<Uri[]> filePathCallback;
     private Uri cameraImageUri;
     private String activeHost;
+    /** Main-frame URL, updated on the UI thread so bridge calls (binder thread) can check the origin. */
+    private volatile String mainFrameUrl = SHELL_ASSET_URL;
+    private String[] pendingMimeTypes = new String[0];
+    private boolean pendingCaptureEnabled;
 
     private final ActivityResultLauncher<Intent> fileChooserLauncher =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -132,10 +159,11 @@ public class MainActivity extends AppCompatActivity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
+        // App loads over https://appassets.androidplatform.net via WebViewAssetLoader, so no file:// access is needed.
+        settings.setAllowFileAccess(false);
         settings.setLoadsImagesAutomatically(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
 
@@ -198,7 +226,14 @@ public class MainActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                super.onPageStarted(view, url, favicon);
+                mainFrameUrl = url;
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
+                mainFrameUrl = url;
                 super.onPageFinished(view, url);
                 Uri uri = Uri.parse(url);
                 if (("http".equals(uri.getScheme()) || "https".equals(uri.getScheme()))
@@ -237,6 +272,7 @@ public class MainActivity extends AppCompatActivity {
                 );
                 webView.setVisibility(View.GONE);
                 setSystemBarsVisible(false);
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
             }
 
             @Override
@@ -254,8 +290,11 @@ public class MainActivity extends AppCompatActivity {
                     filePathCallback.onReceiveValue(null);
                 }
                 filePathCallback = callback;
+                pendingMimeTypes = toMimeTypes(fileChooserParams.getAcceptTypes());
+                pendingCaptureEnabled = fileChooserParams.isCaptureEnabled();
 
-                if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA)
+                if (pendingCaptureEnabled
+                    && ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA)
                     != PackageManager.PERMISSION_GRANTED) {
                     cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
                 } else {
@@ -283,6 +322,7 @@ public class MainActivity extends AppCompatActivity {
                         } else {
                             setEnabled(false);
                             getOnBackPressedDispatcher().onBackPressed();
+                            setEnabled(true);
                         }
                     }
                 );
@@ -312,6 +352,7 @@ public class MainActivity extends AppCompatActivity {
         customView = null;
         webView.setVisibility(View.VISIBLE);
         setSystemBarsVisible(true);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         if (customViewCallback != null) {
             customViewCallback.onCustomViewHidden();
             customViewCallback = null;
@@ -332,6 +373,23 @@ public class MainActivity extends AppCompatActivity {
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             );
             controller.hide(WindowInsetsCompat.Type.systemBars());
+        }
+    }
+
+    private boolean isSystemNightMode() {
+        int night = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return night == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** uiMode is in configChanges, so push the phone's light/dark switch to the web app ourselves. */
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (webView != null) {
+            webView.evaluateJavascript(
+                "window.__copedSetSystemDark&&window.__copedSetSystemDark(" + isSystemNightMode() + ")",
+                null
+            );
         }
     }
 
@@ -361,7 +419,8 @@ public class MainActivity extends AppCompatActivity {
     private void launchFileChooser() {
         List<Intent> extraIntents = new ArrayList<>();
 
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+        if (pendingCaptureEnabled
+            && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
             == PackageManager.PERMISSION_GRANTED) {
             Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             try {
@@ -381,7 +440,9 @@ public class MainActivity extends AppCompatActivity {
         Intent contentIntent = new Intent(Intent.ACTION_GET_CONTENT);
         contentIntent.addCategory(Intent.CATEGORY_OPENABLE);
         contentIntent.setType("*/*");
-        contentIntent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "application/pdf"});
+        if (pendingMimeTypes.length > 0) {
+            contentIntent.putExtra(Intent.EXTRA_MIME_TYPES, pendingMimeTypes);
+        }
 
         Intent chooser = Intent.createChooser(contentIntent, "Select Worksheet or Take Photo");
         if (!extraIntents.isEmpty()) {
@@ -398,6 +459,35 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** Maps an <input accept> list (".docx", "image/*", comma-joined entries) to MIME types; empty means any file. */
+    private static String[] toMimeTypes(String[] acceptTypes) {
+        List<String> mimeTypes = new ArrayList<>();
+        if (acceptTypes == null) {
+            return new String[0];
+        }
+        for (String entry : acceptTypes) {
+            if (entry == null) {
+                continue;
+            }
+            for (String token : entry.split(",")) {
+                String type = token.trim().toLowerCase();
+                if (type.startsWith(".")) {
+                    type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(type.substring(1));
+                }
+                if (type != null && type.contains("/") && !mimeTypes.contains(type)) {
+                    mimeTypes.add(type);
+                }
+            }
+        }
+        return mimeTypes.toArray(new String[0]);
+    }
+
+    /** Bridge calls are only honoured while the main frame shows the bundled app origin. */
+    private boolean isAppOrigin() {
+        Uri uri = Uri.parse(mainFrameUrl == null ? "" : mainFrameUrl);
+        return "https".equals(uri.getScheme()) && ASSET_HOST.equalsIgnoreCase(uri.getHost());
+    }
+
     private void openExternal(Uri uri) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, uri));
@@ -405,18 +495,36 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // shortcut: addJavascriptInterface is visible to every frame and the origin check only covers the
+    // main frame; move to WebViewCompat.addWebMessageListener once the JS callers can go async.
     private final class CertificateBridge {
+        /** The phone's dark mode; the WebView's prefers-color-scheme follows the (light) app theme instead. */
+        @JavascriptInterface
+        public boolean isSystemDark() {
+            if (!isAppOrigin()) {
+                return false;
+            }
+            return isSystemNightMode();
+        }
+
         /** Called by the web app whenever its Light/Dark appearance changes. */
         @JavascriptInterface
         public void setSystemBarTheme(boolean dark) {
+            if (!isAppOrigin()) {
+                return;
+            }
             SharedPreferences.Editor editor =
                 getSharedPreferences(NATIVE_PREFS, MODE_PRIVATE).edit();
             editor.putBoolean(PREF_DARK_BARS, dark).apply();
             runOnUiThread(() -> applySystemBarTheme(dark));
         }
 
+        /** Puts the certificate image (drawn by the web app) on one A4 landscape PDF page and saves it. */
         @JavascriptInterface
-        public boolean saveCertificatePng(String base64Png, String rawFileName) {
+        public boolean saveCertificatePdf(String base64Png, String rawFileName) {
+            if (!isAppOrigin()) {
+                return false;
+            }
             if (base64Png == null || base64Png.isEmpty() || base64Png.length() > 6_000_000) {
                 return false;
             }
@@ -434,30 +542,94 @@ public class MainActivity extends AppCompatActivity {
             if (pngBytes == null || pngBytes.length == 0) {
                 return false;
             }
-
-            String safeName = (rawFileName == null || rawFileName.trim().isEmpty())
-                ? "CoPED-PULSE-Certificate.png"
-                : rawFileName.trim().replaceAll("[^A-Za-z0-9._-]", "_");
-            if (!safeName.toLowerCase().endsWith(".png")) {
-                safeName = safeName + ".png";
+            Bitmap bitmap = BitmapFactory.decodeByteArray(pngBytes, 0, pngBytes.length);
+            if (bitmap == null) {
+                return false;
             }
 
+            byte[] pdfBytes;
+            PdfDocument pdf = new PdfDocument();
+            try {
+                // A4 landscape in points; the 1600x1130 canvas has the same ratio.
+                PdfDocument.Page page = pdf.startPage(new PdfDocument.PageInfo.Builder(842, 595, 1).create());
+                page.getCanvas().drawBitmap(
+                    bitmap,
+                    null,
+                    new RectF(0, 0, 842, 595),
+                    new Paint(Paint.FILTER_BITMAP_FLAG)
+                );
+                pdf.finishPage(page);
+                ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                pdf.writeTo(buffer);
+                pdfBytes = buffer.toByteArray();
+            } catch (Exception e) {
+                return false;
+            } finally {
+                pdf.close();
+                bitmap.recycle();
+            }
+
+            String safeName = (rawFileName == null || rawFileName.trim().isEmpty())
+                ? "CoPED-PULSE-Certificate.pdf"
+                : rawFileName.trim().replaceAll("[^A-Za-z0-9._-]", "_");
+            if (!safeName.toLowerCase().endsWith(".pdf")) {
+                safeName = safeName + ".pdf";
+            }
+            return saveToDownloads(pdfBytes, safeName, "application/pdf", "Save or Share Certificate", true);
+        }
+
+        /** Saves an offline chapter study guide (HTML/TXT) to Downloads/CoPED-PULSE or share sheet. */
+        @JavascriptInterface
+        public boolean saveStudyGuideFile(String textContent, String rawFileName, String mimeType) {
+            if (!isAppOrigin()) {
+                return false;
+            }
+            if (textContent == null || textContent.isEmpty() || textContent.length() > 3_000_000) {
+                return false;
+            }
+            byte[] fileBytes = textContent.getBytes(StandardCharsets.UTF_8);
+            String resolvedMime = (mimeType == null || mimeType.trim().isEmpty())
+                ? "text/html"
+                : mimeType.trim();
+            String safeName = (rawFileName == null || rawFileName.trim().isEmpty())
+                ? "CoPED-PULSE-Study-Guide.html"
+                : rawFileName.trim().replaceAll("[^A-Za-z0-9._-]", "_");
+            return saveToDownloads(fileBytes, safeName, resolvedMime, "Save or Open Study Guide", false);
+        }
+
+        /**
+         * Android 10+: writes to Downloads/CoPED-PULSE (and opens it when asked).
+         * Android 7-9: writes to the app cache and opens the share/save sheet.
+         */
+        private boolean saveToDownloads(byte[] bytes, String safeName, String mime, String chooserTitle, boolean openAfterSave) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 try {
                     ContentValues values = new ContentValues();
-                    values.put(MediaStore.Images.Media.DISPLAY_NAME, safeName);
-                    values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                    values.put(MediaStore.Downloads.MIME_TYPE, mime);
                     values.put(
-                        MediaStore.Images.Media.RELATIVE_PATH,
-                        Environment.DIRECTORY_PICTURES + "/CoPED-PULSE"
+                        MediaStore.Downloads.RELATIVE_PATH,
+                        Environment.DIRECTORY_DOWNLOADS + "/CoPED-PULSE"
                     );
                     ContentResolver resolver = getContentResolver();
-                    Uri uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                    Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
                     if (uri != null) {
                         try (OutputStream out = resolver.openOutputStream(uri)) {
                             if (out != null) {
-                                out.write(pngBytes);
+                                out.write(bytes);
                                 out.flush();
+                                if (openAfterSave) {
+                                    runOnUiThread(() -> {
+                                        Intent view = new Intent(Intent.ACTION_VIEW);
+                                        view.setDataAndType(uri, mime);
+                                        view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                        try {
+                                            startActivity(view);
+                                        } catch (Exception ignored) {
+                                            // No viewer installed: the file is still in Downloads.
+                                        }
+                                    });
+                                }
                                 return true;
                             }
                         }
@@ -466,25 +638,24 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
 
-            // Fallback for Android 7-9: save to app cache and open share/save sheet
             try {
-                File certFile = new File(getCacheDir(), safeName);
-                try (FileOutputStream fos = new FileOutputStream(certFile)) {
-                    fos.write(pngBytes);
+                File outFile = new File(getCacheDir(), safeName);
+                try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                    fos.write(bytes);
                     fos.flush();
                 }
                 Uri contentUri = FileProvider.getUriForFile(
                     MainActivity.this,
                     getPackageName() + ".fileprovider",
-                    certFile
+                    outFile
                 );
                 runOnUiThread(() -> {
                     Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                    shareIntent.setType("image/png");
+                    shareIntent.setType(mime);
                     shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
                     shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     try {
-                        startActivity(Intent.createChooser(shareIntent, "Save or Share Certificate"));
+                        startActivity(Intent.createChooser(shareIntent, chooserTitle));
                     } catch (Exception ignored) {
                     }
                 });
@@ -493,6 +664,112 @@ public class MainActivity extends AppCompatActivity {
                 return false;
             }
         }
+
+        /** Reports whether a Google Web OAuth Client ID has been configured in strings.xml. */
+        @JavascriptInterface
+        public boolean isGoogleSignInConfigured() {
+            if (!isAppOrigin()) {
+                return false;
+            }
+            String clientId = getString(R.string.google_web_client_id);
+            return clientId != null && !clientId.trim().isEmpty();
+        }
+
+        /** Launches native Android Credential Manager Google Sign-In sheet and calls window.__onGoogleSignInResult. */
+        @JavascriptInterface
+        public void signInWithGoogle() {
+            if (!isAppOrigin()) {
+                return;
+            }
+            runOnUiThread(() -> {
+                String webClientId = getString(R.string.google_web_client_id);
+                if (webClientId == null || webClientId.trim().isEmpty()) {
+                    emitGoogleSignInError(
+                        "NOT_CONFIGURED",
+                        "Google Web Client ID is not configured yet in strings.xml."
+                    );
+                    return;
+                }
+                try {
+                    CredentialManager credentialManager = CredentialManager.create(MainActivity.this);
+                    GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
+                        .setFilterByAuthorizedAccounts(false)
+                        .setServerClientId(webClientId.trim())
+                        .setAutoSelectEnabled(false)
+                        .build();
+
+                    GetCredentialRequest request = new GetCredentialRequest.Builder()
+                        .addCredentialOption(googleIdOption)
+                        .build();
+
+                    credentialManager.getCredentialAsync(
+                        MainActivity.this,
+                        request,
+                        null,
+                        ContextCompat.getMainExecutor(MainActivity.this),
+                        new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                            @Override
+                            public void onResult(GetCredentialResponse result) {
+                                try {
+                                    Credential credential = result.getCredential();
+                                    if (credential instanceof CustomCredential
+                                        && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+                                        GoogleIdTokenCredential googleCred =
+                                            GoogleIdTokenCredential.createFrom(credential.getData());
+                                        JSONObject payload = new JSONObject();
+                                        payload.put("ok", true);
+                                        payload.put("idToken", googleCred.getIdToken());
+                                        payload.put("email", googleCred.getId());
+                                        payload.put("name", googleCred.getDisplayName() != null ? googleCred.getDisplayName() : "");
+                                        payload.put(
+                                            "picture",
+                                            googleCred.getProfilePictureUri() != null
+                                                ? googleCred.getProfilePictureUri().toString()
+                                                : ""
+                                        );
+                                        dispatchGoogleSignInPayload(payload);
+                                    } else {
+                                        emitGoogleSignInError("UNEXPECTED_CREDENTIAL", "Unsupported Google credential type.");
+                                    }
+                                } catch (Exception e) {
+                                    emitGoogleSignInError("PARSE_ERROR", e.getMessage());
+                                }
+                            }
+
+                            @Override
+                            public void onError(GetCredentialException e) {
+                                if (e instanceof GetCredentialCancellationException) {
+                                    emitGoogleSignInError("CANCELLED", "Google Sign-In was cancelled.");
+                                } else {
+                                    emitGoogleSignInError("CREDENTIAL_ERROR", e.getMessage());
+                                }
+                            }
+                        }
+                    );
+                } catch (Exception e) {
+                    emitGoogleSignInError("INIT_ERROR", e.getMessage());
+                }
+            });
+        }
+    }
+
+    private void emitGoogleSignInError(String code, String message) {
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("ok", false);
+            payload.put("code", code);
+            payload.put("message", message != null ? message : "");
+            dispatchGoogleSignInPayload(payload);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void dispatchGoogleSignInPayload(JSONObject payload) {
+        if (webView == null || payload == null) {
+            return;
+        }
+        String script = "window.__onGoogleSignInResult && window.__onGoogleSignInResult(" + payload.toString() + ");";
+        runOnUiThread(() -> webView.evaluateJavascript(script, null));
     }
 
     @Override

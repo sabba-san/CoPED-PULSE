@@ -14,6 +14,21 @@ import {
     LinkIcon,
     ClipboardCheckIcon,
     XMarkIcon,
+    CameraIcon,
+    FileTextIcon,
+    LightbulbIcon,
+    LockIcon,
+    MagnifyingGlassIcon,
+    MegaphoneIcon,
+    MessageCircleIcon,
+    PaperclipIcon,
+    PenLineIcon,
+    PlayCircleIcon,
+    PresentationIcon,
+    SchoolIcon,
+    SparklesIcon,
+    TriangleAlertIcon,
+    ZapIcon,
 } from '@/Components/flat/icons';
 
 import VideoPlayer from './Partials/VideoPlayer';
@@ -157,6 +172,8 @@ const timeAgo = (dateStr) => {
     if (diffDays < 30) return `${diffDays}d ago`;
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 };
+
+const INLINE_ICON = 'inline-block h-3.5 w-3.5 align-[-2px] mr-1 shrink-0';
 
 export default function Learn({
     course,
@@ -769,7 +786,7 @@ export default function Learn({
                 const isPdf = isPdfFile(lessonSafe, lesson.content_type);
                 const isVideo = isVideoUrl(lessonSafe, lesson.content_type);
                 const isForumPill = lesson.content_type === 'forum';
-                const pillIcon = isForumPill ? '💬' : isPdf ? '📄' : isVideo ? '▶' : '📖';
+                const PillIcon = isForumPill ? MessageCircleIcon : isPdf ? FileTextIcon : isVideo ? PlayCircleIcon : BookOpenIcon;
                 const pillShortLabel = isForumPill
                     ? (isKssrCourse ? 'Forum Perbincangan' : 'Discussion Forum')
                     : isPdf
@@ -789,7 +806,7 @@ export default function Learn({
                                 : 'border-2 border-[#CBD5E1] bg-white text-[#334155] hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#1E40AF]'
                         }`}
                     >
-                        <span>{pillIcon}</span>
+                        <PillIcon className="h-3.5 w-3.5 shrink-0" />
                         <span className="max-w-[10rem] sm:max-w-[13rem] truncate" title={lesson.title}>
                             {activeIndex + 1}.{lIdx + 1} {lesson.title || pillShortLabel}
                         </span>
@@ -1269,7 +1286,7 @@ export default function Learn({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#FDE68A]">
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="px-2 py-0.5 rounded-lg bg-[#D97706] text-white text-[11px] font-black uppercase tracking-wider">
-                        📝 Tugasan Kertas &amp; Imbasan
+                        <PenLineIcon className={INLINE_ICON} />Tugasan Kertas &amp; Imbasan
                     </span>
                     <span className="px-2 py-0.5 rounded-lg bg-white text-[#92400E] border border-[#FCD34D] text-[11px] font-extrabold">
                         Penilaian Hibrid · {hybridTask.badge}
@@ -1281,7 +1298,7 @@ export default function Learn({
                         onClick={handleLoadDemoWorksheet}
                         className="px-2.5 py-1 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-[11px] font-black transition-colors"
                     >
-                        ⚡ Gunakan Contoh Imbasan Kertas Murid (Demo)
+                        <ZapIcon className={INLINE_ICON} />Gunakan Contoh Imbasan Kertas Murid (Demo)
                     </button>
                 )}
             </div>
@@ -1339,7 +1356,7 @@ export default function Learn({
                             Langkah 2: Muat Naik Gambar / Imbasan Kertas Jalan Kerja
                         </span>
                         <label className="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#111827] hover:text-white border border-[#D97706] text-xs font-black cursor-pointer inline-flex items-center justify-center gap-2 transition-colors text-center">
-                            <span>📷 Tangkap Gambar / Muat Naik Kertas Jalan Kerja</span>
+                            <span><CameraIcon className={INLINE_ICON} />Tangkap Gambar / Muat Naik Kertas Jalan Kerja</span>
                             <input
                                 type="file"
                                 accept="image/*,.pdf"
@@ -1351,7 +1368,7 @@ export default function Learn({
                     </div>
                     {hybridScanName && (
                         <p className="text-xs font-extrabold text-[#059669] truncate">
-                            📎 Fail dipilih: {hybridScanName}
+                            <PaperclipIcon className={INLINE_ICON} />Fail dipilih: {hybridScanName}
                         </p>
                     )}
                 </div>
@@ -1362,7 +1379,7 @@ export default function Learn({
                 <div className="p-2.5 sm:p-3 rounded-lg bg-white border border-[#E2E8F0] space-y-1.5">
                     <div className="flex items-center justify-between">
                         <span className="text-[11px] font-black uppercase tracking-wider text-[#0F172A]">
-                            🔍 Pratonton Imbasan Kertas:
+                            <MagnifyingGlassIcon className={INLINE_ICON} />Pratonton Imbasan Kertas:
                         </span>
                         <div className="flex items-center gap-2.5">
                             <button
@@ -1398,7 +1415,7 @@ export default function Learn({
 
             {hybridError && (
                 <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs sm:text-sm font-extrabold text-[#991B1B]">
-                    ⚠ {hybridError}
+                    <TriangleAlertIcon className={INLINE_ICON} />{hybridError}
                 </div>
             )}
 
@@ -1420,7 +1437,7 @@ export default function Learn({
             {hybridSubmitted && (
                 <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#10B981] space-y-1">
                     <p className="text-xs font-black uppercase tracking-wider text-[#065F46]">
-                        🌟 Keputusan Penilaian Hibrid (Disahkan Sistem):
+                        <SparklesIcon className={INLINE_ICON} />Keputusan Penilaian Hibrid (Disahkan Sistem):
                     </p>
                     <p className="text-sm font-extrabold text-[#065F46]">
                         ✓ Imbasan Kertas Kerja Diterima (Bentuk Lazim Disahkan)
@@ -1484,7 +1501,7 @@ export default function Learn({
                                     <div className="space-y-1.5">
                                         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#64748B]">
                                             <span className="px-2 py-0.5 rounded-md bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] text-[10px] font-extrabold uppercase tracking-wider">
-                                                🏫 {kssrYearLevel === 'F1'
+                                                <SchoolIcon className={INLINE_ICON} />{kssrYearLevel === 'F1'
                                                     ? 'KSSM Menengah · Tingkatan 1'
                                                     : kssrYearLevel === 'F4'
                                                     ? 'KSSM Menengah · Tingkatan 4'
@@ -1506,7 +1523,7 @@ export default function Learn({
                                             <span className="truncate">Instructed by {course.instructor?.name || 'Faculty Instructor'}</span>
                                             {course.academic_year && (
                                                 <span className="text-[10px] font-bold text-[#1E40AF] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-md">
-                                                    📅 {course.academic_year}
+                                                    <CalendarIcon className={INLINE_ICON} />{course.academic_year}
                                                 </span>
                                             )}
                                         </div>
@@ -1522,7 +1539,7 @@ export default function Learn({
                                                     rel="noopener noreferrer"
                                                     className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE] hover:bg-[#DBEAFE] px-2 py-0.5 rounded-lg transition-colors"
                                                 >
-                                                    <span className="truncate">🎓 Leads to: {course.cert_title}</span>
+                                                    <span className="truncate"><GraduationCapIcon className={INLINE_ICON} />Leads to: {course.cert_title}</span>
                                                     <span className="text-[10px] shrink-0">&#8599;</span>
                                                 </a>
                                             )}
@@ -1564,7 +1581,7 @@ export default function Learn({
                                     href={route('learner.course.certificate', course.id)}
                                     className="bg-[#10B981] hover:bg-[#059669] text-white font-bold text-xs px-3.5 py-2 rounded-lg transition-colors shrink-0 inline-flex items-center gap-1"
                                 >
-                                    🎓 View Certificate
+                                    <GraduationCapIcon className={INLINE_ICON} />View Certificate
                                 </Link>
                             )}
                         </div>
@@ -1583,7 +1600,7 @@ export default function Learn({
                                 href={route('learner.course.certificate', course.id)}
                                 className="inline-flex items-center justify-center gap-1.5 bg-[#0F172A] hover:bg-white hover:text-[#0F172A] text-white font-bold text-xs px-3.5 py-1.5 rounded-lg shrink-0 transition-colors"
                             >
-                                <span>🎓 View &amp; Download Certificate PDF</span>
+                                <span><GraduationCapIcon className={INLINE_ICON} />View &amp; Download Certificate PDF</span>
                             </Link>
                         </div>
                     )}
@@ -1708,7 +1725,7 @@ export default function Learn({
                                                                     const isPdf = isPdfFile(lessonSafe, lesson.content_type);
                                                                     const isVideo = isVideoUrl(lessonSafe, lesson.content_type);
                                                                     const isForumLesson = lesson.content_type === 'forum';
-                                                                    const icon = isForumLesson ? '💬' : isPdf ? '📄' : isVideo ? '▶' : '📖';
+                                                                    const LessonIcon = isForumLesson ? MessageCircleIcon : isPdf ? FileTextIcon : isVideo ? PlayCircleIcon : BookOpenIcon;
                                                                     const pillLabel = isForumLesson ? 'FORUM' : isPdf ? 'PDF' : isVideo ? 'VIDEO' : 'GUIDE';
 
                                                                     const cleanSubTitle = lesson.title.replace(/^Subtopik\s*[\d.]+\s*[:\-]\s*/i, '');
@@ -1725,7 +1742,7 @@ export default function Learn({
                                                                             }`}
                                                                         >
                                                                             <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                                                                                <span className="text-xs shrink-0">{icon}</span>
+                                                                                <LessonIcon className="h-3.5 w-3.5 shrink-0" />
                                                                                 <span
                                                                                     className={`text-[11px] truncate ${
                                                                                         isCurrentLesson
@@ -1772,7 +1789,7 @@ export default function Learn({
                                         >
                                             <span className="flex min-w-0 items-center gap-2">
                                                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white text-base shadow-sm" aria-hidden="true">
-                                                    📄
+                                                    <FileTextIcon className="h-4 w-4 text-[#1D4ED8]" />
                                                 </span>
                                                 <span className="min-w-0">
                                                     <span className="block truncate text-xs font-extrabold">
@@ -1811,14 +1828,14 @@ export default function Learn({
                                                 className="w-full p-2.5 rounded-lg border border-[#10B981] bg-emerald-50 hover:bg-emerald-100 text-[#065F46] font-bold text-xs flex items-center justify-between transition-colors"
                                             >
                                                 <div className="flex items-center gap-2 min-w-0">
-                                                    <span className="text-sm">🎓</span>
+                                                    <GraduationCapIcon className="h-4 w-4 shrink-0" />
                                                     <span className="truncate">Official Certificate</span>
                                                 </div>
                                                 <span className="text-[10px] font-extrabold uppercase shrink-0">View &amp; Download 1-Page PDF →</span>
                                             </Link>
                                         ) : (
                                             <div className="w-full p-2.5 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] text-[#64748B] font-semibold text-xs flex items-center gap-2">
-                                                <span className="text-sm">🔒</span>
+                                                <LockIcon className="h-4 w-4 shrink-0" />
                                                 <span className="text-[11px] leading-tight">Pass Final Exam (100%) to unlock certificate</span>
                                             </div>
                                         )}
@@ -2066,7 +2083,7 @@ export default function Learn({
                                                             mediaUrl={activeSafeUrl}
                                                             activeTitle={activeMediaTitle}
                                                             contentType={activeContentType}
-                                                            popupQuiz={activeModuleQuizzes[0] || assessments[0] || null}
+                                                            popupQuiz={activeModuleQuizzes[0] || null}
                                                             isKidTheme={isKssrCourse}
                                                             onEnded={() => handleAutoVideoComplete(activeModule)}
                                                         />
@@ -2160,7 +2177,7 @@ export default function Learn({
                                                         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
                                                             <div className="flex items-center gap-2">
                                                                 <span className="text-[11px] font-black uppercase tracking-wider bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] px-2.5 py-1 rounded-lg">
-                                                                    📖 {isKssrCourse ? 'NOTA RINGKAS BUKU TEKS KPM' : 'ARTICLE & STUDY GUIDE'}
+                                                                    <BookOpenIcon className={INLINE_ICON} />{isKssrCourse ? 'NOTA RINGKAS BUKU TEKS KPM' : 'ARTICLE & STUDY GUIDE'}
                                                                 </span>
                                                                 {activeArticleContent && (
                                                                     <span className="text-xs font-bold text-[#64748B]">
@@ -2177,7 +2194,7 @@ export default function Learn({
                                                                         : 'bg-white text-[#0F172A] border-[#CBD5E1] hover:border-[#2563EB]'
                                                                 }`}
                                                             >
-                                                                <span>📝</span>
+                                                                <PenLineIcon className="h-4 w-4" />
                                                                 <span>{showNotesDrawer ? 'Hide Quick Notes' : 'Quick Study Notes'}</span>
                                                             </button>
                                                         </div>
@@ -2286,7 +2303,7 @@ export default function Learn({
                                                                             : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#0F172A]'
                                                                     }`}
                                                                 >
-                                                                    <span>✏️ Kuiz Pantas ({activeModuleQuizzes.length} Soalan)</span>
+                                                                    <span><PenLineIcon className={INLINE_ICON} />Kuiz Pantas ({activeModuleQuizzes.length} Soalan)</span>
                                                                 </button>
                                                                 <button
                                                                     type="button"
@@ -2297,7 +2314,7 @@ export default function Learn({
                                                                             : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#0F172A]'
                                                                     }`}
                                                                 >
-                                                                    <span>📷 Imbasan Kertas</span>
+                                                                    <span><CameraIcon className={INLINE_ICON} />Imbasan Kertas</span>
                                                                 </button>
                                                             </div>
                                                         </div>
@@ -2900,7 +2917,7 @@ export default function Learn({
                                                         const hintIdx = hintMod ? modules.findIndex((m) => m.id === hintMod.id) + 1 : (qIndex + 1);
                                                         return (
                                                             <div className="p-3.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-xs text-[#1E40AF] flex items-center gap-2.5">
-                                                                <span className="text-base shrink-0">💡</span>
+                                                                <LightbulbIcon className="h-4 w-4 shrink-0 mt-0.5" />
                                                                 <span>
                                                                     <span className="font-extrabold">Review Hint: </span>
                                                                     Review Chapter {hintIdx}: "{hintMod?.title || 'Course Material'}" to master this concept before retrying.
@@ -2955,7 +2972,7 @@ export default function Learn({
                                                         href={route('learner.course.certificate', course.id)}
                                                         className="w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-2 bg-[#0F172A] hover:bg-[#10B981] text-white font-extrabold text-xs sm:text-sm px-5 py-2 rounded-lg transition-colors"
                                                     >
-                                                        <span>🎓 View &amp; Download Certificate PDF →</span>
+                                                        <span><GraduationCapIcon className={INLINE_ICON} />View &amp; Download Certificate PDF →</span>
                                                     </Link>
                                                 ) : (
                                                     (qIndex === assessments.length - 1 || allAnswered) && (
@@ -3100,6 +3117,7 @@ export default function Learn({
                                 }`}
                             >
                                 <div className="flex items-center gap-1.5 min-w-0">
+                                    <MessageCircleIcon className="h-4 w-4 shrink-0" />
                                     <span className="truncate">Instructor Q&amp;A</span>
                                 </div>
                                 <span className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
@@ -3119,6 +3137,7 @@ export default function Learn({
                                 }`}
                             >
                                 <div className="flex items-center gap-1.5 min-w-0">
+                                    <MegaphoneIcon className="h-4 w-4 shrink-0" />
                                     <span className="truncate">Class Group</span>
                                 </div>
                                 <span className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
@@ -3134,6 +3153,9 @@ export default function Learn({
                             {/* Feed Header */}
                             <div className="p-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div className="flex items-center gap-3">
+                                    <span className="w-9 h-9 rounded-full bg-[#2563EB] text-white flex items-center justify-center text-sm font-bold shrink-0">
+                                        {chatMode === 'direct' ? <PresentationIcon className="h-4 w-4" /> : <MegaphoneIcon className="h-4 w-4" />}
+                                    </span>
                                     <div>
                                         <h3 className="text-sm font-extrabold text-[#0F172A]">
                                             {chatMode === 'direct'
@@ -3156,6 +3178,7 @@ export default function Learn({
                             <div ref={chatContainerRef} className="p-4 sm:p-5 overflow-y-auto space-y-3 bg-[#F8FAFC] min-h-[380px] max-h-[460px]">
                                 {activeChatMessages.length === 0 ? (
                                     <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-2">
+                                        <MessageCircleIcon className="h-8 w-8 text-[#94A3B8]" />
                                         <h4 className="text-sm font-bold text-[#334155]">
                                             No messages here yet.
                                         </h4>
@@ -3169,7 +3192,7 @@ export default function Learn({
                                     activeChatMessages.map((msg) => {
                                         const isMine = msg.sender_id === currentUser?.id;
                                         const isStaff = msg.sender?.role === 'staff' || msg.sender?.role === 'coordinator';
-                                        const cleanBody = msg.body?.replace('[WhatsApp] ', '')?.replace('automatic WhatsApp Cloud API reply', 'reply')?.replace('WhatsApp Cloud API ', '') || '';
+                                        const cleanBody = msg.body || '';
 
                                         return (
                                             <div

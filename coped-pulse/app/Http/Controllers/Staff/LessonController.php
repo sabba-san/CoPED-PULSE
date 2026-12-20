@@ -109,6 +109,15 @@ class LessonController extends Controller
         }
 
         $validated = $request->validated();
+
+        // The editor only knows link/file; uploads are stored as their
+        // detected pdf/video type, which a file-mode save must not erase.
+        if (($validated['content_type'] ?? null) === 'file'
+            && ! $request->hasFile('file')
+            && in_array($lesson->content_type, ['pdf', 'video'], true)) {
+            unset($validated['content_type']);
+        }
+
         $this->storeUploadedFile($request, $validated);
 
         $lesson->update($this->existingColumns(

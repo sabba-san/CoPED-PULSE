@@ -1,88 +1,133 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+
+const confirmTones = {
+    danger: 'bg-[#DC2626] hover:bg-[#B91C1C] focus-visible:ring-[#DC2626]',
+    primary: 'bg-[#1D4ED8] hover:bg-[#1E40AF] focus-visible:ring-[#1D4ED8]',
+};
 
 /**
- * Flat, centered confirmation dialog (replaces the browser's confirm() popup).
- *
- * const [ask, confirmDialog] = useConfirmDialog();
- * ask({ title, message, confirmLabel, onConfirm: () => {...} });
- * ...render {confirmDialog} anywhere in the component's JSX.
+ * Flat in-app replacement for window.confirm().
+ * Escape, the backdrop and Cancel all call onCancel; focus starts on Cancel
+ * so a stray Enter never confirms a destructive action.
  */
-export default function ConfirmDialog({ title, message, confirmLabel = 'Delete', onConfirm, onCancel }) {
+export default function ConfirmDialog({
+    open,
+    title,
+    message,
+    confirmLabel = 'Delete',
+    cancelLabel = 'Cancel',
+    tone = 'danger',
+    processing = false,
+    onConfirm,
+    onCancel,
+}) {
+    const titleId = useId();
+    const messageId = useId();
     const cancelRef = useRef(null);
+    const latest = useRef({ onCancel, processing });
+    latest.current = { onCancel, processing };
 
     useEffect(() => {
-        cancelRef.current?.focus();
-        const onKey = (e) => {
-            if (e.key === 'Escape') onCancel();
-        };
-        document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
-    }, [onCancel]);
+        if (!open) {
+            return undefined;
+        }
 
-    return (
+        const previouslyFocused = document.activeElement;
+        cancelRef.current?.focus();
+
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape' && !latest.current.processing) {
+                event.stopPropagation();
+                latest.current.onCancel();
+            }
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            document.removeEventListener('keydown', handleKeyDown);
+            previouslyFocused?.focus?.();
+        };
+    }, [open]);
+
+    if (!open || typeof document === 'undefined') {
+        return null;
+    }
+
+    return createPortal(
         <div
-            className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/50"
-            role="presentation"
-            onMouseDown={(e) => {
-                if (e.target === e.currentTarget) onCancel();
+            className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-[#0F172A]/40 p-4"
+            onMouseDown={(event) => {
+                if (event.target === event.currentTarget && !processing) {
+                    onCancel();
+                }
             }}
         >
             <div
                 role="alertdialog"
                 aria-modal="true"
-                aria-labelledby="confirm-dialog-title"
-                aria-describedby="confirm-dialog-message"
-                className="w-full max-w-md bg-white rounded-md border-2 border-[#111827] overflow-hidden"
+                aria-labelledby={titleId}
+                aria-describedby={message ? messageId : undefined}
+                className="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6"
             >
-                <div className="px-6 pt-6 pb-4 space-y-2">
-                    <h2 id="confirm-dialog-title" className="text-lg font-extrabold text-[#111827] font-display">
-                        {title}
-                    </h2>
-                    <p id="confirm-dialog-message" className="text-sm font-semibold text-gray-600">
+                <h2 id={titleId} className="font-display text-lg font-bold tracking-tight text-[#0F172A]">
+                    {title}
+                </h2>
+                {message && (
+                    <p id={messageId} className="mt-2 text-[15px] leading-relaxed text-[#475569]">
                         {message}
                     </p>
-                </div>
-                <div className="px-6 py-4 bg-[#F9FAFB] border-t-2 border-[#E5E7EB] flex justify-end gap-2">
+                )}
+                <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <button
                         ref={cancelRef}
                         type="button"
                         onClick={onCancel}
-                        className="px-4 py-2 rounded-md bg-white border-2 border-[#E5E7EB] hover:border-[#111827] text-[#111827] text-sm font-bold transition-colors"
+                        disabled={processing}
+                        className="min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-[#0F172A] hover:bg-[#F1F5F9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 disabled:opacity-60"
                     >
-                        Cancel
+                        {cancelLabel}
                     </button>
                     <button
                         type="button"
                         onClick={onConfirm}
-                        className="px-4 py-2 rounded-md bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-extrabold transition-colors"
+                        disabled={processing}
+                        className={`min-h-[44px] rounded-xl px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60 ${confirmTones[tone] ?? confirmTones.danger}`}
                     >
-                        {confirmLabel}
+                        {processing ? 'Working…' : confirmLabel}
                     </button>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body,
     );
 }
 
+/**
+ * Imperative wrapper: const [ask, confirmDialog] = useConfirmDialog();
+ * ask({ title, message, confirmLabel, onConfirm }) and render {confirmDialog} in the JSX.
+ */
 export function useConfirmDialog() {
     const [request, setRequest] = useState(null);
 
     const ask = useCallback((options) => setRequest(options), []);
     const close = useCallback(() => setRequest(null), []);
 
-    const dialog = request ? (
+    const dialog = (
         <ConfirmDialog
-            title={request.title || 'Are you sure?'}
-            message={request.message}
-            confirmLabel={request.confirmLabel}
+            open={request !== null}
+            title={request?.title || 'Are you sure?'}
+            message={request?.message}
+            confirmLabel={request?.confirmLabel}
             onCancel={close}
             onConfirm={() => {
-                const run = request.onConfirm;
+                const run = request?.onConfirm;
                 close();
                 run?.();
             }}
         />
-    ) : null;
+    );
 
     return [ask, dialog];
 }

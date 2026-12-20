@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,6 +36,21 @@ class CourseMessage extends Model
     public function recipient(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recipient_id');
+    }
+
+    /**
+     * Broadcasts plus direct messages sent to or by the given staff members.
+     *
+     * @param  array<int, int|null>  $staffIds
+     */
+    public function scopeVisibleToStaff(Builder $query, array $staffIds): Builder
+    {
+        $staffIds = array_values(array_filter($staffIds));
+
+        return $query->where(fn (Builder $visible) => $visible
+            ->whereNull('recipient_id')
+            ->orWhereIn('sender_id', $staffIds)
+            ->orWhereIn('recipient_id', $staffIds));
     }
 
     public function isGroupMessage(): bool

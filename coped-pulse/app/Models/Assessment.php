@@ -22,6 +22,13 @@ class Assessment extends Model
         'correct_option',
     ];
 
+    /**
+     * The answer key is only serialized where callers opt in with makeVisible().
+     *
+     * @var list<string>
+     */
+    protected $hidden = ['correct_option'];
+
     protected $casts = [
         'correct_option' => 'string',
     ];

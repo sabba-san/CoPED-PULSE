@@ -35,22 +35,24 @@ function getCourseCategory(course) {
   return 'data';
 }
 
-const FILTER_CHIPS = [
-  { id: 'all', key: 'catalog.filterAll', tone: 'primary' },
-  { id: 'ai', key: 'catalog.filterAi', tone: 'blue' },
-  { id: 'data', key: 'catalog.filterData', tone: 'teal' },
-  { id: 'lead', key: 'catalog.filterLead', tone: 'amber' },
-  { id: 'kssm', key: 'catalog.filterKssm', tone: 'emerald' },
-  { id: 'free', key: 'catalog.filterFree', tone: 'primary' },
+const PROFESSIONAL_CHIPS = [
+  { id: 'all', key: 'catalog.filterAll' },
+  { id: 'ai', key: 'catalog.filterAi' },
+  { id: 'data', key: 'catalog.filterData' },
+  { id: 'lead', key: 'catalog.filterLead' },
+  { id: 'free', key: 'catalog.filterFree' },
 ];
 
 export function DiscoverTab({
   isAuthenticated = false,
+  user = null,
   enrolledIds = [],
   onOpenCourseIntro,
   onResumeCourse,
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const isSchoolUser = Boolean(user?.email && /@moe-dl\.edu\.my$/i.test(user.email));
+  const [audienceTrack, setAudienceTrack] = useState(() => (isSchoolUser ? 'school' : 'professional'));
   const [activeFilter, setActiveFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -63,6 +65,12 @@ export function DiscoverTab({
 
   const filteredCourses = useMemo(() => {
     return COURSES.filter((course) => {
+      if (audienceTrack === 'professional' && course.audience === 'school') {
+        return false;
+      }
+      if (audienceTrack === 'school' && course.audience !== 'school') {
+        return false;
+      }
       if (normalizedQuery) {
         const hay = `${course.title} ${course.topic} ${course.instructor} ${course.keywords} ${course.courseCode}`.toLowerCase();
         if (!hay.includes(normalizedQuery)) return false;
@@ -71,9 +79,10 @@ export function DiscoverTab({
       if (activeFilter === 'free') return Number(course.price || 0) === 0;
       return getCourseCategory(course) === activeFilter;
     });
-  }, [activeFilter, normalizedQuery]);
+  }, [audienceTrack, activeFilter, normalizedQuery]);
 
   const showSpotlight =
+    audienceTrack === 'professional' &&
     !normalizedQuery &&
     (activeFilter === 'all' || activeFilter === 'ai') &&
     Boolean(spotlightCourse) &&
@@ -132,44 +141,68 @@ export function DiscoverTab({
           )}
         </div>
 
-        {/* Subject-Colored Filter Chips */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 no-scrollbar select-none">
-          {FILTER_CHIPS.map((chip) => {
-            const active = activeFilter === chip.id;
-            const tok = chip.tone === 'primary' ? null : getPlanarTokens(chip.tone);
-
-            const style = active
-              ? {
-                  backgroundColor: tok ? tok.accent : 'var(--accent-primary)',
-                  color: '#ffffff',
-                  borderColor: tok ? tok.accent : 'var(--accent-primary)',
-                }
-              : tok
-              ? {
-                  backgroundColor: tok.bg,
-                  color: tok.text,
-                  borderColor: tok.border,
-                }
-              : {
-                  backgroundColor: 'var(--bg-surface)',
-                  color: 'var(--text-muted)',
-                  borderColor: 'var(--border-hairline)',
-                };
-
+        {/* Audience Track Switcher: Separates Executive UUM CoPED from School KPM Curriculum */}
+        <div
+          role="tablist"
+          aria-label="Program Track"
+          className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
+        >
+          {[
+            {
+              id: 'professional',
+              label: lang === 'ms' ? 'Profesional · UUM' : 'Professional · UUM',
+            },
+            {
+              id: 'school',
+              label: lang === 'ms' ? 'Sekolah · KPM' : 'School · KPM',
+            },
+          ].map((track) => {
+            const active = audienceTrack === track.id;
             return (
               <button
-                key={chip.id}
+                key={track.id}
                 type="button"
-                aria-pressed={active}
-                onClick={() => setActiveFilter(chip.id)}
-                style={style}
-                className="pressable shrink-0 px-4 h-9 rounded-full border font-display text-[13px] font-medium transition-all"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setAudienceTrack(track.id);
+                  setActiveFilter('all');
+                }}
+                className={`pressable h-9 px-3 rounded-lg text-[12.5px] font-semibold transition-all ${
+                  active
+                    ? 'bg-[var(--accent-primary)] text-white shadow-xs'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
               >
-                {t(chip.key)}
+                {track.label}
               </button>
             );
           })}
         </div>
+
+        {/* Clean Neutral Category Filter Chips (Professional track) */}
+        {audienceTrack === 'professional' && (
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 no-scrollbar select-none">
+            {PROFESSIONAL_CHIPS.map((chip) => {
+              const active = activeFilter === chip.id;
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setActiveFilter(chip.id)}
+                  className={`pressable shrink-0 px-3.5 h-8 rounded-lg border text-[12.5px] font-medium transition-all ${
+                    active
+                      ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)] font-semibold'
+                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
+                  {t(chip.key)}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Spotlight Featured Course Card */}
         {showSpotlight && spotlightCourse && (

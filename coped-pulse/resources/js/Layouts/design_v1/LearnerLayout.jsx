@@ -209,7 +209,7 @@ export default function LearnerLayout({ children, wide = false }) {
                                             )}
                                         </div>
                                         <div className="text-xs text-gray-600 line-clamp-2">
-                                            {item.body.replace('[WhatsApp] ', '')}
+                                            {item.body}
                                         </div>
                                     </Link>
                                 ))

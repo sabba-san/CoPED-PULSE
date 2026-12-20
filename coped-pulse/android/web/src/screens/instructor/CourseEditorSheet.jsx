@@ -1,19 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { Article, PencilSimple, Plus, Stack, Trash, VideoCamera } from '@phosphor-icons/react';
+import { Article, BookOpenText, PencilSimple, Plus, Stack, Trash, VideoCamera } from '@phosphor-icons/react';
 import { BottomSheet } from '../../components/BottomSheet';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import {
   COURSE_CATEGORIES,
+  CUSTOM_CATEGORY,
   COURSE_MODES,
   createCourse,
   deleteModule,
+  deleteReadingPage,
+  getReadingPages,
   updateCourse,
 } from '../../data/courseStore';
+import { detachForumsFromModule, getDiscussionForums, useForumVersion } from '../../data/forumStore';
 import { useI18n } from '../../i18n/I18nContext';
-import { FieldError, inputCls, labelCls, SegmentedTabs, ToggleSwitch } from './instructorUi';
+import { deleteAssignmentsForModule, getAssignmentsForCourse, useAssignmentVersion } from '../../data/assignmentStore';
+import { AssignmentManager } from './AssignmentManager';
+import { ForumManager } from './ForumManager';
+import { ChipGroup, FieldError, inputCls, labelCls, SegmentedTabs, ToggleSwitch } from './instructorUi';
 import { ModuleFormSheet } from './ModuleFormSheet';
-
-const WHATSAPP_PATTERN = /^https:\/\/(chat\.whatsapp\.com|wa\.me)\/\S+$/i;
+import { ReadingPageSheet } from './ReadingPageSheet';
 
 const MODE_KEYS = {
   'self-paced': 'instructor.modeSelfPaced',
@@ -26,25 +32,25 @@ function formFromCourse(course) {
     return {
       title: '',
       categoryId: COURSE_CATEGORIES[0].id,
+      customCategory: '',
       mode: 'self-paced',
       fee: '0',
       description: '',
-      whatsappLink: '',
       published: false,
     };
   }
   return {
     title: course.title || '',
     categoryId: course.categoryId || COURSE_CATEGORIES[0].id,
+    customCategory: course.categoryId === CUSTOM_CATEGORY.id ? course.topic || '' : '',
     mode: course.mode || 'self-paced',
     fee: String(course.billingType === 'free' ? 0 : Number(course.price || 0)),
     description: course.shortDesc || '',
-    whatsappLink: course.whatsappLink || '',
     published: course.published !== false,
   };
 }
 
-function ModuleManager({ course, onAddModule, onEditModule, onDeleteModule }) {
+function ModuleManager({ course, onAddModule, onEditModule, onDeleteModule, onAddPage, onEditPage, onDeletePage }) {
   const { t } = useI18n();
   const modules = course.syllabusModules || [];
 
@@ -59,7 +65,8 @@ function ModuleManager({ course, onAddModule, onEditModule, onDeleteModule }) {
       ) : (
         <ol className="space-y-2" aria-label={t('instructor.modulesHeading')} data-testid="module-list">
           {modules.map((mod, idx) => (
-            <li key={mod.id} data-module-id={mod.id} className="flex items-center gap-3 p-3 rounded-xl bg-[var(--bg-subtle)]">
+            <li key={mod.id} data-module-id={mod.id} className="p-3 rounded-xl bg-[var(--bg-subtle)] space-y-2">
+              <div className="flex items-center gap-3">
               <span className="w-7 h-7 rounded-lg bg-[var(--bg-surface)] text-[var(--accent-text)] font-mono text-[12px] font-bold flex items-center justify-center shrink-0">
                 {idx + 1}
               </span>
@@ -93,6 +100,46 @@ function ModuleManager({ course, onAddModule, onEditModule, onDeleteModule }) {
                 className="pressable w-9 h-9 rounded-lg bg-[var(--bg-surface)] text-[var(--danger)] flex items-center justify-center shrink-0"
               >
                 <Trash size={16} weight="bold" aria-hidden="true" />
+              </button>
+              </div>
+
+              {getReadingPages(mod).length > 0 && (
+                <ul className="space-y-1.5 pl-10" aria-label={t('page.listAria', { title: mod.title })}>
+                  {getReadingPages(mod).map((page) => (
+                    <li key={page.id} data-page-id={page.id} className="flex items-center gap-2">
+                      <BookOpenText size={14} weight="bold" className="text-[var(--accent-text)] shrink-0" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 text-[12.5px] text-[var(--text-primary)] truncate">{page.title}</span>
+                      <button
+                        type="button"
+                        data-action="edit-page"
+                        onClick={() => onEditPage(mod, page)}
+                        aria-label={t('page.editAria', { title: page.title })}
+                        className="pressable w-8 h-8 rounded-lg bg-[var(--bg-surface)] text-[var(--accent-text)] flex items-center justify-center shrink-0"
+                      >
+                        <PencilSimple size={14} weight="bold" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        data-action="delete-page"
+                        onClick={() => onDeletePage(mod, page)}
+                        aria-label={t('page.deleteAria', { title: page.title })}
+                        className="pressable w-8 h-8 rounded-lg bg-[var(--bg-surface)] text-[var(--danger)] flex items-center justify-center shrink-0"
+                      >
+                        <Trash size={14} weight="bold" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <button
+                type="button"
+                data-action="add-page"
+                onClick={() => onAddPage(mod)}
+                className="pressable ml-10 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] text-[12px] font-display font-semibold text-[var(--accent-text)]"
+              >
+                <Plus size={13} weight="bold" aria-hidden="true" />
+                <span>{t('page.add')}</span>
               </button>
             </li>
           ))}
@@ -133,13 +180,24 @@ export function CourseEditorSheet({
   // otherwise become the containing block for their fixed positioning).
   const [moduleForm, setModuleForm] = useState({ open: false, moduleId: null });
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [pageForm, setPageForm] = useState({ open: false, moduleId: null, pageId: null });
+  const [pendingPageDelete, setPendingPageDelete] = useState(null);
+  useForumVersion();
+  useAssignmentVersion();
   const modules = course?.syllabusModules || [];
   const editingModule = moduleForm.moduleId ? modules.find((m) => m.id === moduleForm.moduleId) || null : null;
+  const editingPage = pageForm.pageId
+    ? getReadingPages(modules.find((m) => m.id === pageForm.moduleId)).find((p) => p.id === pageForm.pageId) || null
+    : null;
+  const forumCount = course ? getDiscussionForums(course.id, { includeHidden: true }).length : 0;
+  const assignmentCount = course ? getAssignmentsForCourse(course.id, { includeHidden: true }).length : 0;
 
   useEffect(() => {
     if (!open) {
       setModuleForm({ open: false, moduleId: null });
       setPendingDelete(null);
+      setPageForm({ open: false, moduleId: null, pageId: null });
+      setPendingPageDelete(null);
     }
   }, [open]);
 
@@ -160,11 +218,12 @@ export function CourseEditorSheet({
     const next = {};
     if (form.title.trim().length < 3) next.title = t('instructor.errTitle');
     if (form.description.trim().length < 10) next.description = t('instructor.errDescription');
+    const customName = form.customCategory.trim();
+    if (form.categoryId === CUSTOM_CATEGORY.id && (customName.length < 2 || customName.length > 40)) {
+      next.customCategory = t('instructor.errCustomCategory');
+    }
     const feeNum = Number(form.fee);
     if (form.fee === '' || Number.isNaN(feeNum) || feeNum < 0) next.fee = t('instructor.errFee');
-    if (form.whatsappLink.trim() && !WHATSAPP_PATTERN.test(form.whatsappLink.trim())) {
-      next.whatsappLink = t('instructor.errWhatsapp');
-    }
     setErrors(next);
     if (Object.keys(next).length) return;
     if (isEdit) {
@@ -192,16 +251,25 @@ export function CourseEditorSheet({
             items={[
               { id: 'details', label: t('instructor.tabDetails') },
               { id: 'modules', label: t('instructor.tabModules', { count: (course.syllabusModules || []).length }) },
+              { id: 'discussions', label: t('forum.tabDiscussions', { count: forumCount }) },
+              { id: 'assignments', label: t('assign.tab', { count: assignmentCount }) },
             ]}
           />
         )}
 
-        {view === 'modules' && isEdit ? (
+        {view === 'assignments' && isEdit ? (
+          <AssignmentManager course={course} user={user} onNotify={onNotify} />
+        ) : view === 'discussions' && isEdit ? (
+          <ForumManager course={course} user={user} onNotify={onNotify} />
+        ) : view === 'modules' && isEdit ? (
           <ModuleManager
             course={course}
             onAddModule={() => setModuleForm({ open: true, moduleId: null })}
             onEditModule={(mod) => setModuleForm({ open: true, moduleId: mod.id })}
             onDeleteModule={(mod) => setPendingDelete(mod)}
+            onAddPage={(mod) => setPageForm({ open: true, moduleId: mod.id, pageId: null })}
+            onEditPage={(mod, page) => setPageForm({ open: true, moduleId: mod.id, pageId: page.id })}
+            onDeletePage={(mod, page) => setPendingPageDelete({ moduleId: mod.id, page })}
           />
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
@@ -211,15 +279,29 @@ export function CourseEditorSheet({
               <FieldError message={errors.title} />
             </div>
 
-            <div className="grid grid-cols-[1fr_7.5rem] gap-3">
-              <div className="min-w-0">
-                <label htmlFor="course-category" className={labelCls}>{t('instructor.fieldCategory')}</label>
-                <select id="course-category" className={inputCls} value={form.categoryId} onChange={(e) => update({ categoryId: e.target.value })}>
-                  {COURSE_CATEGORIES.map((c) => (
-                    <option key={c.id} value={c.id}>{t(c.labelKey)}</option>
-                  ))}
-                </select>
-              </div>
+            <ChipGroup
+              legend={t('instructor.fieldCategory')}
+              value={form.categoryId}
+              onChange={(categoryId) => update({ categoryId })}
+              options={[...COURSE_CATEGORIES, CUSTOM_CATEGORY].map((c) => ({ value: c.id, label: t(c.labelKey) }))}
+            >
+              {form.categoryId === CUSTOM_CATEGORY.id && (
+                <div className="mt-2.5">
+                  <label htmlFor="course-custom-category" className={labelCls}>{t('instructor.fieldCustomCategory')}</label>
+                  <input
+                    id="course-custom-category"
+                    className={inputCls}
+                    maxLength={40}
+                    value={form.customCategory}
+                    onChange={(e) => update({ customCategory: e.target.value })}
+                    placeholder={t('instructor.fieldCustomCategoryPh')}
+                  />
+                  <FieldError message={errors.customCategory} />
+                </div>
+              )}
+            </ChipGroup>
+
+            <div className="grid grid-cols-[7.5rem_1fr] gap-3">
               <div>
                 <label htmlFor="course-fee" className={labelCls}>{t('instructor.fieldFee')}</label>
                 <input
@@ -232,8 +314,8 @@ export function CourseEditorSheet({
                 />
                 <FieldError message={errors.fee} />
               </div>
+              <p className="self-end pb-2.5 text-[11.5px] leading-snug text-[var(--text-muted)]">{t('instructor.feeHint')}</p>
             </div>
-            <p className="-mt-2 text-[11.5px] text-[var(--text-muted)]">{t('instructor.feeHint')}</p>
 
             <fieldset>
               <legend className={labelCls}>{t('instructor.fieldMode')}</legend>
@@ -271,19 +353,6 @@ export function CourseEditorSheet({
                 placeholder={t('instructor.fieldDescriptionPh')}
               />
               <FieldError message={errors.description} />
-            </div>
-
-            <div>
-              <label htmlFor="course-wa" className={labelCls}>{t('instructor.fieldWhatsapp')}</label>
-              <input
-                id="course-wa"
-                inputMode="url"
-                className={inputCls}
-                value={form.whatsappLink}
-                onChange={(e) => update({ whatsappLink: e.target.value })}
-                placeholder="https://chat.whatsapp.com/…"
-              />
-              <FieldError message={errors.whatsappLink} />
             </div>
 
             <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--bg-subtle)]">
@@ -353,8 +422,35 @@ export function CourseEditorSheet({
       onConfirm={() => {
         if (!pendingDelete || !course) return;
         deleteModule(course.id, pendingDelete.id);
+        detachForumsFromModule(course.id, pendingDelete.id);
+        deleteAssignmentsForModule(course.id, pendingDelete.id);
         onModuleDeleted?.(course.id, pendingDelete.id);
         onNotify?.(t('instructor.toastModuleDeleted'));
+      }}
+    />
+
+    <ReadingPageSheet
+      open={pageForm.open}
+      courseId={course?.id}
+      moduleId={pageForm.moduleId}
+      page={editingPage}
+      onClose={() => setPageForm((prev) => ({ ...prev, open: false }))}
+      onSaved={(wasEdit) => {
+        setPageForm((prev) => ({ ...prev, open: false }));
+        onNotify?.(wasEdit ? t('page.toastUpdated') : t('page.toastAdded'));
+      }}
+    />
+
+    <ConfirmDialog
+      open={Boolean(pendingPageDelete)}
+      title={t('page.deleteTitle')}
+      message={t('page.deleteMsg', { title: pendingPageDelete?.page?.title || '' })}
+      confirmLabel={t('common.delete')}
+      onClose={() => setPendingPageDelete(null)}
+      onConfirm={() => {
+        if (!pendingPageDelete || !course) return;
+        deleteReadingPage(course.id, pendingPageDelete.moduleId, pendingPageDelete.page.id);
+        onNotify?.(t('page.toastDeleted'));
       }}
     />
     </>

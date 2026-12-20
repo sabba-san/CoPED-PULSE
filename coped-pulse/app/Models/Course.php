@@ -32,7 +32,6 @@ class Course extends Model
         'cover_zoom',
         'cover_x',
         'cover_y',
-        'whatsapp_group_url',
     ];
 
     protected $casts = [
@@ -98,20 +97,11 @@ class Course extends Model
     }
 
     /**
-     * Partner instructors see their org's courses; platform staff see all.
-     * Local scope (not global) so platform queries stay explicit.
+     * Courses owned by one organization. Local scope (not global) so platform
+     * queries stay explicit. Per-user visibility lives in CoursePolicy.
      */
     public function scopeOfOrganization(Builder $query, $organizationId): Builder
     {
         return $query->where('organization_id', $organizationId);
-    }
-
-    public function scopeVisibleTo(Builder $query, User $user): Builder
-    {
-        if ($user->isPlatformStaff()) {
-            return $query;
-        }
-
-        return $query->where('organization_id', $user->organization_id);
     }
 }

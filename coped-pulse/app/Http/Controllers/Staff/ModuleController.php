@@ -184,9 +184,10 @@ class ModuleController extends Controller
         $this->authorize('update', $module);
 
         $course->load('instructor:id,name');
-        $assessments = $course->assessments()->forModule($module->id)->get();
-        $finalAssessments = $course->assessments()->final()->get();
+        $assessments = $course->assessments()->forModule($module->id)->get()->makeVisible('correct_option');
+        $finalAssessments = $course->assessments()->final()->get()->makeVisible('correct_option');
         $course->load('assessments');
+        $course->assessments->makeVisible('correct_option');
         $module->load('lessons.materials');
 
         return Inertia::render('design_v1/Staff/Modules/Edit', [

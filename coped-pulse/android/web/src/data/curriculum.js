@@ -172,7 +172,6 @@ export const SEARCHABLE_TOPICS = COURSES.flatMap((course) =>
     duration: mod.duration,
     colorKey: course.colorKey,
     mediaKind: mod.videoUrl ? 'video' : 'notes',
-    mediaLabel: mod.videoUrl ? 'Video & Notes' : 'Module',
     keywords: `${mod.title} ${mod.desc} ${course.title} ${course.topic}`.toLowerCase(),
   }))
 );

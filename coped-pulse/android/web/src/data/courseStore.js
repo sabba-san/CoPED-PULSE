@@ -20,6 +20,9 @@ const LEGACY_STORE_KEY = 'coped_pulse_course_store_v1';
 // Pristine copy of bundled courses, captured before any in-place mutation.
 const BASE_COURSES = COURSES.map((course) => ({ ...course }));
 
+/** Lab simulators LessonPlayer can render (Stage 2). */
+export const LAB_KINDS = ['python', 'balance', 'quadratic', 'bits', 'data'];
+
 export const COURSE_MODES = ['self-paced', 'hybrid', 'live'];
 
 export const COURSE_CATEGORIES = [
@@ -28,6 +31,9 @@ export const COURSE_CATEGORIES = [
   { id: 'business', labelKey: 'instructor.cat.business', topic: 'Leadership & Business', subjectKey: 'business', colorKey: 'amber', audience: 'career', interactiveKind: 'data' },
   { id: 'school', labelKey: 'instructor.cat.school', topic: 'KSSM Mathematics', subjectKey: 'linear', colorKey: 'emerald', audience: 'school', interactiveKind: 'balance' },
 ];
+
+/** Instructor-named category: a general look and lab; only the name (course.topic) is custom. */
+export const CUSTOM_CATEGORY = { id: 'custom', labelKey: 'instructor.cat.custom', topic: '', subjectKey: 'ai', colorKey: 'indigo', audience: 'career', interactiveKind: 'data' };
 
 function inferCategoryId(course) {
   if (course.categoryId) return course.categoryId;
@@ -41,7 +47,6 @@ function withInstructorDefaults(course) {
   return {
     published: true,
     mode: 'self-paced',
-    whatsappLink: '',
     ...course,
     categoryId: inferCategoryId(course),
   };
@@ -90,6 +95,17 @@ function cleanModuleForm(form) {
     duration: String(form.duration || '').trim() || '15 min',
     videoUrl: String(form.videoUrl || '').trim(),
     notes: String(form.notes || '').trim(),
+    interactiveKind: LAB_KINDS.includes(form.interactiveKind) ? form.interactiveKind : null,
+    takeaways: String(form.takeaways || '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean),
+    quizzes: (form.quizzes || []).map((q) => ({
+      id: q.id,
+      question: String(q.question || '').trim(),
+      options: q.options.map((o) => ({ key: o.key, text: String(o.text || '').trim() })).filter((o) => o.text),
+      correctKey: q.correctKey,
+    })),
   };
 }
 
@@ -107,7 +123,8 @@ function newModuleFromForm(form, interactiveKind) {
     videoUrl: f.videoUrl || null,
     mediaUrl: f.videoUrl || null,
     transcript: f.summary || body,
-    interactiveKind,
+    interactiveKind: f.interactiveKind || interactiveKind,
+    takeaways: f.takeaways,
     lessons: [
       {
         id: `il-${stamp}`,
@@ -120,7 +137,7 @@ function newModuleFromForm(form, interactiveKind) {
         duration: f.duration,
       },
     ],
-    quizzes: [],
+    quizzes: f.quizzes,
   };
 }
 
@@ -146,17 +163,23 @@ function patchModuleFromForm(mod, form) {
     mediaUrl: f.videoUrl || null,
     lessons,
     lessonsCount: lessons.length,
+    interactiveKind: f.interactiveKind || mod.interactiveKind,
+    takeaways: f.takeaways,
+    quizzes: f.quizzes,
   };
 }
 
 /** Read a module back into the editor form shape (works for seeded modules too). */
-export function moduleToForm(mod) {
+export function moduleToForm(mod, defaultKind = 'python') {
   return {
     title: mod?.title || '',
     summary: mod?.desc || '',
     duration: mod?.duration || '15 min',
     videoUrl: mod?.videoUrl || '',
     notes: mod?.lessons?.[0]?.content || '',
+    interactiveKind: mod?.interactiveKind || defaultKind,
+    takeaways: (mod?.takeaways || []).join('\n'),
+    quizzes: (mod?.quizzes || []).map((q) => ({ ...q, options: q.options.map((o) => ({ ...o })) })),
   };
 }
 
@@ -225,7 +248,6 @@ function syncLearnerArrays() {
       duration: mod.duration,
       colorKey: course.colorKey,
       mediaKind: mod.videoUrl ? 'video' : 'notes',
-      mediaLabel: mod.videoUrl ? 'Video & Notes' : 'Module',
       keywords: `${mod.title} ${mod.desc} ${course.title} ${course.topic}`.toLowerCase(),
     }))
   );
@@ -271,7 +293,11 @@ function mapCourse(id, fn) {
 }
 
 function courseFieldsFromForm(form) {
-  const category = COURSE_CATEGORIES.find((c) => c.id === form.categoryId) || COURSE_CATEGORIES[0];
+  const category =
+    form.categoryId === CUSTOM_CATEGORY.id
+      ? CUSTOM_CATEGORY
+      : COURSE_CATEGORIES.find((c) => c.id === form.categoryId) || COURSE_CATEGORIES[0];
+  const topic = category === CUSTOM_CATEGORY ? String(form.customCategory || '').trim() : category.topic;
   const price = Math.max(0, Math.round(Number(form.fee) || 0));
   return {
     category,
@@ -279,11 +305,10 @@ function courseFieldsFromForm(form) {
       title: form.title.trim(),
       shortDesc: form.description.trim(),
       mode: COURSE_MODES.includes(form.mode) ? form.mode : 'self-paced',
-      whatsappLink: (form.whatsappLink || '').trim(),
       published: Boolean(form.published),
       categoryId: category.id,
-      topic: category.topic,
-      badgeCode: category.topic,
+      topic,
+      badgeCode: topic,
       subjectKey: category.subjectKey,
       colorKey: category.colorKey,
       audience: category.audience,
@@ -331,13 +356,23 @@ export function createCourse(form, { ownerName, ownerEmail } = {}) {
 
 /** Update an existing course in place by id (never duplicates). */
 export function updateCourse(id, form) {
-  const { fields } = courseFieldsFromForm(form);
-  mapCourse(id, (c) => ({
-    ...c,
-    ...fields,
-    keywords: `${fields.title} ${fields.shortDesc} ${fields.topic}`.toLowerCase(),
-    updatedAt: new Date().toISOString(),
-  }));
+  const { category, fields } = courseFieldsFromForm(form);
+  mapCourse(id, (c) => {
+    const next = {
+      ...c,
+      ...fields,
+      keywords: `${fields.title} ${fields.shortDesc} ${fields.topic}`.toLowerCase(),
+      updatedAt: new Date().toISOString(),
+    };
+    if (c.categoryId === category.id) return next;
+    // Category changed: the lab follows it, except on modules the instructor set to another lab.
+    const oldKind = c.interactiveKind;
+    next.interactiveKind = category.interactiveKind;
+    next.syllabusModules = (c.syllabusModules || []).map((m) =>
+      !m.interactiveKind || m.interactiveKind === oldKind ? { ...m, interactiveKind: category.interactiveKind } : m
+    );
+    return next;
+  });
 }
 
 export function setCoursePublished(id, published) {
@@ -371,4 +406,54 @@ export function deleteModule(courseId, moduleId) {
   mapCourse(courseId, (c) =>
     withSyncedModules(c, (c.syllabusModules || []).filter((m) => m.id !== moduleId))
   );
+}
+
+function mapModuleLessons(courseId, moduleId, fn) {
+  mapCourse(courseId, (c) =>
+    withSyncedModules(
+      c,
+      (c.syllabusModules || []).map((m) => {
+        if (m.id !== moduleId) return m;
+        const lessons = fn([...(m.lessons || [])]);
+        return { ...m, lessons, lessonsCount: lessons.length };
+      })
+    )
+  );
+}
+
+function cleanPageForm(form) {
+  return {
+    title: String(form.title || '').trim(),
+    content: String(form.content || '').trim(),
+    duration: String(form.duration || '').trim() || '10 min',
+  };
+}
+
+/** Moodle-style Reading Page: an extra Markdown lesson inside a module. @returns {string|null} */
+export function addReadingPage(courseId, moduleId, form) {
+  const f = cleanPageForm(form);
+  if (!f.title || !f.content) return null;
+  const id = `ip-${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+  mapModuleLessons(courseId, moduleId, (lessons) => [
+    ...lessons,
+    { id, title: f.title, contentType: 'page', contentUrl: '', bookRef: '', content: f.content, transcript: '', duration: f.duration },
+  ]);
+  return id;
+}
+
+export function updateReadingPage(courseId, moduleId, lessonId, form) {
+  const f = cleanPageForm(form);
+  if (!f.title || !f.content) return;
+  mapModuleLessons(courseId, moduleId, (lessons) =>
+    lessons.map((l) => (l.id === lessonId ? { ...l, title: f.title, content: f.content, duration: f.duration } : l))
+  );
+}
+
+export function deleteReadingPage(courseId, moduleId, lessonId) {
+  mapModuleLessons(courseId, moduleId, (lessons) => lessons.filter((l) => l.id !== lessonId));
+}
+
+/** Reading Pages of a module (lessons added as contentType 'page'). */
+export function getReadingPages(mod) {
+  return (mod?.lessons || []).filter((l) => l.contentType === 'page');
 }

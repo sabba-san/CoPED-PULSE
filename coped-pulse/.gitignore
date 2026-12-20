@@ -30,3 +30,19 @@ Thumbs.db
 /testing
 keystore.properties
 *.jks
+
+# Built APKs
+*.apk
+
+# Local AI tool folders (Boost skills in .agents/skills stay tracked)
+android/.claude/
+/.agents/skills/banner-design/
+/.agents/skills/brand/
+/.agents/skills/design-system/
+/.agents/skills/design/
+/.agents/skills/slides/
+/.agents/skills/ui-styling/
+/.agents/skills/ui-ux-pro-max/
+
+# Local server requirements form (Word copy)
+/BORANG_KEPERLUAN_SERVER_COPED_PULSE.docx

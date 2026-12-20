@@ -77,15 +77,17 @@ let threads = load();
 let version = 0;
 const listeners = new Set();
 
+/** @returns {boolean} false when the device storage is full (nothing is kept in that case). */
 function commit(next) {
-  threads = next;
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(threads));
+    localStorage.setItem(STORE_KEY, JSON.stringify(next));
   } catch {
-    // ignore quota errors
+    return false;
   }
+  threads = next;
   version += 1;
   listeners.forEach((fn) => fn());
+  return true;
 }
 
 function subscribe(fn) {
@@ -139,14 +141,14 @@ export function postQuestion({ course, author, question }) {
     createdAt: new Date().toISOString(),
     replies: [],
   };
-  commit([thread, ...threads]);
-  return thread.id;
+  return commit([thread, ...threads]) ? thread.id : null;
 }
 
+/** @returns {boolean} false when the message is empty or storage is full. */
 export function postReply(threadId, { authorName, authorRole, message }) {
   const text = String(message || '').trim();
-  if (!text) return;
-  commit(
+  if (!text) return false;
+  return commit(
     threads.map((t) =>
       t.id === threadId
         ? {

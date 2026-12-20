@@ -80,7 +80,7 @@ class AuthTest extends TestCase
         ]);
     }
 
-    public function test_new_users_can_register_as_staff(): void
+    public function test_self_registration_as_staff_creates_a_learner(): void
     {
         $response = $this->post(route('register'), [
             'name' => 'Dr. Siti Staff',
@@ -91,10 +91,10 @@ class AuthTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('learner.course-group-preference.create'));
         $this->assertDatabaseHas('users', [
             'email' => 'siti@example.com',
-            'role' => 'staff',
+            'role' => 'learner',
         ]);
     }
 
@@ -105,10 +105,9 @@ class AuthTest extends TestCase
             'email' => 'not-an-email',
             'password' => 'short',
             'password_confirmation' => 'mismatch',
-            'role' => 'invalid-role',
         ]);
 
-        $response->assertSessionHasErrors(['name', 'email', 'password', 'role']);
+        $response->assertSessionHasErrors(['name', 'email', 'password']);
         $this->assertGuest();
     }
 

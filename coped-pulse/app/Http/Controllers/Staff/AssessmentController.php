@@ -21,7 +21,7 @@ class AssessmentController extends Controller
     {
         $this->authorize('update', $course);
 
-        $assessments = $course->assessments()->final()->get();
+        $assessments = $course->assessments()->final()->get()->makeVisible('correct_option');
         $course->load('instructor:id,name');
 
         return Inertia::render('design_v1/Staff/Assessments/Index', [

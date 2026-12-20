@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Module;
+use App\Models\ModuleCompletion;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -52,34 +53,25 @@ class DashboardController extends Controller
         // Recent activity feed: 25 rows max with learner and course relationships + module telemetry
         $recentEnrollments = $courseIds->isNotEmpty()
             ? Enrollment::whereIn('course_id', $courseIds)
-                ->with(['user:id,name,email', 'course:id,title'])
+                ->with(['user:id,name,email', 'course' => fn ($q) => $q->select('id', 'title')->withCount('modules')])
                 ->latest('updated_at')
                 ->limit(25)
                 ->get()
             : collect();
 
-        $recentActivity = $recentEnrollments->map(function ($enrollment) {
-            $totalModules = $enrollment->course ? $enrollment->course->modules()->count() : 0;
-            $completedCount = 0;
-            $latestModuleTitle = null;
+        $completionsByEnrollment = ModuleCompletion::whereIn('course_id', $recentEnrollments->pluck('course_id')->unique())
+            ->whereIn('user_id', $recentEnrollments->pluck('user_id')->unique())
+            ->with('module:id,title')
+            ->latest('completed_at')
+            ->get()
+            ->groupBy(fn (ModuleCompletion $completion) => "{$completion->user_id}-{$completion->course_id}");
 
-            if (\Illuminate\Support\Facades\Schema::hasTable('module_completions')) {
-                $latestCompletion = \App\Models\ModuleCompletion::where('user_id', $enrollment->user_id)
-                    ->where('course_id', $enrollment->course_id)
-                    ->latest('completed_at')
-                    ->with('module:id,title')
-                    ->first();
+        $recentActivity = $recentEnrollments->map(function ($enrollment) use ($completionsByEnrollment) {
+            $completions = $completionsByEnrollment->get("{$enrollment->user_id}-{$enrollment->course_id}", collect());
 
-                $completedCount = \App\Models\ModuleCompletion::where('user_id', $enrollment->user_id)
-                    ->where('course_id', $enrollment->course_id)
-                    ->count();
-
-                $latestModuleTitle = $latestCompletion?->module?->title;
-            }
-
-            $enrollment->completed_modules_count = $completedCount;
-            $enrollment->total_modules_count = $totalModules;
-            $enrollment->latest_module_title = $latestModuleTitle;
+            $enrollment->completed_modules_count = $completions->count();
+            $enrollment->total_modules_count = $enrollment->course?->modules_count ?? 0;
+            $enrollment->latest_module_title = $completions->first()?->module?->title;
             $enrollment->assessment_status = $enrollment->completed_at ? 'certified' : 'pending';
 
             return $enrollment;

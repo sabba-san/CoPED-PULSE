@@ -5,10 +5,13 @@ import {
   ArrowRight,
   ArrowSquareOut,
   BookOpen,
+  BookOpenText,
   Camera,
+  ChatsCircle,
   CaretDown,
   Check,
   CheckCircle,
+  DownloadSimple,
   FileText,
   GraduationCap,
   Info,
@@ -25,7 +28,13 @@ import { SpotlightTutorial } from '../components/SpotlightTutorial';
 import { VideoLectureCard } from '../components/VideoLectureCard';
 import { useI18n } from '../i18n/I18nContext';
 import { CourseQnaPanel } from '../components/CourseQnaPanel';
+import { CourseForumsPanel } from '../components/CourseForumsPanel';
+import { getDiscussionForums, useForumVersion } from '../data/forumStore';
+import { AssignmentCard } from '../components/AssignmentCard';
+import { getAssignmentsForCourse, getRequiredAssignmentStatus, getSubmission, useAssignmentVersion } from '../data/assignmentStore';
+import { SegmentedTabs } from './instructor/instructorUi';
 import { extractYouTubeVideoId } from '../utils/youtube';
+import { pushBackHandler } from '../utils/backStack';
 
 const NOTES_STORAGE_PREFIX = 'coped_pulse_notes_v3_';
 const BIT_VALUES = [16, 8, 4, 2, 1];
@@ -48,6 +57,7 @@ export function LessonPlayer({
   course,
   node,
   initialStage,
+  initialSection = 'lesson',
   completedNodeIds = [],
   isAuthenticated = false,
   isEnrolled = true,
@@ -63,7 +73,8 @@ export function LessonPlayer({
   onOpenProfileCerts,
   user = null,
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const [downloadStatus, setDownloadStatus] = useState('');
   const modules = course?.syllabusModules || [];
 
   const initialModuleIndex = useMemo(() => {
@@ -79,12 +90,21 @@ export function LessonPlayer({
   const [lessonIndex, setLessonIndex] = useState(0);
   const [stage, setStage] = useState(initialStage ?? node?.stage ?? 0);
   const [moduleDrawerOpen, setModuleDrawerOpen] = useState(false);
+  const [discussionOpen, setDiscussionOpen] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
   const [showCommercialConfirm, setShowCommercialConfirm] = useState(false);
 
   const activeModule = modules[moduleIndex] || modules[0] || null;
   const moduleLessons = activeModule?.lessons || [];
+  // Stage 2 list: instructor-written takeaways, else the lesson titles
+  const takeawayItems = activeModule?.takeaways?.length ? activeModule.takeaways : moduleLessons.map((les) => les.title);
   const activeSubLesson = moduleLessons[lessonIndex] || moduleLessons[0] || null;
+  useForumVersion();
+  const moduleForums = course && activeModule ? getDiscussionForums(course.id, { moduleId: activeModule.id }) : [];
+  useAssignmentVersion();
+  const moduleAssignments = course && activeModule ? getAssignmentsForCourse(course.id, { moduleId: activeModule.id }) : [];
+  const pendingTaskCount = moduleAssignments.filter((a) => !getSubmission(a.id, user?.email || '')).length;
+  const requiredStatus = course && isEnrolled ? getRequiredAssignmentStatus(course.id, user?.email) : { pending: 0 };
 
   // Real chapter completion tracking (certificate unlocks ONLY when all chapters are done)
   const completedSet = useMemo(() => new Set(completedNodeIds), [completedNodeIds]);
@@ -161,6 +181,8 @@ export function LessonPlayer({
   const [quizIndex, setQuizIndex] = useState(0);
   const [answersByQId, setAnswersByQId] = useState({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
+  // 'lesson' (the 4 stages) | 'tasks' (assignments + topic discussion) | 'qna'
+  const [section, setSection] = useState(initialSection || 'lesson');
 
   const fileInputRef = useRef(null);
 
@@ -168,9 +190,10 @@ export function LessonPlayer({
     setModuleIndex(initialModuleIndex);
     setLessonIndex(0);
     setStage(initialStage ?? node?.stage ?? 0);
+    setSection(initialSection || 'lesson');
     setShowTranscript(false);
     setShowCommercialConfirm(false);
-  }, [course?.id, initialModuleIndex, initialStage, node?.stage]);
+  }, [course?.id, initialModuleIndex, initialStage, node?.stage, initialSection]);
 
   useEffect(() => {
     setLessonIndex(0);
@@ -202,6 +225,20 @@ export function LessonPlayer({
     setStage(nextStage);
     onStageChange?.(nextStage, overrideMod);
   };
+
+  // Android back steps to the previous stage; on the first stage it falls through so App closes the lesson.
+  // Registered once (latest state via ref) so sheets opened later stay above it on the back stack.
+  const stageBackRef = useRef(() => false);
+  stageBackRef.current = () => {
+    if (section !== 'lesson') {
+      setSection('lesson');
+      return true;
+    }
+    if (stage === 0) return false;
+    updateStage(stage - 1);
+    return true;
+  };
+  useEffect(() => pushBackHandler(() => stageBackRef.current()), []);
 
   const selectChapter = (idx) => {
     const targetMod = modules[idx];
@@ -290,8 +327,8 @@ export function LessonPlayer({
         onCompleteNode(course.id, activeModule.id);
       }
       if (willCompleteCourse) {
+        // App shows the certificate congrats sheet (or the pending-assignment notice).
         onClose();
-        onOpenProfileCerts();
       } else if (nextIncompleteIndex >= 0) {
         selectChapter(nextIncompleteIndex);
       } else {
@@ -318,8 +355,8 @@ export function LessonPlayer({
         onCompleteNode(course.id, activeModule.id);
       }
       if (willCompleteCourse) {
+        // App shows the certificate congrats sheet (or the pending-assignment notice).
         onClose();
-        onOpenProfileCerts();
       } else if (nextIncompleteIndex >= 0) {
         selectChapter(nextIncompleteIndex);
       } else {
@@ -377,6 +414,80 @@ export function LessonPlayer({
       ? activeSubLesson.contentUrl
       : '';
   const activeTranscript = activeSubLesson?.transcript || activeModule?.transcript || '';
+
+  const handleDownloadStudyGuide = () => {
+    const safeSlug = String(activeModule?.title || course?.title || 'study-guide')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 48);
+    const fileName = `CoPED-PULSE-${course?.courseCode || 'Module'}-${safeSlug || 'notes'}.html`;
+    const esc = (v) =>
+      String(v || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    const sections = (moduleLessons.length > 0
+      ? moduleLessons
+      : [{ title: activeModule?.title || course?.title, content: activeModule?.desc || course?.shortDesc || '' }]
+    )
+      .map(
+        (item, idx) =>
+          `<section class="block"><h2>${idx + 1}. ${esc(item.title)}</h2><pre class="body">${esc(item.content || activeModule?.desc || '')}</pre></section>`
+      )
+      .join('');
+    const transcriptHtml = activeTranscript
+      ? `<section class="block"><h2>Lecture Transcript</h2><pre class="body">${esc(activeTranscript)}</pre></section>`
+      : '';
+    const savedNotes = (() => {
+      try {
+        return localStorage.getItem(`${NOTES_STORAGE_PREFIX}${course.id}_${activeModule?.id || 'main'}`) || '';
+      } catch {
+        return '';
+      }
+    })();
+    const personalNotesHtml = savedNotes.trim()
+      ? `<section class="block notes"><h2>Personal Study Notes</h2><pre class="body">${esc(savedNotes)}</pre></section>`
+      : '';
+    const html = `<!doctype html><html lang="${lang === 'ms' ? 'ms' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(activeModule?.title || course?.title)} — CoPED PULSE</title><style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f8fafc;color:#0f172a;margin:0;padding:24px;line-height:1.6}.sheet{max-width:780px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-top:5px solid #003087;border-radius:10px;padding:28px}.eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8a6914;margin:0 0 6px}h1{font-size:22px;margin:0 0 6px;color:#003087}.meta{font-size:13px;color:#475569;margin:0 0 20px;padding-bottom:14px;border-bottom:1px solid #e2e8f0}.block{margin-bottom:20px}h2{font-size:16px;color:#0f172a;margin:0 0 8px}.body{white-space:pre-wrap;font-family:inherit;font-size:14px;color:#334155;margin:0}.notes{background:#fef9e7;border:1px solid #e5c86a;border-radius:8px;padding:14px}footer{margin-top:24px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b}</style></head><body><div class="sheet"><p class="eyebrow">Universiti Utara Malaysia · CoPED PULSE</p><h1>${esc(activeModule?.title || course?.title)}</h1><p class="meta">${esc(course?.title)} · ${esc(course?.courseCode || '')} · ${esc(course?.instructor || '')}</p>${sections}${transcriptHtml}${personalNotesHtml}<footer>Offline Study Guide generated by CoPED PULSE · ${new Date().toISOString().slice(0, 10)}</footer></div></body></html>`;
+
+    let saved = false;
+    try {
+      if (window.CopedNative && typeof window.CopedNative.saveStudyGuideFile === 'function') {
+        saved = Boolean(window.CopedNative.saveStudyGuideFile(html, fileName, 'text/html'));
+      }
+    } catch {
+      saved = false;
+    }
+
+    if (!saved) {
+      try {
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        saved = true;
+      } catch {
+        saved = false;
+      }
+    }
+
+    setDownloadStatus(
+      saved
+        ? lang === 'ms'
+          ? 'Panduan belajar disimpan ke Downloads/CoPED-PULSE'
+          : 'Study guide saved to Downloads/CoPED-PULSE'
+        : lang === 'ms'
+        ? 'Tidak dapat memuat turun fail'
+        : 'Unable to save study guide'
+    );
+    setTimeout(() => setDownloadStatus(''), 3200);
+  };
 
   return (
     <div className="fixed inset-0 z-40 max-w-[430px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col overflow-hidden">
@@ -480,7 +591,12 @@ export function LessonPlayer({
             />
           </button>
 
-          <span className="text-[11px] font-medium text-[var(--text-secondary)] inline-flex items-center gap-1 min-w-0">
+          <button
+            type="button"
+            disabled={!(isEnrolled && remainingCount === 0 && requiredStatus.pending > 0)}
+            onClick={() => setSection('tasks')}
+            className="text-[11px] font-medium text-[var(--text-secondary)] inline-flex items-center gap-1 min-w-0 disabled:cursor-default enabled:underline enabled:decoration-dotted"
+          >
             <SealCheck
               size={15}
               weight={remainingCount === 0 ? 'fill' : 'duotone'}
@@ -492,14 +608,43 @@ export function LessonPlayer({
               aria-hidden="true"
             />
             <span className="truncate">
-              {remainingCount === 0
+              {remainingCount === 0 && requiredStatus.pending > 0
+                ? t('assign.pendingForCert', { count: requiredStatus.pending })
+                : remainingCount === 0
                 ? t('lesson.certUnlockedShort')
                 : t('lesson.chaptersLeftForCert', { count: remainingCount })}
             </span>
-          </span>
+          </button>
         </div>
 
+        {/* Lesson | Tasks | Q&A (enrolled learners only; the stages stay as they were) */}
+        {isAuthenticated && isEnrolled && (
+          <SegmentedTabs
+            ariaLabel={t('lesson.sectionsAria')}
+            value={section}
+            onChange={setSection}
+            items={[
+              { id: 'lesson', label: t('lesson.sectionLesson') },
+              {
+                id: 'tasks',
+                label: (
+                  <span className="inline-flex items-center justify-center gap-1.5">
+                    {t('lesson.sectionTasks')}
+                    {pendingTaskCount > 0 && (
+                      <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--uum-gold)] text-white text-[10.5px] font-bold leading-[18px] tabular-nums">
+                        {pendingTaskCount}
+                      </span>
+                    )}
+                  </span>
+                ),
+              },
+              { id: 'qna', label: t('lesson.sectionQna') },
+            ]}
+          />
+        )}
+
         {/* 4-Stage Tab Switcher */}
+        {section === 'lesson' && (
         <nav
           aria-label="Lesson stages"
           className="grid grid-cols-4 gap-1 p-1 bg-[var(--bg-subtle)] rounded-xl"
@@ -523,9 +668,10 @@ export function LessonPlayer({
             );
           })}
         </nav>
+        )}
 
         {/* STAGE 0: CONCEPT (REAL WEB LESSONS, VIDEO, ARTICLES, TRANSCRIPTS) */}
-        {stage === 0 && (
+        {section === 'lesson' && stage === 0 && (
           <section className="flex flex-col gap-4 animate-card-rise">
             {/* Sub-lesson switcher if module has multiple lessons */}
             {moduleLessons.length > 1 && (
@@ -546,6 +692,9 @@ export function LessonPlayer({
                           : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
                       }`}
                     >
+                      {les.contentType === 'page' && (
+                        <BookOpenText size={13} weight="bold" className="inline -mt-0.5 mr-1" aria-label={t('page.badge')} />
+                      )}
                       {idx + 1}. {les.title}
                     </button>
                   );
@@ -650,12 +799,40 @@ export function LessonPlayer({
                   )}
                 </div>
               )}
+              {/* Downloadable Offline Study Guide */}
+              <div className="pt-3 border-t border-[var(--border-hairline)] flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[12.5px] font-semibold text-[var(--text-primary)]">
+                      {lang === 'ms' ? 'Bahan Bacaan Luar Talian' : 'Offline Chapter Handout'}
+                    </p>
+                    <p className="text-[11.5px] text-[var(--text-muted)] truncate">
+                      {lang === 'ms'
+                        ? 'Simpan nota bab & transkrip ke peranti anda'
+                        : 'Save chapter notes & transcript to your device'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleDownloadStudyGuide}
+                    className="pressable shrink-0 h-9 px-3.5 rounded-lg bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] text-[var(--accent-text)] text-[12px] font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <DownloadSimple size={15} weight="bold" aria-hidden="true" />
+                    <span>{lang === 'ms' ? 'Muat Turun' : 'Download'}</span>
+                  </button>
+                </div>
+                {downloadStatus && (
+                  <p className="text-[11.5px] font-medium text-[var(--success-text)]">
+                    {downloadStatus}
+                  </p>
+                )}
+              </div>
             </article>
           </section>
         )}
 
         {/* STAGE 1: INTERACTIVE LAB */}
-        {stage === 1 && (
+        {section === 'lesson' && stage === 1 && (
           <section className="flex flex-col gap-4 animate-card-rise">
             <div className="bg-[var(--bg-subtle)] rounded-2xl p-4 flex items-start gap-3">
               <TerminalWindow size={20} weight="duotone" className="text-[var(--accent-text)] shrink-0 mt-0.5" aria-hidden="true" />
@@ -674,7 +851,7 @@ export function LessonPlayer({
               <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
-                    Python &amp; AI Runner
+                    {t('lab.python')}
                   </h2>
                   <span className="font-mono text-[11px] text-[var(--accent-text)] bg-[var(--bg-subtle)] px-2.5 py-1 rounded-full">
                     main.py · {t('lesson.targetOutput')}
@@ -949,7 +1126,7 @@ print("Total =", total)`}
         )}
 
         {/* STAGE 2: NOTES & PAPER-SCAN */}
-        {stage === 2 && (
+        {section === 'lesson' && stage === 2 && (
           <section className="flex flex-col gap-4 animate-card-rise">
             <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
               <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
@@ -960,12 +1137,12 @@ print("Total =", total)`}
                 {activeModule?.desc || course.shortDesc}
               </p>
 
-              {moduleLessons.length > 0 && (
+              {takeawayItems.length > 0 && (
                 <ul className="flex flex-col gap-2">
-                  {moduleLessons.map((les) => (
-                    <li key={les.id} className="flex items-start gap-2 text-[13px] text-[var(--text-primary)]">
+                  {takeawayItems.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2 text-[13px] text-[var(--text-primary)]">
                       <CheckCircle size={17} weight="fill" className="text-[var(--success)] shrink-0 mt-0.5" aria-hidden="true" />
-                      <span>{les.title}</span>
+                      <span>{item}</span>
                     </li>
                   ))}
                 </ul>
@@ -1021,23 +1198,67 @@ print("Total =", total)`}
                 </div>
               )}
             </article>
-            {/* Course Q&A (shared with Instructor) — enrolled learners only */}
-            {isAuthenticated && isEnrolled && (
-              <article
-                data-testid="lesson-qna"
-                className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3"
+          </section>
+        )}
+
+        {/* TASKS: assignments + topic discussion for this chapter */}
+        {section === 'tasks' && (
+          <section className="flex flex-col gap-4 animate-card-rise">
+            {/* Assignments attached to this module, enrolled learners only */}
+            {moduleAssignments.map((assignment) => (
+              <AssignmentCard key={assignment.id} assignment={assignment} user={user} />
+            ))}
+
+            {/* Topic discussion forum(s) attached to this module, enrolled learners only */}
+            {moduleForums.length > 0 && (
+              <button
+                type="button"
+                data-action="open-topic-discussion"
+                onClick={() => setDiscussionOpen(true)}
+                className="pressable w-full text-left rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] p-4 flex items-center justify-between gap-3"
               >
-                <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
-                  {t('qna.lessonTitle')}
-                </h2>
-                <CourseQnaPanel course={course} user={user} isAuthenticated={isAuthenticated} compact />
-              </article>
+                <div className="min-w-0 flex items-center gap-3">
+                  <ChatsCircle size={20} weight="duotone" className="text-[var(--accent-text)] shrink-0" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-display font-semibold text-[var(--accent-text)] uppercase">
+                      {t('forum.topicDiscussion')}
+                    </p>
+                    <p className="font-display text-[14px] font-semibold text-[var(--text-primary)] truncate mt-0.5">
+                      {moduleForums.length === 1 ? moduleForums[0].title : t('forum.forumsCount', { count: moduleForums.length })}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight size={18} weight="bold" className="text-[var(--accent-text)] shrink-0" aria-hidden="true" />
+              </button>
+            )}
+
+            {moduleAssignments.length === 0 && moduleForums.length === 0 && (
+              <div className="rounded-2xl bg-[var(--bg-subtle)] p-5 text-center space-y-1.5">
+                <ChatsCircle size={24} weight="duotone" className="mx-auto text-[var(--accent-text)]" aria-hidden="true" />
+                <p className="font-display text-[13.5px] font-semibold text-[var(--text-primary)]">{t('lesson.noTasks')}</p>
+              </div>
             )}
           </section>
         )}
 
+        {/* Q&A with the instructor */}
+        {section === 'qna' && (
+          <section className="flex flex-col gap-4 animate-card-rise">
+            {/* Course Q&A, shared with the instructor */}
+            <article
+              data-testid="lesson-qna"
+              className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3"
+            >
+              <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+                {t('qna.lessonTitle')}
+              </h2>
+              <CourseQnaPanel course={course} user={user} isAuthenticated={isAuthenticated} compact />
+            </article>
+          </section>
+        )}
+
         {/* STAGE 3: REAL MULTI-QUESTION QUIZ FROM WEB DATABASE */}
-        {stage === 3 && (
+        {section === 'lesson' && stage === 3 && (
           <section className="flex flex-col gap-4 animate-card-rise">
             {finalAssessmentLocked ? (
               <article className="bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-4">
@@ -1192,7 +1413,8 @@ print("Total =", total)`}
                           onCompleteNode(course.id, activeModule.id);
                         }
                         onClose();
-                        onOpenProfileCerts();
+                        // A newly issued certificate gets the congrats sheet instead.
+                        if (!willCompleteCourse) onOpenProfileCerts();
                       }}
                       className="pressable w-full h-11 rounded-xl bg-[var(--bg-subtle)] text-[var(--accent-text)] font-display text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"
                     >
@@ -1218,7 +1440,35 @@ print("Total =", total)`}
                   )
                 )}
               </article>
-            ) : null}
+            ) : (
+              <article className="bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-4">
+                <span className="self-start px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--accent-text)] text-[11px] font-display font-semibold">
+                  {t('lesson.moduleQuiz')}
+                </span>
+                <div className="flex items-start gap-3">
+                  <span className="w-11 h-11 rounded-2xl bg-[var(--success-tint)] text-[var(--success)] flex items-center justify-center shrink-0">
+                    <CheckCircle size={24} weight="duotone" aria-hidden="true" />
+                  </span>
+                  <div className="space-y-1">
+                    <h3 className="font-display text-[15.5px] font-bold text-[var(--text-primary)]">
+                      {t('lesson.noQuizTitle')}
+                    </h3>
+                    <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">{t('lesson.noQuizBody')}</p>
+                  </div>
+                </div>
+                <ul className="rounded-xl bg-[var(--bg-subtle)] p-3 flex flex-col gap-2">
+                  {['lesson.stageConcept', 'lesson.stageLab', 'lesson.stageNotes'].map((key) => (
+                    <li key={key} className="flex items-center justify-between text-[12.5px]">
+                      <span className="font-display font-medium text-[var(--text-primary)]">{t(key)}</span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-[var(--success-text)]">
+                        <CheckCircle size={14} weight="fill" className="text-[var(--success)]" aria-hidden="true" />
+                        {t('common.done')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            )}
           </section>
         )}
       </div>
@@ -1228,6 +1478,15 @@ print("Total =", total)`}
         className="fixed bottom-0 inset-x-0 z-40 max-w-[430px] mx-auto footer-translucent px-4 pt-3 border-t border-[var(--border-hairline)]/60"
         style={{ paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom, 0.875rem))' }}
       >
+        {section !== 'lesson' ? (
+          <button
+            type="button"
+            onClick={() => setSection('lesson')}
+            className="pressable w-full h-11 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[13.5px] font-semibold"
+          >
+            {t('lesson.backToLesson')}
+          </button>
+        ) : (
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
@@ -1264,7 +1523,21 @@ print("Total =", total)`}
             )}
           </button>
         </div>
+        )}
       </footer>
+
+      {/* Topic discussion forums for the active module */}
+      <BottomSheet open={discussionOpen} onClose={() => setDiscussionOpen(false)} title={t('forum.topicDiscussion')}>
+        <div className="max-h-[70dvh] overflow-y-auto scroll-contain no-scrollbar -mx-1 px-1 pb-2">
+          <CourseForumsPanel
+            course={course}
+            viewer={{ name: user?.name || 'CoPED learner', email: user?.email || '', role: 'learner' }}
+            moduleId={activeModule?.id}
+            initialForumId={moduleForums.length === 1 ? moduleForums[0].id : null}
+            onExit={() => setDiscussionOpen(false)}
+          />
+        </div>
+      </BottomSheet>
 
       {/* Chapter List Drawer with Completion Checkmarks */}
       <BottomSheet

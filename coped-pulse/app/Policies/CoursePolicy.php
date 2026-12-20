@@ -18,12 +18,12 @@ class CoursePolicy
             return false;
         }
 
-        // Platform staff and coordinators see everything.
-        if ($user->isCoordinator() || $user->isPlatformStaff()) {
+        // Coordinators see everything.
+        if ($user->isCoordinator()) {
             return true;
         }
 
-        // Partner instructors: own courses inside their own organization.
+        // Instructors (partner or platform staff): own courses only.
         return $course->instructor_id === $user->id
             && $course->organization_id === $user->organization_id;
     }

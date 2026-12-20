@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowsLeftRight,
   Certificate,
@@ -34,9 +34,20 @@ export function ProfileTab({
   onPreviewAsLearner,
   onSwitchRole,
   onSignOut,
+  previewCertCourseId = null,
+  onPreviewCertShown,
 }) {
   const { t } = useI18n();
   const [previewCert, setPreviewCert] = useState(null);
+
+  // Opened from the "course completed" sheet: show that certificate straight away.
+  useEffect(() => {
+    if (!previewCertCourseId) return;
+    const cert = (certificates || []).find((c) => c.courseId === previewCertCourseId);
+    if (cert) setPreviewCert(cert);
+    onPreviewCertShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewCertCourseId, certificates]);
   const [toast, setToast] = useState('');
 
   const showToast = (msg) => {
@@ -73,34 +84,36 @@ export function ProfileTab({
         return;
       }
 
-      // Background & double-line official border
-      ctx.fillStyle = '#faf8ff';
+      // Background & double-line official UUM Navy + Gold border
+      ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.strokeStyle = '#0037b0';
+      ctx.strokeStyle = '#003087';
       ctx.lineWidth = 14;
       ctx.strokeRect(42, 42, canvas.width - 84, canvas.height - 84);
 
-      ctx.strokeStyle = '#cbd5e1';
+      ctx.strokeStyle = '#c59b27';
       ctx.lineWidth = 3;
       ctx.strokeRect(68, 68, canvas.width - 136, canvas.height - 136);
 
-      // Top accent ribbon
-      ctx.fillStyle = '#0037b0';
+      // Top accent ribbon (UUM Navy + Gold underline)
+      ctx.fillStyle = '#003087';
       ctx.fillRect(68, 68, canvas.width - 136, 12);
+      ctx.fillStyle = '#c59b27';
+      ctx.fillRect(68, 80, canvas.width - 136, 3);
 
       // Header institution
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#0037b0';
+      ctx.fillStyle = '#003087';
       ctx.font = '700 32px sans-serif';
       ctx.fillText('UNIVERSITI UTARA MALAYSIA · CoPED PULSE', 800, 175);
 
-      ctx.fillStyle = '#434655';
+      ctx.fillStyle = '#475569';
       ctx.font = '600 22px sans-serif';
       ctx.fillText('OFFICIAL DIGITAL MICRO-CREDENTIAL CERTIFICATE', 800, 222);
 
-      // Divider
-      ctx.fillStyle = '#1d4ed8';
+      // Divider (UUM Heritage Gold)
+      ctx.fillStyle = '#c59b27';
       ctx.fillRect(680, 255, 240, 4);
 
       // Awarded to
@@ -117,7 +130,7 @@ export function ProfileTab({
       ctx.fillText('has successfully completed all required modules and assessments for', 800, 495);
 
       // Wrap course title neatly up to 2 lines
-      ctx.fillStyle = '#0037b0';
+      ctx.fillStyle = '#003087';
       ctx.font = '700 40px sans-serif';
       const words = String(cert.title || '').split(' ');
       const lines = [];
@@ -139,9 +152,9 @@ export function ProfileTab({
 
       // Metadata card box
       const boxY = 740;
-      ctx.fillStyle = '#f2f3ff';
+      ctx.fillStyle = '#f8fafc';
       ctx.fillRect(220, boxY, 1160, 150);
-      ctx.strokeStyle = '#dbe2f5';
+      ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 2;
       ctx.strokeRect(220, boxY, 1160, 150);
 
@@ -171,10 +184,10 @@ export function ProfileTab({
 
       const dataUrl = canvas.toDataURL('image/png');
       const safeCode = String(cert.verifyCode || 'certificate').replace(/[^A-Za-z0-9_-]/g, '_');
-      const fileName = `CoPED_PULSE_${safeCode}.png`;
+      const fileName = `CoPED_PULSE_${safeCode}.pdf`;
 
-      if (window.CopedNative && typeof window.CopedNative.saveCertificatePng === 'function') {
-        const ok = window.CopedNative.saveCertificatePng(dataUrl, fileName);
+      if (window.CopedNative && typeof window.CopedNative.saveCertificatePdf === 'function') {
+        const ok = window.CopedNative.saveCertificatePdf(dataUrl, fileName);
         if (ok) {
           showToast(t('profile.toastPdf'));
           setTimeout(() => setPreviewCert(null), 900);
@@ -182,10 +195,10 @@ export function ProfileTab({
         }
       }
 
-      // Browser fallback download
+      // shortcut: outside the APK (browser dev only) the certificate still downloads as PNG; add a PDF builder if the web build ships.
       const link = document.createElement('a');
       link.href = dataUrl;
-      link.download = fileName;
+      link.download = fileName.replace(/\.pdf$/, '.png');
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

@@ -113,6 +113,15 @@ class CatalogController extends Controller
 
     public function unenroll(Course $course, Request $request)
     {
+        $hasPaid = $request->user()->coursePayments()
+            ->where('course_id', $course->id)
+            ->where('status', 'sandbox_success')
+            ->exists();
+
+        if ($hasPaid) {
+            return back()->with('error', 'Paid enrollments cannot be cancelled here. Please contact your instructor.');
+        }
+
         $request->user()->enrollments()
             ->where('course_id', $course->id)
             ->firstOrFail()
