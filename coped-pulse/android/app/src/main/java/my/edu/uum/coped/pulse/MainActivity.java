@@ -9,7 +9,12 @@ import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.pdf.PdfDocument;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -55,6 +60,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -513,8 +519,9 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> applySystemBarTheme(dark));
         }
 
+        /** Puts the certificate image (drawn by the web app) on one A4 landscape PDF page and saves it. */
         @JavascriptInterface
-        public boolean saveCertificatePng(String base64Png, String rawFileName) {
+        public boolean saveCertificatePdf(String base64Png, String rawFileName) {
             if (!isAppOrigin()) {
                 return false;
             }
@@ -535,64 +542,40 @@ public class MainActivity extends AppCompatActivity {
             if (pngBytes == null || pngBytes.length == 0) {
                 return false;
             }
-
-            String safeName = (rawFileName == null || rawFileName.trim().isEmpty())
-                ? "CoPED-PULSE-Certificate.png"
-                : rawFileName.trim().replaceAll("[^A-Za-z0-9._-]", "_");
-            if (!safeName.toLowerCase().endsWith(".png")) {
-                safeName = safeName + ".png";
-            }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                try {
-                    ContentValues values = new ContentValues();
-                    values.put(MediaStore.Images.Media.DISPLAY_NAME, safeName);
-                    values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
-                    values.put(
-                        MediaStore.Images.Media.RELATIVE_PATH,
-                        Environment.DIRECTORY_PICTURES + "/CoPED-PULSE"
-                    );
-                    ContentResolver resolver = getContentResolver();
-                    Uri uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-                    if (uri != null) {
-                        try (OutputStream out = resolver.openOutputStream(uri)) {
-                            if (out != null) {
-                                out.write(pngBytes);
-                                out.flush();
-                                return true;
-                            }
-                        }
-                    }
-                } catch (Exception ignored) {
-                }
-            }
-
-            // Fallback for Android 7-9: save to app cache and open share/save sheet
-            try {
-                File certFile = new File(getCacheDir(), safeName);
-                try (FileOutputStream fos = new FileOutputStream(certFile)) {
-                    fos.write(pngBytes);
-                    fos.flush();
-                }
-                Uri contentUri = FileProvider.getUriForFile(
-                    MainActivity.this,
-                    getPackageName() + ".fileprovider",
-                    certFile
-                );
-                runOnUiThread(() -> {
-                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                    shareIntent.setType("image/png");
-                    shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
-                    shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    try {
-                        startActivity(Intent.createChooser(shareIntent, "Save or Share Certificate"));
-                    } catch (Exception ignored) {
-                    }
-                });
-                return true;
-            } catch (Exception e) {
+            Bitmap bitmap = BitmapFactory.decodeByteArray(pngBytes, 0, pngBytes.length);
+            if (bitmap == null) {
                 return false;
             }
+
+            byte[] pdfBytes;
+            PdfDocument pdf = new PdfDocument();
+            try {
+                // A4 landscape in points; the 1600x1130 canvas has the same ratio.
+                PdfDocument.Page page = pdf.startPage(new PdfDocument.PageInfo.Builder(842, 595, 1).create());
+                page.getCanvas().drawBitmap(
+                    bitmap,
+                    null,
+                    new RectF(0, 0, 842, 595),
+                    new Paint(Paint.FILTER_BITMAP_FLAG)
+                );
+                pdf.finishPage(page);
+                ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                pdf.writeTo(buffer);
+                pdfBytes = buffer.toByteArray();
+            } catch (Exception e) {
+                return false;
+            } finally {
+                pdf.close();
+                bitmap.recycle();
+            }
+
+            String safeName = (rawFileName == null || rawFileName.trim().isEmpty())
+                ? "CoPED-PULSE-Certificate.pdf"
+                : rawFileName.trim().replaceAll("[^A-Za-z0-9._-]", "_");
+            if (!safeName.toLowerCase().endsWith(".pdf")) {
+                safeName = safeName + ".pdf";
+            }
+            return saveToDownloads(pdfBytes, safeName, "application/pdf", "Save or Share Certificate", true);
         }
 
         /** Saves an offline chapter study guide (HTML/TXT) to Downloads/CoPED-PULSE or share sheet. */
@@ -611,12 +594,19 @@ public class MainActivity extends AppCompatActivity {
             String safeName = (rawFileName == null || rawFileName.trim().isEmpty())
                 ? "CoPED-PULSE-Study-Guide.html"
                 : rawFileName.trim().replaceAll("[^A-Za-z0-9._-]", "_");
+            return saveToDownloads(fileBytes, safeName, resolvedMime, "Save or Open Study Guide", false);
+        }
 
+        /**
+         * Android 10+: writes to Downloads/CoPED-PULSE (and opens it when asked).
+         * Android 7-9: writes to the app cache and opens the share/save sheet.
+         */
+        private boolean saveToDownloads(byte[] bytes, String safeName, String mime, String chooserTitle, boolean openAfterSave) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 try {
                     ContentValues values = new ContentValues();
                     values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
-                    values.put(MediaStore.Downloads.MIME_TYPE, resolvedMime);
+                    values.put(MediaStore.Downloads.MIME_TYPE, mime);
                     values.put(
                         MediaStore.Downloads.RELATIVE_PATH,
                         Environment.DIRECTORY_DOWNLOADS + "/CoPED-PULSE"
@@ -626,8 +616,20 @@ public class MainActivity extends AppCompatActivity {
                     if (uri != null) {
                         try (OutputStream out = resolver.openOutputStream(uri)) {
                             if (out != null) {
-                                out.write(fileBytes);
+                                out.write(bytes);
                                 out.flush();
+                                if (openAfterSave) {
+                                    runOnUiThread(() -> {
+                                        Intent view = new Intent(Intent.ACTION_VIEW);
+                                        view.setDataAndType(uri, mime);
+                                        view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                        try {
+                                            startActivity(view);
+                                        } catch (Exception ignored) {
+                                            // No viewer installed: the file is still in Downloads.
+                                        }
+                                    });
+                                }
                                 return true;
                             }
                         }
@@ -637,23 +639,23 @@ public class MainActivity extends AppCompatActivity {
             }
 
             try {
-                File guideFile = new File(getCacheDir(), safeName);
-                try (FileOutputStream fos = new FileOutputStream(guideFile)) {
-                    fos.write(fileBytes);
+                File outFile = new File(getCacheDir(), safeName);
+                try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                    fos.write(bytes);
                     fos.flush();
                 }
                 Uri contentUri = FileProvider.getUriForFile(
                     MainActivity.this,
                     getPackageName() + ".fileprovider",
-                    guideFile
+                    outFile
                 );
                 runOnUiThread(() -> {
                     Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                    shareIntent.setType(resolvedMime);
+                    shareIntent.setType(mime);
                     shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
                     shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     try {
-                        startActivity(Intent.createChooser(shareIntent, "Save or Open Study Guide"));
+                        startActivity(Intent.createChooser(shareIntent, chooserTitle));
                     } catch (Exception ignored) {
                     }
                 });
