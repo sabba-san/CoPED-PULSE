@@ -46,3 +46,7 @@ android/.claude/
 
 # Local server requirements form (Word copy)
 /BORANG_KEPERLUAN_SERVER_COPED_PULSE.docx
+
+# Verification runs (.claude/skills/verify)
+.verify-run/
+.verify-evidence/

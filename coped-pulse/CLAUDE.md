@@ -194,3 +194,13 @@ All project documentation, architecture specs, and custom AI instructions live i
 - `docs/BORANG_KEPERLUAN_SERVER_COPED_PULSE.md` — Server requirements specification
 
 Before starting non-trivial work, check `docs/` for any additional `.md` files or instructions relevant to the user's request.
+
+## Verify Every Feature Before Calling It Done
+
+After implementing or changing any user-facing behavior (`app/`, `routes/`, `resources/js/`, `android/web/src/`), you MUST prove it works in the running app before reporting done, committing, or opening a PR:
+
+1. Run the affected tests: `php artisan test --compact <file or --filter>`.
+2. Run the `verify` skill (`.claude/skills/verify/SKILL.md`): launch the right surface (`scripts/launch-web.sh` for the Laravel website, `scripts/launch.sh` for the Android app UI), drive the changed feature the way a user would, capture evidence in `.verify-evidence/`, then run `scripts/cleanup.sh`.
+3. If the feature is new or its behavior changed, update the matching file in `.claude/skills/verify/features/` so the map stays accurate.
+
+Report what was driven and where the evidence is. If a feature could not be driven, say exactly why — never claim it works on tests alone.

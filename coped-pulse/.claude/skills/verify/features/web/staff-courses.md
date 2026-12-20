@@ -1,0 +1,33 @@
+# Staff course studio
+
+Staff manage courses from `/dashboard` and `/staff/courses`. In the UI, modules are called "topics" (chapters) and lessons are "subtopics".
+
+## Sub-features
+
+- `dashboard`: stat cards, course table, "+ Create new course", and "Open Studio" for each course.
+- `create`: `/staff/courses/create`.
+- `curriculum`: `/staff/courses/{course}/edit`. "+ Add topic section" creates a topic and opens `/staff/courses/{course}/modules/{module}/edit`. There is no module index or create page. "+ Add discussion forum chapter" adds a forum chapter.
+- `hide`: per topic `[aria-label="Toggle visibility of <title>"]` (`modules.is_hidden`), per subtopic the same, plus a quiz switch (`quizzes_enabled`). The notes and quiz tabs can be switched off on the module edit page (`notes_enabled`, `quizzes_enabled`).
+- `materials`: a subtopic can hold several links or files (`staff.courses.modules.lessons.materials.*`). Subtopic types are link, file or forum.
+- `delete-confirm`: every delete opens the in-app dialog (`div[role=alertdialog]`, focus on Cancel), never `window.confirm`.
+- `learner-view`: "Switch to learner view" shows the topic in `iframe[title="Learner view"]` (`staff.courses.modules.preview`).
+- `cover`: course header picture upload, adjust and remove (`staff.courses.cover.*`).
+- `assessments`: `/staff/courses/{course}/assessments`.
+
+## How to get to it (user POV)
+
+- Log in as staff → Dashboard → "+ Create new course", or "Open Studio" on a row.
+
+## Driving it with drive.mjs
+
+- Log in as `instructor@coped.org` (auth.md). The instructor owns course 4 ("Child Protection Fundamentals"); course 3 belongs to another instructor. Check with `$S/db.sh "select c.id, c.title from courses c join users u on u.id=c.instructor_id where u.email='instructor@coped.org'"`.
+- `$D goto /staff/courses/<id>/edit`.
+- **Hide a topic:** `$D click '[aria-label="Toggle visibility of <topic title>"]'`. Proof: `$S/db.sh "select id, is_hidden from modules where id=<m>"` shows 1. Then check the learner side (learn-certificate.md).
+- **Delete dialog:** `$D click '[aria-label="Delete <topic title>"]'`, then `$D wait 'div[role=alertdialog]'`. Its text is "Delete topic?", and `$D eval 'document.activeElement.innerText'` is "Cancel". Then `$D click-text '/^Cancel$/'`: the dialog closes and the row still exists in `modules`.
+- **Learner view:** `$D click-text '/^Switch to learner view$/'`, then `$D wait 'iframe[title="Learner view"]'`. The iframe's curriculum leaves out hidden topics.
+
+Proven on 2026-12-20 in `.verify-evidence/web-20261220-084522/` (w13–w16): hide, the delete dialog with Cancel, and the learner view. Create, materials, forum and cover have not been driven yet.
+
+## Gotchas
+
+- The module title input on `/staff/courses/{c}/modules/{m}/edit` has no id. Select it by its label ("Topic / Module Title").
