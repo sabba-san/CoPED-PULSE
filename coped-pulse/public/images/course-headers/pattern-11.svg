@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#111827"/>
+  <pattern id="p" width="48" height="48" patternUnits="userSpaceOnUse"><circle cx="24" cy="24" r="5" fill="#6B7280" opacity=".7"/></pattern>
+  <rect width="640" height="360" fill="url(#p)"/>
+</svg>

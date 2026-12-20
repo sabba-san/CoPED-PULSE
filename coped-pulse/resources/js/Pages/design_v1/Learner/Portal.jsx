@@ -206,6 +206,10 @@ export default function Portal({ enrollments, lastSession, courseRatings = [] })
                                         size="tile"
                                         subtitle={`${progressPct(lastSession)}% Completed`}
                                         courseId={lastSession.course.id}
+                                        coverImage={lastSession.course.cover_image_url}
+                                        coverZoom={lastSession.course.cover_zoom}
+                                        coverX={lastSession.course.cover_x}
+                                        coverY={lastSession.course.cover_y}
                                         className="md:!border-r-0"
                                     />
                                     <div className="min-w-0 flex-1 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -355,6 +359,10 @@ export default function Portal({ enrollments, lastSession, courseRatings = [] })
                                                             size="tile"
                                                             subtitle={`${pct}% Completed`}
                                                             courseId={course?.id}
+                                                            coverImage={course?.cover_image_url}
+                                                            coverZoom={course?.cover_zoom}
+                                                            coverX={course?.cover_x}
+                                                            coverY={course?.cover_y}
                                                             artworkCompact
                                                             className="!h-14 !w-14 !rounded-md !border-0 !p-0"
                                                         />
@@ -457,6 +465,10 @@ export default function Portal({ enrollments, lastSession, courseRatings = [] })
                                                             size="tile"
                                                             subtitle={`${pct}% Completed`}
                                                             courseId={course?.id}
+                                                            coverImage={course?.cover_image_url}
+                                                            coverZoom={course?.cover_zoom}
+                                                            coverX={course?.cover_x}
+                                                            coverY={course?.cover_y}
                                                             className={viewMode === 'grid'
                                                                 ? '!w-full !aspect-video !border-r-0 !border-b-2 !p-0'
                                                                 : '!w-44 shrink-0'}

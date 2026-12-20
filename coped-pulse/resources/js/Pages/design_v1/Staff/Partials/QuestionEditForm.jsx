@@ -77,7 +77,7 @@ export default function QuestionEditForm({ initial, saving, errors, onCancel, on
                     type="button"
                     onClick={() => onSave(form)}
                     disabled={saving}
-                    className="px-5 py-2 text-xs font-bold text-white bg-[#111827] hover:bg-gray-800 rounded-md transition-transform active:scale-[0.98] disabled:opacity-50"
+                    className="px-5 py-2 text-xs font-bold text-white bg-[#10B981] hover:bg-[#059669] rounded-md transition-transform active:scale-[0.98] disabled:opacity-50"
                 >
                     {saving ? 'Saving...' : 'Save Changes'}
                 </button>

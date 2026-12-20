@@ -21,6 +21,7 @@ import MathPlayground from './Partials/MathPlayground';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
 import FormattedGuide from '@/Components/FormattedGuide';
 import ForumPanel from '@/Components/ForumPanel';
+import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
 import { safeUrl, formatEmbedUrl, getYouTubeId, isVideoUrl, isPdfFile } from '@/Utils/mediaUtils';
 import { renderMathText } from '@/Utils/mathTypography';
 
@@ -170,11 +171,18 @@ export default function Learn({
     chatMessages = [],
     stats = {},
     completedEnrollments = [],
+    preview = false,
+    previewModuleId = null,
 }) {
     const modules = course.modules || [];
     const allAssessments = course.assessments || [];
     const assessments = allAssessments.filter((q) => !q.module_id);
     const { auth, flash } = usePage().props;
+    // Instructor preview shown inside a modal iframe: only the learning stage, no page chrome.
+    const embedParam = preview && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('embed') : null;
+    const embed = embedParam === '1';
+    const coursePreview = embedParam === 'course';
+    const [ask, confirmDialog] = useConfirmDialog();
     const currentUser = auth?.user;
 
     const isCompleted = Boolean(enrollment?.completed_at);
@@ -201,8 +209,8 @@ export default function Learn({
     }, [modules, doneSet, doneLessonSet]);
 
     // Active selected module in the stage
-    const [activeModuleId, setActiveModuleId] = useState(resumeModule?.id ?? modules[0]?.id ?? null);
-    const [expandedModuleId, setExpandedModuleId] = useState(resumeModule?.id ?? modules[0]?.id ?? null);
+    const [activeModuleId, setActiveModuleId] = useState(previewModuleId ?? resumeModule?.id ?? modules[0]?.id ?? null);
+    const [expandedModuleId, setExpandedModuleId] = useState(previewModuleId ?? resumeModule?.id ?? modules[0]?.id ?? null);
 
     // State for instant automatic/manual completion banner
     const [autoCompletedNotice, setAutoCompletedNotice] = useState(null);
@@ -357,6 +365,7 @@ export default function Learn({
 
     const toggleModuleCheck = (moduleId, e) => {
         if (e && e.stopPropagation) e.stopPropagation();
+        if (preview) return;
         const isDone = doneSet.has(moduleId);
         if (isDone) {
             router.delete(route('learner.course.module.uncomplete', [course.id, moduleId]), {
@@ -378,6 +387,7 @@ export default function Learn({
 
     const toggleLessonCheck = (moduleId, lessonId, e) => {
         if (e && e.stopPropagation) e.stopPropagation();
+        if (preview) return;
         if (!moduleId || !lessonId) return;
         const isLessonDone = doneLessonSet.has(lessonId);
         const args = [course.id, moduleId, lessonId];
@@ -401,7 +411,8 @@ export default function Learn({
     };
 
     const markCurrentSubtopicOrModuleComplete = (manual = false) => {
-        if (!activeModule) return;
+        // The instructor preview never records learner progress.
+        if (!activeModule || preview) return;
         if (selectedLesson?.id) {
             if (!doneLessonSet.has(selectedLesson.id)) {
                 setAutoCompletedNotice({
@@ -439,7 +450,7 @@ export default function Learn({
     };
 
     const handleAutoVideoComplete = (targetModule) => {
-        if (!targetModule || doneSet.has(targetModule.id)) return;
+        if (!targetModule || preview || doneSet.has(targetModule.id)) return;
         const hasModuleMiniQuiz = allAssessments.some((a) => a.module_id === targetModule.id);
         const hasSubtopics = Array.isArray(targetModule.lessons) && targetModule.lessons.length > 0;
         // Only auto-tick on video end when the chapter is video-only (no mini-quiz and no subtopics)
@@ -699,6 +710,7 @@ export default function Learn({
                   contentType: lesson.content_type,
                   content: lesson.content,
                   transcript: lesson.transcript,
+                  materials: lesson.materials || [],
               }
             : null;
 
@@ -741,7 +753,7 @@ export default function Learn({
     );
     const hasInteractiveStep = isKssrCourse && interactiveEnabled;
     // Forum chapters / subtopics replace the step-by-step stage with a shared discussion board.
-    const forumView =
+    const forumViewBase =
         selectedLesson?.contentType === 'forum'
             ? { lessonId: selectedLesson.id, title: selectedLesson.title, description: selectedLesson.content }
             : activeModule?.content_type === 'forum'
@@ -771,26 +783,57 @@ export default function Learn({
                         key={lesson.id}
                         type="button"
                         onClick={() => selectSubtopic(activeModule.id, lesson)}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors inline-flex items-center gap-1.5 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
                             isSelectedSub
                                 ? 'border-2 border-[#2563EB] bg-[#EFF6FF] text-[#1E40AF] font-extrabold'
-                                : 'border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#CBD5E1]'
+                                : 'border-2 border-[#CBD5E1] bg-white text-[#334155] hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#1E40AF]'
                         }`}
                     >
                         <span>{pillIcon}</span>
-                        <span>{activeIndex + 1}.{lIdx + 1} {pillShortLabel}</span>
+                        <span className="max-w-[10rem] sm:max-w-[13rem] truncate" title={lesson.title}>
+                            {activeIndex + 1}.{lIdx + 1} {lesson.title || pillShortLabel}
+                        </span>
                     </button>
                 );
             })}
         </div>
     );
 
-    const activeChapterSteps = isKssrCourse
-        ? SCHOOL_CHAPTER_STEPS.filter((s) => s.id !== 'interact' || interactiveEnabled).map((s, i) => ({
-              ...s,
-              label: s.label.replace(/^\d+\./, `${i + 1}.`),
-          }))
-        : CERT_CHAPTER_STEPS;
+    // Notes and quiz tabs are optional: an instructor can hide them per chapter.
+    const isStepEnabled = (step) =>
+        (step.id !== 'interact' || interactiveEnabled) &&
+        (step.id !== 'guide' || activeModule?.notes_enabled !== false) &&
+        (step.id !== 'quiz' || activeModule?.quizzes_enabled !== false);
+
+    const activeChapterSteps = (isKssrCourse ? SCHOOL_CHAPTER_STEPS : CERT_CHAPTER_STEPS)
+        .filter(isStepEnabled)
+        .map((s, i) => ({ ...s, label: s.label.replace(/^\d+\./, `${i + 1}.`) }));
+
+    const stepKeys = activeChapterSteps.map((st) => st.key);
+    const stepAfter = (key) => stepKeys[stepKeys.indexOf(key) + 1] ?? null;
+    const stepBefore = (key) => stepKeys[stepKeys.indexOf(key) - 1] ?? null;
+    const stepName = (key) =>
+        ({
+            watch: isKssrCourse ? 'Video' : 'Video',
+            interact: 'Aktiviti Interaktif',
+            guide: isKssrCourse ? 'Nota Ringkas' : 'Study Guide & Notes',
+            quiz: isKssrCourse ? 'Latihan Kertas & Kuiz' : 'Chapter Mini-Quiz',
+        })[key];
+    const goToNextStep = (key) => {
+        const next = stepAfter(key);
+        if (next) {
+            goToStep(next);
+        } else {
+            handleContinueFromChapter();
+        }
+    };
+    const goToPreviousStep = (key) => goToStep(stepBefore(key) ?? 'watch');
+    const continueLabel = nextLesson
+        ? 'Continue to Next Subtopic →'
+        : nextModule
+        ? 'Continue to Next Chapter →'
+        : 'Proceed to Final Assessment →';
+    const nextStepLabel = (key) => (stepAfter(key) ? `Next: ${stepName(stepAfter(key))} →` : continueLabel);
 
     // Step sequence: 'watch' | 'interact' (school) | 'guide' | 'quiz'
     const [chapterStep, setChapterStep] = useState('watch');
@@ -799,6 +842,9 @@ export default function Learn({
     // Collapsible Quick Notes drawer & Step 4 Quiz/Paper Sub-Toggle
     const [showNotesDrawer, setShowNotesDrawer] = useState(false);
     const [quizSubTab, setQuizSubTab] = useState('mini'); // 'mini' | 'paper'
+
+    // A forum subtopic shows its board until the learner opens one of the chapter tabs.
+    const forumView = forumViewBase && !(forumViewBase.lessonId && chapterStep !== 'watch') ? forumViewBase : null;
 
     const goToStep = (step) => {
         setChapterStep(step);
@@ -941,7 +987,7 @@ export default function Learn({
                 </div>
             )}
             {courseCurriculum}
-            {renderSectionLinks()}
+            {!preview && renderSectionLinks()}
         </nav>
     );
 
@@ -968,7 +1014,7 @@ export default function Learn({
             selectSubtopic(activeModule.id, nextLesson);
         } else if (nextModule) {
             goToModule(nextModule.id);
-        } else {
+        } else if (!preview) {
             proceedToFinalAssessment();
         }
     };
@@ -991,6 +1037,15 @@ export default function Learn({
     const activeSafeUrl = selectedLesson
         ? safeUrl(selectedLesson.url)
         : (safeUrl(activeModule?.media_url) ?? safeUrl((activeModule?.lessons || []).find((l) => l.content_url)?.content_url));
+
+    // Extra materials added to the selected subtopic, shown stacked under its primary material.
+    const extraMaterials = (selectedLesson?.materials || [])
+        .map((m) => ({
+            ...m,
+            safe: safeUrl(m.content_url),
+            kind: isPdfFile(m.content_url) ? 'pdf' : (m.content_type === 'link' && isVideoUrl(m.content_url) ? 'video' : m.content_type),
+        }))
+        .filter((m) => m.safe);
 
     const activeMediaTitle = selectedLesson
         ? `${activeModule?.title || 'Chapter'} · ${selectedLesson.title}`
@@ -1052,8 +1107,28 @@ export default function Learn({
 
     const isSecondaryMath = ['F1', 'F4', 'F4_ADD'].includes(kssrYearLevel);
 
+    // Instructor-authored Imbasan Kertas task: null worksheet = built-in task, enabled:false = hidden
+    const authoredWorksheet = activeModule?.worksheet?.enabled ? activeModule.worksheet : null;
+    const showPaperTab = isKssrCourse && activeModule?.worksheet?.enabled !== false;
+
     // Penilaian Hibrid (Paper Worksheet & Scan/Photo Upload) State
     const hybridTask = useMemo(() => {
+        if (authoredWorksheet) {
+            const normalise = (value) => String(value || '').replace(/\s+/g, '').toLowerCase();
+            return {
+                badge: activeModule?.title || '',
+                prompt: authoredWorksheet.instruction,
+                placeholder: authoredWorksheet.placeholder || 'Taip jawapan akhir anda',
+                demoAnswer: '',
+                authored: true,
+                referenceUrl: authoredWorksheet.reference_url || null,
+                validate: (val) =>
+                    (authoredWorksheet.accepted_answers || []).some((answer) => {
+                        const expected = normalise(answer);
+                        return expected !== '' && normalise(val).includes(expected);
+                    }),
+            };
+        }
         if (kssrYearLevel === 'F4_ADD') {
             return {
                 badge: 'Matematik Tambahan Tingkatan 4 · Fungsi (Bab 1)',
@@ -1121,7 +1196,7 @@ export default function Learn({
                 return clean.includes('86') || clean.includes('56');
             },
         };
-    }, [kssrYearLevel]);
+    }, [kssrYearLevel, authoredWorksheet]);
 
     const [hybridAnswer, setHybridAnswer] = useState('');
     const [hybridScanPreview, setHybridScanPreview] = useState(null);
@@ -1173,7 +1248,11 @@ export default function Learn({
             return;
         }
         if (!hybridTask.validate(hybridAnswer)) {
-            setHybridError(`Jawapan akhir belum tepat. Semak semula pengiraan bentuk lazim anda (Petunjuk: ${hybridTask.demoAnswer}).`);
+            setHybridError(
+                hybridTask.authored
+                    ? 'Jawapan akhir belum tepat. Semak semula pengiraan anda dan cuba lagi.'
+                    : `Jawapan akhir belum tepat. Semak semula pengiraan bentuk lazim anda (Petunjuk: ${hybridTask.demoAnswer}).`
+            );
             setHybridSubmitted(false);
             return;
         }
@@ -1196,13 +1275,15 @@ export default function Learn({
                         Penilaian Hibrid · {hybridTask.badge}
                     </span>
                 </div>
-                <button
-                    type="button"
-                    onClick={handleLoadDemoWorksheet}
-                    className="px-2.5 py-1 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-[11px] font-black transition-colors"
-                >
-                    ⚡ Gunakan Contoh Imbasan Kertas Murid (Demo)
-                </button>
+                {!hybridTask.authored && (
+                    <button
+                        type="button"
+                        onClick={handleLoadDemoWorksheet}
+                        className="px-2.5 py-1 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-[11px] font-black transition-colors"
+                    >
+                        ⚡ Gunakan Contoh Imbasan Kertas Murid (Demo)
+                    </button>
+                )}
             </div>
 
             {/* 1. Assigned Textbook Problem */}
@@ -1213,6 +1294,16 @@ export default function Learn({
                 <p className="text-sm font-extrabold text-[#0F172A] leading-snug">
                     {renderMathText(hybridTask.prompt, isSecondaryMath)}
                 </p>
+                {hybridTask.referenceUrl && safeUrl(hybridTask.referenceUrl) && (
+                    <a
+                        href={safeUrl(hybridTask.referenceUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block text-xs font-extrabold text-[#2563EB] hover:underline"
+                    >
+                        Buka kertas kerja rujukan
+                    </a>
+                )}
             </div>
 
             {/* 2. Step-by-Step Hybrid Submission Flow */}
@@ -1342,6 +1433,7 @@ export default function Learn({
     return (
         <LearnerLayout wide>
             <Head title={`Learn: ${course.title}`} />
+            {confirmDialog}
 
             {quizToast && (
                 <div
@@ -1367,11 +1459,11 @@ export default function Learn({
                 </div>
             )}
 
-            <div className="space-y-4">
-                <CourseBackLink />
+            <div className={embed || coursePreview ? 'space-y-4 fixed inset-0 z-[100] bg-white overflow-auto p-4' : 'space-y-4'}>
+                {!embed && !coursePreview && <CourseBackLink />}
 
                 {/* Compact Khan-Academy Style Top Header Bar */}
-                <div className="py-2.5 px-4 sm:px-5 bg-white border border-[#E2E8F0] rounded-xl space-y-3 w-full min-w-0 overflow-hidden">
+                <div className={`${embed || coursePreview ? 'hidden ' : ''}py-2.5 px-4 sm:px-5 bg-white border border-[#E2E8F0] rounded-xl space-y-3 w-full min-w-0 overflow-hidden`}>
                     <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5 w-full min-w-0">
                         {/* Left Column: Back Link, Course Title & KPM PDF Pill */}
                         <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -1380,6 +1472,10 @@ export default function Learn({
                                     category={course.category_logo || 'general'}
                                     size="tile"
                                     courseId={course.id}
+                                    coverImage={course.cover_image_url}
+                                    coverZoom={course.cover_zoom}
+                                    coverX={course.cover_x}
+                                    coverY={course.cover_y}
                                     className="!w-28 !py-3 rounded-lg"
                                 />
                             </div>
@@ -1500,7 +1596,7 @@ export default function Learn({
                             {/* Left Curriculum Outline (order-2 lg:order-1 lg:col-span-3) */}
                             <div
                                 id="course-curriculum-sidebar"
-                                className={`order-1 lg:order-1 lg:col-span-3 space-y-3 ${
+                                className={`${embed ? 'hidden ' : ''}order-1 lg:order-1 lg:col-span-3 space-y-3 ${
                                     desktopSidebarOpen ? '' : 'lg:hidden'
                                 }`}
                             >
@@ -1666,7 +1762,7 @@ export default function Learn({
                                         </div>
                                     )}
 
-                                    {course.bundle_url && (
+                                    {!preview && course.bundle_url && (
                                         <a
                                             href={course.bundle_url}
                                             download
@@ -1694,7 +1790,7 @@ export default function Learn({
                                     )}
 
                                     {/* Bottom Assessment Jump Button */}
-                                    {assessments.length > 0 && (
+                                    {!preview && assessments.length > 0 && (
                                         <div className="mt-3 pt-3 border-t border-[#E2E8F0]">
                                             <button
                                                 type="button"
@@ -1708,7 +1804,7 @@ export default function Learn({
                                     )}
 
                                     {/* Official Certificate Tree Item */}
-                                    <div className="mt-2.5 pt-2.5 border-t border-[#E2E8F0]">
+                                    {!preview && <div className="mt-2.5 pt-2.5 border-t border-[#E2E8F0]">
                                         {isCompleted ? (
                                             <Link
                                                 href={route('learner.course.certificate', course.id)}
@@ -1726,7 +1822,7 @@ export default function Learn({
                                                 <span className="text-[11px] leading-tight">Pass Final Exam (100%) to unlock certificate</span>
                                             </div>
                                         )}
-                                    </div>
+                                    </div>}
                                 </div>
                                 ))}
                             </div>
@@ -1734,16 +1830,44 @@ export default function Learn({
                             {/* Center/Right Single-Screen Learning Stage */}
                             <div
                                 className={`order-2 lg:order-2 ${
-                                    desktopSidebarOpen ? 'lg:col-span-9' : 'lg:col-span-12'
+                                    desktopSidebarOpen && !embed ? 'lg:col-span-9' : 'lg:col-span-12'
                                 } space-y-4`}
                             >
-                                {renderShowCourseMenuButton()}
+                                {!embed && renderShowCourseMenuButton()}
                                 {activeModule ? (
                                     forumView ? (
                                         <div
                                             id="course-stage-top"
                                             className="scroll-mt-20 bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 space-y-4"
                                         >
+                                            {forumView.lessonId && (
+                                                <div
+                                                    className={`grid ${
+                                                        isKssrCourse ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'
+                                                    } -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 border-b border-[#E2E8F0] bg-[#F8FAFC] divide-x divide-[#E2E8F0] rounded-t-xl overflow-hidden`}
+                                                    role="tablist"
+                                                    aria-label="Chapter learning steps"
+                                                >
+                                                    {activeChapterSteps.filter((step) => step.key !== 'watch').map((step, sIdx) => (
+                                                        <button
+                                                            key={step.key}
+                                                            type="button"
+                                                            role="tab"
+                                                            aria-selected={false}
+                                                            onClick={() => goToStep(step.key)}
+                                                            className="px-3 py-3 transition-colors flex items-center justify-center gap-2 bg-[#F8FAFC] text-[#475569] hover:bg-[#F1F5F9] font-bold"
+                                                        >
+                                                            <span className="w-5 h-5 rounded-full text-[11px] font-black flex items-center justify-center shrink-0 border bg-white text-[#475569] border-[#CBD5E1]">
+                                                                {sIdx + 1}
+                                                            </span>
+                                                            <span className="text-xs sm:text-sm leading-tight truncate">
+                                                                <span className="hidden sm:inline">{step.label.replace(/^\d+\.\s*/, '')}</span>
+                                                                <span className="sm:hidden">{step.shortLabel.replace(/^\d+\.\s*/, '')}</span>
+                                                            </span>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            )}
                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <div className="min-w-0">
                                                     <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">
@@ -1753,7 +1877,8 @@ export default function Learn({
                                                         {forumView.title}
                                                     </h2>
                                                 </div>
-                                                <button
+                                                {!preview && (
+<button
                                                     type="button"
                                                     onClick={toggleCurrentViewComplete}
                                                     className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
@@ -1769,10 +1894,15 @@ export default function Learn({
                                                             : isKssrCourse ? 'Tandakan Selesai' : 'Mark Complete'}
                                                     </span>
                                                 </button>
+)}
                                             </div>
                                             {activeLessons.length > 0 && renderSubtopicPills()}
                                             <ForumPanel
                                                 courseId={course.id}
+                                                coverImage={course.cover_image_url}
+                                                coverZoom={course.cover_zoom}
+                                                coverX={course.cover_x}
+                                                coverY={course.cover_y}
                                                 moduleId={activeModule.id}
                                                 lessonId={forumView.lessonId}
                                                 description={forumView.description}
@@ -1787,7 +1917,7 @@ export default function Learn({
                                         {/* Step Tab Bar (4 Steps for School Mode, 3 Steps for Certification Mode) */}
                                         <div
                                             className={`grid ${
-                                                isKssrCourse ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
+                                                isKssrCourse ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'
                                             } border-b border-[#E2E8F0] bg-[#F8FAFC] divide-x divide-[#E2E8F0]`}
                                             role="tablist"
                                             aria-label="Chapter learning steps"
@@ -1795,6 +1925,10 @@ export default function Learn({
                                             {activeChapterSteps.map((step, sIdx) => {
                                                 const isActiveStep = chapterStep === step.key;
                                                 const isPastStep = sIdx < activeStepIndex;
+
+                                                if (step.key === 'watch') {
+                                                    return null;
+                                                }
 
                                                 return (
                                                     <button
@@ -1820,11 +1954,11 @@ export default function Learn({
                                                                     : 'bg-white text-[#475569] border-[#CBD5E1]'
                                                             }`}
                                                         >
-                                                            {isPastStep ? '✓' : sIdx + 1}
+                                                            {isPastStep ? '✓' : sIdx}
                                                         </span>
                                                         <span className="text-xs sm:text-sm leading-tight truncate">
-                                                            <span className="hidden sm:inline">{step.label}</span>
-                                                            <span className="sm:hidden">{step.shortLabel}</span>
+                                                            <span className="hidden sm:inline">{step.label.replace(/^\d+\.\s*/, '')}</span>
+                                                            <span className="sm:hidden">{step.shortLabel.replace(/^\d+\.\s*/, '')}</span>
                                                         </span>
                                                     </button>
                                                 );
@@ -1842,7 +1976,8 @@ export default function Learn({
                                                     </div>
 
                                                     <div className="flex items-center gap-2 shrink-0">
-                                                        <button
+                                                        {!preview && (
+<button
                                                             type="button"
                                                             onClick={toggleCurrentViewComplete}
                                                             title={
@@ -1865,6 +2000,7 @@ export default function Learn({
                                                                     : isKssrCourse ? 'Tandakan Selesai' : 'Mark Complete'}
                                                             </span>
                                                         </button>
+)}
                                                     </div>
                                                 </div>
 
@@ -1917,7 +2053,13 @@ export default function Learn({
                                             {/* STEP 1: WATCH & MATERIALS */}
                                             {chapterStep === 'watch' && (
                                                 <div id="course-media-stage" className="scroll-mt-6 space-y-4">
+                                                    {activeSafeUrl && (selectedLesson?.title || activeMediaTitle) && (
+                                                        <h3 className="font-display font-bold text-base text-[#111827]">
+                                                            {selectedLesson?.title || activeMediaTitle}
+                                                        </h3>
+                                                    )}
                                                     {activeSafeUrl ? (
+                                                        <div className={coursePreview ? 'pointer-events-none select-none' : ''}>
                                                         <VideoPlayer
                                                             key={`${activeSafeUrl}_${activeContentType}`}
                                                             module={activeModule}
@@ -1928,7 +2070,8 @@ export default function Learn({
                                                             isKidTheme={isKssrCourse}
                                                             onEnded={() => handleAutoVideoComplete(activeModule)}
                                                         />
-                                                    ) : (
+                                                        </div>
+                                                    ) : extraMaterials.length > 0 ? null : (
                                                         <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-8 text-center space-y-2">
                                                             <BookOpenIcon className="w-10 h-10 text-gray-400 mx-auto" />
                                                             <h3 className="font-display font-bold text-base text-[#0F172A]">
@@ -1939,6 +2082,23 @@ export default function Learn({
                                                             </p>
                                                         </div>
                                                     )}
+
+                                                    {extraMaterials.map((m) => (
+                                                        <div key={`extra_${m.id}_${m.safe}`} className={`space-y-4 ${coursePreview ? 'pointer-events-none select-none' : ''}`}>
+                                                        {m.title && (
+                                                            <h3 className="font-display font-bold text-base text-[#111827]">{m.title}</h3>
+                                                        )}
+                                                        <VideoPlayer
+                                                            module={activeModule}
+                                                            mediaUrl={m.safe}
+                                                            activeTitle={m.title || `${activeModule?.title || 'Chapter'} · ${selectedLesson.title}`}
+                                                            contentType={m.kind}
+                                                            popupQuiz={null}
+                                                            isKidTheme={isKssrCourse}
+                                                            onEnded={() => {}}
+                                                        />
+                                                        </div>
+                                                    ))}
 
                                                     {/* Step 1 Sticky Footer Bar */}
                                                     <div className="pt-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -1952,16 +2112,10 @@ export default function Learn({
                                                         </button>
                                                         <button
                                                             type="button"
-                                                            onClick={() => goToStep(hasInteractiveStep ? 'interact' : 'guide')}
+                                                            onClick={() => goToNextStep('watch')}
                                                             className={BTN_PRIMARY}
                                                         >
-                                                            <span>
-                                                                {hasInteractiveStep
-                                                                    ? 'Next: 🎮 Aktiviti Interaktif →'
-                                                                    : isKssrCourse
-                                                                    ? 'Seterusnya: 📖 Nota Ringkas →'
-                                                                    : 'Next: Study Guide & Notes →'}
-                                                            </span>
+                                                            <span>{nextStepLabel('watch')}</span>
                                                         </button>
                                                     </div>
                                                 </div>
@@ -1970,13 +2124,15 @@ export default function Learn({
                                             {/* STEP 2 (SCHOOL MODE): INTERACTIVE TEXTBOOK MANIPULATIVES */}
                                             {chapterStep === 'interact' && hasInteractiveStep && (
                                                 <div className="space-y-4">
+                                                    <div className={coursePreview ? 'pointer-events-none select-none' : ''}>
                                                     <MathPlayground
                                                         yearLevel={kssrYearLevel}
                                                         moduleIndex={activeIndex}
                                                         moduleTitle={activeModule?.title || ''}
                                                         allowedModes={activeModule?.interactive_modes}
-                                                        onCompleteStep={() => goToStep('guide')}
+                                                        onCompleteStep={() => goToNextStep('interact')}
                                                     />
+                                                    </div>
 
                                                     <div className="pt-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                                                         <button
@@ -1988,10 +2144,10 @@ export default function Learn({
                                                         </button>
                                                         <button
                                                             type="button"
-                                                            onClick={() => goToStep('guide')}
+                                                            onClick={() => goToNextStep('interact')}
                                                             className={BTN_PRIMARY}
                                                         >
-                                                            <span>Seterusnya: 📖 Nota Ringkas →</span>
+                                                            <span>{nextStepLabel('interact')}</span>
                                                         </button>
                                                     </div>
                                                 </div>
@@ -2000,7 +2156,7 @@ export default function Learn({
                                             {/* STEP 3 (OR STEP 2 IN CERT MODE): SINGLE-SCREEN STUDY GUIDE + COLLAPSIBLE QUICK NOTES DRAWER */}
                                             {chapterStep === 'guide' && (
                                                 <div className="space-y-4">
-                                                    <div className="rounded-xl border border-[#E2E8F0] bg-[#FAFBFD] p-4 sm:p-6 space-y-4">
+                                                    <div className={`rounded-xl border border-[#E2E8F0] bg-[#FAFBFD] p-4 sm:p-6 space-y-4 ${coursePreview ? 'pointer-events-none select-none' : ''}`}>
                                                         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
                                                             <div className="flex items-center gap-2">
                                                                 <span className="text-[11px] font-black uppercase tracking-wider bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] px-2.5 py-1 rounded-lg">
@@ -2098,23 +2254,17 @@ export default function Learn({
                                                     <div className="pt-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                                                         <button
                                                             type="button"
-                                                            onClick={() => goToStep(hasInteractiveStep ? 'interact' : 'watch')}
+                                                            onClick={() => goToPreviousStep('guide')}
                                                             className={BTN_SECONDARY}
                                                         >
-                                                            <span>
-                                                                {hasInteractiveStep ? '← Kembali ke Aktiviti' : isKssrCourse ? '← Kembali ke Video' : '← Back to Video'}
-                                                            </span>
+                                                            <span>← Back to {stepName(stepBefore('guide') ?? 'watch')}</span>
                                                         </button>
                                                         <button
                                                             type="button"
-                                                            onClick={() => goToStep('quiz')}
+                                                            onClick={() => goToNextStep('guide')}
                                                             className={BTN_PRIMARY}
                                                         >
-                                                            <span>
-                                                                {isKssrCourse
-                                                                    ? 'Next: 📝 Latihan Kertas & Kuiz →'
-                                                                    : 'Next: Take Chapter Mini-Quiz →'}
-                                                            </span>
+                                                            <span>{nextStepLabel('guide')}</span>
                                                         </button>
                                                     </div>
                                                 </div>
@@ -2124,7 +2274,7 @@ export default function Learn({
                                             {chapterStep === 'quiz' && (
                                                 <div className="space-y-4">
                                                     {/* Sub-Toggle for School Mode so Mini-Quiz and Paper Scan never stack vertically */}
-                                                    {isKssrCourse && (
+                                                    {showPaperTab && (
                                                         <div className="flex flex-wrap items-center justify-between gap-2 p-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl">
                                                             <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto flex-1">
                                                                 <button
@@ -2154,9 +2304,9 @@ export default function Learn({
                                                     )}
 
                                                     {/* Sub-View A: Mini-Quiz Practice */}
-                                                    {(!isKssrCourse || quizSubTab === 'mini') && (
+                                                    {(!showPaperTab || quizSubTab === 'mini') && (
                                                         activeModuleQuizzes.length > 0 ? (
-                                                            <div className="rounded-xl p-4 sm:p-5 bg-[#F8FAFC] border border-[#E2E8F0] space-y-4">
+                                                            <div className={`rounded-xl p-4 sm:p-5 bg-[#F8FAFC] border border-[#E2E8F0] space-y-4 ${coursePreview ? 'pointer-events-none select-none' : ''}`}>
                                                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
                                                                     <div>
                                                                         <div className="flex items-center gap-2">
@@ -2323,16 +2473,18 @@ export default function Learn({
                                                     )}
 
                                                     {/* Sub-View B: Hybrid Paper Worksheet & Scan Upload (School Mode) */}
-                                                    {isKssrCourse && quizSubTab === 'paper' && renderHybridPaperCard()}
+                                                    {showPaperTab && quizSubTab === 'paper' && (
+                                                        <div className={coursePreview ? 'pointer-events-none select-none' : ''}>{renderHybridPaperCard()}</div>
+                                                    )}
 
                                                     {/* Step Footer Progression Bar */}
                                                     <div className="pt-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                                                         <button
                                                             type="button"
-                                                            onClick={() => goToStep('guide')}
+                                                            onClick={() => goToPreviousStep('quiz')}
                                                             className={BTN_SECONDARY}
                                                         >
-                                                            <span>← Back to Study Guide</span>
+                                                            <span>← Back to {stepName(stepBefore('quiz') ?? 'watch')}</span>
                                                         </button>
 
                                                         <button
@@ -2341,11 +2493,7 @@ export default function Learn({
                                                             className={BTN_PRIMARY}
                                                         >
                                                             <span>
-                                                                {nextLesson
-                                                                    ? 'Continue to Next Subtopic →'
-                                                                    : nextModule
-                                                                    ? 'Continue to Next Chapter →'
-                                                                    : 'Proceed to Final Assessment →'}
+                                                                {continueLabel}
                                                             </span>
                                                         </button>
                                                     </div>
@@ -2894,10 +3042,15 @@ export default function Learn({
                                 <button
                                     type="button"
                                     onClick={() => {
-                                        if (confirm('Clear all study notes for this course?')) {
-                                            setCourseNotes('');
-                                            localStorage.removeItem(`coped_notes_${course.id}`);
-                                        }
+                                        ask({
+                                            title: 'Clear all notes?',
+                                            message: 'All your study notes for this course will be removed. This cannot be undone.',
+                                            confirmLabel: 'Clear notes',
+                                            onConfirm: () => {
+                                                setCourseNotes('');
+                                                localStorage.removeItem(`coped_notes_${course.id}`);
+                                            },
+                                        });
                                     }}
                                     className="text-xs text-red-600 hover:underline font-bold"
                                 >

@@ -63,6 +63,10 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
                         size="tile"
                         subtitle={`${course.modules_count ?? 0} modules`}
                         courseId={course.id}
+                        coverImage={course.cover_image_url}
+                        coverZoom={course.cover_zoom}
+                        coverX={course.cover_x}
+                        coverY={course.cover_y}
                         className="!w-full !border-b-2 !border-r-0 !py-8"
                     />
 

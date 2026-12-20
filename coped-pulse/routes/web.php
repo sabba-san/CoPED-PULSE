@@ -19,6 +19,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Staff\CourseController;
 use App\Http\Controllers\Staff\DashboardController;
 use App\Http\Controllers\Staff\LessonController;
+use App\Http\Controllers\Staff\LessonMaterialController;
 use App\Http\Controllers\Staff\ModuleController;
 use App\Http\Controllers\Staff\OrganizationController;
 use App\Models\Course;
@@ -139,10 +140,15 @@ Route::middleware('auth')->group(function () {
                 ->latest('completed_at')
                 ->get();
 
-            $course->load(['modules.lessons', 'assessments']);
+            $course->load([
+                'modules' => fn ($query) => $query->visible(),
+                'modules.lessons' => fn ($query) => $query->visible(),
+                'modules.lessons.materials',
+                'assessments',
+            ]);
 
             $completedModuleIds = Schema::hasTable('module_user')
-                ? auth()->user()->completedModules()->whereIn('modules.id', $course->modules()->pluck('id'))->pluck('modules.id')
+                ? auth()->user()->completedModules()->whereIn('modules.id', $course->modules->pluck('id'))->pluck('modules.id')
                 : (Schema::hasTable('module_completions')
                     ? ModuleCompletion::where('user_id', auth()->id())
                         ->where('course_id', $course->id)
@@ -241,11 +247,18 @@ Route::middleware('auth')->group(function () {
                 ->where('course_id', $course->id)
                 ->firstOrFail();
 
-            $course->load(['modules.lessons', 'assessments']);
-            $module->load(['lessons']);
+            abort_if($module->is_hidden, 404);
+
+            $course->load([
+                'modules' => fn ($query) => $query->visible(),
+                'modules.lessons' => fn ($query) => $query->visible(),
+                'modules.lessons.materials',
+                'assessments',
+            ]);
+            $module->load(['lessons' => fn ($query) => $query->visible(), 'lessons.materials']);
 
             $completedModuleIds = Schema::hasTable('module_user')
-                ? auth()->user()->completedModules()->whereIn('modules.id', $course->modules()->pluck('id'))->pluck('modules.id')
+                ? auth()->user()->completedModules()->whereIn('modules.id', $course->modules->pluck('id'))->pluck('modules.id')
                 : (Schema::hasTable('module_completions')
                     ? ModuleCompletion::where('user_id', auth()->id())
                         ->where('course_id', $course->id)
@@ -329,12 +342,28 @@ Route::middleware('auth')->group(function () {
         Route::get('organization', [OrganizationController::class, 'show'])->name('organization.show');
         Route::resource('courses', CourseController::class);
         Route::post('courses/{course}/bundle', [CourseController::class, 'uploadBundle'])->name('courses.bundle.upload');
+        Route::post('courses/{course}/cover', [CourseController::class, 'uploadCover'])->name('courses.cover.upload');
+        Route::put('courses/{course}/cover', [CourseController::class, 'updateCover'])->name('courses.cover.update');
+        Route::delete('courses/{course}/cover', [CourseController::class, 'removeCover'])->name('courses.cover.remove');
         Route::post('courses/{course}/deploy', [CourseController::class, 'deploy'])->name('courses.deploy');
         Route::post('courses/{course}/assign-instructor', [CourseController::class, 'assignInstructor'])->name('courses.assign-instructor');
+        Route::get('courses/{course}/modules/{module}/preview', [ModuleController::class, 'preview'])
+            ->scopeBindings()
+            ->name('courses.modules.preview');
         Route::resource('courses.modules', ModuleController::class)
             ->only(['store', 'edit', 'update', 'destroy']);
+        Route::post('courses/{course}/modules/{module}/lessons/{lesson}/materials', [LessonMaterialController::class, 'store'])
+            ->name('courses.modules.lessons.materials.store');
+        Route::put('courses/{course}/modules/{module}/lessons/{lesson}/materials/{material}', [LessonMaterialController::class, 'update'])
+            ->name('courses.modules.lessons.materials.update');
+        Route::delete('courses/{course}/modules/{module}/lessons/{lesson}/materials/{material}', [LessonMaterialController::class, 'destroy'])
+            ->name('courses.modules.lessons.materials.destroy');
         Route::resource('courses.modules.lessons', LessonController::class)
             ->only(['store', 'update', 'destroy']);
+        Route::delete('courses/{course}/modules/{module}/assessments', [App\Http\Controllers\Staff\AssessmentController::class, 'destroyForModule'])
+            ->name('courses.modules.assessments.destroy-all');
+        Route::delete('courses/{course}/assessments', [App\Http\Controllers\Staff\AssessmentController::class, 'destroyAll'])
+            ->name('courses.assessments.destroy-all');
         Route::resource('courses.assessments', App\Http\Controllers\Staff\AssessmentController::class)
             ->only(['index', 'store', 'update', 'destroy']);
     });

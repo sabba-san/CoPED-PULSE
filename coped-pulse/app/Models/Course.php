@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -28,6 +28,10 @@ class Course extends Model
         'cert_url',
         'bundle_title',
         'bundle_url',
+        'cover_image_url',
+        'cover_zoom',
+        'cover_x',
+        'cover_y',
         'whatsapp_group_url',
     ];
 
@@ -43,12 +47,12 @@ class Course extends Model
 
     public function hasBulkMaterial(): bool
     {
-        return !empty($this->bundle_url);
+        return ! empty($this->bundle_url);
     }
 
     public function hasCertification(): bool
     {
-        return !empty($this->cert_title);
+        return ! empty($this->cert_title);
     }
 
     public function instructor(): BelongsTo

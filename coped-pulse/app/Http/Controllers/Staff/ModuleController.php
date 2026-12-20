@@ -53,6 +53,36 @@ class ModuleController extends Controller
         );
     }
 
+    /**
+     * Normalise the Imbasan Kertas task. null keeps the built-in task; a disabled
+     * worksheet stores only the flag; blank accepted answers are dropped.
+     *
+     * @param  array<string, mixed>|null  $worksheet
+     * @return array<string, mixed>|null
+     */
+    private function cleanWorksheet(?array $worksheet): ?array
+    {
+        if ($worksheet === null) {
+            return null;
+        }
+
+        if (! $worksheet['enabled']) {
+            return ['enabled' => false];
+        }
+
+        return [
+            'enabled' => true,
+            'instruction' => trim($worksheet['instruction']),
+            'placeholder' => filled($worksheet['placeholder'] ?? null) ? trim($worksheet['placeholder']) : null,
+            'reference_url' => $worksheet['reference_url'] ?? null,
+            'accepted_answers' => collect($worksheet['accepted_answers'])
+                ->map(fn ($answer) => trim((string) $answer))
+                ->filter()
+                ->values()
+                ->all(),
+        ];
+    }
+
     public function store(StoreModuleRequest $request, Course $course)
     {
         if ($this->oversizedPost($request)) {
@@ -109,8 +139,12 @@ class ModuleController extends Controller
             $validated['media_url'] = '/storage/'.$filePath;
         }
 
+        if (array_key_exists('worksheet', $validated)) {
+            $validated['worksheet'] = $this->cleanWorksheet($validated['worksheet']);
+        }
+
         $module->update(
-            Arr::only($validated, ['title', 'description', 'content_type', 'media_url', 'interactive_modes'])
+            Arr::only($validated, ['title', 'description', 'content_type', 'media_url', 'interactive_modes', 'worksheet', 'notes_enabled', 'quizzes_enabled', 'is_hidden'])
             + $this->videoAttributes($validated)
         );
 
@@ -153,13 +187,48 @@ class ModuleController extends Controller
         $assessments = $course->assessments()->forModule($module->id)->get();
         $finalAssessments = $course->assessments()->final()->get();
         $course->load('assessments');
-        $module->load('lessons');
+        $module->load('lessons.materials');
 
         return Inertia::render('design_v1/Staff/Modules/Edit', [
             'course' => $course,
             'module' => $module,
             'assessments' => $assessments,
             'finalAssessments' => $finalAssessments,
+        ]);
+    }
+
+    /**
+     * Show a chapter exactly as a learner sees it, without any learner progress.
+     */
+    public function preview(Course $course, Module $module): Response
+    {
+        $this->authorize('update', $course);
+
+        abort_if($module->course_id !== $course->id, 404);
+
+        // Mirror the learner's view: hidden topics and subtopics are left out, except the topic being previewed.
+        $course->load([
+            'modules' => fn ($query) => $query->where(fn ($q) => $q->visible()->orWhere('id', $module->id)),
+            'modules.lessons' => fn ($query) => $query->visible(),
+            'modules.lessons.materials',
+            'assessments',
+        ]);
+
+        return Inertia::render('design_v1/Learner/Course/Learn', [
+            'course' => $course,
+            'initialTab' => 'course',
+            'enrollment' => null,
+            'completedModuleIds' => [],
+            'completedLessonIds' => [],
+            'todayCount' => 0,
+            'dailyGoal' => 3,
+            'notes' => [],
+            'feedback' => [],
+            'chatMessages' => [],
+            'stats' => [],
+            'completedEnrollments' => [],
+            'preview' => true,
+            'previewModuleId' => $module->id,
         ]);
     }
 }

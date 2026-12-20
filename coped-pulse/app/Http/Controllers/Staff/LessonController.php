@@ -112,7 +112,7 @@ class LessonController extends Controller
         $this->storeUploadedFile($request, $validated);
 
         $lesson->update($this->existingColumns(
-            Arr::only($validated, ['title', 'content', 'content_type', 'content_url', 'transcript'])
+            Arr::only($validated, ['title', 'content', 'content_type', 'content_url', 'transcript', 'is_hidden'])
         ));
 
         $this->postForumPrompt($request, $module, $lesson->refresh());

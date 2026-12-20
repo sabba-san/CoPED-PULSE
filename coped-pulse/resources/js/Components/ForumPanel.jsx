@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
 
 const POLL_MS = 15000;
 
@@ -59,6 +60,7 @@ export default function ForumPanel({ courseId, moduleId, lessonId = null, title 
     const [replyTo, setReplyTo] = useState(null);
     const [sending, setSending] = useState(false);
     const textareaRef = useRef(null);
+    const [ask, confirmDialog] = useConfirmDialog();
 
     const query = new URLSearchParams({ module_id: moduleId, ...(lessonId ? { lesson_id: lessonId } : {}) }).toString();
     const baseUrl = route('courses.forum.posts.index', courseId);
@@ -116,8 +118,7 @@ export default function ForumPanel({ courseId, moduleId, lessonId = null, title 
         }
     };
 
-    const remove = async (post) => {
-        if (!window.confirm('Delete this message?')) return;
+    const deletePost = async (post) => {
         try {
             const res = await fetch(route('courses.forum.posts.destroy', [courseId, post.id]), {
                 method: 'DELETE',
@@ -131,6 +132,14 @@ export default function ForumPanel({ courseId, moduleId, lessonId = null, title 
         }
     };
 
+    const remove = (post) =>
+        ask({
+            title: 'Delete message?',
+            message: 'This message will be removed for everyone. This cannot be undone.',
+            confirmLabel: 'Delete message',
+            onConfirm: () => deletePost(post),
+        });
+
     const startReply = (post) => {
         setReplyTo(post);
         textareaRef.current?.focus();
@@ -141,6 +150,7 @@ export default function ForumPanel({ courseId, moduleId, lessonId = null, title 
 
     return (
         <div className="bg-white rounded-md border-2 border-[#E5E7EB]">
+            {confirmDialog}
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-b-2 border-[#E5E7EB]">
                 <div className="flex items-center gap-2.5 min-w-0">
                     <div className="min-w-0">

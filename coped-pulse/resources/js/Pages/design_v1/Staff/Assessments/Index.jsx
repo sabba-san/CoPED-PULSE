@@ -1,6 +1,9 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import CourseBackLink from '@/Components/flat/CourseBackLink';
+import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
 import StaffLayout from '@/Layouts/design_v1/StaffLayout';
+import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
 import QuestionCard from '../Partials/QuestionCard';
 import QuestionEditForm from '../Partials/QuestionEditForm';
 import QuestionForm from '../Partials/QuestionForm';
@@ -10,13 +13,18 @@ export default function Index({ course, assessments = [] }) {
     const [editingId, setEditingId] = useState(null);
     const [editErrors, setEditErrors] = useState({});
     const [editSaving, setEditSaving] = useState(false);
+    const [ask, confirmDialog] = useConfirmDialog();
 
     const deleteQuiz = (assessment) => {
-        if (confirm('Delete this question?')) {
-            router.delete(route('staff.courses.assessments.destroy', [course.id, assessment.id]), {
-                preserveScroll: true,
-            });
-        }
+        ask({
+            title: 'Delete question?',
+            message: 'This final exam question will be removed. This cannot be undone.',
+            confirmLabel: 'Delete question',
+            onConfirm: () =>
+                router.delete(route('staff.courses.assessments.destroy', [course.id, assessment.id]), {
+                    preserveScroll: true,
+                }),
+        });
     };
 
     const startEdit = (q) => {
@@ -42,6 +50,7 @@ export default function Index({ course, assessments = [] }) {
     return (
         <StaffLayout>
             <Head title={`Final Quiz: ${course.title}`} />
+            {confirmDialog}
 
             <div className="max-w-4xl mx-auto space-y-8">
                 {flash?.success && (
@@ -51,14 +60,49 @@ export default function Index({ course, assessments = [] }) {
                 )}
 
                 <div>
-                    <Link
+                    <CourseBackLink
                         href={route('staff.courses.edit', course.id)}
-                        className="inline-flex items-center text-sm font-semibold text-[#10B981] hover:text-emerald-700 mb-4 transition-colors"
-                    >
-                        <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
-                        Back to Course
-                    </Link>
-                    <p className="text-xs font-bold text-[#10B981] uppercase tracking-wider">{course.title}</p>
+                        label="Back to Course"
+                    />
+
+                    <div className="mt-4 mb-6 overflow-hidden rounded-lg border-2 border-[#E5E7EB] bg-white">
+                        <div className="p-4 sm:p-5">
+                            <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
+                                <CourseLogoBadge
+                                    category={course.category_logo || 'general'}
+                                    size="tile"
+                                    courseId={course.id}
+                                    coverImage={course.cover_image_url}
+                                    coverZoom={course.cover_zoom}
+                                    coverX={course.cover_x}
+                                    coverY={course.cover_y}
+                                    className="hidden !h-28 !w-28 !shrink-0 !rounded-lg !border-0 !p-0 md:flex"
+                                />
+                                <div className="min-w-0 flex-1 space-y-1.5">
+                                    <h2 className="break-words font-display text-xl font-extrabold leading-snug text-[#111827] sm:text-2xl">
+                                        {course.title}
+                                    </h2>
+                                    <p className="text-[11px] font-bold text-[#64748B]">
+                                        {course.instructor?.name
+                                            ? `Instructed by ${course.instructor.name}`
+                                            : 'Instructed by Faculty Instructor'}
+                                    </p>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                                            course.status === 'published'
+                                                ? 'border-[#10B981] bg-[#ECFDF5] text-[#065F46]'
+                                                : 'border-[#D1D5DB] bg-[#F3F4F6] text-gray-700'
+                                        }`}>
+                                            {course.status === 'published' ? 'Published' : 'Draft'}
+                                        </span>
+                                        <span className="inline-flex items-center rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-bold text-[#1E40AF]">
+                                            {course.academic_year || '2026 / 2027'}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                     <h1 className="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight font-display">
                         Final Course Quiz
                     </h1>

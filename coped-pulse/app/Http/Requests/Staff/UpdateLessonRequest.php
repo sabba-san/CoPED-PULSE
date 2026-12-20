@@ -20,6 +20,7 @@ class UpdateLessonRequest extends FormRequest
             'content_url' => ['sometimes', 'nullable', 'string', 'max:2048'],
             'file' => ['sometimes', 'nullable', 'file', 'mimes:mp4,mov,webm,m4v,pdf,doc,docx,ppt,pptx', 'max:15360'],
             'transcript' => ['sometimes', 'nullable', 'string', 'max:50000'],
+            'is_hidden' => ['sometimes', 'boolean'],
             'post_first_message' => ['sometimes', 'boolean'],
         ];
     }

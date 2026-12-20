@@ -85,7 +85,20 @@ export default function QuestionForm({ course, moduleId = null, allowAddAnother 
                 {errors.correct_option && <p className="mt-1 text-red-600 text-xs font-bold">{errors.correct_option}</p>}
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex items-center justify-between gap-2 pt-2">
+                {onDone ? (
+                    <button
+                        type="button"
+                        disabled={processing}
+                        onClick={onDone}
+                        className="px-4 py-2.5 text-xs font-bold text-[#111827] bg-white hover:bg-[#F3F4F6] border-2 border-[#E5E7EB] rounded-md transition-colors disabled:opacity-50"
+                    >
+                        Cancel
+                    </button>
+                ) : (
+                    <span />
+                )}
+                <div className="flex justify-end gap-2">
                 {allowAddAnother && (
                     <button
                         type="button"
@@ -99,10 +112,11 @@ export default function QuestionForm({ course, moduleId = null, allowAddAnother 
                 <button
                     type="submit"
                     disabled={processing}
-                    className="px-5 py-2.5 text-xs font-bold text-white bg-[#111827] hover:bg-gray-800 rounded-md transition-transform active:scale-[0.98] disabled:opacity-50"
+                    className="px-5 py-2.5 text-xs font-bold text-white bg-[#10B981] hover:bg-[#059669] rounded-md transition-transform active:scale-[0.98] disabled:opacity-50"
                 >
                     {processing ? 'Saving...' : allowAddAnother ? 'Save & Done' : 'Add Question'}
                 </button>
+                </div>
             </div>
         </form>
     );

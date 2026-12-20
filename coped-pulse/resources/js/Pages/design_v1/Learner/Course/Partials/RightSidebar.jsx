@@ -1,5 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
 import { fileNameFromUrl, isVideoUrl, safeUrl } from '@/Utils/mediaUtils';
 
 const extOf = (url) => (String(url).split('?')[0].split('.').pop() || '').toLowerCase();
@@ -34,15 +35,21 @@ export default function RightSidebar({
         });
     };
 
+    const [ask, confirmDialog] = useConfirmDialog();
+
     const clear = () => {
         if (!data.content && !initialNote) return;
-        if (confirm('Delete this note?')) {
-            router.delete(route('learner.course.module.note.destroy', [course.id, module.id]), {
-                preserveScroll: true,
-                preserveState: true,
-                onSuccess: () => setData('content', ''),
-            });
-        }
+        ask({
+            title: 'Delete note?',
+            message: 'Your note for this chapter will be removed. This cannot be undone.',
+            confirmLabel: 'Delete note',
+            onConfirm: () =>
+                router.delete(route('learner.course.module.note.destroy', [course.id, module.id]), {
+                    preserveScroll: true,
+                    preserveState: true,
+                    onSuccess: () => setData('content', ''),
+                }),
+        });
     };
 
     const files = [
@@ -66,6 +73,7 @@ export default function RightSidebar({
 
     return (
         <aside id="study-sidebar" className="bg-white rounded-md border-2 border-[#E5E7EB] overflow-hidden h-fit xl:sticky xl:top-20" aria-label="Study sidebar">
+            {confirmDialog}
             <div className="grid grid-cols-2 p-1.5 gap-1 bg-[#F9FAFB] border-b-2 border-[#E5E7EB]" role="tablist">
                 {['notes', 'files'].map((t) => (
                     <button
