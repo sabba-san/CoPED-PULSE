@@ -35,6 +35,19 @@ import { getAssignmentsForCourse, getRequiredAssignmentStatus, getSubmission, us
 import { SegmentedTabs } from './instructor/instructorUi';
 import { Confetti } from '../components/Confetti';
 import {
+  PASS_MARK,
+  MIN_SCORED_QUESTIONS,
+  getCourseLevel,
+  getStagesForCourse,
+  computeModuleProgressPct,
+} from '../config/learningConfig';
+import {
+  getCourseJourney,
+  saveModuleScore,
+  saveQuizDraft,
+  useJourneyVersion,
+} from '../data/journeyStore';
+import {
   isSchoolFunCourse,
   KidsDialogueStage,
   KidsMiniBuddy,
@@ -182,41 +195,115 @@ export function LessonPlayer({
   const [bizPrice, setBizPrice] = useState(20);
   const [bizUnits, setBizUnits] = useState(20);
 
-  // Paper-Scan & Quiz states
+  // Paper-Scan & Quiz states (persisted per module via journeyStore for exact mid-quiz resume)
+  const journeyVersion = useJourneyVersion();
+  const ownerEmail = isAuthenticated ? user?.email || null : null;
+  const courseLevel = getCourseLevel(course);
+  const isKidsOnly = courseLevel === 'kids';
+  const isSchool = courseLevel === 'kids' || courseLevel === 'teen';
+  const stageTabs = useMemo(() => getStagesForCourse(course, lang, t), [course, lang, t]);
+  const validStageKeys = useMemo(() => stageTabs.map((st) => st.key), [stageTabs]);
+
   const [worksheetMode, setWorksheetMode] = useState('idle');
   const [uploadedName, setUploadedName] = useState('');
+  const [queueIds, setQueueIds] = useState(null);
   const [quizIndex, setQuizIndex] = useState(0);
   const [answersByQId, setAnswersByQId] = useState({});
   const [eliminatedByQId, setEliminatedByQId] = useState({});
+  const [hintRevealedByQId, setHintRevealedByQId] = useState({});
+  const [attemptNumber, setAttemptNumber] = useState(1);
+  const [usedRemoveWrong, setUsedRemoveWrong] = useState(false);
   const [quizSubmitted, setQuizSubmitted] = useState(false);
-  // 'lesson' (the 4 stages) | 'tasks' (assignments + topic discussion) | 'qna'
-  const [section, setSection] = useState(initialSection || 'lesson');
+  // 'lesson' | 'tasks' | 'qna' (tasks/qna hidden for kids)
+  const [section, setSection] = useState(
+    isKidsOnly ? 'lesson' : initialSection || 'lesson'
+  );
 
   const fileInputRef = useRef(null);
+  const draftHydratedModRef = useRef(null);
 
   useEffect(() => {
     setModuleIndex(initialModuleIndex);
     setLessonIndex(0);
-    setStage(initialStage ?? node?.stage ?? 0);
-    setSection(initialSection || 'lesson');
+    const rawStage = initialStage ?? node?.stage ?? 0;
+    const safeStage = validStageKeys.includes(rawStage) ? rawStage : validStageKeys[0];
+    setStage(safeStage);
+    setSection(isKidsOnly ? 'lesson' : initialSection || 'lesson');
     setShowTranscript(false);
     setShowCommercialConfirm(false);
-  }, [course?.id, initialModuleIndex, initialStage, node?.stage, initialSection]);
+  }, [course?.id, initialModuleIndex, initialStage, node?.stage, initialSection, isKidsOnly, validStageKeys]);
 
+  // Hydrate personal note + saved mid-quiz draft whenever active module changes
   useEffect(() => {
     setLessonIndex(0);
     setShowTranscript(false);
-    setQuizIndex(0);
-    setAnswersByQId({});
-    setEliminatedByQId({});
-    setQuizSubmitted(false);
     setNoteSavedBadge(false);
     try {
       setPersonalNote(localStorage.getItem(noteStorageKey) || '');
     } catch {
       setPersonalNote('');
     }
-  }, [noteStorageKey]);
+    const modId = activeModule?.id;
+    const saved = modId
+      ? getCourseJourney(ownerEmail, course?.id)?.quizDraftByModule?.[modId]
+      : null;
+    if (saved) {
+      setQueueIds(Array.isArray(saved.queueIds) && saved.queueIds.length > 0 ? saved.queueIds : null);
+      setQuizIndex(typeof saved.quizIndex === 'number' ? saved.quizIndex : 0);
+      setAnswersByQId(saved.answersByQId || {});
+      setEliminatedByQId(saved.eliminatedByQId || {});
+      setHintRevealedByQId(saved.hintRevealedByQId || {});
+      setAttemptNumber(typeof saved.attemptNumber === 'number' ? saved.attemptNumber : 1);
+      setUsedRemoveWrong(Boolean(saved.usedRemoveWrong));
+      setQuizSubmitted(Boolean(saved.quizSubmitted));
+    } else {
+      setQueueIds(null);
+      setQuizIndex(0);
+      setAnswersByQId({});
+      setEliminatedByQId({});
+      setHintRevealedByQId({});
+      setAttemptNumber(1);
+      setUsedRemoveWrong(false);
+      setQuizSubmitted(false);
+    }
+    draftHydratedModRef.current = modId || null;
+  }, [noteStorageKey, activeModule?.id, course?.id, ownerEmail]);
+
+  // Persist mid-quiz draft on every change so Android Back & app close never lose answers
+  useEffect(() => {
+    const modId = activeModule?.id;
+    if (!modId || draftHydratedModRef.current !== modId) return;
+    const hasActivity =
+      quizIndex > 0 ||
+      Object.keys(answersByQId).length > 0 ||
+      Object.keys(eliminatedByQId).length > 0 ||
+      Object.keys(hintRevealedByQId).length > 0 ||
+      attemptNumber > 1 ||
+      quizSubmitted;
+    if (!hasActivity) return;
+    saveQuizDraft(ownerEmail, course?.id, modId, {
+      queueIds,
+      quizIndex,
+      answersByQId,
+      eliminatedByQId,
+      hintRevealedByQId,
+      attemptNumber,
+      usedRemoveWrong,
+      quizSubmitted,
+    });
+  }, [
+    ownerEmail,
+    course?.id,
+    activeModule?.id,
+    queueIds,
+    quizIndex,
+    answersByQId,
+    eliminatedByQId,
+    hintRevealedByQId,
+    attemptNumber,
+    usedRemoveWrong,
+    quizSubmitted,
+  ]);
 
   const handleNoteChange = (val) => {
     setPersonalNote(val);
@@ -230,21 +317,27 @@ export function LessonPlayer({
 
   const isCommercial = course.billingType !== 'free' && Number(course.price || 0) > 0;
 
-  const updateStage = (nextStage, overrideMod = null) => {
-    setStage(nextStage);
-    onStageChange?.(nextStage, overrideMod);
+  const updateStage = (nextStage, overrideMod = null, markCompletedStage = null) => {
+    const safeStage = validStageKeys.includes(nextStage) ? nextStage : validStageKeys[0];
+    setStage(safeStage);
+    onStageChange?.(safeStage, overrideMod, markCompletedStage);
   };
 
+  const currentStagePos = Math.max(0, validStageKeys.indexOf(stage));
+  const prevStageKey = currentStagePos > 0 ? validStageKeys[currentStagePos - 1] : null;
+  const nextStageKey =
+    currentStagePos < validStageKeys.length - 1 ? validStageKeys[currentStagePos + 1] : null;
+
   // Android back steps to the previous stage; on the first stage it falls through so App closes the lesson.
-  // Registered once (latest state via ref) so sheets opened later stay above it on the back stack.
+  // Mid-quiz draft is already persisted in journeyStore so Back never loses quiz answers.
   const stageBackRef = useRef(() => false);
   stageBackRef.current = () => {
     if (section !== 'lesson') {
       setSection('lesson');
       return true;
     }
-    if (stage === 0) return false;
-    updateStage(stage - 1);
+    if (prevStageKey === null) return false;
+    updateStage(prevStageKey);
     return true;
   };
   useEffect(() => pushBackHandler(() => stageBackRef.current()), []);
@@ -309,21 +402,45 @@ export function LessonPlayer({
     setWorksheetMode('uploaded');
   };
 
-  // Multi-question Quiz computations
-  const currentQuiz = activeQuizzes[quizIndex] || null;
+  // Multi-question Quiz computations (Group 3 rules)
+  const visibleQuizzes = useMemo(() => {
+    if (!Array.isArray(queueIds) || queueIds.length === 0) return activeQuizzes;
+    const set = new Set(queueIds);
+    const filtered = activeQuizzes.filter((q) => set.has(q.id));
+    return filtered.length > 0 ? filtered : activeQuizzes;
+  }, [activeQuizzes, queueIds]);
+
+  const safeQuizIndex = Math.min(quizIndex, Math.max(0, visibleQuizzes.length - 1));
+  const currentQuiz = visibleQuizzes[safeQuizIndex] || null;
   const selectedKeyForCurrent = currentQuiz ? answersByQId[currentQuiz.id] : null;
   const eliminatedKeyForCurrent = currentQuiz ? eliminatedByQId[currentQuiz.id] : null;
+  const hintRevealedForCurrent = currentQuiz ? Boolean(hintRevealedByQId[currentQuiz.id]) : false;
+
+  const isScoredQuiz = activeQuizzes.length >= MIN_SCORED_QUESTIONS;
+  const isLatihan = activeQuizzes.length > 0 && !isScoredQuiz;
+  const isProfessionalFinal = courseLevel === 'professional' && isUsingFinalAssessments;
+
   const correctCount = activeQuizzes.filter((q) => answersByQId[q.id] === q.correctKey).length;
-  const allAnswered = activeQuizzes.length > 0 && activeQuizzes.every((q) => Boolean(answersByQId[q.id]));
-  const isPerfectQuiz = activeQuizzes.length > 0 && correctCount === activeQuizzes.length;
+  const scorePct =
+    activeQuizzes.length > 0 ? Math.round((correctCount / activeQuizzes.length) * 100) : 0;
+  const allVisibleAnswered =
+    visibleQuizzes.length > 0 && visibleQuizzes.every((q) => Boolean(answersByQId[q.id]));
+  const isQuizPassed = isLatihan ? true : scorePct >= PASS_MARK;
+  const earnedExtraStar =
+    isScoredQuiz && scorePct === 100 && attemptNumber === 1 && !usedRemoveWrong;
 
   const handleSelectOption = (qId, optKey) => {
     if (eliminatedByQId[qId] === optKey) return;
     setAnswersByQId((prev) => ({ ...prev, [qId]: optKey }));
   };
 
-  const handleRequestQuizHint = () => {
-    if (!currentQuiz || quizSubmitted || eliminatedByQId[currentQuiz.id]) return;
+  const handleRevealConceptHint = () => {
+    if (!currentQuiz || quizSubmitted || !currentQuiz.conceptHint) return;
+    setHintRevealedByQId((prev) => ({ ...prev, [currentQuiz.id]: true }));
+  };
+
+  const handleRequestRemoveWrong = () => {
+    if (isProfessionalFinal || !currentQuiz || quizSubmitted || eliminatedByQId[currentQuiz.id]) return;
     const wrongOptions = (currentQuiz.options || []).filter(
       (opt) => opt.key !== currentQuiz.correctKey
     );
@@ -331,6 +448,7 @@ export function LessonPlayer({
     const preferred =
       wrongOptions.find((opt) => opt.key !== selectedKeyForCurrent) || wrongOptions[0];
     setEliminatedByQId((prev) => ({ ...prev, [currentQuiz.id]: preferred.key }));
+    setUsedRemoveWrong(true);
     if (selectedKeyForCurrent === preferred.key) {
       setAnswersByQId((prev) => {
         const next = { ...prev };
@@ -341,8 +459,8 @@ export function LessonPlayer({
   };
 
   const handlePrimaryAction = () => {
-    if (stage < 3) {
-      updateStage(stage + 1);
+    if (nextStageKey !== null) {
+      updateStage(nextStageKey, null, stage);
       return;
     }
 
@@ -353,10 +471,14 @@ export function LessonPlayer({
         return;
       }
       if (activeModule?.id) {
+        saveModuleScore(ownerEmail, course.id, activeModule.id, {
+          status: 'completed',
+          isPractice: false,
+          hasQuiz: false,
+        });
         onCompleteNode(course.id, activeModule.id);
       }
       if (willCompleteCourse) {
-        // App shows the certificate congrats sheet (or the pending-assignment notice).
         onClose();
       } else if (nextIncompleteIndex >= 0) {
         selectChapter(nextIncompleteIndex);
@@ -367,24 +489,36 @@ export function LessonPlayer({
     }
 
     if (!quizSubmitted) {
-      if (quizIndex < activeQuizzes.length - 1) {
-        setQuizIndex((i) => i + 1);
+      if (safeQuizIndex < visibleQuizzes.length - 1) {
+        setQuizIndex(safeQuizIndex + 1);
         return;
       }
       setQuizSubmitted(true);
+      if (activeModule?.id) {
+        saveModuleScore(ownerEmail, course.id, activeModule.id, {
+          status: isLatihan ? 'completed' : isQuizPassed ? 'passed' : 'failed',
+          isPractice: isLatihan,
+          hasQuiz: true,
+          scorePct: isScoredQuiz ? scorePct : null,
+          passed: isScoredQuiz ? isQuizPassed : false,
+          completed: isLatihan ? true : isQuizPassed,
+          extraStar: earnedExtraStar,
+          attemptNumber,
+        });
+      }
       return;
     }
 
-    if (isPerfectQuiz) {
+    if (isQuizPassed) {
       if (!isEnrolled) {
         handleEnrollClick();
         return;
       }
       if (activeModule?.id) {
+        saveQuizDraft(ownerEmail, course.id, activeModule.id, null);
         onCompleteNode(course.id, activeModule.id);
       }
       if (willCompleteCourse) {
-        // App shows the certificate congrats sheet (or the pending-assignment notice).
         onClose();
       } else if (nextIncompleteIndex >= 0) {
         selectChapter(nextIncompleteIndex);
@@ -392,34 +526,47 @@ export function LessonPlayer({
         onClose();
       }
     } else {
-      // Retry quiz
-      setAnswersByQId({});
+      // Retry: School returns ONLY wrong questions; Professional resets to a full new attempt
+      if (isSchool) {
+        const wrongIds = activeQuizzes
+          .filter((q) => answersByQId[q.id] !== q.correctKey)
+          .map((q) => q.id);
+        const keptAnswers = {};
+        activeQuizzes.forEach((q) => {
+          if (answersByQId[q.id] === q.correctKey) {
+            keptAnswers[q.id] = answersByQId[q.id];
+          }
+        });
+        setQueueIds(wrongIds.length > 0 ? wrongIds : null);
+        setAnswersByQId(keptAnswers);
+      } else {
+        setQueueIds(null);
+        setAnswersByQId({});
+      }
       setEliminatedByQId({});
+      setHintRevealedByQId({});
+      setAttemptNumber((n) => n + 1);
       setQuizIndex(0);
       setQuizSubmitted(false);
     }
   };
 
-  const stageTabs = [
-    { key: 0, label: t('lesson.stageConcept') },
-    { key: 1, label: t('lesson.stageLab') },
-    { key: 2, label: t('lesson.stageNotes') },
-    { key: 3, label: t('lesson.stageQuiz') },
-  ];
+  const completedStagesForMod = useMemo(() => {
+    const j = getCourseJourney(ownerEmail, course?.id);
+    return j?.completedStagesByModule?.[activeModule?.id] || [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ownerEmail, course?.id, activeModule?.id, journeyVersion, stage]);
 
   const isChapterCompleted =
     Boolean(activeModule?.id && completedSet.has(activeModule.id)) ||
-    (stage === 3 && quizSubmitted && isPerfectQuiz);
+    (stage === 3 && quizSubmitted && isQuizPassed);
 
-  const answeredInActiveQuiz = activeQuizzes.filter((q) => Boolean(answersByQId[q.id])).length;
-  const quizAnswerRatio =
-    activeQuizzes.length > 0 ? answeredInActiveQuiz / activeQuizzes.length : 0;
-
-  const progressWidth = isChapterCompleted
-    ? '100%'
-    : stage < 3
-    ? `${((stage + 1) / 4) * 100}%`
-    : `${Math.min(95, Math.round(75 + quizAnswerRatio * 20))}%`;
+  const progressPct = computeModuleProgressPct({
+    completedStageKeys: completedStagesForMod,
+    validStageKeys,
+    modulePassed: isChapterCompleted,
+  });
+  const progressWidth = `${progressPct}%`;
 
   const isCurrentLabSolved =
     (labKind === 'python' && isPythonSolved) ||
@@ -431,7 +578,7 @@ export function LessonPlayer({
   const kidsMascotMood =
     stage === 3
       ? quizSubmitted
-        ? isPerfectQuiz
+        ? isQuizPassed
           ? 'correct'
           : 'retry'
         : 'quiz'
@@ -439,32 +586,45 @@ export function LessonPlayer({
       ? 'labSolved'
       : 'lesson';
 
+  const nextStageObj = stageTabs.find((st) => st.key === nextStageKey);
   const primaryCtaLabel =
-    stage === 0
-      ? t('lesson.toLab')
-      : stage === 1
-      ? t('lesson.toNotes')
-      : stage === 2
-      ? t('lesson.toQuiz')
+    nextStageObj
+      ? isKidsOnly
+        ? `${lang === 'ms' ? 'Ke' : 'Go to'} ${nextStageObj.label}`
+        : stage === 0
+        ? t('lesson.toLab')
+        : stage === 1
+        ? t('lesson.toNotes')
+        : t('lesson.toQuiz')
       : finalAssessmentLocked || activeQuizzes.length === 0
       ? !isEnrolled
         ? t('lesson.enrollToSave')
         : nextIncompleteIndex >= 0
-        ? t('lesson.nextChapter')
-        : t('lesson.finishChapter')
+        ? lang === 'ms'
+          ? 'Modul Seterusnya'
+          : 'Next Module'
+        : lang === 'ms'
+        ? 'Selesaikan Modul'
+        : 'Complete Module'
       : !quizSubmitted
-      ? quizIndex < activeQuizzes.length - 1
+      ? safeQuizIndex < visibleQuizzes.length - 1
         ? t('lesson.quizNextQuestion')
         : t('lesson.checkAnswer')
-      : isPerfectQuiz
+      : isQuizPassed
       ? !isEnrolled
         ? t('lesson.enrollToSave')
         : willCompleteCourse
         ? t('lesson.finishCourseGetCert')
         : nextIncompleteIndex >= 0
-        ? t('lesson.nextChapter')
-        : t('lesson.finishChapter')
-      : t('lesson.quizRetry');
+        ? lang === 'ms'
+          ? 'Modul Seterusnya'
+          : 'Next Module'
+        : lang === 'ms'
+        ? 'Selesai'
+        : 'Complete'
+      : lang === 'ms'
+      ? 'Cuba Semula'
+      : 'Retry Quiz';
 
   // Resolve primary video URL for the active sub-lesson (or module)
   const subLessonVideoUrl =
@@ -687,8 +847,8 @@ export function LessonPlayer({
         </div>
         )}
 
-        {/* Lesson | Tasks | Q&A (enrolled learners only; the stages stay as they were) */}
-        {isAuthenticated && isEnrolled && (
+        {/* Lesson | Tasks | Q&A (enrolled learners only; HIDDEN for Tahun 1-3 kids) */}
+        {isAuthenticated && isEnrolled && !isKidsOnly && (
           <SegmentedTabs
             ariaLabel={t('lesson.sectionsAria')}
             value={section}
@@ -713,11 +873,14 @@ export function LessonPlayer({
           />
         )}
 
-        {/* 4-Stage Tab Switcher */}
+        {/* Stage Tab Switcher: 3 tabs (Belajar -> Main -> Uji) for Kids, 4 tabs for Pro/Teen */}
         {section === 'lesson' && (
         <nav
           aria-label="Lesson stages"
-          className="grid grid-cols-4 gap-1 p-1 bg-[var(--bg-subtle)] rounded-xl"
+          data-testid="lesson-stage-tabs"
+          className={`grid gap-1 p-1 bg-[var(--bg-subtle)] rounded-xl ${
+            stageTabs.length === 3 ? 'grid-cols-3' : 'grid-cols-4'
+          }`}
         >
           {stageTabs.map((tab) => {
             const active = stage === tab.key;
@@ -1198,8 +1361,8 @@ print("Total =", total)`}
           </section>
         )}
 
-        {/* STAGE 2: NOTES & PAPER-SCAN */}
-        {section === 'lesson' && stage === 2 && (
+        {/* STAGE 2: NOTES & PAPER-SCAN (HIDDEN for Tahun 1-3 kids) */}
+        {section === 'lesson' && stage === 2 && !isKidsOnly && (
           <section className="flex flex-col gap-4 animate-card-rise">
             <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
               <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
@@ -1369,28 +1532,46 @@ print("Total =", total)`}
             ) : currentQuiz ? (
               <article className="bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--accent-text)] text-[11px] font-display font-semibold">
-                    {isUsingFinalAssessments ? t('lesson.finalAssessment') : t('lesson.moduleQuiz')}
+                  <span
+                    data-testid="quiz-mode-badge"
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-display font-semibold ${
+                      isLatihan
+                        ? 'bg-[var(--warm-tint)] text-[var(--warm-text)] border border-[var(--warm-border)]'
+                        : 'bg-[var(--bg-subtle)] text-[var(--accent-text)]'
+                    }`}
+                  >
+                    {isLatihan
+                      ? 'Latihan'
+                      : isUsingFinalAssessments
+                      ? t('lesson.finalAssessment')
+                      : t('lesson.moduleQuiz')}
                   </span>
-                  <span className="text-[12px] font-mono font-medium text-[var(--text-secondary)] tabular-nums">
-                    {t('lesson.quizCounter', { current: quizIndex + 1, total: activeQuizzes.length })}
+                  <span
+                    data-testid="quiz-counter"
+                    className="text-[12px] font-mono font-medium text-[var(--text-secondary)] tabular-nums"
+                  >
+                    {t('lesson.quizCounter', {
+                      current: safeQuizIndex + 1,
+                      total: visibleQuizzes.length,
+                    })}
                   </span>
                 </div>
 
                 {/* Question Dots Switcher */}
-                {activeQuizzes.length > 1 && (
+                {visibleQuizzes.length > 1 && (
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    {activeQuizzes.map((q, idx) => {
+                    {visibleQuizzes.map((q, idx) => {
                       const answered = Boolean(answersByQId[q.id]);
-                      const isCurrent = idx === quizIndex;
+                      const isCurrent = idx === safeQuizIndex;
                       const isRight = quizSubmitted && answersByQId[q.id] === q.correctKey;
                       const isWrong = quizSubmitted && answersByQId[q.id] !== q.correctKey;
                       return (
                         <button
                           key={q.id}
                           type="button"
+                          data-testid={`quiz-dot-${idx}`}
                           onClick={() => setQuizIndex(idx)}
-                          className={`w-7 h-7 rounded-lg font-mono text-[11px] font-bold transition-all ${
+                          className={`w-8 h-8 rounded-lg font-mono text-[11.5px] font-bold transition-all ${
                             isRight
                               ? 'bg-[var(--success)] text-white'
                               : isWrong
@@ -1409,7 +1590,10 @@ print("Total =", total)`}
                   </div>
                 )}
 
-                <p className="text-[15px] leading-relaxed font-medium text-[var(--text-primary)]">
+                <p
+                  data-testid="quiz-question-text"
+                  className="text-[15px] leading-relaxed font-medium text-[var(--text-primary)]"
+                >
                   {currentQuiz.question}
                 </p>
 
@@ -1422,97 +1606,181 @@ print("Total =", total)`}
                     const showWrongHighlight = quizSubmitted && selected && !isCorrectOpt;
 
                     return (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        disabled={quizSubmitted || isEliminated}
-                        data-eliminated={isEliminated ? 'true' : 'false'}
-                        onClick={() => handleSelectOption(currentQuiz.id, opt.key)}
-                        className={`pressable w-full min-h-[48px] p-3.5 rounded-xl flex items-center justify-between gap-2 text-left text-[13.5px] font-display transition-all ${
-                          showCorrectHighlight
-                            ? 'bg-[var(--success-tint)] ring-2 ring-[var(--success)] font-semibold text-[var(--text-primary)]'
-                            : showWrongHighlight
-                            ? 'bg-[var(--danger-tint)] ring-2 ring-[var(--danger)] font-semibold text-[var(--text-primary)]'
-                            : isEliminated
-                            ? 'bg-[var(--bg-subtle)]/40 text-[var(--text-muted)] line-through opacity-50 cursor-not-allowed'
-                            : selected
-                            ? 'bg-[var(--accent-tint)] ring-2 ring-[var(--accent-primary)] font-semibold text-[var(--text-primary)]'
-                            : 'bg-[var(--bg-subtle)]/80 hover:bg-[var(--bg-container)] font-medium text-[var(--text-primary)]'
-                        }`}
-                      >
-                        <span>
-                          {opt.key.toUpperCase()}. {opt.text}
-                        </span>
-                        {isEliminated && (
-                          <span className="px-2 py-0.5 rounded-full bg-[var(--accent-tint)] text-[10.5px] font-semibold text-[var(--accent-text)] no-underline shrink-0">
-                            {lang === 'ms' ? 'Dibuang' : 'Removed'}
+                      <div key={opt.key} className="flex flex-col gap-1">
+                        <button
+                          type="button"
+                          disabled={quizSubmitted || isEliminated}
+                          data-eliminated={isEliminated ? 'true' : 'false'}
+                          data-option-key={opt.key}
+                          onClick={() => handleSelectOption(currentQuiz.id, opt.key)}
+                          className={`pressable w-full min-h-[48px] p-3.5 rounded-xl flex items-center justify-between gap-2 text-left text-[13.5px] font-display transition-all ${
+                            showCorrectHighlight
+                              ? 'bg-[var(--success-tint)] ring-2 ring-[var(--success)] font-semibold text-[var(--text-primary)]'
+                              : showWrongHighlight
+                              ? 'bg-[var(--danger-tint)] ring-2 ring-[var(--danger)] font-semibold text-[var(--text-primary)]'
+                              : isEliminated
+                              ? 'bg-[var(--bg-subtle)]/40 text-[var(--text-muted)] line-through opacity-50 cursor-not-allowed'
+                              : selected
+                              ? 'bg-[var(--accent-tint)] ring-2 ring-[var(--accent-primary)] font-semibold text-[var(--text-primary)]'
+                              : 'bg-[var(--bg-subtle)]/80 hover:bg-[var(--bg-container)] font-medium text-[var(--text-primary)]'
+                          }`}
+                        >
+                          <span>
+                            {opt.key.toUpperCase()}. {opt.text}
                           </span>
+                          {isEliminated && (
+                            <span className="px-2 py-0.5 rounded-full bg-[var(--accent-tint)] text-[10.5px] font-semibold text-[var(--accent-text)] no-underline shrink-0">
+                              {lang === 'ms' ? 'Dibuang' : 'Removed'}
+                            </span>
+                          )}
+                          {showCorrectHighlight && (
+                            <CheckCircle size={20} weight="fill" className="text-[var(--success)] shrink-0" />
+                          )}
+                        </button>
+                        {quizSubmitted && opt.explanation && (
+                          <p
+                            data-testid={`quiz-explanation-${opt.key}`}
+                            className="px-3 text-[12px] leading-snug text-[var(--text-secondary)]"
+                          >
+                            {opt.explanation}
+                          </p>
                         )}
-                        {showCorrectHighlight && (
-                          <CheckCircle size={20} weight="fill" className="text-[var(--success)] shrink-0" />
-                        )}
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
 
-                {/* Inline Non-Overlapping Pulse & Owie Quiz Helper (School Mode only) */}
+                {/* Inline Non-Overlapping Pulse & Owie Quiz Helper (School Mode) */}
                 {isKidsCourse && (
                   <KidsQuizHelperBar
-                    course={course}
                     mood={kidsMascotMood}
                     lang={lang}
-                    canUseQuizHint={
+                    conceptHint={currentQuiz.conceptHint || ''}
+                    hintRevealed={hintRevealedForCurrent}
+                    onRevealConceptHint={handleRevealConceptHint}
+                    canRemoveWrong={
+                      !isProfessionalFinal &&
                       !finalAssessmentLocked &&
                       Boolean(currentQuiz) &&
                       !quizSubmitted &&
                       (currentQuiz?.options?.length || 0) > 2
                     }
-                    quizHintUsed={Boolean(eliminatedKeyForCurrent)}
-                    onRequestQuizHint={handleRequestQuizHint}
+                    removeWrongUsed={Boolean(eliminatedKeyForCurrent)}
+                    onRequestRemoveWrong={handleRequestRemoveWrong}
+                    isLatihan={isLatihan}
+                    extraStar={earnedExtraStar}
                   />
                 )}
 
-                {/* Result Summary Banner after submit */}
+                {/* Professional Concept Hint (ONLY shown if question.conceptHint is authored; NO answer removal!) */}
+                {!isKidsCourse && Boolean(currentQuiz.conceptHint) && !quizSubmitted && (
+                  hintRevealedForCurrent ? (
+                    <div
+                      data-testid="pro-concept-hint-box"
+                      className="rounded-xl bg-[var(--accent-tint)] px-3.5 py-2.5 text-[12.5px] text-[var(--accent-text)]"
+                    >
+                      {currentQuiz.conceptHint}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      data-testid="quiz-concept-hint-btn"
+                      onClick={handleRevealConceptHint}
+                      className="pressable self-start h-10 px-3.5 rounded-xl bg-[var(--bg-subtle)] text-[var(--accent-text)] font-display text-[12.5px] font-semibold"
+                    >
+                      {lang === 'ms' ? 'Petunjuk Konsep' : 'Concept Hint'}
+                    </button>
+                  )
+                )}
+
+                {/* Result Summary Card after submit (Group 3 & Step 7 rules) */}
                 {quizSubmitted && (
                   <div
                     role="status"
-                    className={`rounded-xl p-3.5 flex items-start gap-2.5 border ${
-                      isPerfectQuiz
+                    data-testid="quiz-result-card"
+                    data-quiz-mode={isLatihan ? 'latihan' : 'scored'}
+                    data-quiz-passed={isQuizPassed ? 'true' : 'false'}
+                    data-extra-star={earnedExtraStar ? 'true' : 'false'}
+                    className={`rounded-2xl p-4 flex flex-col gap-2 border ${
+                      isQuizPassed
                         ? 'bg-[var(--success-tint)] border-[var(--success-border)] text-[var(--success-text)]'
                         : 'bg-[var(--warm-tint)] border-[var(--warm-border)] text-[var(--warm-text)]'
                     }`}
                   >
-                    {isPerfectQuiz ? (
-                      <SealCheck size={19} weight="fill" className="shrink-0 mt-0.5" aria-hidden="true" />
-                    ) : (
-                      <WarningCircle size={19} weight="fill" className="shrink-0 mt-0.5" aria-hidden="true" />
-                    )}
-                    <div className="space-y-0.5 text-[13px]">
-                      <p className="font-display font-semibold">
-                        {isPerfectQuiz
-                          ? t('lesson.quizPerfectTitle')
-                          : t('lesson.quizPartialTitle', { score: correctCount, total: activeQuizzes.length })}
-                      </p>
-                      <p className="leading-relaxed opacity-90">
-                        {isPerfectQuiz
-                          ? t('lesson.quizPerfectBody', { total: activeQuizzes.length })
-                          : t('lesson.quizPartialBody')}
-                      </p>
+                    <div className="flex items-start gap-2.5">
+                      {isQuizPassed ? (
+                        <SealCheck size={20} weight="fill" className="shrink-0 mt-0.5" aria-hidden="true" />
+                      ) : (
+                        <WarningCircle size={20} weight="fill" className="shrink-0 mt-0.5" aria-hidden="true" />
+                      )}
+                      <div className="space-y-1 text-[13px] flex-1">
+                        {isLatihan ? (
+                          <>
+                            <p className="font-display font-bold">
+                              {lang === 'ms' ? 'Latihan Selesai' : 'Practice Completed'}
+                            </p>
+                            <p className="leading-relaxed opacity-90">
+                              {lang === 'ms'
+                                ? 'Latihan ringkas (< 5 soalan) selesai tanpa markah atau lencana lulus.'
+                                : 'Short practice (< 5 questions) completed without score, star, or pass badge.'}
+                            </p>
+                          </>
+                        ) : isQuizPassed ? (
+                          <>
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <p className="font-display font-bold">
+                                {lang === 'ms'
+                                  ? `Lulus · Skor ${scorePct}%`
+                                  : `Passed · Score ${scorePct}%`}
+                              </p>
+                              {earnedExtraStar && (
+                                <span
+                                  data-testid="quiz-extra-star-badge"
+                                  className="px-2 py-0.5 rounded-full bg-[#FEF08A] text-[#854D0E] text-[11px] font-display font-bold"
+                                >
+                                  ⭐ {lang === 'ms' ? 'Bintang Tambahan' : 'Extra Star'}
+                                </span>
+                              )}
+                            </div>
+                            <p className="leading-relaxed opacity-90">
+                              {lang === 'ms'
+                                ? `${correctCount}/${activeQuizzes.length} jawapan betul (markah lulus ${PASS_MARK}%).`
+                                : `${correctCount}/${activeQuizzes.length} correct (pass mark ${PASS_MARK}%).`}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="font-display font-bold">
+                              {lang === 'ms'
+                                ? `Skor ${scorePct}% · Belum Lulus (Perlu ${PASS_MARK}%)`
+                                : `Score ${scorePct}% · Not Passed Yet (Need ${PASS_MARK}%)`}
+                            </p>
+                            <p className="leading-relaxed opacity-90">
+                              {isSchool
+                                ? lang === 'ms'
+                                  ? 'Cuba semula tanpa had — hanya soalan yang salah akan kembali.'
+                                  : 'Unlimited retries — only the missed questions will return.'
+                                : lang === 'ms'
+                                ? 'Cuba semula tanpa had sebagai percubaan baharu.'
+                                : 'Unlimited retries as a fresh full attempt.'}
+                            </p>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
                 )}
 
-                {quizSubmitted && isPerfectQuiz && isEnrolled && (
+                {quizSubmitted && isQuizPassed && isEnrolled && (
                   willCompleteCourse || remainingCount === 0 ? (
                     <button
                       type="button"
                       onClick={() => {
                         if (activeModule?.id) {
+                          saveQuizDraft(ownerEmail, course.id, activeModule.id, null);
                           onCompleteNode(course.id, activeModule.id);
                         }
                         onClose();
-                        // A newly issued certificate gets the congrats sheet instead.
                         if (!willCompleteCourse) onOpenProfileCerts();
                       }}
                       className="pressable w-full h-11 rounded-xl bg-[var(--bg-subtle)] text-[var(--accent-text)] font-display text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"
@@ -1589,8 +1857,8 @@ print("Total =", total)`}
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
-            disabled={stage === 0}
-            onClick={() => updateStage(Math.max(0, stage - 1))}
+            disabled={prevStageKey === null}
+            onClick={() => prevStageKey !== null && updateStage(prevStageKey)}
             className="pressable h-11 px-4 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] font-display text-[13px] font-medium disabled:opacity-40"
           >
             {t('lesson.prevStage')}
@@ -1598,26 +1866,27 @@ print("Total =", total)`}
 
           <button
             type="button"
+            data-testid="lesson-primary-cta"
             disabled={
               stage === 3 &&
               !finalAssessmentLocked &&
-              activeQuizzes.length > 0 &&
+              visibleQuizzes.length > 0 &&
               !quizSubmitted &&
-              quizIndex === activeQuizzes.length - 1 &&
-              !allAnswered
+              safeQuizIndex === visibleQuizzes.length - 1 &&
+              !allVisibleAnswered
             }
             onClick={handlePrimaryAction}
             className={`pressable flex-1 h-11 rounded-xl text-white font-display text-[13.5px] font-semibold flex items-center justify-center gap-1.5 disabled:opacity-45 ${
-              stage === 3 && quizSubmitted && isPerfectQuiz
+              stage === 3 && quizSubmitted && isQuizPassed
                 ? 'bg-[var(--success)] hover:bg-[var(--success-dark)]'
                 : 'bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)]'
             }`}
           >
-            {stage === 3 && quizSubmitted && isPerfectQuiz && (
+            {stage === 3 && quizSubmitted && isQuizPassed && (
               <Check size={17} weight="bold" aria-hidden="true" />
             )}
             <span>{primaryCtaLabel}</span>
-            {!(stage === 3 && quizSubmitted && isPerfectQuiz) && (
+            {!(stage === 3 && quizSubmitted && isQuizPassed) && (
               <ArrowRight size={16} weight="bold" aria-hidden="true" />
             )}
           </button>
@@ -1787,7 +2056,7 @@ print("Total =", total)`}
         <KidsMiniBuddy course={course} mood={kidsMascotMood} lang={lang} />
       )}
 
-      {isKidsCourse && stage === 3 && quizSubmitted && isPerfectQuiz && <Confetti />}
+      {isKidsCourse && stage === 3 && quizSubmitted && isQuizPassed && isScoredQuiz && <Confetti />}
 
       <SpotlightTutorial active={ftueActive} onNext={onFtueNext} onSkip={onFtueSkip} />
     </div>

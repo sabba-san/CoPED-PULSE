@@ -697,28 +697,35 @@ export function KidsDialogueStage({ course, module, lang = 'en' }) {
 }
 
 /**
- * Quiz Stage: Non-overlapping inline Pulse & Owie Helper Bar.
- * Sits cleanly under the quiz choices — zero pop-up drawer covering Option D.
- * Only 1 clear action button ("Remove 1 wrong answer").
+ * Quiz Stage: Non-overlapping inline Pulse & Owie Helper Bar (Group 3 rules).
+ * - Strict conceptHint: ONLY shown when question.conceptHint is authored (NEVER derived!).
+ * - Step 1: "Petunjuk Konsep" (only if conceptHint exists).
+ * - Step 2: "Buang 1 jawapan salah" (never called 50/50; hidden on Professional Final Assessment).
  */
 export function KidsQuizHelperBar({
-  course,
   mood = 'quiz',
   lang = 'en',
-  canUseQuizHint = false,
-  quizHintUsed = false,
-  onRequestQuizHint,
+  conceptHint = '',
+  hintRevealed = false,
+  onRevealConceptHint,
+  canRemoveWrong = false,
+  removeWrongUsed = false,
+  onRequestRemoveWrong,
+  isLatihan = false,
+  extraStar = false,
 }) {
-  const facts = getCourseFunFacts(course, lang);
   const [tapPulse, setTapPulse] = useState(false);
   const { speak } = useSpeechHelper(lang);
+
+  const hasConceptHint = Boolean(conceptHint && String(conceptHint).trim());
+  const showRemoveBtn = canRemoveWrong && (!hasConceptHint || hintRevealed);
 
   const avatarMood =
     mood === 'correct'
       ? 'celebrate'
       : mood === 'retry'
       ? 'encourage'
-      : quizHintUsed
+      : hintRevealed || removeWrongUsed
       ? 'thinking'
       : tapPulse
       ? 'talking'
@@ -726,18 +733,30 @@ export function KidsQuizHelperBar({
 
   const message =
     mood === 'correct'
-      ? lang === 'ms'
-        ? 'Tepat 100%! Pulse & Owie bangga dengan kamu.'
-        : '100% right! Pulse & Owie are proud of you.'
+      ? isLatihan
+        ? lang === 'ms'
+          ? 'Latihan selesai! Pulse & Owie bangga dengan usaha kamu.'
+          : 'Practice complete! Pulse & Owie are proud of your effort.'
+        : extraStar
+        ? lang === 'ms'
+          ? '100% cubaan pertama! Kamu dapat Bintang Tambahan ⭐!'
+          : '100% on the first try! You earned an Extra Star ⭐!'
+        : lang === 'ms'
+        ? 'Tahniah, lulus! Sedia untuk modul seterusnya?'
+        : 'Well done, passed! Ready for the next module?'
       : mood === 'retry'
       ? lang === 'ms'
-        ? 'Hampir tepat. Cuba lagi — Owie boleh bantu.'
-        : 'Almost there. Try again — Owie can help.'
-      : quizHintUsed
-      ? facts[0]
+        ? 'Hampir tepat. Soalan yang salah akan kembali — cuba lagi!'
+        : 'Almost there. Missed questions will return — try again!'
+      : hintRevealed && hasConceptHint
+      ? conceptHint
+      : removeWrongUsed
+      ? lang === 'ms'
+        ? '1 jawapan salah telah dibuang. Pilih jawapan terbaik!'
+        : '1 wrong answer removed. Pick your best choice!'
       : lang === 'ms'
-      ? 'Perlukan petunjuk? Owie boleh buang 1 jawapan salah.'
-      : 'Need a hint? Owie can remove 1 wrong answer.';
+      ? 'Perlukan bantuan? Pulse & Owie sedia membantu.'
+      : 'Need a hand? Pulse & Owie are here to help.';
 
   const handleTapAvatar = () => {
     setTapPulse(true);
@@ -746,10 +765,7 @@ export function KidsQuizHelperBar({
   };
 
   return (
-    <div
-      data-testid="kids-quiz-helper"
-      className="kids-bezel-shell"
-    >
+    <div data-testid="kids-quiz-helper" className="kids-bezel-shell">
       <div className="kids-bezel-core p-3 space-y-2.5">
         <div
           role="button"
@@ -772,27 +788,41 @@ export function KidsQuizHelperBar({
           </p>
         </div>
 
-        {canUseQuizHint && (
+        {/* Step 1: Concept Hint (ONLY shown when question.conceptHint is authored) */}
+        {hasConceptHint && !hintRevealed && mood === 'quiz' && (
           <button
             type="button"
-            disabled={quizHintUsed}
-            onClick={onRequestQuizHint}
+            onClick={onRevealConceptHint}
+            data-testid="quiz-concept-hint-btn"
+            className="pressable w-full h-11 px-4 rounded-xl bg-[var(--accent-tint)] text-[var(--accent-text)] font-display text-[13px] font-semibold inline-flex items-center justify-center gap-2"
+          >
+            <Lightbulb size={17} weight="fill" aria-hidden="true" />
+            <span>{lang === 'ms' ? 'Petunjuk Konsep' : 'Concept Hint'}</span>
+          </button>
+        )}
+
+        {/* Step 2: Remove 1 wrong answer (never called 50/50) */}
+        {showRemoveBtn && mood === 'quiz' && (
+          <button
+            type="button"
+            disabled={removeWrongUsed}
+            onClick={onRequestRemoveWrong}
             data-testid="kids-hint-btn"
             className={`pressable w-full h-11 px-4 rounded-xl font-display text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors ${
-              quizHintUsed
+              removeWrongUsed
                 ? 'bg-[var(--success-tint)] text-[var(--success-text)]'
                 : 'bg-[var(--accent-tint)] text-[var(--accent-text)] hover:bg-[var(--accent-primary)] hover:text-white'
             }`}
           >
-            {quizHintUsed && <CheckCircle size={17} weight="fill" aria-hidden="true" />}
+            {removeWrongUsed && <CheckCircle size={17} weight="fill" aria-hidden="true" />}
             <span>
-              {quizHintUsed
+              {removeWrongUsed
                 ? lang === 'ms'
                   ? '1 jawapan salah dibuang'
                   : '1 wrong answer removed'
                 : lang === 'ms'
                 ? 'Buang 1 jawapan salah'
-                : 'Remove 1 wrong answer'}
+                : 'Buang 1 jawapan salah'}
             </span>
           </button>
         )}
