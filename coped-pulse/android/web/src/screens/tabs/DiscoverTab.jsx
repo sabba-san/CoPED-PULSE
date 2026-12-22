@@ -38,7 +38,6 @@ function getCourseCategory(course) {
 const PROFESSIONAL_CHIPS = [
   { id: 'all', key: 'catalog.filterAll' },
   { id: 'ai', key: 'catalog.filterAi' },
-  { id: 'data', key: 'catalog.filterData' },
   { id: 'lead', key: 'catalog.filterLead' },
   { id: 'free', key: 'catalog.filterFree' },
 ];
@@ -84,8 +83,8 @@ export function DiscoverTab({
   const showSpotlight =
     audienceTrack === 'professional' &&
     !normalizedQuery &&
-    (activeFilter === 'all' || activeFilter === 'ai') &&
     Boolean(spotlightCourse) &&
+    (activeFilter === 'all' || activeFilter === getCourseCategory(spotlightCourse)) &&
     filteredCourses.some((c) => c.id === spotlightCourse.id);
 
   const listCourses = useMemo(() => {

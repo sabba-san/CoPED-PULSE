@@ -14,7 +14,8 @@ import { COURSES, SEARCHABLE_TOPICS } from './curriculum';
  * re-renders on every commit via `useCourseStoreVersion()`.
  */
 
-const STORE_KEY = 'coped_pulse_courses_v2';
+const STORE_KEY = 'coped_pulse_courses_v3';
+const PREV_STORE_KEY = 'coped_pulse_courses_v2';
 const LEGACY_STORE_KEY = 'coped_pulse_course_store_v1';
 
 // Pristine copy of bundled courses, captured before any in-place mutation.
@@ -223,6 +224,7 @@ function loadCourses() {
 function persist(courses) {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify({ courses }));
+    localStorage.removeItem(PREV_STORE_KEY);
     localStorage.removeItem(LEGACY_STORE_KEY);
   } catch {
     // quota errors: keep in-memory state so the session still works

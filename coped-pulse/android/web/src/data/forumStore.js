@@ -13,14 +13,14 @@ import { useSyncExternalStore } from 'react';
  * Viewer: { name, email, role: 'instructor' | 'learner' }
  */
 
-const STORE_KEY = 'coped_pulse_forums_v1';
+const STORE_KEY = 'coped_pulse_forums_v2';
 
 export const FORUM_TYPES = ['standard', 'qanda', 'single'];
 
 const SEED_FORUMS = [
   {
-    id: 'forum-seed-ann-18',
-    courseId: 'web-18',
+    id: 'forum-seed-ann-16',
+    courseId: 'web-16',
     moduleId: null,
     type: 'announcements',
     title: 'Announcements',
@@ -30,12 +30,12 @@ const SEED_FORUMS = [
     createdAt: '2026-12-01T01:00:00.000Z',
     topics: [
       {
-        id: 'topic-seed-ann-18',
+        id: 'topic-seed-ann-16',
         authorName: 'Irdina Athielia',
         authorEmail: '',
         authorRole: 'instructor',
-        title: 'Welcome to the course',
-        body: 'Start with Module 1 this week. The RAG lab opens on Friday, so bring one PDF from your department to practise with.',
+        title: 'Welcome to CAPM® Exam Preparation',
+        body: 'Review the 4 official PMI CAPM® exam domains in the syllabus. Pilot slides and practice question banks will be uploaded in Phase 2.',
         pinned: true,
         locked: false,
         endorsedPostId: null,
@@ -45,44 +45,8 @@ const SEED_FORUMS = [
     ],
   },
   {
-    id: 'forum-seed-gen-18',
-    courseId: 'web-18',
-    moduleId: null,
-    type: 'standard',
-    title: 'General discussion',
-    description: 'Share use cases, tips and questions with your classmates.',
-    locked: false,
-    visible: true,
-    createdAt: '2026-12-01T01:05:00.000Z',
-    topics: [
-      {
-        id: 'topic-seed-gen-18',
-        authorName: 'Nurul Izzah',
-        authorEmail: 'nurul.izzah@uum.edu.my',
-        authorRole: 'learner',
-        title: 'Which prompt pattern worked best for you?',
-        body: 'I found that giving the model a short role and two examples improved my summaries a lot. What about you?',
-        pinned: false,
-        locked: false,
-        endorsedPostId: null,
-        createdAt: '2026-12-03T08:20:00.000Z',
-        posts: [
-          {
-            id: 'post-seed-gen-18-1',
-            parentId: null,
-            authorName: 'Hakim Zulkifli',
-            authorEmail: 'hakim.z@jlm.gov.my',
-            authorRole: 'learner',
-            body: 'Asking for a checklist before the final answer helped me catch mistakes.',
-            createdAt: '2026-12-03T10:02:00.000Z',
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'forum-seed-ann-15',
-    courseId: 'web-15',
+    id: 'forum-seed-ann-25',
+    courseId: 'web-25',
     moduleId: null,
     type: 'announcements',
     title: 'Announcements',
@@ -92,12 +56,12 @@ const SEED_FORUMS = [
     createdAt: '2026-12-02T02:00:00.000Z',
     topics: [
       {
-        id: 'topic-seed-ann-15',
-        authorName: 'UUM CoPED',
+        id: 'topic-seed-ann-25',
+        authorName: 'Irdina Athielia',
         authorEmail: '',
         authorRole: 'instructor',
-        title: 'Final assessment is open-book',
-        body: 'You may refer to your notes during the final assessment. It can be attempted offline and syncs when you reconnect.',
+        title: 'Welcome to Vibe Coding',
+        body: 'Start with Module 1 to explore AI-assisted prototyping workflows. Full labs and exercises will be added in upcoming updates.',
         pinned: true,
         locked: false,
         endorsedPostId: null,

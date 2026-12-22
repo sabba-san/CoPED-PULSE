@@ -9,16 +9,12 @@ import { isInstructorRole } from './demoAccounts';
 const REPLIES_STORAGE_KEY = 'coped_pulse_instructor_replies_v1';
 
 export const DEMO_ENROLLMENTS = [
-  { id: 'de-1', name: 'Aiman Syafiq', email: 'aiman.syafiq@uum.edu.my', courseId: 'web-18', progressPct: 100, payment: null, enrolledAt: '2026-11-18T09:12:00.000Z', completedAt: '2026-12-04T10:20:00.000Z' },
-  { id: 'de-2', name: 'Nurul Izzah', email: 'nurul.izzah@uum.edu.my', courseId: 'web-18', progressPct: 67, payment: null, enrolledAt: '2026-11-24T02:40:00.000Z' },
-  { id: 'de-3', name: 'Hakim Zulkifli', email: 'hakim.z@jlm.gov.my', courseId: 'web-15', progressPct: 33, payment: { method: 'fpx', amount: 150 }, enrolledAt: '2026-12-02T06:05:00.000Z' },
-  { id: 'de-4', name: 'Siti Mariam', email: 'siti.mariam@jlm.gov.my', courseId: 'web-15', progressPct: 100, payment: { method: 'card', amount: 150 }, enrolledAt: '2026-11-10T03:30:00.000Z', completedAt: '2026-11-29T08:10:00.000Z' },
+  { id: 'de-1', name: 'Aiman Syafiq', email: 'aiman.syafiq@uum.edu.my', courseId: 'web-25', progressPct: 50, payment: null, enrolledAt: '2026-11-18T09:12:00.000Z' },
+  { id: 'de-2', name: 'Nurul Izzah', email: 'nurul.izzah@uum.edu.my', courseId: 'web-25', progressPct: 25, payment: null, enrolledAt: '2026-11-24T02:40:00.000Z' },
   { id: 'de-5', name: 'Daniel Lim', email: 'daniel.lim@gmail.com', courseId: 'web-16', progressPct: 0, payment: { method: 'ewallet', amount: 199 }, enrolledAt: '2026-12-06T13:45:00.000Z' },
-  { id: 'de-6', name: 'Farah Hanim', email: 'farah.hanim@uum.edu.my', courseId: 'web-16', progressPct: 67, payment: { method: 'duitnow', amount: 199 }, enrolledAt: '2026-11-21T01:15:00.000Z' },
-  { id: 'de-7', name: 'Puan Rohana', email: 'rohana@moe.gov.my', courseId: 'web-17', progressPct: 50, payment: null, enrolledAt: '2026-11-28T07:00:00.000Z' },
+  { id: 'de-6', name: 'Farah Hanim', email: 'farah.hanim@uum.edu.my', courseId: 'web-16', progressPct: 50, payment: { method: 'duitnow', amount: 199 }, enrolledAt: '2026-11-21T01:15:00.000Z' },
   { id: 'de-8', name: 'Amirul Hakim', email: 'amirul.h@moe-dl.edu.my', courseId: 'web-19', progressPct: 100, payment: null, enrolledAt: '2026-11-15T04:25:00.000Z', completedAt: '2026-12-05T05:50:00.000Z' },
   { id: 'de-9', name: 'Iman Sofea', email: 'iman.sofea@moe-dl.edu.my', courseId: 'web-20', progressPct: 33, payment: null, enrolledAt: '2026-12-03T11:00:00.000Z' },
-  { id: 'de-10', name: 'Kavitha Raj', email: 'kavitha.raj@uum.edu.my', courseId: 'web-14', progressPct: 67, payment: null, enrolledAt: '2026-12-01T09:30:00.000Z' },
 ];
 
 export function isCourseOwnedBy(course, user) {

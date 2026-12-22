@@ -1,954 +1,15 @@
 [
   {
-    "id": "web-18",
-    "dbId": 18,
-    "isSpotlight": true,
-    "colorKey": "blue",
-    "courseCode": "COPED-AI402",
-    "subjectKey": "ai",
-    "audience": "career",
-    "academicYear": "2026 / 2027 · Professional Track",
-    "level": "Intermediate",
-    "duration": "2 hrs",
-    "badgeCode": "AI & LLM",
-    "accreditationBadge": "Verified",
-    "billingType": "free",
-    "price": 0,
-    "certTitle": "UUM CoPED Certified Generative AI & Prompt Engineering Specialist",
-    "title": "Kecerdasan Buatan Generatif, LLM & Kejuruteraan Prompt untuk Profesional",
-    "institution": "Universiti Utara Malaysia · CoPED",
-    "faculty": "Universiti Utara Malaysia · CoPED",
-    "instructor": "Irdina Athielia",
-    "topic": "AI & LLM",
-    "shortDesc": "Program pensijilan komprehensif UUM CoPED mengenai teknologi Model Bahasa Besar (LLM), AI generatif, seni reka bentuk prompt berstruktur, integrasi Retrieval-Augmented Generation (RAG), dan etika kecerdasan buatan untuk meningkatkan produktiviti sektor awam dan swasta.",
-    "outcomes": [
-      "Ketahui seni bina asas Large Language Models (LLM), konsep tokenisasi, tetingkap konteks (context window), dan prinsip kejuruteraan prompt berkesan untuk tugasan profesional.",
-      "Pelajari bagaimana menggabungkan data dalaman organisasi dengan keupayaan LLM melalui seni bina Retrieval-Augmented Generation (RAG) bagi menghapuskan halusinasi maklumat.",
-      "Kuasai keselamatan siber generatif AI termasuk serangan Prompt Injection, Jailbreaking, kebocoran data sulit, dan prinsip etika pematuhan piawaian tadbir urus kecerdasan buatan."
-    ],
-    "interactiveKind": "python",
-    "unitCode": "Modul 1 · COPED-AI402",
-    "unitTitle": "Modul 1: Asas Model Bahasa Besar (LLM) & Seni Kejuruteraan Prompt",
-    "keywords": "kecerdasan buatan generatif, llm & kejuruteraan prompt untuk profesional program pensijilan komprehensif uum coped mengenai teknologi model bahasa besar (llm), ai generatif, seni reka bentuk prompt berstruktur, integrasi retrieval-augmented generation (rag), dan etika kecerdasan buatan untuk meningkatkan produktiviti sektor awam dan swasta. ai & llm ai & llm coped-ai402 irdina athielia uum coped certified generative ai & prompt engineering specialist modul 1: asas model bahasa besar (llm) & seni kejuruteraan prompt modul 2: teknik lanjutan: rag (retrieval-augmented generation) & pangkalan data vektor modul 3: keselamatan prompt injection, etika & tadbir urus ai sektor awam",
-    "syllabusModules": [
-      {
-        "id": "m-23",
-        "dbId": 23,
-        "order": 1,
-        "title": "Modul 1: Asas Model Bahasa Besar (LLM) & Seni Kejuruteraan Prompt",
-        "desc": "Ketahui seni bina asas Large Language Models (LLM), konsep tokenisasi, tetingkap konteks (context window), dan prinsip kejuruteraan prompt berkesan untuk tugasan profesional.",
-        "duration": "30 min",
-        "lessonsCount": 2,
-        "videoUrl": "https://www.youtube.com/watch?v=zjkBMFhNj_g",
-        "mediaUrl": "https://www.youtube.com/watch?v=zjkBMFhNj_g",
-        "transcript": "### Panduan Pembelajaran Modul 1: Asas Model Bahasa Besar (LLM) & Kejuruteraan Prompt\n\nModel Bahasa Besar (LLM) merupakan model pembelajaran mesin lanjutan yang dilatih menggunakan korpus teks berskala bilion token. Berbeza dengan pengaturcaraan tradisional yang berasaskan peraturan tetap, LLM meramal kebarangkalian token seterusnya berdasarkan konteks yang diberikan.\n\n#### Konsep Teras Pembelajaran\n1. **Tokenisasi**: Cara teks dipecahkan kepada sub-kata atau unit nombor sebelum diproses oleh model transformer.\n2. **Tetingkap Konteks (Context Window)**: Had jumlah token (input dan output) yang boleh diingati oleh model dalam satu sesi interaksi.\n3. **Suhu (Temperature) & Top-P**: Parameter inferens yang mengawal tahap kreativiti berbanding ketepatan deterministik jawapan model.\n\n#### Kerangka Kejuruteraan Prompt Profesional (C-L-E-A-R)\n- **C (Context)**: Berikan latar belakang peranan dan senario kerja spesifik.\n- **L (Length & Format)**: Nyatakan format output yang dikehendaki (jadual eksekutif, senarai bulet, format JSON).\n- **E (Examples)**: Sertakan contoh input-output untuk memandu nada jawapan (Few-shot prompting).\n- **A (Action)**: Gunakan arahan kata kerja yang tegas (Analisis, Ringkaskan, Ekstrak, Rangka).\n- **R (Restrictions)**: Nyatakan pantang larang dan had patah perkataan untuk mengelakkan jawapan meleret.",
-        "interactiveKind": "python",
-        "lessons": [
-          {
-            "id": "l-10",
-            "title": "Subtopik 1.1: Kuliah Video: Mekanik Dalaman LLM & Parameter Inferens",
-            "contentType": "video",
-            "contentUrl": "https://www.youtube.com/watch?v=zjkBMFhNj_g",
-            "bookRef": "",
-            "content": "Artikel Kuliah 1.1: Memahami Mekanik LLM & Mekanisme Self-Attention\n\nDalam video kuliah ini, kita meneliti bagaimana model transformer memproses hubungan semantik antara perkataan menggunakan mekanisme 'Self-Attention'. Pembelajaran ini penting untuk memahami mengapa pemilihan perkataan dalam prompt memberikan kesan langsung terhadap output yang dijana.\n\nFokus Utama Kuliah:\n- Struktur transformer decoder-only.\n- Bagaimana temperature mempengaruhi kebarangkalian pemilihan token.\n- Strategi pengurusan tetingkap konteks agar tidak melebihi kuota memori model.",
-            "transcript": "Transkrip Video Kuliah: Pengenalan kepada mekanisme transformer, tokenisasi, dan inferens model bahasa.",
-            "duration": "15 min"
-          },
-          {
-            "id": "l-11",
-            "title": "Subtopik 1.2: Panduan Artikel: Teknik Few-Shot & Chain-of-Thought (CoT) Prompting",
-            "contentType": "text",
-            "contentUrl": "https://www.youtube.com/watch?v=jC4v5AS4RIM",
-            "bookRef": "",
-            "content": "Panduan Artikel & Kajian Kes 1.2: Teknik Few-Shot dan Chain-of-Thought (CoT)\n\nZero-shot prompting merujuk kepada situasi di mana model diminta melaksanakan tugasan tanpa sebarang contoh awal. Walau bagaimanapun, untuk tugasan analitikal kompleks, teknik Few-Shot dan Chain-of-Thought (CoT) terbukti meningkatkan ketepatan jawapan sehingga 40%.\n\nContoh Prompt Chain-of-Thought:\n'Fikirkan langkah demi langkah sebelum memberikan kesimpulan akhir. Senaraikan hujah pro dan kontra terlebih dahulu berserta justifikasi fakta.'\n\nAmalan Terbaik Kejuruteraan Prompt:\n1. Berikan arahan sistem (System Prompt) yang menetapkan persona pakar industri.\n2. Nyatakan langkah penaakulan secara eksplisit.\n3. Uji konsistensi jawapan dengan menjalankan beberapa variasi prompt.",
-            "transcript": "Panduan bertulis menyeluruh teknik prompt kejuruteraan lanjutan.",
-            "duration": "15 min"
-          }
-        ],
-        "quizzes": [
-          {
-            "id": "q-20",
-            "question": "Dalam kejuruteraan prompt, apakah perbezaan utama antara \"Zero-Shot\" prompting dan \"Few-Shot\" prompting?",
-            "options": [
-              {
-                "key": "a",
-                "text": "Zero-shot tidak memerlukan sebarang sambungan internet, manakala few-shot memerlukannya."
-              },
-              {
-                "key": "b",
-                "text": "Zero-shot meminta model menjawab tanpa contoh terdahulu, manakala few-shot membekalkan beberapa contoh input-output untuk memandu model."
-              },
-              {
-                "key": "c",
-                "text": "Zero-shot hanya berfungsi untuk imej, manakala few-shot untuk teks."
-              },
-              {
-                "key": "d",
-                "text": "Few-shot menghasilkan jawapan secara rawak tanpa sebarang konteks."
-              }
-            ],
-            "correctKey": "b",
-            "correctText": "Zero-shot meminta model menjawab tanpa contoh terdahulu, manakala few-shot membekalkan beberapa contoh input-output untuk memandu model."
-          },
-          {
-            "id": "q-21",
-            "question": "Mengapakah teknik Chain-of-Thought (CoT) berkesan untuk tugasan penaakulan logik dalam LLM?",
-            "options": [
-              {
-                "key": "a",
-                "text": "Kerana ia memaksa model menjana langkah-langkah penaakulan perantaraan sebelum tiba ke jawapan akhir."
-              },
-              {
-                "key": "b",
-                "text": "Kerana ia memadam memori perbualan terdahulu untuk menjimatkan kos API."
-              },
-              {
-                "key": "c",
-                "text": "Kerana ia menterjemahkan teks ke dalam kod biner secara automatik."
-              },
-              {
-                "key": "d",
-                "text": "Kerana ia menaikkan kelajuan pemprosesan CPU komputer secara fizikal."
-              }
-            ],
-            "correctKey": "a",
-            "correctText": "Kerana ia memaksa model menjana langkah-langkah penaakulan perantaraan sebelum tiba ke jawapan akhir."
-          }
-        ]
-      },
-      {
-        "id": "m-24",
-        "dbId": 24,
-        "order": 2,
-        "title": "Modul 2: Teknik Lanjutan: RAG (Retrieval-Augmented Generation) & Pangkalan Data Vektor",
-        "desc": "Pelajari bagaimana menggabungkan data dalaman organisasi dengan keupayaan LLM melalui seni bina Retrieval-Augmented Generation (RAG) bagi menghapuskan halusinasi maklumat.",
-        "duration": "35 min",
-        "lessonsCount": 2,
-        "videoUrl": "https://www.youtube.com/watch?v=T-D1OfcDW1M",
-        "mediaUrl": "https://www.youtube.com/watch?v=T-D1OfcDW1M",
-        "transcript": "### Panduan Pembelajaran Modul 2: Seni Bina Retrieval-Augmented Generation (RAG)\n\nHalusinasi merupakan cabaran utama apabila LLM menjana maklumat yang kelihatan meyakinkan tetapi sebenarnya salah secara fakta. RAG menyelesaikan masalah ini dengan menyediakan rujukan dokumen sahih semasa masa nyata sebelum model menjawab.\n\n#### Kitaran Kerja RAG Perusahaan\n1. **Penyediaan Dokumen (Ingestion & Chunking)**: Dokumen teks rasmi (PDF SOP, pekeliling, arkib dasar) dipecahkan kepada ketulan (chunks) bersaiz 500-1000 token dengan pertindihan (overlap).\n2. **Pengekodan Vektor (Vector Embeddings)**: Setiap ketulan teks ditukar kepada vektor nombor berdimensi tinggi menggunakan model embedding khusus.\n3. **Carian Semantik (Vector Search)**: Apabila pengguna mengemukakan soalan, pertanyaan ditukar kepada vektor dan dicari ketulan teks paling berkaitan menggunakan metrik 'Cosine Similarity'.\n4. **Penjanaan Berpandukan Konteks (Augmentation & Generation)**: Teks rujukan berkaitan dimasukkan ke dalam prompt sistem sebagai konteks sahih untuk model merangka jawapan.",
-        "interactiveKind": "python",
-        "lessons": [
-          {
-            "id": "l-12",
-            "title": "Subtopik 2.1: Kuliah Video: Seni Bina RAG & Aliran Kerja Pangkalan Data Vektor",
-            "contentType": "video",
-            "contentUrl": "https://www.youtube.com/watch?v=T-D1OfcDW1M",
-            "bookRef": "",
-            "content": "Artikel Kuliah 2.1: RAG untuk Perusahaan & Pengurusan Pengetahuan\n\nVideo ini menerangkan bagaimana organisasi memanfaatkan dokumen rasmi, arkib dasar, dan SOP tanpa perlu melatih semula (fine-tune) model asas yang memakan kos berjuta ringgit. RAG membolehkan maklumat dikemaskini secara serta-merta hanya dengan menambah dokumen ke pangkalan data vektor.\n\nKomponen Kritikal:\n- Model embedding dwibahasa.\n- Pangkalan data vektor (seperti Pinecone, Milvus, pgvector).\n- Saluran integrasi API model penjanaan.",
-            "transcript": "Transkrip Video Kuliah: Aliran data RAG daripada dokumen asal sehingga pembentukan jawapan akhir.",
-            "duration": "18 min"
-          },
-          {
-            "id": "l-13",
-            "title": "Subtopik 2.2: Panduan Artikel: Strategi Chunking & Pengurangan Halusinasi AI",
-            "contentType": "text",
-            "contentUrl": "https://www.youtube.com/watch?v=OLsNldDYdRw",
-            "bookRef": "",
-            "content": "Panduan Artikel 2.2: Strategi Chunking dan Evaluasi Ketepatan Fakta\n\nMemilih saiz ketulan (chunk size) yang tepat adalah penentu kejayaan sistem RAG:\n- **Ketulan Terlalu Kecil**: Kehilangan konteks keseluruhan dan kaitan logik sesebuah perenggan dasar.\n- **Ketulan Terlalu Besar**: Memuatkan maklumat tidak berkaitan (noise) yang mengelirukan tetingkap perhatian model.\n\nStrategi Terbaik:\n1. Gunakan 'Recursive Character Text Splitter' dengan pertindihan token (token overlap 10-20%).\n2. Gunakan 'Hybrid Search' yang menggabungkan carian kata kunci (BM25) dan carian vektor semantik.\n3. Wajibkan model menyertakan petikan sumber (citation) dalam jawapan untuk audit manusia.",
-            "transcript": "Panduan terperinci metrik penilaian RAG dan strategi fragmentasi dokumen.",
-            "duration": "17 min"
-          }
-        ],
-        "quizzes": [
-          {
-            "id": "q-22",
-            "question": "Apakah fungsi utama model Embedding dalam seni bina Retrieval-Augmented Generation (RAG)?",
-            "options": [
-              {
-                "key": "a",
-                "text": "Menukar teks kepada representasi vektor berangka yang menangkap makna semantik perkataan."
-              },
-              {
-                "key": "b",
-                "text": "Memadam fail lama daripada pelayan secara berkala."
-              },
-              {
-                "key": "c",
-                "text": "Mengecilkan saiz fon dokumen agar muat pada skrin telefon."
-              },
-              {
-                "key": "d",
-                "text": "Menggantikan kad grafik komputer dengan cip khas."
-              }
-            ],
-            "correctKey": "a",
-            "correctText": "Menukar teks kepada representasi vektor berangka yang menangkap makna semantik perkataan."
-          },
-          {
-            "id": "q-23",
-            "question": "Bagaimanakah RAG membantu mengurangkan isu halusinasi pada Model Bahasa Besar (LLM)?",
-            "options": [
-              {
-                "key": "a",
-                "text": "Dengan menutup sambungan internet semasa model menjawab."
-              },
-              {
-                "key": "b",
-                "text": "Dengan membekalkan dokumen fakta berkaitan sebagai konteks rujukan sebelum model menjana jawapan."
-              },
-              {
-                "key": "c",
-                "text": "Dengan memadam sejarah perbualan pengguna selepas 5 minit."
-              },
-              {
-                "key": "d",
-                "text": "Dengan menghadkan jawapan kepada 10 patah perkataan sahaja."
-              }
-            ],
-            "correctKey": "b",
-            "correctText": "Dengan membekalkan dokumen fakta berkaitan sebagai konteks rujukan sebelum model menjana jawapan."
-          }
-        ]
-      },
-      {
-        "id": "m-25",
-        "dbId": 25,
-        "order": 3,
-        "title": "Modul 3: Keselamatan Prompt Injection, Etika & Tadbir Urus AI Sektor Awam",
-        "desc": "Kuasai keselamatan siber generatif AI termasuk serangan Prompt Injection, Jailbreaking, kebocoran data sulit, dan prinsip etika pematuhan piawaian tadbir urus kecerdasan buatan.",
-        "duration": "32 min",
-        "lessonsCount": 2,
-        "videoUrl": "https://www.youtube.com/watch?v=bEj4bO62sQk",
-        "mediaUrl": "https://www.youtube.com/watch?v=bEj4bO62sQk",
-        "transcript": "### Panduan Pembelajaran Modul 3: Keselamatan Siber AI & Garis Panduan Etika\n\nPenggunaan AI dalam sektor awam dan korporat menuntut piawaian keselamatan maklumat dan ketelusan etika yang tinggi. Ancaman terhadap sistem AI moden bukan sahaja berbentuk pencerobohan pelayan tradisional, tetapi juga manipulasi semantik melalui prompt adversarial.\n\n#### Bentuk Ancaman Utama AI Generatif\n1. **Direct Prompt Injection (Jailbreaking)**: Percubaan pengguna untuk memintas arahan sistem (system prompt) bagi menjana maklumat larangan atau kandungan berbahaya.\n2. **Indirect Prompt Injection**: Penyerang menyuntik teks hasad ke dalam laman web atau dokumen yang kemudiannya dibaca oleh model AI semasa proses RAG atau carian web automatik.\n3. **Kebocoran Data Sensitif**: Memasukkan maklumat rahsia rasmi, data peribadi pelanggan (PII), atau kod perisian sulit ke dalam model awam tanpa penyulitan.\n\n#### Kerangka Tadbir Urus & Etika AI\n- **Ketelusan & Akauntabiliti**: Keputusan berasaskan AI mesti mempunyai jejak audit manusia (Human-in-the-loop).\n- **Keadilan & Bebas Berat Sebelah**: Menguji dataset latihan bagi mengelakkan diskriminasi atau berat sebelah demografi.\n- **Perlindungan Privasi**: Mematuhi Akta Perlindungan Data Peribadi (PDPA) dan arahan keselamatan ICT jabatan.",
-        "interactiveKind": "python",
-        "lessons": [
-          {
-            "id": "l-14",
-            "title": "Subtopik 3.1: Kuliah Video: Memahami Serangan Prompt Injection & Kaedah Pertahanan",
-            "contentType": "video",
-            "contentUrl": "https://www.youtube.com/watch?v=bEj4bO62sQk",
-            "bookRef": "",
-            "content": "Artikel Kuliah 3.1: Keselamatan Siber AI & Pertahanan Prompt Injection\n\nKuliah ini membincangkan vektor serangan 'Ignore all previous instructions' dan bagaimana pembangun boleh membina lapisan pertahanan input sanitization dan output guardrails menggunakan kerangka seperti NeMo Guardrails atau Llama Guard.\n\nLangkah-langkah Pertahanan:\n- Asingkan arahan sistem daripada input pengguna menggunakan format token khas.\n- Pasang lapisan penapis pengesahan sebelum dan selepas inferens model.\n- Hadkan hak capaian (privilege least authority) bagi ejen AI yang mempunyai alat pelaksanaan kod.",
-            "transcript": "Transkrip Video Kuliah: Analisis ancaman prompt injection dan kaedah pertahanan berlapis.",
-            "duration": "16 min"
-          },
-          {
-            "id": "l-15",
-            "title": "Subtopik 3.2: Panduan Artikel: Garis Panduan Tadbir Urus & Etika AI Sektor Awam",
-            "contentType": "text",
-            "contentUrl": "https://www.youtube.com/watch?v=rJxFXjfB_B4",
-            "bookRef": "",
-            "content": "Panduan Artikel 3.2: Tadbir Urus dan Etika AI Kebangsaan\n\nPematuhan terhadap garis panduan etika AI kebangsaan menekankan 7 prinsip teras:\n1. Kebolehpercayaan dan keteguhan teknikal (Technical Robustness).\n2. Privasi dan tadbir urus data yang telus.\n3. Ketelusan dan kebolehan penjelasan (Explainable AI).\n4. Kepelbagaian, tanpa diskriminasi dan kesaksamaan sosial.\n5. Kesejahteraan sosial dan perlindungan alam sekitar.\n6. Akauntabiliti dan pengawasan manusia (Human-in-the-loop).\n7. Mengutamakan nilai kemanusiaan dan impak positif kepada masyarakat.",
-            "transcript": "Dokumentasi komprehensif etika dan tadbir urus kecerdasan buatan.",
-            "duration": "16 min"
-          }
-        ],
-        "quizzes": [
-          {
-            "id": "q-24",
-            "question": "Apakah yang dimaksudkan dengan serangan \"Indirect Prompt Injection\" pada aplikasi berasaskan AI?",
-            "options": [
-              {
-                "key": "a",
-                "text": "Penyerang mematikan bekalan kuasa ke pusat data secara fizikal."
-              },
-              {
-                "key": "b",
-                "text": "Penyerang memasukkan arahan tersembunyi ke dalam dokumen luaran yang dibaca oleh AI, menyebabkan AI melakukan tindakan tidak dibenarkan."
-              },
-              {
-                "key": "c",
-                "text": "Pengguna terlupa kata laluan log masuk ke dalam emel peribadi."
-              },
-              {
-                "key": "d",
-                "text": "Kabel monitor komputer terputus semasa pemprosesan prompt."
-              }
-            ],
-            "correctKey": "b",
-            "correctText": "Penyerang memasukkan arahan tersembunyi ke dalam dokumen luaran yang dibaca oleh AI, menyebabkan AI melakukan tindakan tidak dibenarkan."
-          },
-          {
-            "id": "q-25",
-            "question": "Dalam prinsip tadbir urus etika AI, apakah peranan pendekatan \"Human-in-the-Loop\" (HITL)?",
-            "options": [
-              {
-                "key": "a",
-                "text": "Memastikan keputusan berisiko tinggi disemak dan disahkan oleh manusia yang bertanggungjawab sebelum dikuatkuasakan."
-              },
-              {
-                "key": "b",
-                "text": "Menghapuskan keperluan pegawai manusia dalam semua urusan pentadbiran."
-              },
-              {
-                "key": "c",
-                "text": "Mewajibkan pekerja sentiasa menaip teks secara manual tanpa bantuan komputer."
-              },
-              {
-                "key": "d",
-                "text": "Mengurangkan gaji kakitangan IT secara automatik."
-              }
-            ],
-            "correctKey": "a",
-            "correctText": "Memastikan keputusan berisiko tinggi disemak dan disahkan oleh manusia yang bertanggungjawab sebelum dikuatkuasakan."
-          }
-        ]
-      }
-    ],
-    "finalAssessments": [
-      {
-        "id": "q-26",
-        "question": "Apakah parameter inferens LLM yang perlu dilaraskan ke nilai rendah (contoh: 0.1 - 0.2) jika pengguna menginginkan output yang sangat konsisten, faktual, dan deterministik?",
-        "options": [
-          {
-            "key": "a",
-            "text": "Temperature"
-          },
-          {
-            "key": "b",
-            "text": "Screen Resolution"
-          },
-          {
-            "key": "c",
-            "text": "Baud Rate"
-          },
-          {
-            "key": "d",
-            "text": "Audio Volume"
-          }
-        ],
-        "correctKey": "a",
-        "correctText": "Temperature"
-      },
-      {
-        "id": "q-27",
-        "question": "Antara teknik berikut, yang manakah paling tepat digunakan untuk membimbing LLM memahami format laporan rasmi jabatan dengan memberikan 2 hingga 3 contoh lengkap dalam prompt?",
-        "options": [
-          {
-            "key": "a",
-            "text": "Zero-Shot Prompting"
-          },
-          {
-            "key": "b",
-            "text": "Few-Shot Prompting"
-          },
-          {
-            "key": "c",
-            "text": "Hardware Overclocking"
-          },
-          {
-            "key": "d",
-            "text": "Database Defragmentation"
-          }
-        ],
-        "correctKey": "b",
-        "correctText": "Few-Shot Prompting"
-      },
-      {
-        "id": "q-28",
-        "question": "Mengapakah organisasi memilih kaedah RAG berbanding melatih semula (pre-training) model asas dari awal apabila perlu mengakses dokumen dalaman terkini?",
-        "options": [
-          {
-            "key": "a",
-            "text": "RAG lebih pantas, menjimatkan kos perkakasan berbilion ringgit, dan membolehkan maklumat dikemaskini secara masa nyata dalam pangkalan data vektor."
-          },
-          {
-            "key": "b",
-            "text": "RAG menghapuskan keperluan sebarang peranti komputer dalam pejabat."
-          },
-          {
-            "key": "c",
-            "text": "Pre-training hanya sah digunakan pada sistem operasi lama."
-          },
-          {
-            "key": "d",
-            "text": "RAG tidak memerlukan sambungan rangkaian data."
-          }
-        ],
-        "correctKey": "a",
-        "correctText": "RAG lebih pantas, menjimatkan kos perkakasan berbilion ringgit, dan membolehkan maklumat dikemaskini secara masa nyata dalam pangkalan data vektor."
-      },
-      {
-        "id": "q-29",
-        "question": "Dalam pangkalan data vektor untuk RAG, apakah fungsi metrik \"Cosine Similarity\"?",
-        "options": [
-          {
-            "key": "a",
-            "text": "Mengukur sudut antara dua vektor bagi menentukan darjah persamaan semantik antara pertanyaan pengguna dan ketulan dokumen."
-          },
-          {
-            "key": "b",
-            "text": "Mengira jumlah bateri yang digunakan oleh tetikus wayarles."
-          },
-          {
-            "key": "c",
-            "text": "Memadam rekod fail pendua pada cakera keras."
-          },
-          {
-            "key": "d",
-            "text": "Menyulitkan fail PDF menjadi arkib kata laluan ZIP."
-          }
-        ],
-        "correctKey": "a",
-        "correctText": "Mengukur sudut antara dua vektor bagi menentukan darjah persamaan semantik antara pertanyaan pengguna dan ketulan dokumen."
-      },
-      {
-        "id": "q-30",
-        "question": "Apakah amalan keselamatan terbaik bagi mencegah kebocoran data sulit kerajaan semasa menggunakan alat AI awam?",
-        "options": [
-          {
-            "key": "a",
-            "text": "Jangan masukkan maklumat rahsia rasmi atau data peribadi (PII) ke dalam prompt model awam, dan gunakan model on-premise atau private cloud berpagar."
-          },
-          {
-            "key": "b",
-            "text": "Tukar nama fail kepada huruf besar sebelum memuat naik maklumat ke internet."
-          },
-          {
-            "key": "c",
-            "text": "Gunakan mod inkognito pelayar web tanpa sebarang perlindungan data lain."
-          },
-          {
-            "key": "d",
-            "text": "Kongsikan kata laluan pentadbir dengan semua pengguna di media sosial."
-          }
-        ],
-        "correctKey": "a",
-        "correctText": "Jangan masukkan maklumat rahsia rasmi atau data peribadi (PII) ke dalam prompt model awam, dan gunakan model on-premise atau private cloud berpagar."
-      }
-    ],
-    "totalQuizzes": 11,
-    "nodes": [
-      {
-        "id": "m-23",
-        "moduleIndex": 0,
-        "label": "Modul 1: Asas Model Bahasa Besar (LLM) & Seni Kejuruteraan Prompt",
-        "duration": "30 min",
-        "stage": 0,
-        "xp": 40,
-        "kind": "concept"
-      },
-      {
-        "id": "m-24",
-        "moduleIndex": 1,
-        "label": "Modul 2: Teknik Lanjutan: RAG (Retrieval-Augmented Generation) & Pangkalan Data Vektor",
-        "duration": "35 min",
-        "stage": 0,
-        "xp": 40,
-        "kind": "sandbox"
-      },
-      {
-        "id": "m-25",
-        "moduleIndex": 2,
-        "label": "Modul 3: Keselamatan Prompt Injection, Etika & Tadbir Urus AI Sektor Awam",
-        "duration": "32 min",
-        "stage": 0,
-        "xp": 40,
-        "kind": "quiz"
-      }
-    ],
-    "baseReviews": [
-      {
-        "author": "Aiman Syafiq",
-        "rating": 5,
-        "review": "Struktur modul dan kuiz sangat jelas dan mudah diikuti di telefon.",
-        "date": "2026-11-26"
-      },
-      {
-        "author": "Nurul Izzah",
-        "rating": 5,
-        "review": "Nota ringkas dan makmal interaktif membantu memahami topik dengan cepat.",
-        "date": "2026-11-20"
-      }
-    ]
-  },
-  {
-    "id": "web-14",
-    "dbId": 14,
-    "isSpotlight": false,
-    "colorKey": "blue",
-    "courseCode": "COPED-AI101",
-    "subjectKey": "ai",
-    "audience": "career",
-    "academicYear": "2026 / 2027",
-    "level": "Beginner",
-    "duration": "6 hrs",
-    "badgeCode": "AI Intro",
-    "accreditationBadge": "Verified",
-    "billingType": "free",
-    "price": 0,
-    "certTitle": "Sijil Rasmi UUM CoPED · Intro to Ai",
-    "title": "Intro to Ai",
-    "institution": "Universiti Utara Malaysia · CoPED",
-    "faculty": "Universiti Utara Malaysia · CoPED",
-    "instructor": "Irdina Athielia",
-    "topic": "Artificial Intelligence",
-    "shortDesc": "Fundamental concepts of artificial intelligence, machine learning history, and real-world applications.",
-    "outcomes": [
-      "Fundamental concepts of artificial intelligence, machine learning history, and real-world applications.",
-      "Core AI paradigms: supervised learning, unsupervised learning, and neural network fundamentals.",
-      "Interactive deep learning demonstration, modern LLMs, and ethical considerations in AI."
-    ],
-    "interactiveKind": "python",
-    "unitCode": "Modul 1 · COPED-AI101",
-    "unitTitle": "Chapter 1: Introduction to Artificial Intelligence",
-    "keywords": "intro to ai fundamental concepts of artificial intelligence, machine learning history, and real-world applications. artificial intelligence ai intro coped-ai101 irdina athielia  chapter 1: introduction to artificial intelligence chapter 2: applied generative ai & google gemini chapter 3: neural networks & deep learning fundamentals",
-    "syllabusModules": [
-      {
-        "id": "m-1",
-        "dbId": 1,
-        "order": 1,
-        "title": "Chapter 1: Introduction to Artificial Intelligence",
-        "desc": "Fundamental concepts of artificial intelligence, machine learning history, and real-world applications.",
-        "duration": "15 min",
-        "lessonsCount": 1,
-        "videoUrl": "https://www.youtube.com/watch?v=ad79nYk2keg",
-        "mediaUrl": "https://www.youtube.com/watch?v=ad79nYk2keg",
-        "transcript": "",
-        "interactiveKind": "python",
-        "lessons": [
-          {
-            "id": "ml-1",
-            "title": "Chapter 1: Introduction to Artificial Intelligence",
-            "contentType": "video",
-            "contentUrl": "https://www.youtube.com/watch?v=ad79nYk2keg",
-            "bookRef": "",
-            "content": "Fundamental concepts of artificial intelligence, machine learning history, and real-world applications.",
-            "transcript": "",
-            "duration": "15 min"
-          }
-        ],
-        "quizzes": []
-      },
-      {
-        "id": "m-2",
-        "dbId": 2,
-        "order": 2,
-        "title": "Chapter 2: Applied Generative AI & Google Gemini",
-        "desc": "Core AI paradigms: supervised learning, unsupervised learning, and neural network fundamentals.",
-        "duration": "15 min",
-        "lessonsCount": 1,
-        "videoUrl": "https://www.youtube.com/watch?v=PDMcpthR88U",
-        "mediaUrl": "https://www.youtube.com/watch?v=PDMcpthR88U",
-        "transcript": "",
-        "interactiveKind": "python",
-        "lessons": [
-          {
-            "id": "ml-2",
-            "title": "Chapter 2: Applied Generative AI & Google Gemini",
-            "contentType": "video",
-            "contentUrl": "https://www.youtube.com/watch?v=PDMcpthR88U",
-            "bookRef": "",
-            "content": "Core AI paradigms: supervised learning, unsupervised learning, and neural network fundamentals.",
-            "transcript": "",
-            "duration": "15 min"
-          }
-        ],
-        "quizzes": []
-      },
-      {
-        "id": "m-3",
-        "dbId": 3,
-        "order": 3,
-        "title": "Chapter 3: Neural Networks & Deep Learning Fundamentals",
-        "desc": "Interactive deep learning demonstration, modern LLMs, and ethical considerations in AI.",
-        "duration": "15 min",
-        "lessonsCount": 1,
-        "videoUrl": "https://www.youtube.com/embed/aircAruvnKk",
-        "mediaUrl": "https://www.youtube.com/embed/aircAruvnKk",
-        "transcript": "",
-        "interactiveKind": "python",
-        "lessons": [
-          {
-            "id": "ml-3",
-            "title": "Chapter 3: Neural Networks & Deep Learning Fundamentals",
-            "contentType": "video",
-            "contentUrl": "https://www.youtube.com/embed/aircAruvnKk",
-            "bookRef": "",
-            "content": "Interactive deep learning demonstration, modern LLMs, and ethical considerations in AI.",
-            "transcript": "",
-            "duration": "15 min"
-          }
-        ],
-        "quizzes": []
-      }
-    ],
-    "finalAssessments": [
-      {
-        "id": "q-12",
-        "question": "Which machine learning paradigm trains a model using labeled input-output pairs?",
-        "options": [
-          {
-            "key": "a",
-            "text": "Supervised Learning"
-          },
-          {
-            "key": "b",
-            "text": "Unsupervised Clustering"
-          },
-          {
-            "key": "c",
-            "text": "Hardware Overclocking"
-          },
-          {
-            "key": "d",
-            "text": "Relational Database Indexing"
-          }
-        ],
-        "correctKey": "a",
-        "correctText": "Supervised Learning"
-      },
-      {
-        "id": "q-13",
-        "question": "What is the primary purpose of Artificial Intelligence (AI) in computer systems?",
-        "options": [
-          {
-            "key": "a",
-            "text": "To simulate human intelligence, reasoning, and problem-solving capabilities"
-          },
-          {
-            "key": "b",
-            "text": "To replace physical computer keyboards with touchscreen devices"
-          },
-          {
-            "key": "c",
-            "text": "To strictly increase internet download bandwidth"
-          },
-          {
-            "key": "d",
-            "text": "To prevent monitors from overheating"
-          }
-        ],
-        "correctKey": "a",
-        "correctText": "To simulate human intelligence, reasoning, and problem-solving capabilities"
-      }
-    ],
-    "totalQuizzes": 2,
-    "nodes": [
-      {
-        "id": "m-1",
-        "moduleIndex": 0,
-        "label": "Chapter 1: Introduction to Artificial Intelligence",
-        "duration": "15 min",
-        "stage": 0,
-        "xp": 40,
-        "kind": "concept"
-      },
-      {
-        "id": "m-2",
-        "moduleIndex": 1,
-        "label": "Chapter 2: Applied Generative AI & Google Gemini",
-        "duration": "15 min",
-        "stage": 0,
-        "xp": 40,
-        "kind": "sandbox"
-      },
-      {
-        "id": "m-3",
-        "moduleIndex": 2,
-        "label": "Chapter 3: Neural Networks & Deep Learning Fundamentals",
-        "duration": "15 min",
-        "stage": 0,
-        "xp": 40,
-        "kind": "quiz"
-      }
-    ],
-    "baseReviews": [
-      {
-        "author": "Aiman Syafiq",
-        "rating": 5,
-        "review": "Struktur modul dan kuiz sangat jelas dan mudah diikuti di telefon.",
-        "date": "2026-11-26"
-      },
-      {
-        "author": "Nurul Izzah",
-        "rating": 5,
-        "review": "Nota ringkas dan makmal interaktif membantu memahami topik dengan cepat.",
-        "date": "2026-11-20"
-      }
-    ]
-  },
-  {
-    "id": "web-15",
-    "dbId": 15,
-    "isSpotlight": false,
-    "colorKey": "teal",
-    "courseCode": "UUM-JLM301",
-    "subjectKey": "security",
-    "audience": "career",
-    "academicYear": "2026 / 2027 · Intake 1",
-    "level": "Advanced",
-    "duration": "6 hrs",
-    "badgeCode": "JLM Cyber",
-    "accreditationBadge": "Verified",
-    "billingType": "subscription",
-    "price": 150,
-    "certTitle": "JLM Pelaut & Pegawai Operasi Maritim Certified",
-    "title": "Keselamatan Siber & Perlindungan Data Maritim Lanjutan (JLM)",
-    "institution": "UUM CoPED & Jabatan Laut Malaysia",
-    "faculty": "UUM CoPED & Jabatan Laut Malaysia",
-    "instructor": "Irdina Athielia",
-    "topic": "Maritime Cyber",
-    "shortDesc": "Modul interaktif khas untuk warga Jabatan Laut Malaysia bagi mengenalpasti ancaman siber maritim, keselamatan sistem navigasi, dan perlindungan data rasmi.",
-    "outcomes": [
-      "Ketahui risiko serangan ke atas Sistem Pengurusan Trafik Vab (VTS), GPS Spoofing, dan percubaan pencerobohan pangkalan data pelabuhan.",
-      "Teknik mengenalpasti e-mel palsu yang menyamar sebagai pihak pengurusan tertinggi JLM atau agensi antarabangsa IMO.",
-      "Langkah pantas apabila mengesyaki berlakunya ketirisan data sulit perkapalan atau jangkitan perisian tebusan (ransomware)."
-    ],
-    "interactiveKind": "data",
-    "unitCode": "Modul 1 · UUM-JLM301",
-    "unitTitle": "Topik 1: Ancaman Siber Terhadap Sistem Maritim & VTS",
-    "keywords": "keselamatan siber & perlindungan data maritim lanjutan (jlm) modul interaktif khas untuk warga jabatan laut malaysia bagi mengenalpasti ancaman siber maritim, keselamatan sistem navigasi, dan perlindungan data rasmi. maritime cyber jlm cyber uum-jlm301 irdina athielia jlm pelaut & pegawai operasi maritim certified topik 1: ancaman siber terhadap sistem maritim & vts topik 2: keselamatan emel & serangan phishing sasaran topik 3: protokol tindak balas insiden & pelaporan rasmi",
-    "syllabusModules": [
-      {
-        "id": "m-4",
-        "dbId": 4,
-        "order": 1,
-        "title": "Topik 1: Ancaman Siber Terhadap Sistem Maritim & VTS",
-        "desc": "Ketahui risiko serangan ke atas Sistem Pengurusan Trafik Vab (VTS), GPS Spoofing, dan percubaan pencerobohan pangkalan data pelabuhan.",
-        "duration": "15 min",
-        "lessonsCount": 1,
-        "videoUrl": "",
-        "mediaUrl": "https://www.imo.org/en/OurWork/Security/Pages/Cyber-security.aspx",
-        "transcript": "",
-        "interactiveKind": "data",
-        "lessons": [
-          {
-            "id": "l-1",
-            "title": "Subtopik 1.1: Pengenalan kepada VTS & Kerentanan Rangkaian",
-            "contentType": "link",
-            "contentUrl": "https://www.imo.org/en/OurWork/Security/Pages/Cyber-security.aspx",
-            "bookRef": "",
-            "content": "",
-            "transcript": "",
-            "duration": "15 min"
-          }
-        ],
-        "quizzes": []
-      },
-      {
-        "id": "m-5",
-        "dbId": 5,
-        "order": 2,
-        "title": "Topik 2: Keselamatan Emel & Serangan Phishing Sasaran",
-        "desc": "Teknik mengenalpasti e-mel palsu yang menyamar sebagai pihak pengurusan tertinggi JLM atau agensi antarabangsa IMO.",
-        "duration": "15 min",
-        "lessonsCount": 1,
-        "videoUrl": "https://www.youtube.com/watch?v=YfiN_W8I1cE",
-        "mediaUrl": "https://www.youtube.com/watch?v=YfiN_W8I1cE",
-        "transcript": "",
-        "interactiveKind": "data",
-        "lessons": [
-          {
-            "id": "l-2",
-            "title": "Subtopik 2.1: Analisis Header Emel & Domain Palsu",
-            "contentType": "link",
-            "contentUrl": "https://www.youtube.com/watch?v=YfiN_W8I1cE",
-            "bookRef": "",
-            "content": "",
-            "transcript": "",
-            "duration": "15 min"
-          }
-        ],
-        "quizzes": []
-      },
-      {
-        "id": "m-6",
-        "dbId": 6,
-        "order": 3,
-        "title": "Topik 3: Protokol Tindak Balas Insiden & Pelaporan Rasmi",
-        "desc": "Langkah pantas apabila mengesyaki berlakunya ketirisan data sulit perkapalan atau jangkitan perisian tebusan (ransomware).",
-        "duration": "15 min",
-        "lessonsCount": 1,
-        "videoUrl": "",
-        "mediaUrl": "https://www.cisa.gov/topics/cyber-threats-and-advisories/incident-response",
-        "transcript": "",
-        "interactiveKind": "data",
-        "lessons": [
-          {
-            "id": "l-3",
-            "title": "Subtopik 3.1: Pelan Pengasingan Peranti (Network Air-Gapping)",
-            "contentType": "link",
-            "contentUrl": "https://www.cisa.gov/topics/cyber-threats-and-advisories/incident-response",
-            "bookRef": "",
-            "content": "",
-            "transcript": "",
-            "duration": "15 min"
-          }
-        ],
-        "quizzes": []
-      }
-    ],
-    "finalAssessments": [
-      {
-        "id": "q-4",
-        "question": "Anda menerima arahan mendesak melalui e-mel daripada \"Ketua Pengarah\" yang meminta kata laluan akses sistem VTS dikongsikan segera untuk audit kilat. Apakah tindakan paling selamat?",
-        "options": [
-          {
-            "key": "a",
-            "text": "Terus berikan kata laluan kerana arahan datang dari pihak atasan"
-          },
-          {
-            "key": "b",
-            "text": "Abaikan e-mel tersebut dan sahkan kesahihan arahan melalui saluran komunikasi rasmi jabatan"
-          },
-          {
-            "key": "c",
-            "text": "Salin kata laluan dan hantar melalui aplikasi mesej peribadi"
-          },
-          {
-            "key": "d",
-            "text": "Padam e-mel dan biarkan tanpa sebarang laporan"
-          }
-        ],
-        "correctKey": "b",
-        "correctText": "Abaikan e-mel tersebut dan sahkan kesahihan arahan melalui saluran komunikasi rasmi jabatan"
-      },
-      {
-        "id": "q-5",
-        "question": "Semasa memantau pergerakan kapal, sistem navigasi menunjukkan bacaan koordinat GPS yang mencurigakan dan bercanggah dengan radar fizikal. Apakah kemungkinan besar ancaman siber ini?",
-        "options": [
-          {
-            "key": "a",
-            "text": "Kegagalan bateri biasa"
-          },
-          {
-            "key": "b",
-            "text": "Serangan GPS Spoofing (Pemalsuan Isyarat)"
-          },
-          {
-            "key": "c",
-            "text": "Kerosakan tetikus komputer"
-          },
-          {
-            "key": "d",
-            "text": "Ketiadaan sambungan Wi-Fi pejabat"
-          }
-        ],
-        "correctKey": "b",
-        "correctText": "Serangan GPS Spoofing (Pemalsuan Isyarat)"
-      },
-      {
-        "id": "q-6",
-        "question": "Mengapakah pematuhan terhadap garis panduan keselamatan data maritim antarabangsa (seperti piawaian IMO) penting bagi Jabatan Laut Malaysia?",
-        "options": [
-          {
-            "key": "a",
-            "text": "Untuk melengkapkan syarat kertas kerja dalaman sahaja"
-          },
-          {
-            "key": "b",
-            "text": "Melindungi infrastruktur kritikal negara dan memastikan keselamatan rantai bekalan pelabuhan"
-          },
-          {
-            "key": "c",
-            "text": "Membolehkan perkongsian maklumat bebas di media sosial"
-          },
-          {
-            "key": "d",
-            "text": "Mengurangkan kos penyelenggaraan komputer pejabat"
-          }
-        ],
-        "correctKey": "b",
-        "correctText": "Melindungi infrastruktur kritikal negara dan memastikan keselamatan rantai bekalan pelabuhan"
-      },
-      {
-        "id": "q-7",
-        "question": "Seorang rakan sekerja meninggalkan komputer skrin terbuka tanpa kunci semasa keluar rehat di pejabat operasi. Apakah risiko keselamatan yang boleh berlaku?",
-        "options": [
-          {
-            "key": "a",
-            "text": "Komputer akan menjadi perlahan"
-          },
-          {
-            "key": "b",
-            "text": "Individu tidak berkenaan boleh mengakses data sulit pelantar atau dokumen penguatkuasaan maritim"
-          },
-          {
-            "key": "c",
-            "text": "Bateri komputer akan cepat rosak"
-          },
-          {
-            "key": "d",
-            "text": "Sistem penyejukan pejabat akan terganggu"
-          }
-        ],
-        "correctKey": "b",
-        "correctText": "Individu tidak berkenaan boleh mengakses data sulit pelantar atau dokumen penguatkuasaan maritim"
-      },
-      {
-        "id": "q-8",
-        "question": "Apakah langkah pertama yang WAJIB diambil jika skrin komputer pejabat tiba-tiba memaparkan mesej sekatan fail akibat serangan ransomware?",
-        "options": [
-          {
-            "key": "a",
-            "text": "Tutup suis utama komputer dan terus hubungi Pasukan Tindak Balas Insiden ICT (IT Security)"
-          },
-          {
-            "key": "b",
-            "text": "Cuba bayar wang tebusan menggunakan kad kredit peribadi"
-          },
-          {
-            "key": "c",
-            "text": "Biarkan komputer menyala sehingga fail pulih sendiri"
-          },
-          {
-            "key": "d",
-            "text": "Format sendiri cakera keras komputer tanpa maklumkan kepada sesiapa"
-          }
-        ],
-        "correctKey": "a",
-        "correctText": "Tutup suis utama komputer dan terus hubungi Pasukan Tindak Balas Insiden ICT (IT Security)"
-      }
-    ],
-    "totalQuizzes": 5,
-    "nodes": [
-      {
-        "id": "m-4",
-        "moduleIndex": 0,
-        "label": "Topik 1: Ancaman Siber Terhadap Sistem Maritim & VTS",
-        "duration": "15 min",
-        "stage": 0,
-        "xp": 40,
-        "kind": "concept"
-      },
-      {
-        "id": "m-5",
-        "moduleIndex": 1,
-        "label": "Topik 2: Keselamatan Emel & Serangan Phishing Sasaran",
-        "duration": "15 min",
-        "stage": 0,
-        "xp": 40,
-        "kind": "sandbox"
-      },
-      {
-        "id": "m-6",
-        "moduleIndex": 2,
-        "label": "Topik 3: Protokol Tindak Balas Insiden & Pelaporan Rasmi",
-        "duration": "15 min",
-        "stage": 0,
-        "xp": 40,
-        "kind": "quiz"
-      }
-    ],
-    "baseReviews": [
-      {
-        "author": "Aiman Syafiq",
-        "rating": 5,
-        "review": "Struktur modul dan kuiz sangat jelas dan mudah diikuti di telefon.",
-        "date": "2026-11-26"
-      },
-      {
-        "author": "Nurul Izzah",
-        "rating": 5,
-        "review": "Nota ringkas dan makmal interaktif membantu memahami topik dengan cepat.",
-        "date": "2026-11-20"
-      }
-    ]
-  },
-  {
     "id": "web-16",
     "dbId": 16,
-    "isSpotlight": false,
+    "isSpotlight": true,
     "colorKey": "amber",
     "courseCode": "UUM-CAPM201",
     "subjectKey": "business",
     "audience": "career",
     "academicYear": "2026 / 2027 · Cohort 1",
     "level": "Professional",
-    "duration": "6 hrs",
+    "duration": "2 hrs",
     "badgeCode": "CAPM®",
     "accreditationBadge": "Verified",
     "billingType": "subscription",
@@ -961,89 +22,116 @@
     "topic": "Project Management",
     "shortDesc": "Program persediaan pensijilan antarabangsa Certified Associate in Project Management (CAPM)® berpandukan PMBOK® Guide edisi terkini untuk pengurus projek dan pentadbir industri.",
     "outcomes": [
-      "Pengenalan kepada kitaran hayat projek, peranan pengurus projek, dan domain prestasi projek berpandukan standard global PMI.",
-      "Memahami perbezaan antara pendekatan prediktif (waterfall), adaptif (Agile, Scrum), dan hibrid dalam mengurus skop dan jadual projek.",
-      "Strategi pengenalpastian risiko awal, analisis impak kualitatif/kuantitatif, dan pengukuran pulangan nilai bagi pihak berkepentingan."
+      "Master PMI CAPM® Domain 1: Project Management Fundamentals & Core Concepts (36%).",
+      "Apply Predictive, Plan-Based Methodologies across scope, schedule, and cost (17%).",
+      "Execute Agile Frameworks, Scrum ceremonies, and hybrid delivery models (20%).",
+      "Practice Business Analysis Frameworks for requirements and solution validation (27%)."
     ],
     "interactiveKind": "data",
-    "unitCode": "Modul 1 · UUM-CAPM201",
-    "unitTitle": "Modul 1: Kerangka Pengurusan Projek & Domain Prestasi PMBOK®",
-    "keywords": "pengurusan projek profesional (capm® exam preparation) program persediaan pensijilan antarabangsa certified associate in project management (capm)® berpandukan pmbok® guide edisi terkini untuk pengurus projek dan pentadbir industri. project management capm® uum-capm201 irdina athielia capm® · certified associate in project management modul 1: kerangka pengurusan projek & domain prestasi pmbok® modul 2: pendekatan pembangunan & prinsip agile/hibrid modul 3: pengurusan risiko, kualiti & penyerahan nilai perniagaan",
+    "unitCode": "Domain 1 · UUM-CAPM201",
+    "unitTitle": "Domain 1: Project Management Fundamentals & Core Concepts",
+    "keywords": "capm pengurusan projek profesional exam preparation pmi pmbok predictive agile business analysis uum-capm201 irdina athielia project management",
     "syllabusModules": [
       {
-        "id": "m-7",
-        "dbId": 7,
+        "id": "m-capm-1",
+        "dbId": 101,
         "order": 1,
-        "title": "Modul 1: Kerangka Pengurusan Projek & Domain Prestasi PMBOK®",
-        "desc": "Pengenalan kepada kitaran hayat projek, peranan pengurus projek, dan domain prestasi projek berpandukan standard global PMI.",
-        "duration": "15 min",
-        "lessonsCount": 1,
-        "videoUrl": "https://www.youtube.com/watch?v=Wg7575ZVxxg",
-        "mediaUrl": "https://www.youtube.com/watch?v=Wg7575ZVxxg",
-        "transcript": "",
-        "interactiveKind": "data",
-        "lessons": [
-          {
-            "id": "l-4",
-            "title": "Subtopik 1.1: Asas Metodologi Projek & Kod Etika PMI",
-            "contentType": "link",
-            "contentUrl": "https://www.youtube.com/watch?v=Wg7575ZVxxg",
-            "bookRef": "",
-            "content": "",
-            "transcript": "",
-            "duration": "15 min"
-          }
-        ],
-        "quizzes": []
-      },
-      {
-        "id": "m-8",
-        "dbId": 8,
-        "order": 2,
-        "title": "Modul 2: Pendekatan Pembangunan & Prinsip Agile/Hibrid",
-        "desc": "Memahami perbezaan antara pendekatan prediktif (waterfall), adaptif (Agile, Scrum), dan hibrid dalam mengurus skop dan jadual projek.",
-        "duration": "15 min",
-        "lessonsCount": 1,
-        "videoUrl": "https://www.youtube.com/watch?v=YP_ZcGdlbH0",
-        "mediaUrl": "https://www.youtube.com/watch?v=YP_ZcGdlbH0",
-        "transcript": "",
-        "interactiveKind": "data",
-        "lessons": [
-          {
-            "id": "l-5",
-            "title": "Subtopik 2.1: Upacara Scrum & Peranan Product Owner / Scrum Master",
-            "contentType": "link",
-            "contentUrl": "https://www.youtube.com/watch?v=YP_ZcGdlbH0",
-            "bookRef": "",
-            "content": "",
-            "transcript": "",
-            "duration": "15 min"
-          }
-        ],
-        "quizzes": []
-      },
-      {
-        "id": "m-9",
-        "dbId": 9,
-        "order": 3,
-        "title": "Modul 3: Pengurusan Risiko, Kualiti & Penyerahan Nilai Perniagaan",
-        "desc": "Strategi pengenalpastian risiko awal, analisis impak kualitatif/kuantitatif, dan pengukuran pulangan nilai bagi pihak berkepentingan.",
-        "duration": "15 min",
+        "title": "Domain 1: Project Management Fundamentals & Core Concepts",
+        "desc": "PMI CAPM® Domain 1 (36%): project life cycles, roles, governance, and core project management principles. Official pilot slides and question bank will be uploaded in Phase 2.",
+        "duration": "30 min",
         "lessonsCount": 1,
         "videoUrl": "",
-        "mediaUrl": "https://www.pmi.org/certifications/certified-associate-capm",
+        "mediaUrl": "",
         "transcript": "",
         "interactiveKind": "data",
         "lessons": [
           {
-            "id": "l-6",
-            "title": "Subtopik 3.1: Matriks Penilaian Risiko & Pelan Tindak Balas Mitigasi",
-            "contentType": "link",
-            "contentUrl": "https://www.pmi.org/certifications/certified-associate-capm",
-            "bookRef": "",
-            "content": "",
+            "id": "l-capm-1",
+            "title": "1.1 Project Life Cycles, Governance & Core Concepts (Placeholder)",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "PMI CAPM® ECO — Domain 1 (36%)",
+            "content": "# Domain 1: Project Management Fundamentals & Core Concepts\n\nThis clean module shell is aligned with **PMI CAPM® Exam Domain 1 (36%)**.\n\n- Project life cycles and organizational structures\n- Core project management roles and responsibilities\n- Project governance, value delivery, and code of ethics\n\n*Official pilot syllabus slides, notes, and practice questions will be uploaded here once finalized.*",
             "transcript": "",
-            "duration": "15 min"
+            "duration": "30 min"
+          }
+        ],
+        "quizzes": []
+      },
+      {
+        "id": "m-capm-2",
+        "dbId": 102,
+        "order": 2,
+        "title": "Domain 2: Predictive, Plan-Based Methodologies",
+        "desc": "PMI CAPM® Domain 2 (17%): scope baseline, WBS, schedule planning, cost estimation, and earned value tracking. Ready for Phase 2 content upload.",
+        "duration": "30 min",
+        "lessonsCount": 1,
+        "videoUrl": "",
+        "mediaUrl": "",
+        "transcript": "",
+        "interactiveKind": "data",
+        "lessons": [
+          {
+            "id": "l-capm-2",
+            "title": "2.1 Scope, Schedule, Cost & Plan-Based Delivery (Placeholder)",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "PMI CAPM® ECO — Domain 2 (17%)",
+            "content": "# Domain 2: Predictive, Plan-Based Methodologies\n\nThis clean module shell is aligned with **PMI CAPM® Exam Domain 2 (17%)**.\n\n- Work Breakdown Structure (WBS) and scope baselines\n- Critical Path Method (CPM) and schedule management\n- Cost baselines, risk registers, and quality control\n\n*Official pilot syllabus slides, notes, and practice questions will be uploaded here once finalized.*",
+            "transcript": "",
+            "duration": "30 min"
+          }
+        ],
+        "quizzes": []
+      },
+      {
+        "id": "m-capm-3",
+        "dbId": 103,
+        "order": 3,
+        "title": "Domain 3: Agile Frameworks & Methodologies",
+        "desc": "PMI CAPM® Domain 3 (20%): Scrum roles, ceremonies, Kanban flow, adaptive planning, and hybrid delivery. Ready for Phase 2 content upload.",
+        "duration": "30 min",
+        "lessonsCount": 1,
+        "videoUrl": "",
+        "mediaUrl": "",
+        "transcript": "",
+        "interactiveKind": "data",
+        "lessons": [
+          {
+            "id": "l-capm-3",
+            "title": "3.1 Adaptive Planning, Scrum & Hybrid Approaches (Placeholder)",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "PMI CAPM® ECO — Domain 3 (20%)",
+            "content": "# Domain 3: Agile Frameworks & Methodologies\n\nThis clean module shell is aligned with **PMI CAPM® Exam Domain 3 (20%)**.\n\n- Agile mindset, iterative delivery, and servant leadership\n- Scrum roles (Product Owner, Scrum Master, Developers) and events\n- Kanban boards, backlogs, and hybrid project tailoring\n\n*Official pilot syllabus slides, notes, and practice questions will be uploaded here once finalized.*",
+            "transcript": "",
+            "duration": "30 min"
+          }
+        ],
+        "quizzes": []
+      },
+      {
+        "id": "m-capm-4",
+        "dbId": 104,
+        "order": 4,
+        "title": "Domain 4: Business Analysis Frameworks",
+        "desc": "PMI CAPM® Domain 4 (27%): stakeholder needs, requirements elicitation, traceability, and solution validation. Ready for Phase 2 content upload.",
+        "duration": "30 min",
+        "lessonsCount": 1,
+        "videoUrl": "",
+        "mediaUrl": "",
+        "transcript": "",
+        "interactiveKind": "data",
+        "lessons": [
+          {
+            "id": "l-capm-4",
+            "title": "4.1 Requirements Elicitation, Traceability & Validation (Placeholder)",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "PMI CAPM® ECO — Domain 4 (27%)",
+            "content": "# Domain 4: Business Analysis Frameworks\n\nThis clean module shell is aligned with **PMI CAPM® Exam Domain 4 (27%)**.\n\n- Business analysis roles and stakeholder communication\n- Requirements gathering, prioritization, and traceability matrices\n- Product roadmaps, acceptance criteria, and solution evaluation\n\n*Official pilot syllabus slides, notes, and practice questions will be uploaded here once finalized.*",
+            "transcript": "",
+            "duration": "30 min"
           }
         ],
         "quizzes": []
@@ -1126,28 +214,37 @@
     "totalQuizzes": 3,
     "nodes": [
       {
-        "id": "m-7",
+        "id": "m-capm-1",
         "moduleIndex": 0,
-        "label": "Modul 1: Kerangka Pengurusan Projek & Domain Prestasi PMBOK®",
-        "duration": "15 min",
+        "label": "Domain 1: Project Management Fundamentals & Core Concepts",
+        "duration": "30 min",
         "stage": 0,
         "xp": 40,
         "kind": "concept"
       },
       {
-        "id": "m-8",
+        "id": "m-capm-2",
         "moduleIndex": 1,
-        "label": "Modul 2: Pendekatan Pembangunan & Prinsip Agile/Hibrid",
-        "duration": "15 min",
+        "label": "Domain 2: Predictive, Plan-Based Methodologies",
+        "duration": "30 min",
         "stage": 0,
         "xp": 40,
         "kind": "sandbox"
       },
       {
-        "id": "m-9",
+        "id": "m-capm-3",
         "moduleIndex": 2,
-        "label": "Modul 3: Pengurusan Risiko, Kualiti & Penyerahan Nilai Perniagaan",
-        "duration": "15 min",
+        "label": "Domain 3: Agile Frameworks & Methodologies",
+        "duration": "30 min",
+        "stage": 0,
+        "xp": 40,
+        "kind": "concept"
+      },
+      {
+        "id": "m-capm-4",
+        "moduleIndex": 3,
+        "label": "Domain 4: Business Analysis Frameworks",
+        "duration": "30 min",
         "stage": 0,
         "xp": 40,
         "kind": "quiz"
@@ -1169,94 +266,137 @@
     ]
   },
   {
-    "id": "web-17",
-    "dbId": 17,
+    "id": "web-25",
+    "dbId": 25,
     "isSpotlight": false,
-    "colorKey": "amber",
-    "courseCode": "UUM-OBE204",
-    "subjectKey": "business",
+    "colorKey": "blue",
+    "courseCode": "UUM-VIBE101",
+    "subjectKey": "ai",
     "audience": "career",
-    "academicYear": "2026 / 2027 · Semester 1",
-    "level": "Intermediate",
-    "duration": "4 hrs",
-    "badgeCode": "OBE",
+    "academicYear": "2026 / 2027 · Open Access",
+    "level": "Beginner",
+    "duration": "2 hrs",
+    "badgeCode": "Vibe Coding",
     "accreditationBadge": "Verified",
     "billingType": "free",
     "price": 0,
-    "certTitle": "UUM CoPED · Certificate in Outcome-Based Education (OBE)",
-    "title": "Outcome-Based Education (OBE) & Digital Pedagogy",
+    "certTitle": "UUM CoPED Certificate · Vibe Coding",
+    "title": "Vibe Coding: Build Apps Faster with AI",
     "institution": "Universiti Utara Malaysia · CoPED",
     "faculty": "Universiti Utara Malaysia · CoPED",
     "instructor": "Irdina Athielia",
-    "topic": "Digital Pedagogy",
-    "shortDesc": "Comprehensive professional development course for university educators on Constructive Alignment, Bloom's Taxonomy, Course Learning Outcomes (CLOs), and digital assessment design in higher education.",
+    "topic": "Vibe Coding & AI",
+    "shortDesc": "A practical, free starter course on turning ideas into working web and mobile prototypes using AI-assisted coding workflows, clear specs, and safe verification habits.",
     "outcomes": [
-      "Formulating measurable Course Learning Outcomes using Bloom's Taxonomy and aligning teaching-learning activities with Program Educational Objectives (PEOs).",
-      "Building valid assessment rubrics, mastery quizzes, and continuous quality improvement (CQI) feedback loops in an institutional LMS."
+      "Understand the core mindset and workflow of AI-assisted Vibe Coding.",
+      "Write concise specifications and context prompts that produce reliable code.",
+      "Prototype, debug, and verify small applications safely before shipping."
     ],
-    "interactiveKind": "data",
-    "unitCode": "Modul 1 · UUM-OBE204",
-    "unitTitle": "Constructive Alignment & Course Learning Outcomes (CLOs)",
-    "keywords": "outcome-based education (obe) & digital pedagogy comprehensive professional development course for university educators on constructive alignment, bloom's taxonomy, course learning outcomes (clos), and digital assessment design in higher education. digital pedagogy obe uum-obe204 irdina athielia uum coped · certificate in outcome-based education (obe) constructive alignment & course learning outcomes (clos) designing formative & summative digital assessments",
+    "interactiveKind": "python",
+    "unitCode": "Module 1 · UUM-VIBE101",
+    "unitTitle": "Module 1: Introduction to Vibe Coding & AI-Assisted Workflows",
+    "keywords": "vibe coding ai build apps faster prompting prototyping debugging testing uum-vibe101 irdina athielia free coding",
     "syllabusModules": [
       {
-        "id": "m-21",
-        "dbId": 21,
+        "id": "m-vibe-1",
+        "dbId": 201,
         "order": 1,
-        "title": "Constructive Alignment & Course Learning Outcomes (CLOs)",
-        "desc": "Formulating measurable Course Learning Outcomes using Bloom's Taxonomy and aligning teaching-learning activities with Program Educational Objectives (PEOs).",
+        "title": "Module 1: Introduction to Vibe Coding & AI-Assisted Workflows",
+        "desc": "Understand how modern AI coding assistants turn plain-language intent into working software prototypes.",
         "duration": "30 min",
-        "lessonsCount": 2,
-        "videoUrl": "https://www.youtube.com/watch?v=OLsNldDYdRw",
-        "mediaUrl": "https://www.youtube.com/watch?v=OLsNldDYdRw",
+        "lessonsCount": 1,
+        "videoUrl": "",
+        "mediaUrl": "",
         "transcript": "",
-        "interactiveKind": "data",
+        "interactiveKind": "python",
         "lessons": [
           {
-            "id": "l-7",
-            "title": "Video Lecture: Introduction to Constructive Alignment (University of Helsinki)",
-            "contentType": "video",
-            "contentUrl": "https://www.youtube.com/watch?v=OLsNldDYdRw",
-            "bookRef": "",
-            "content": "Core principles of aligning intended learning outcomes, teaching methods, and assessment tasks.",
+            "id": "l-vibe-1",
+            "title": "1.1 What Is Vibe Coding? (Placeholder)",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "Vibe Coding — Module 1",
+            "content": "# Module 1: Introduction to Vibe Coding\n\nThis placeholder module introduces AI-assisted software building workflows.\n\n- Shifting from syntax-first coding to intent-driven building\n- Picking the right scope for rapid prototypes\n- Understanding where human review remains essential\n\n*Full course materials and hands-on labs will be added in the next content release.*",
             "transcript": "",
-            "duration": "15 min"
-          },
-          {
-            "id": "l-8",
-            "title": "Reference Guide: Revised Bloom's Taxonomy Action Verbs",
-            "contentType": "link",
-            "contentUrl": "https://www.mqa.gov.my",
-            "bookRef": "",
-            "content": "Cognitive domain action verbs from Remembering and Understanding to Evaluating and Creating.",
-            "transcript": "",
-            "duration": "15 min"
+            "duration": "30 min"
           }
         ],
         "quizzes": []
       },
       {
-        "id": "m-22",
-        "dbId": 22,
+        "id": "m-vibe-2",
+        "dbId": 202,
         "order": 2,
-        "title": "Designing Formative & Summative Digital Assessments",
-        "desc": "Building valid assessment rubrics, mastery quizzes, and continuous quality improvement (CQI) feedback loops in an institutional LMS.",
-        "duration": "20 min",
+        "title": "Module 2: Prompting, Context & Specification Design",
+        "desc": "Write clear specs, constraints, and examples so AI tools generate clean, maintainable code on the first pass.",
+        "duration": "30 min",
         "lessonsCount": 1,
-        "videoUrl": "https://www.youtube.com/watch?v=rJxFXjfB_B4",
-        "mediaUrl": "https://www.youtube.com/watch?v=rJxFXjfB_B4",
+        "videoUrl": "",
+        "mediaUrl": "",
         "transcript": "",
-        "interactiveKind": "data",
+        "interactiveKind": "python",
         "lessons": [
           {
-            "id": "l-9",
-            "title": "Video Lecture: Formative vs. Summative Evaluation Strategies",
-            "contentType": "video",
-            "contentUrl": "https://www.youtube.com/watch?v=rJxFXjfB_B4",
-            "bookRef": "",
-            "content": "Designing diagnostic, formative, and summative assessments to measure student mastery.",
+            "id": "l-vibe-2",
+            "title": "2.1 Writing Clear Specs & Context (Placeholder)",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "Vibe Coding — Module 2",
+            "content": "# Module 2: Prompting, Context & Specification Design\n\nLearn how to structure prompts and project context clearly.\n\n- Defining inputs, outputs, and edge cases before generating code\n- Breaking large features into small, verifiable steps\n- Avoiding vague instructions that cause rework\n\n*Full course materials and hands-on labs will be added in the next content release.*",
             "transcript": "",
-            "duration": "20 min"
+            "duration": "30 min"
+          }
+        ],
+        "quizzes": []
+      },
+      {
+        "id": "m-vibe-3",
+        "dbId": 203,
+        "order": 3,
+        "title": "Module 3: Rapid Prototyping & Iterative Debugging",
+        "desc": "Build interactive UI and backend prototypes quickly, inspect errors, and guide iterative fixes effectively.",
+        "duration": "30 min",
+        "lessonsCount": 1,
+        "videoUrl": "",
+        "mediaUrl": "",
+        "transcript": "",
+        "interactiveKind": "python",
+        "lessons": [
+          {
+            "id": "l-vibe-3",
+            "title": "3.1 Iterating & Debugging with AI (Placeholder)",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "Vibe Coding — Module 3",
+            "content": "# Module 3: Rapid Prototyping & Iterative Debugging\n\nTurn feedback and error logs into fast, targeted iterations.\n\n- Reading stack traces and sharing exact reproduction steps\n- Keeping diffs small and easy to roll back\n- Knowing when to reset versus refine a prompt\n\n*Full course materials and hands-on labs will be added in the next content release.*",
+            "transcript": "",
+            "duration": "30 min"
+          }
+        ],
+        "quizzes": []
+      },
+      {
+        "id": "m-vibe-4",
+        "dbId": 204,
+        "order": 4,
+        "title": "Module 4: Testing, Review & Shipping Safely",
+        "desc": "Verify AI-generated code with automated checks, security sanity reviews, and clean deployment habits.",
+        "duration": "30 min",
+        "lessonsCount": 1,
+        "videoUrl": "",
+        "mediaUrl": "",
+        "transcript": "",
+        "interactiveKind": "python",
+        "lessons": [
+          {
+            "id": "l-vibe-4",
+            "title": "4.1 Verification & Safe Delivery (Placeholder)",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "Vibe Coding — Module 4",
+            "content": "# Module 4: Testing, Review & Shipping Safely\n\nBefore sharing or deploying any AI-built app, verify behavior end-to-end.\n\n- Checking security basics (secrets, input validation, auth)\n- Running smoke tests and UI walkthroughs\n- Documenting how your app runs and how to maintain it\n\n*Full course materials and hands-on labs will be added in the next content release.*",
+            "transcript": "",
+            "duration": "30 min"
           }
         ],
         "quizzes": []
@@ -1264,113 +404,94 @@
     ],
     "finalAssessments": [
       {
-        "id": "q-17",
-        "question": "In Outcome-Based Education (OBE), what does John Biggs' principle of Constructive Alignment require?",
+        "id": "q-vibe-1",
+        "question": "What is the most effective way to get reliable output from an AI coding assistant?",
         "options": [
           {
             "key": "a",
-            "text": "Grading students strictly on a bell curve regardless of learning outcomes"
+            "text": "Provide a vague one-word instruction and hope for the best"
           },
           {
             "key": "b",
-            "text": "Directly aligning teaching-learning activities and assessment tasks with the intended Course Learning Outcomes (CLOs)"
+            "text": "Give clear requirements, constraints, and small verifiable steps"
           },
           {
             "key": "c",
-            "text": "Replacing all written examinations with attendance marks"
+            "text": "Skip testing completely because generated code is always bug-free"
           },
           {
             "key": "d",
-            "text": "Scheduling lectures only in the morning session"
+            "text": "Avoid reading any error messages during iteration"
           }
         ],
         "correctKey": "b",
-        "correctText": "Directly aligning teaching-learning activities and assessment tasks with the intended Course Learning Outcomes (CLOs)"
+        "correctText": "Give clear requirements, constraints, and small verifiable steps"
       },
       {
-        "id": "q-18",
-        "question": "Which cognitive level represents the highest order of thinking in the revised Bloom's Taxonomy?",
+        "id": "q-vibe-2",
+        "question": "Before shipping an AI-assisted prototype, what should a builder always do?",
         "options": [
           {
             "key": "a",
-            "text": "Creating"
+            "text": "Verify the real app behavior, review diffs, and check basic security"
           },
           {
             "key": "b",
-            "text": "Remembering"
+            "text": "Hardcode secret API keys directly in public files"
           },
           {
             "key": "c",
-            "text": "Understanding"
+            "text": "Delete all tests to make the folder smaller"
           },
           {
             "key": "d",
-            "text": "Applying"
+            "text": "Deploy without opening the app once"
           }
         ],
         "correctKey": "a",
-        "correctText": "Creating"
-      },
-      {
-        "id": "q-19",
-        "question": "What is the primary purpose of Formative Assessment during a semester?",
-        "options": [
-          {
-            "key": "a",
-            "text": "To issue the final graduation transcript at convocation"
-          },
-          {
-            "key": "b",
-            "text": "To rank departments by research funding"
-          },
-          {
-            "key": "c",
-            "text": "To monitor student learning continuously and provide actionable feedback for improvement"
-          },
-          {
-            "key": "d",
-            "text": "To archive old course syllabi"
-          }
-        ],
-        "correctKey": "c",
-        "correctText": "To monitor student learning continuously and provide actionable feedback for improvement"
+        "correctText": "Verify the real app behavior, review diffs, and check basic security"
       }
     ],
-    "totalQuizzes": 3,
+    "totalQuizzes": 2,
     "nodes": [
       {
-        "id": "m-21",
+        "id": "m-vibe-1",
         "moduleIndex": 0,
-        "label": "Constructive Alignment & Course Learning Outcomes (CLOs)",
+        "label": "Module 1: Introduction to Vibe Coding & AI-Assisted Workflows",
         "duration": "30 min",
         "stage": 0,
         "xp": 40,
         "kind": "concept"
       },
       {
-        "id": "m-22",
+        "id": "m-vibe-2",
         "moduleIndex": 1,
-        "label": "Designing Formative & Summative Digital Assessments",
-        "duration": "20 min",
+        "label": "Module 2: Prompting, Context & Specification Design",
+        "duration": "30 min",
+        "stage": 0,
+        "xp": 40,
+        "kind": "concept"
+      },
+      {
+        "id": "m-vibe-3",
+        "moduleIndex": 2,
+        "label": "Module 3: Rapid Prototyping & Iterative Debugging",
+        "duration": "30 min",
         "stage": 0,
         "xp": 40,
         "kind": "sandbox"
-      }
-    ],
-    "baseReviews": [
-      {
-        "author": "Aiman Syafiq",
-        "rating": 5,
-        "review": "Struktur modul dan kuiz sangat jelas dan mudah diikuti di telefon.",
-        "date": "2026-11-26"
       },
       {
-        "author": "Nurul Izzah",
-        "rating": 5,
-        "review": "Nota ringkas dan makmal interaktif membantu memahami topik dengan cepat.",
-        "date": "2026-11-20"
+        "id": "m-vibe-4",
+        "moduleIndex": 3,
+        "label": "Module 4: Testing, Review & Shipping Safely",
+        "duration": "30 min",
+        "stage": 0,
+        "xp": 40,
+        "kind": "quiz"
       }
-    ]
+    ],
+    "baseReviews": []
   },
   {
     "id": "web-22",

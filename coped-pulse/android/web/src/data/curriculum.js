@@ -25,11 +25,7 @@ export const ORGANIZATIONS = [
 ];
 
 export const LEGACY_COURSE_ID_MAP = {
-  'uum-ai-llm': 'web-18',
-  'uum-cs-python': 'web-18',
-  'uum-maritime-cyber': 'web-15',
   'uum-capm-prep': 'web-16',
-  'uum-data-literacy': 'web-17',
   'kssm-t1-math': 'web-22',
   'kssm-t4-math': 'web-23',
   'kssr-t2-math': 'web-20',
@@ -43,81 +39,53 @@ export function normalizeCourseId(id) {
 export const COURSES = webCoursesData;
 
 export const DEFAULT_RECENT_SEARCHES = [
-  'LLM',
-  'KSSM Tingkatan 1',
   'CAPM',
-  'Maritim',
+  'Vibe Coding',
+  'KSSM Tingkatan 1',
+  'KSSR',
 ];
 
 export const POPULAR_SEARCH_TERMS = [
-  'AI & LLM',
+  'CAPM',
+  'Vibe Coding',
   'KSSM Tingkatan 1',
   'KSSM Tingkatan 4',
   'Matematik Tambahan',
   'KSSR',
-  'CAPM',
-  'Maritim',
-  'OBE',
 ];
 
 export const PATHWAY_CATEGORIES = [
-  { id: 'tech-ai', label: 'AI, Tech & Cyber' },
-  { id: 'business-pm', label: 'Leadership & Education' },
+  { id: 'business-pm', label: 'Project Management (CAPM®)' },
+  { id: 'tech-ai', label: 'Vibe Coding & Tech' },
   { id: 'school-exam', label: 'KSSM & KSSR Mathematics' },
 ];
 
 export const PATHWAY_ROLES = [
-  {
-    id: 'role-ai-llm',
-    categoryId: 'tech-ai',
-    title: 'Jurutera Prompt & AI Organisasi',
-    chipLabel: 'AI & LLM Specialist',
-    credentialLabel: 'UUM CoPED Micro-Credential',
-    durationLabel: '6 hrs',
-    summary:
-      'Kuasai asas kecerdasan buatan, mekanik LLM, kejuruteraan prompt profesional, dan RAG untuk automasi kerja harian.',
-    starterCourseId: 'web-18',
-    courseIds: ['web-18', 'web-14'],
-    keywords: 'ai llm generative prompt engineering rag artificial intelligence',
-  },
-  {
-    id: 'role-cyber-jlm',
-    categoryId: 'tech-ai',
-    title: 'Pegawai Keselamatan Siber Maritim (JLM)',
-    chipLabel: 'Maritime Cyber',
-    credentialLabel: 'JLM · UUM CoPED Certificate',
-    durationLabel: '4 hrs',
-    summary:
-      'Lindungi sistem VTS, navigasi kapal, dan infrastruktur data maritim mengikut piawaian IMO serta protokol tindak balas insiden.',
-    starterCourseId: 'web-15',
-    courseIds: ['web-15', 'web-18'],
-    keywords: 'maritime cybersecurity jlm imo vts phishing incident response',
-  },
   {
     id: 'role-project-capm',
     categoryId: 'business-pm',
     title: 'Penyelaras Projek Profesional (CAPM®)',
     chipLabel: 'CAPM® Project',
     credentialLabel: 'CAPM® Exam Prep · UUM',
-    durationLabel: '4 hrs',
+    durationLabel: '2 hrs',
     summary:
-      'Sediakan diri untuk pensijilan CAPM® dengan penguasaan PMBOK®, pengurusan skop, jadual, kos, dan metodologi tangkas.',
+      'Sediakan diri untuk pensijilan CAPM® merangkumi 4 domain rasmi PMI: asas pengurusan projek, prediktif, Agile, dan analisis perniagaan.',
     starterCourseId: 'web-16',
-    courseIds: ['web-16', 'web-17'],
-    keywords: 'capm project management pmbok agile leadership obe pedagogy',
+    courseIds: ['web-16'],
+    keywords: 'capm project management pmbok agile predictive business analysis pmi',
   },
   {
-    id: 'role-obe-educator',
-    categoryId: 'business-pm',
-    title: 'Pendidik Digital & OBE (MQA)',
-    chipLabel: 'OBE & Pedagogy',
-    credentialLabel: 'UUM CoPED Educator Cert',
-    durationLabel: '3 hrs',
+    id: 'role-vibe-coding',
+    categoryId: 'tech-ai',
+    title: 'Pembangun Prototaip Pantas (Vibe Coding)',
+    chipLabel: 'Vibe Coding',
+    credentialLabel: 'UUM CoPED Open Certificate',
+    durationLabel: '2 hrs',
     summary:
-      'Reka bentuk kurikulum berasaskan hasil (CLO/PLO), penjajaran konstruktif, dan penilaian digital berimpak tinggi.',
-    starterCourseId: 'web-17',
-    courseIds: ['web-17', 'web-18'],
-    keywords: 'obe outcome based education pedagogy bloom taxonomy mqa',
+      'Bina prototaip aplikasi web dan mudah alih dengan pantas menggunakan aliran kerja Vibe Coding, spesifikasi jelas, dan semakan selamat.',
+    starterCourseId: 'web-25',
+    courseIds: ['web-25'],
+    keywords: 'vibe coding ai prototyping prompting debugging software builder',
   },
   {
     id: 'role-form1-math',
@@ -177,15 +145,6 @@ export const SEARCHABLE_TOPICS = COURSES.flatMap((course) =>
 );
 
 export const INITIAL_CERTIFICATES = [
-  {
-    id: 'cert-uum-15',
-    courseId: 'web-15',
-    title: 'Keselamatan Siber & Perlindungan Data Maritim Lanjutan (JLM)',
-    issuer: 'UUM CoPED & Jabatan Laut Malaysia',
-    completedAt: '18 Nov 2026',
-    grade: '100%',
-    verifyCode: 'UUM-JLM-9984',
-  },
   {
     id: 'cert-kssm-22',
     courseId: 'web-22',

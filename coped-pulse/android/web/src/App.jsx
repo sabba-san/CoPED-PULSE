@@ -95,19 +95,19 @@ function withoutPassword(profile) {
 }
 
 const DEFAULT_LEARNER_STATE = {
-  enrolledIds: ['web-18', 'web-22', 'web-16'],
+  enrolledIds: ['web-25', 'web-22', 'web-16'],
   completedNodeIds: {
-    'web-18': ['m-23'],
+    'web-25': ['m-vibe-1'],
     'web-22': ['m-35'],
     'web-16': [],
   },
   streak: 5,
   certificates: INITIAL_CERTIFICATES,
   lastSession: {
-    courseId: 'web-18',
-    nodeId: 'm-23',
+    courseId: 'web-22',
+    nodeId: 'm-35',
     stage: 0,
-    topicTitle: 'Modul 1: Mekanik LLM & Kejuruteraan Prompt Lanjutan',
+    topicTitle: 'Bab 1: Nombor Nisbah',
     updatedAt: '2026-12-01T08:00:00.000Z',
   },
 };
@@ -1088,7 +1088,7 @@ function AppShell() {
         : isSchoolDomain
         ? 'KPM Learner · School Track'
         : 'Enrolled Learner · UUM CoPED',
-      defaultCourseId: isSchoolDomain ? null : 'web-18',
+      defaultCourseId: isSchoolDomain ? null : 'web-25',
       streak: 1,
     };
 

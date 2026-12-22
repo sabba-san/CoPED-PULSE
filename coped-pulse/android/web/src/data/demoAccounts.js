@@ -35,7 +35,7 @@ export const DEMO_ACCOUNTS = [
   },
   {
     id: 'ai',
-    label: 'Career · Generative AI',
+    label: 'Career · Vibe Coding',
     name: 'Nadia Rahman',
     email: 'nadia.rahman@uum.edu.my',
     phone: '+60 12-482 9104',
@@ -43,7 +43,7 @@ export const DEMO_ACCOUNTS = [
     roleLabel: 'Enrolled Learner · UUM CoPED',
     role: 'learner',
     audience: 'career',
-    defaultCourseId: 'web-18',
+    defaultCourseId: 'web-25',
     streak: 7,
   },
   {

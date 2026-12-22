@@ -11,39 +11,9 @@ import { useSyncExternalStore } from 'react';
  * instructor, so a learner follow-up puts it back into "needs reply".
  */
 
-const STORE_KEY = 'coped_pulse_qna_v1';
+const STORE_KEY = 'coped_pulse_qna_v2';
 
 const SEED_THREADS = [
-  {
-    id: 'qna-seed-1',
-    courseId: 'web-18',
-    courseTitle: 'Kecerdasan Buatan Generatif, LLM & Kejuruteraan Prompt untuk Profesional',
-    authorName: 'Nurul Izzah',
-    authorEmail: 'nurul.izzah@uum.edu.my',
-    authorRole: 'learner',
-    question: 'Can we use the RAG lab with our own department PDF files?',
-    createdAt: '2026-12-06T04:10:00.000Z',
-    replies: [],
-  },
-  {
-    id: 'qna-seed-2',
-    courseId: 'web-15',
-    courseTitle: 'Keselamatan Siber & Perlindungan Data Maritim Lanjutan (JLM)',
-    authorName: 'Hakim Zulkifli',
-    authorEmail: 'hakim.z@jlm.gov.my',
-    authorRole: 'learner',
-    question: 'Is the final assessment open-book? I am preparing during vessel duty.',
-    createdAt: '2026-12-05T12:35:00.000Z',
-    replies: [
-      {
-        id: 'qna-seed-2-r1',
-        authorName: 'Irdina Athielia',
-        authorRole: 'instructor',
-        message: 'Yes, it is open-book. You can attempt it offline and it syncs when you are back online.',
-        createdAt: '2026-12-05T15:02:00.000Z',
-      },
-    ],
-  },
   {
     id: 'qna-seed-3',
     courseId: 'web-16',

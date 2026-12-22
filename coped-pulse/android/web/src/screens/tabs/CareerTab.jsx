@@ -56,7 +56,7 @@ export function CareerTab({
   );
 
   const spotlightRole = useMemo(
-    () => PATHWAY_ROLES.find((r) => r.id === 'role-ai-llm') || PATHWAY_ROLES[0],
+    () => PATHWAY_ROLES.find((r) => r.id === 'role-project-capm') || PATHWAY_ROLES[0],
     []
   );
 
