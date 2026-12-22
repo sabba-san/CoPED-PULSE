@@ -33,7 +33,13 @@ import { getDiscussionForums, useForumVersion } from '../data/forumStore';
 import { AssignmentCard } from '../components/AssignmentCard';
 import { getAssignmentsForCourse, getRequiredAssignmentStatus, getSubmission, useAssignmentVersion } from '../data/assignmentStore';
 import { SegmentedTabs } from './instructor/instructorUi';
-import { isSchoolFunCourse, KidsFunFactCard, KidsMascotBanner } from '../components/KidsMascotBanner';
+import { Confetti } from '../components/Confetti';
+import {
+  isSchoolFunCourse,
+  KidsDialogueStage,
+  KidsMiniBuddy,
+  KidsQuizHelperBar,
+} from '../components/KidsMascotBanner';
 import { extractYouTubeVideoId } from '../utils/youtube';
 import { pushBackHandler } from '../utils/backStack';
 
@@ -181,6 +187,7 @@ export function LessonPlayer({
   const [uploadedName, setUploadedName] = useState('');
   const [quizIndex, setQuizIndex] = useState(0);
   const [answersByQId, setAnswersByQId] = useState({});
+  const [eliminatedByQId, setEliminatedByQId] = useState({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   // 'lesson' (the 4 stages) | 'tasks' (assignments + topic discussion) | 'qna'
   const [section, setSection] = useState(initialSection || 'lesson');
@@ -201,6 +208,7 @@ export function LessonPlayer({
     setShowTranscript(false);
     setQuizIndex(0);
     setAnswersByQId({});
+    setEliminatedByQId({});
     setQuizSubmitted(false);
     setNoteSavedBadge(false);
     try {
@@ -304,12 +312,32 @@ export function LessonPlayer({
   // Multi-question Quiz computations
   const currentQuiz = activeQuizzes[quizIndex] || null;
   const selectedKeyForCurrent = currentQuiz ? answersByQId[currentQuiz.id] : null;
+  const eliminatedKeyForCurrent = currentQuiz ? eliminatedByQId[currentQuiz.id] : null;
   const correctCount = activeQuizzes.filter((q) => answersByQId[q.id] === q.correctKey).length;
   const allAnswered = activeQuizzes.length > 0 && activeQuizzes.every((q) => Boolean(answersByQId[q.id]));
   const isPerfectQuiz = activeQuizzes.length > 0 && correctCount === activeQuizzes.length;
 
   const handleSelectOption = (qId, optKey) => {
+    if (eliminatedByQId[qId] === optKey) return;
     setAnswersByQId((prev) => ({ ...prev, [qId]: optKey }));
+  };
+
+  const handleRequestQuizHint = () => {
+    if (!currentQuiz || quizSubmitted || eliminatedByQId[currentQuiz.id]) return;
+    const wrongOptions = (currentQuiz.options || []).filter(
+      (opt) => opt.key !== currentQuiz.correctKey
+    );
+    if (wrongOptions.length === 0) return;
+    const preferred =
+      wrongOptions.find((opt) => opt.key !== selectedKeyForCurrent) || wrongOptions[0];
+    setEliminatedByQId((prev) => ({ ...prev, [currentQuiz.id]: preferred.key }));
+    if (selectedKeyForCurrent === preferred.key) {
+      setAnswersByQId((prev) => {
+        const next = { ...prev };
+        delete next[currentQuiz.id];
+        return next;
+      });
+    }
   };
 
   const handlePrimaryAction = () => {
@@ -366,6 +394,7 @@ export function LessonPlayer({
     } else {
       // Retry quiz
       setAnswersByQId({});
+      setEliminatedByQId({});
       setQuizIndex(0);
       setQuizSubmitted(false);
     }
@@ -586,15 +615,6 @@ export function LessonPlayer({
         className="flex-1 overflow-y-auto scroll-contain no-scrollbar px-4 pt-4 flex flex-col gap-4"
         style={{ paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))' }}
       >
-        {isKidsCourse && (
-          <KidsMascotBanner
-            course={course}
-            mood={kidsMascotMood}
-            lang={lang}
-            completedCount={completedCount}
-            totalChapters={totalChapters}
-          />
-        )}
         {!isEnrolled && (
           <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] px-3.5 py-2 flex items-center justify-between gap-2">
             <span className="text-[11.5px] font-display font-semibold text-[var(--accent-text)] truncate">
@@ -612,7 +632,8 @@ export function LessonPlayer({
           </div>
         )}
 
-        {/* Compact Chapter Completion Indicator (All 4 Stages) */}
+        {/* Compact Chapter Completion Indicator (hidden in School Mode — Module picker is already in top bar) */}
+        {!isKidsCourse && (
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -664,6 +685,7 @@ export function LessonPlayer({
             </span>
           </button>
         </div>
+        )}
 
         {/* Lesson | Tasks | Q&A (enrolled learners only; the stages stay as they were) */}
         {isAuthenticated && isEnrolled && (
@@ -721,7 +743,9 @@ export function LessonPlayer({
         {/* STAGE 0: CONCEPT (REAL WEB LESSONS, VIDEO, ARTICLES, TRANSCRIPTS) */}
         {section === 'lesson' && stage === 0 && (
           <section className="flex flex-col gap-4 animate-card-rise">
-            {isKidsCourse && <KidsFunFactCard course={course} lang={lang} />}
+            {isKidsCourse && (
+              <KidsDialogueStage course={course} module={activeModule} lang={lang} />
+            )}
             {/* Sub-lesson switcher if module has multiple lessons */}
             {moduleLessons.length > 1 && (
               <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-0.5">
@@ -1392,6 +1416,7 @@ print("Total =", total)`}
                 <div className="flex flex-col gap-2.5">
                   {currentQuiz.options.map((opt) => {
                     const selected = selectedKeyForCurrent === opt.key;
+                    const isEliminated = !quizSubmitted && eliminatedKeyForCurrent === opt.key;
                     const isCorrectOpt = opt.key === currentQuiz.correctKey;
                     const showCorrectHighlight = quizSubmitted && isCorrectOpt;
                     const showWrongHighlight = quizSubmitted && selected && !isCorrectOpt;
@@ -1400,13 +1425,16 @@ print("Total =", total)`}
                       <button
                         key={opt.key}
                         type="button"
-                        disabled={quizSubmitted}
+                        disabled={quizSubmitted || isEliminated}
+                        data-eliminated={isEliminated ? 'true' : 'false'}
                         onClick={() => handleSelectOption(currentQuiz.id, opt.key)}
-                        className={`pressable w-full p-3.5 rounded-xl flex items-center justify-between gap-2 text-left text-[13.5px] font-display transition-all ${
+                        className={`pressable w-full min-h-[48px] p-3.5 rounded-xl flex items-center justify-between gap-2 text-left text-[13.5px] font-display transition-all ${
                           showCorrectHighlight
                             ? 'bg-[var(--success-tint)] ring-2 ring-[var(--success)] font-semibold text-[var(--text-primary)]'
                             : showWrongHighlight
                             ? 'bg-[var(--danger-tint)] ring-2 ring-[var(--danger)] font-semibold text-[var(--text-primary)]'
+                            : isEliminated
+                            ? 'bg-[var(--bg-subtle)]/40 text-[var(--text-muted)] line-through opacity-50 cursor-not-allowed'
                             : selected
                             ? 'bg-[var(--accent-tint)] ring-2 ring-[var(--accent-primary)] font-semibold text-[var(--text-primary)]'
                             : 'bg-[var(--bg-subtle)]/80 hover:bg-[var(--bg-container)] font-medium text-[var(--text-primary)]'
@@ -1415,6 +1443,11 @@ print("Total =", total)`}
                         <span>
                           {opt.key.toUpperCase()}. {opt.text}
                         </span>
+                        {isEliminated && (
+                          <span className="px-2 py-0.5 rounded-full bg-[var(--accent-tint)] text-[10.5px] font-semibold text-[var(--accent-text)] no-underline shrink-0">
+                            {lang === 'ms' ? 'Dibuang' : 'Removed'}
+                          </span>
+                        )}
                         {showCorrectHighlight && (
                           <CheckCircle size={20} weight="fill" className="text-[var(--success)] shrink-0" />
                         )}
@@ -1422,6 +1455,23 @@ print("Total =", total)`}
                     );
                   })}
                 </div>
+
+                {/* Inline Non-Overlapping Pulse & Owie Quiz Helper (School Mode only) */}
+                {isKidsCourse && (
+                  <KidsQuizHelperBar
+                    course={course}
+                    mood={kidsMascotMood}
+                    lang={lang}
+                    canUseQuizHint={
+                      !finalAssessmentLocked &&
+                      Boolean(currentQuiz) &&
+                      !quizSubmitted &&
+                      (currentQuiz?.options?.length || 0) > 2
+                    }
+                    quizHintUsed={Boolean(eliminatedKeyForCurrent)}
+                    onRequestQuizHint={handleRequestQuizHint}
+                  />
+                )}
 
                 {/* Result Summary Banner after submit */}
                 {quizSubmitted && (
@@ -1731,6 +1781,13 @@ print("Total =", total)`}
           </div>
         </div>
       )}
+
+      {/* Compact Animated Pulse & Owie Buddy on Lab & Notes in School Mode */}
+      {isKidsCourse && section === 'lesson' && (stage === 1 || stage === 2) && (
+        <KidsMiniBuddy course={course} mood={kidsMascotMood} lang={lang} />
+      )}
+
+      {isKidsCourse && stage === 3 && quizSubmitted && isPerfectQuiz && <Confetti />}
 
       <SpotlightTutorial active={ftueActive} onNext={onFtueNext} onSkip={onFtueSkip} />
     </div>

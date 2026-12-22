@@ -23,56 +23,50 @@ All **6 School Math Courses** (`audience === 'school'`):
 
 ---
 
-## 3. Exact Color Tokens (`.theme-kids`)
+## 3. Theme Color Policy (100% User-Chosen Theme Respect)
 
-Add this scoped token block in `resources/css/app.css` and apply `className={isKidsCourse ? 'theme-kids' : ''}` on the wrapper div of `Introduction.jsx`, `Learn.jsx`, and `Module.jsx`:
+> **Important (`v2.9.4`):** Do **NOT** force a hardcoded pink or purple override inside **School Mode**. Always inherit the user's chosen theme tokens (`--accent-primary`, `--accent-hover`, `--accent-tint`, `--accent-text`, `--bg-canvas`) — whether default UUM Royal Navy or an opt-in palette (Ocean, Candy, Jungle, Sunset, Light/Dark).
+
+Instead, **School Mode** distinguishes itself through **tactile claymorphic craft, theme-tinted dotted backgrounds, and animated Pulse & Owie interactions**:
 
 ```css
 .theme-kids {
-  /* Playful Soft Lavender Canvas & Crisp White Cards */
-  --kids-canvas: #f5f3ff;
-  --kids-surface: #ffffff;
-  --kids-subtle: #ede9fe;
-
-  /* Vibrant Berry Primary CTA + Playful Violet Accent */
-  --kids-primary: #c81e62;
-  --kids-primary-hover: #a61650;
-  --kids-violet: #7c3aed;
-  --kids-primary-tint: #fdf2f8;
-  --kids-primary-border: #fbcfe8;
-
-  /* Sunny Butter Yellow ("Tahukah Anda?" / Tip Callouts) */
-  --kids-tip-bg: #fef9c3;
-  --kids-tip-border: #facc15;
-  --kids-tip-text: #854d0e;
-
-  /* Friendly Emerald Progress & Completion */
-  --kids-success: #059669;
-  --kids-success-tint: #d1fae5;
-
-  /* High-Contrast Readable Ink */
-  --kids-text: #0f172a;
-  --kids-text-muted: #334155;
-  --kids-border: #ddd6fe;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
 }
 
 .theme-kids-dots {
-  background-color: #f5f3ff;
-  background-image: radial-gradient(rgba(124, 58, 237, 0.16) 1.25px, transparent 1.25px);
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--accent-primary) 12%, transparent) 1.25px,
+    transparent 1.25px
+  );
   background-size: 18px 18px;
+}
+
+/* Double-Bezel ("Doppelrand") nested card framing */
+.kids-bezel-shell {
+  padding: 6px;
+  border-radius: 1.75rem;
+  background-color: color-mix(in srgb, var(--accent-tint) 70%, var(--bg-subtle));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 20px rgba(15, 23, 42, 0.05);
+}
+.kids-bezel-core {
+  border-radius: 1.375rem;
+  background-color: var(--bg-surface);
 }
 ```
 
 ---
 
-## 4. Interactive UI Touches Inside School Courses (KSSR & KSSM)
+## 4. Animated Learning Companion & Decluttered Kids UX (`v2.9.4`)
 
-1. **Playful Dotted Lavender Canvas:** Apply `.theme-kids-dots` to the lesson background so students immediately feel they've entered a fun learning space.
-2. **Interactive Pulse & Owie Companion Card (Tap-to-Talk + Read Aloud `🔊`):**
-   - Tapping the card bounces Pulse & Owie (`animate-kids-bounce`) and cycles encouraging tips tailored to KSSR (Primary) or KSSM (High School).
-   - Includes an offline **Read Aloud (`🔊`)** button using `window.speechSynthesis` (`ms-MY` / `en-US`).
-   - Reacts live to **Lab solved** (`labSolved`), **Quiz in progress** (`quiz`), **Quiz 100% passed** (`correct` — green celebration tint), and **Quiz retry** (`retry` — warm encouragement).
-3. **Collectible Badge Shelf (`Lencana Anda`):** 3 badges (*Peneroka*, *Juara Bab*, *Bintang Kuiz*) on Course Details that light up as chapters and quizzes are completed.
-4. **Tappable `"Tahukah Anda?"` (KSSR) / `"Tip Pantas Matematik"` (KSSM) Card:** Sunny butter-yellow (`#FEF9C3`) card in Lesson Player that flips through 3 course-specific math facts/formulas on tap.
-5. **Berry Primary Buttons (`#C81E62`):** Use `#C81E62` for `Enroll Now`, `Start Learning`, `Next Chapter`, and `Check Answer`.
-6. **Quiz Progress Line Rule (All Courses — School & Professional):** Keep the top progress bar in `--accent-primary` while studying and answering quiz questions (`25% → 50% → 75% → 95%`), and switch to **100% solid green (`#059669`) ONLY after the quiz/chapter is actually passed**.
+1. **Animated Interactive SVG Duo (`PulseOwieAvatar.jsx`):**
+   - Renders **Pulse** (mini robot whose accents inherit `var(--accent-primary)` and heartbeat visor glows) & **Owie** (friendly owl with round glasses & grad cap).
+   - 5 GPU-safe mood animations (`idle`, `talking`, `thinking`, `celebrate`, `encourage`) with natural eye blinks, breathing float, and `prefers-reduced-motion` support.
+2. **Reduced Button Count (~50% Fewer Controls, `≥ 44px` Touch Targets):**
+   - **Course Intro (`KidsCourseMissionCard`):** Double-Bezel card with animated Pulse & Owie (equipped gear overlays *Explorer Goggles*, *Formula Shield*, *Math Crown*) + 1 `44×44px` `🔊` Listen button.
+   - **Concept Stage (`KidsDialogueStage`):** Tap anywhere on the card to advance the 3-beat conversation (`Pulse → Owie → Pulse & Owie`), with only **1 explicit button** (`44×44px` `🔊` Listen). Hide redundant chapter-chip rows when the Module picker is already in the top bar.
+   - **Quiz Stage (`KidsQuizHelperBar`):** Non-overlapping inline helper row directly under the quiz choices (never covers Option D!) with animated Pulse & Owie + **1 plain-language button** (`"Remove 1 wrong answer"` / `"Buang 1 jawapan salah"`).
+   - **Lab & Notes (`KidsMiniBuddy`):** Single compact floating animated buddy at bottom-right; tap once for a brief auto-dismissing tip bubble.
+3. **Quiz Progress Line Rule (All Courses — School & Professional):** Keep the top progress bar in `--accent-primary` while studying and answering quiz questions (`25% → 50% → 75% → 95%`), and switch to **100% solid green (`#059669`) + Confetti ONLY after the quiz/chapter is actually passed**.

@@ -1,4 +1,5 @@
-import { isInstructorRole } from './demoAccounts';
+import { DEMO_MODE, isInstructorRole } from './demoAccounts';
+import { filterOutSeededBaseReviews } from '../config/learningConfig';
 
 /**
  * Instructor-side data: seeded demo learners/questions plus helpers that merge
@@ -8,14 +9,16 @@ import { isInstructorRole } from './demoAccounts';
 
 const REPLIES_STORAGE_KEY = 'coped_pulse_instructor_replies_v1';
 
-export const DEMO_ENROLLMENTS = [
+export const DEMO_ENROLLMENTS = DEMO_MODE
+  ? [
   { id: 'de-1', name: 'Aiman Syafiq', email: 'aiman.syafiq@uum.edu.my', courseId: 'web-25', progressPct: 50, payment: null, enrolledAt: '2026-11-18T09:12:00.000Z' },
   { id: 'de-2', name: 'Nurul Izzah', email: 'nurul.izzah@uum.edu.my', courseId: 'web-25', progressPct: 25, payment: null, enrolledAt: '2026-11-24T02:40:00.000Z' },
   { id: 'de-5', name: 'Daniel Lim', email: 'daniel.lim@gmail.com', courseId: 'web-16', progressPct: 0, payment: { method: 'ewallet', amount: 199 }, enrolledAt: '2026-12-06T13:45:00.000Z' },
   { id: 'de-6', name: 'Farah Hanim', email: 'farah.hanim@uum.edu.my', courseId: 'web-16', progressPct: 50, payment: { method: 'duitnow', amount: 199 }, enrolledAt: '2026-11-21T01:15:00.000Z' },
   { id: 'de-8', name: 'Amirul Hakim', email: 'amirul.h@moe-dl.edu.my', courseId: 'web-19', progressPct: 100, payment: null, enrolledAt: '2026-11-15T04:25:00.000Z', completedAt: '2026-12-05T05:50:00.000Z' },
   { id: 'de-9', name: 'Iman Sofea', email: 'iman.sofea@moe-dl.edu.my', courseId: 'web-20', progressPct: 33, payment: null, enrolledAt: '2026-12-03T11:00:00.000Z' },
-];
+]
+  : [];
 
 export function isCourseOwnedBy(course, user) {
   if (!course || !user) return false;
@@ -78,7 +81,7 @@ export function buildEnrollmentRows(courses, userSessions = {}) {
 export function buildFeedbackThreads(courses, courseRatings = {}) {
   const threads = [];
   courses.forEach((course) => {
-    (course.baseReviews || []).forEach((review, idx) => {
+    filterOutSeededBaseReviews(course.baseReviews || []).forEach((review, idx) => {
       threads.push({
         id: `rev-${course.id}-${idx}`,
         kind: 'review',

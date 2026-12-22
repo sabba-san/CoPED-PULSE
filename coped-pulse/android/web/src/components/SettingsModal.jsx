@@ -35,8 +35,10 @@ export function SettingsModal({
   onClose,
   isInstructor = false,
   onSwitchRole,
+  learnerPrefs = null,
+  onChangeLearnerPrefs,
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
 
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
@@ -596,7 +598,67 @@ export function SettingsModal({
           </div>
         </section>
 
-        {/* 4. App Preferences Section (Language EN|BM + Org + Guide + Reset + Sign Out) */}
+        {/* 4. App Preferences Section (Language EN|BM + Learning Track + Org + Guide + Reset + Sign Out) */}
+        {!isInstructor && onChangeLearnerPrefs && (
+          <section className="space-y-2.5" data-testid="settings-learning-track">
+            <h2 className="text-[13px] font-display font-semibold text-[var(--text-secondary)] px-1">
+              {lang === 'ms' ? 'Laluan Pembelajaran' : 'Learning Purpose'}
+            </h2>
+            <div className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { id: 'professional', label: 'Untuk kerja / universiti' },
+                  { id: 'school', label: 'Untuk sekolah' },
+                ].map((opt) => {
+                  const active = (learnerPrefs?.track || 'professional') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-testid={`settings-track-${opt.id}`}
+                      onClick={() => onChangeLearnerPrefs({ track: opt.id, onboarded: true })}
+                      className={`pressable min-h-[44px] px-3 py-2 rounded-xl text-[12.5px] font-display font-semibold transition-all ${
+                        active
+                          ? 'bg-[var(--accent-primary)] text-white'
+                          : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {learnerPrefs?.track === 'school' && (
+                <div className="grid grid-cols-3 gap-1.5 pt-1">
+                  {[
+                    { id: 'kids', label: 'Tahun 1–3' },
+                    { id: 'teen', label: 'Tingkatan 1/4' },
+                    { id: 'addmath', label: 'Add Math' },
+                  ].map((lvl) => {
+                    const active = (learnerPrefs?.schoolLevel || 'kids') === lvl.id;
+                    return (
+                      <button
+                        key={lvl.id}
+                        type="button"
+                        data-testid={`settings-level-${lvl.id}`}
+                        onClick={() => onChangeLearnerPrefs({ schoolLevel: lvl.id, onboarded: true })}
+                        className={`pressable min-h-[40px] px-2 py-1.5 rounded-xl text-[12px] font-display font-semibold transition-all ${
+                          active
+                            ? 'bg-[var(--accent-tint)] border border-[var(--accent-primary)] text-[var(--accent-text)]'
+                            : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        {lvl.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
         <section className="space-y-2.5">
           <h2 className="text-[13px] font-display font-semibold text-[var(--text-secondary)] px-1">
             {t('settings.preferencesSection')}

@@ -1,44 +1,32 @@
 import { useSyncExternalStore } from 'react';
-
-/**
- * Shared two-way Q&A store. Learners (course intro + lesson player) and
- * Instructors (Learners → Q&A) read and write the exact same threads.
- *
- * Thread: { id, courseId, courseTitle, authorName, authorEmail, authorRole,
- *           question, createdAt, replies: [{ id, authorName, authorRole, message, createdAt }] }
- *
- * Status is derived: a thread is "answered" when its latest reply is from an
- * instructor, so a learner follow-up puts it back into "needs reply".
- */
+import { KNOWN_SEEDED_QNA_IDS } from '../config/learningConfig';
 
 const STORE_KEY = 'coped_pulse_qna_v2';
 
-const SEED_THREADS = [
-  {
-    id: 'qna-seed-3',
-    courseId: 'web-16',
-    courseTitle: 'Pengurusan Projek Profesional (CAPM® Exam Preparation)',
-    authorName: 'Farah Hanim',
-    authorEmail: 'farah.hanim@uum.edu.my',
-    authorRole: 'learner',
-    question: 'Will there be a live revision session before the CAPM mock exam?',
-    createdAt: '2026-12-04T09:00:00.000Z',
-    replies: [],
-  },
-];
+const SEED_THREADS = [];
+
+function stripKnownSeeds(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter((th) => th && !KNOWN_SEEDED_QNA_IDS.has(th.id));
+}
 
 function load() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
-    if (Array.isArray(parsed)) return parsed;
+    if (Array.isArray(parsed)) {
+      const cleaned = stripKnownSeeds(parsed);
+      if (cleaned.length !== parsed.length) {
+        try {
+          localStorage.setItem(STORE_KEY, JSON.stringify(cleaned));
+        } catch {
+          // ignore
+        }
+      }
+      return cleaned;
+    }
   } catch {
-    // reseed below
-  }
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(SEED_THREADS));
-  } catch {
-    // ignore
+    // fallback below
   }
   return SEED_THREADS;
 }

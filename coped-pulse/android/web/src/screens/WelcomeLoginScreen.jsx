@@ -18,9 +18,25 @@ import { useI18n } from '../i18n/I18nContext';
 const MIN_PASSWORD_LENGTH = 6;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function WelcomeLoginScreen({ onAuthenticate, onRegister, onGoogleSignIn, onClose }) {
+export function WelcomeLoginScreen({
+  onAuthenticate,
+  onRegister,
+  onGoogleSignIn,
+  onClose,
+  initialTab = 'login',
+  learnerPrefs = null,
+  onChangeLearnerPrefs,
+}) {
   const { t, lang } = useI18n();
-  const [tab, setTab] = useState('login'); // 'login' | 'register'
+  const [tab, setTab] = useState(initialTab === 'register' ? 'register' : 'login'); // 'login' | 'register'
+  const isKidsTrack =
+    learnerPrefs?.track === 'school' && learnerPrefs?.schoolLevel === 'kids';
+
+  useEffect(() => {
+    if (initialTab === 'register' || initialTab === 'login') {
+      setTab(initialTab);
+    }
+  }, [initialTab]);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
@@ -170,6 +186,9 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onGoogleSignIn,
         name: trimmedName,
         email: trimmedEmail,
         password: signupPassword,
+        isGuardianEmail: isKidsTrack,
+        learnerTrack: learnerPrefs?.track || 'professional',
+        schoolLevel: learnerPrefs?.schoolLevel || 'kids',
       });
 
       if (!result?.ok) {
@@ -455,9 +474,51 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onGoogleSignIn,
               </form>
             ) : (
               <form onSubmit={handleSignupSubmit} noValidate className="flex flex-col gap-3.5">
+                {onChangeLearnerPrefs && (
+                  <div className="rounded-xl bg-[var(--bg-subtle)] p-2.5 flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-display font-medium text-[var(--text-secondary)]">
+                      {isKidsTrack
+                        ? lang === 'ms'
+                          ? 'Tahap: Tahun 1–3 (KSSR)'
+                          : 'Level: Tahun 1–3 (Primary)'
+                        : learnerPrefs?.track === 'school'
+                        ? lang === 'ms'
+                          ? 'Tahap: Sekolah Menengah (KSSM)'
+                          : 'Level: Secondary School (KSSM)'
+                        : lang === 'ms'
+                        ? 'Laluan: Kerja / Universiti'
+                        : 'Track: Work / University'}
+                    </span>
+                    <button
+                      type="button"
+                      data-testid="toggle-kids-guardian-mode"
+                      onClick={() =>
+                        onChangeLearnerPrefs(
+                          isKidsTrack
+                            ? { track: 'professional' }
+                            : { track: 'school', schoolLevel: 'kids' }
+                        )
+                      }
+                      className="text-[11.5px] font-display font-semibold text-[var(--accent-text)] underline shrink-0"
+                    >
+                      {isKidsTrack
+                        ? lang === 'ms'
+                          ? 'Bukan Tahun 1–3?'
+                          : 'Not Tahun 1–3?'
+                        : lang === 'ms'
+                        ? 'Murid Tahun 1–3?'
+                        : 'Tahun 1–3 child?'}
+                    </button>
+                  </div>
+                )}
+
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="signup-name" className="text-[13px] font-medium text-[var(--text-primary)]">
-                    {t('auth.fullName')}
+                    {isKidsTrack
+                      ? lang === 'ms'
+                        ? 'Nama Murid'
+                        : "Child's Name"
+                      : t('auth.fullName')}
                   </label>
                   <input
                     id="signup-name"
@@ -483,7 +544,11 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onGoogleSignIn,
 
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="signup-email" className="text-[13px] font-medium text-[var(--text-primary)]">
-                    {t('auth.email')}
+                    {isKidsTrack
+                      ? lang === 'ms'
+                        ? 'E-mel Ibu Bapa / Penjaga'
+                        : "Parent or Guardian's Email"
+                      : t('auth.email')}
                   </label>
                   <input
                     id="signup-email"
@@ -500,9 +565,25 @@ export function WelcomeLoginScreen({ onAuthenticate, onRegister, onGoogleSignIn,
                         setSignupErrors((prev) => ({ ...prev, email: '', form: '' }));
                       }
                     }}
-                    placeholder={t('auth.emailPlaceholder')}
+                    placeholder={
+                      isKidsTrack
+                        ? lang === 'ms'
+                          ? 'ibubapa@contoh.com'
+                          : 'parent@example.com'
+                        : t('auth.emailPlaceholder')
+                    }
                     className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-all"
                   />
+                  {isKidsTrack && (
+                    <p
+                      data-testid="guardian-email-note"
+                      className="text-[11.5px] leading-snug text-[var(--accent-text)] font-medium"
+                    >
+                      {lang === 'ms'
+                        ? 'Akaun Tahun 1–3 menggunakan e-mel ibu bapa atau penjaga, bukan e-mel anak.'
+                        : "Tahun 1–3 accounts use a parent or guardian's email, not the child's."}
+                    </p>
+                  )}
                   {signupErrors.email && (
                     <p role="alert" className="text-xs font-semibold text-[var(--danger)]">
                       {signupErrors.email}

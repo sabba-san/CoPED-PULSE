@@ -10,11 +10,25 @@ import { CertificateCelebration } from './components/CertificateCelebration';
 import {
   COURSES,
   DEFAULT_RECENT_SEARCHES,
-  INITIAL_CERTIFICATES,
   normalizeCourseId,
   ORGANIZATIONS,
   PATHWAY_ROLES,
 } from './data/curriculum';
+import {
+  computeModuleProgressPct,
+  filterOutSeededCerts,
+  getStagesForCourse,
+} from './config/learningConfig';
+import {
+  getCourseJourney,
+  getLearnerPrefs,
+  getOwnerJourney,
+  markGuestModuleCompleted,
+  mergeGuestIntoUserJourney,
+  saveCoursePosition,
+  updateLearnerPrefs,
+  useJourneyVersion,
+} from './data/journeyStore';
 import { getAllCourses, useCourseStoreVersion } from './data/courseStore';
 import { deleteThreadsForCourse, getThreads, isThreadAnswered, useQnaVersion } from './data/qnaStore';
 import { deleteForumsForCourse, getAllDiscussionTopics, topicNeedsAttention, useForumVersion } from './data/forumStore';
@@ -38,6 +52,7 @@ import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { CourseFocusOnboardingScreen } from './screens/CourseFocusOnboardingScreen';
 import { CourseIntroductionScreen } from './screens/CourseIntroductionScreen';
 import { EnrollmentSuccessScreen } from './screens/EnrollmentSuccessScreen';
+import { LaunchOnboardingScreen } from './screens/LaunchOnboardingScreen';
 import { LessonPlayer } from './screens/LessonPlayer';
 import { SplashScreen } from './screens/SplashScreen';
 import { WelcomeLoginScreen } from './screens/WelcomeLoginScreen';
@@ -94,26 +109,10 @@ function withoutPassword(profile) {
   return rest;
 }
 
-const DEFAULT_LEARNER_STATE = {
-  enrolledIds: ['web-25', 'web-22', 'web-16'],
-  completedNodeIds: {
-    'web-25': ['m-vibe-1'],
-    'web-22': ['m-35'],
-    'web-16': [],
-  },
-  streak: 5,
-  certificates: INITIAL_CERTIFICATES,
-  lastSession: {
-    courseId: 'web-22',
-    nodeId: 'm-35',
-    stage: 0,
-    topicTitle: 'Bab 1: Nombor Nisbah',
-    updatedAt: '2026-12-01T08:00:00.000Z',
-  },
-};
+const DEFAULT_LEARNER_STATE = EMPTY_LEARNER_STATE;
 
 function migrateLearnerState(state) {
-  if (!state || typeof state !== 'object') return DEFAULT_LEARNER_STATE;
+  if (!state || typeof state !== 'object') return EMPTY_LEARNER_STATE;
   const validSet = new Set(COURSES.map((c) => c.id));
   const migratedEnrolled = Array.from(
     new Set(
@@ -136,6 +135,7 @@ function migrateLearnerState(state) {
     ...state,
     enrolledIds: migratedEnrolled,
     completedNodeIds: migratedCompleted,
+    certificates: filterOutSeededCerts(state.certificates || []),
     lastSession:
       nextLastCourse && validSet.has(nextLastCourse)
         ? { ...state.lastSession, courseId: nextLastCourse }
@@ -171,7 +171,9 @@ function getLocalDateKey(offsetDays = 0) {
 }
 
 function AppShell() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const journeyVersion = useJourneyVersion();
+  const learnerPrefs = getLearnerPrefs();
 
   const [session, setSession] = useState(() => readJson(SESSION_STORAGE_KEY, null));
   const [phase, setPhase] = useState('splash');
@@ -188,6 +190,7 @@ function AppShell() {
   });
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalInitialTab, setAuthModalInitialTab] = useState('login');
   const [pendingAuthAction, setPendingAuthAction] = useState(null);
   const [initialFocusIds, setInitialFocusIds] = useState([]);
   const [learnerPreview, setLearnerPreview] = useState(false);
@@ -272,13 +275,19 @@ function AppShell() {
     Object.fromEntries(
       Object.entries(readJson(USER_SESSIONS_STORAGE_KEY, {})).map(([key, snap]) => [
         key,
-        snap?.user ? { ...snap, user: withoutPassword(snap.user) } : snap,
+        snap
+          ? {
+              ...snap,
+              user: snap.user ? withoutPassword(snap.user) : snap.user,
+              learnerState: snap.learnerState ? migrateLearnerState(snap.learnerState) : snap.learnerState,
+            }
+          : snap,
       ])
     )
   );
 
   const [learnerState, setLearnerState] = useState(() =>
-    migrateLearnerState(readJson(LEARNER_STATE_STORAGE_KEY, DEFAULT_LEARNER_STATE))
+    migrateLearnerState(readJson(LEARNER_STATE_STORAGE_KEY, EMPTY_LEARNER_STATE))
   );
 
   const [savedIds, setSavedIds] = useState(() =>
@@ -399,8 +408,9 @@ function AppShell() {
     setTimeout(() => setGlobalNotice(''), 2600);
   };
 
-  const openSignIn = (action = null) => {
+  const openSignIn = (action = null, initialTab = 'login') => {
     setPendingAuthAction(action);
+    setAuthModalInitialTab(initialTab === 'register' ? 'register' : 'login');
     setAuthModalOpen(true);
   };
 
@@ -721,7 +731,7 @@ function AppShell() {
       email: loggedUser.email,
       role,
       signedInAt: new Date().toISOString(),
-      focusOnboardingPending: Boolean(isNewAccount) && !signingInAsInstructor,
+      focusOnboardingPending: false,
     });
 
     const action = pendingAuthAction;
@@ -742,53 +752,27 @@ function AppShell() {
 
     setActiveTab((prev) => (prev.startsWith('ins-') ? 'catalog' : prev));
 
-    if (isNewAccount) {
-      const preselectedIds =
-        action?.type === 'enroll-course' || action?.type === 'enroll-topic'
-          ? [action.courseId]
-          : action?.type === 'enroll-track'
-          ? action.courseIds
-          : [];
-      setInitialFocusIds(preselectedIds);
-      setIntroCourseId(null);
-      setActiveLesson(null);
-      setLearnerState({
-        enrolledIds: [],
-        completedNodeIds: {},
-        streak: loggedUser.streak ?? 1,
-        certificates: [],
-        lastSession: null,
-      });
-      return;
-    }
-
-    const baseState = savedSnapshot?.learnerState
-      ? savedSnapshot.learnerState
+    const baseState = !isNewAccount && savedSnapshot?.learnerState
+      ? migrateLearnerState(savedSnapshot.learnerState)
       : isDemoAccount
       ? {
-          enrolledIds: loggedUser.defaultCourseId
-            ? [loggedUser.defaultCourseId]
-            : DEFAULT_LEARNER_STATE.enrolledIds,
-          completedNodeIds: DEFAULT_LEARNER_STATE.completedNodeIds,
+          enrolledIds: loggedUser.defaultCourseId ? [loggedUser.defaultCourseId] : [],
+          completedNodeIds: {},
           streak: loggedUser.streak ?? 1,
-          certificates: INITIAL_CERTIFICATES,
-          lastSession: loggedUser.defaultCourseId
-            ? (() => {
-                const c = COURSES.find((item) => item.id === loggedUser.defaultCourseId);
-                const firstNode = c?.nodes?.[1] || c?.nodes?.[0];
-                return c && firstNode
-                  ? {
-                      courseId: c.id,
-                      nodeId: firstNode.id,
-                      stage: firstNode.stage,
-                      topicTitle: firstNode.label,
-                      updatedAt: new Date().toISOString(),
-                    }
-                  : null;
-              })()
-            : DEFAULT_LEARNER_STATE.lastSession,
+          certificates: [],
+          lastSession: null,
         }
-      : EMPTY_LEARNER_STATE;
+      : {
+          ...EMPTY_LEARNER_STATE,
+          streak: loggedUser.streak ?? 1,
+        };
+
+    // Merge guest preview progress non-destructively (keeps furthest progress per module & clears guest data)
+    const { mergedCompletedNodeIds } = mergeGuestIntoUserJourney({
+      email: loggedUser.email,
+      allCourses: COURSES,
+      accountCompletedNodeIds: baseState.completedNodeIds || {},
+    });
 
     const pendingEnrollTarget =
       action?.type === 'enroll-course'
@@ -813,12 +797,16 @@ function AppShell() {
         ? [loggedUser.defaultCourseId]
         : [];
 
+    const mergedCoursePos = action?.courseId
+      ? getCourseJourney(loggedUser.email, action.courseId)
+      : null;
+
     const nextTopicSession =
       action?.type === 'enroll-topic'
         ? {
             courseId: action.courseId,
-            nodeId: action.nodeId,
-            stage: action.stage ?? 0,
+            nodeId: mergedCoursePos?.moduleId || action.nodeId,
+            stage: mergedCoursePos?.stage ?? action.stage ?? 0,
             topicTitle: action.topicTitle,
             updatedAt: new Date().toISOString(),
           }
@@ -826,6 +814,7 @@ function AppShell() {
 
     setLearnerState({
       ...baseState,
+      completedNodeIds: mergedCompletedNodeIds,
       enrolledIds: Array.from(
         new Set([...extraIds, ...baseState.enrolledIds, ...defaultIds])
       ),
@@ -835,14 +824,16 @@ function AppShell() {
 
     if (action?.type === 'enroll-topic') {
       const targetCourse = COURSES.find((c) => c.id === action.courseId);
+      const targetNodeId = mergedCoursePos?.moduleId || action.nodeId;
       const targetNode =
-        targetCourse?.nodes.find((n) => n.id === action.nodeId) ||
+        targetCourse?.nodes.find((n) => n.id === targetNodeId) ||
         targetCourse?.nodes[0];
       if (targetCourse && targetNode) {
+        setIntroCourseId(null);
         setActiveLesson({
           course: targetCourse,
           node: targetNode,
-          initialStage: action.stage ?? targetNode.stage,
+          initialStage: mergedCoursePos?.stage ?? action.stage ?? targetNode.stage,
           topicTitle: action.topicTitle || targetNode.label,
         });
       }
@@ -852,18 +843,29 @@ function AppShell() {
       if (target && isPendingPaidEnroll) {
         setIntroCourseId(target.id);
         setAutoOpenEnrollConfirm(true);
-      } else {
+      } else if (target) {
+        // Free course: 1-tap enroll -> open Module 1 (or saved preview position) directly
         setIntroCourseId(null);
-        if (target) {
-          setEnrollmentReceipt({
+        const savedNodeId = mergedCoursePos?.moduleId;
+        const targetNode =
+          (savedNodeId && target.nodes.find((n) => n.id === savedNodeId)) ||
+          target.nodes[0];
+        const targetStage =
+          typeof action.stage === 'number'
+            ? action.stage
+            : mergedCoursePos?.stage ?? 0;
+        if (targetNode) {
+          setActiveLesson({
             course: target,
-            refCode: generateReceiptRef(),
-            paymentInfo: null,
+            node: targetNode,
+            initialStage: targetStage,
+            topicTitle: targetNode.label,
           });
-        } else {
-          setActiveTab('courses');
-          showNotice(t('toast.enrolledCourse'));
         }
+        showNotice(t('toast.enrolledProgressSaved'));
+      } else {
+        setActiveTab('courses');
+        showNotice(t('toast.enrolledCourse'));
       }
     } else if (action?.type === 'enroll-track') {
       setPathwayViewMode('picker');
@@ -967,7 +969,14 @@ function AppShell() {
     return { ok: false, messageKey: 'auth.errIncorrectCredentials' };
   };
 
-  const handleRegister = async ({ name, email, password }) => {
+  const handleRegister = async ({
+    name,
+    email,
+    password,
+    isGuardianEmail = false,
+    learnerTrack = 'professional',
+    schoolLevel = 'kids',
+  }) => {
     await delay(220);
     const normalized = email.trim().toLowerCase();
 
@@ -991,7 +1000,14 @@ function AppShell() {
       email: email.trim(),
       phone: '',
       passwordHash: await hashPassword(email, password),
-      roleLabel: 'Enrolled Learner · UUM CoPED',
+      isGuardianEmail: Boolean(isGuardianEmail),
+      learnerTrack,
+      schoolLevel,
+      roleLabel: isGuardianEmail
+        ? 'Murid Tahun 1–3 · Akaun Penjaga'
+        : learnerTrack === 'school'
+        ? 'Pelajar Sekolah · CoPED PULSE'
+        : 'Enrolled Learner · UUM CoPED',
       defaultCourseId: null,
       streak: 1,
     };
@@ -1207,6 +1223,11 @@ function AppShell() {
       topicTitle,
     });
 
+    saveCoursePosition(isAuthenticated ? user.email : null, course.id, {
+      moduleId: node?.id || course.nodes[0].id,
+      stage: resolvedStage,
+    });
+
     if (isAuthenticated && enrolledIds.includes(course.id)) {
       setLearnerState((prev) => ({
         ...prev,
@@ -1223,9 +1244,8 @@ function AppShell() {
     setFtueActive(Boolean(forceTutorial || !done));
   };
 
-  const handleLessonStageChange = (nextStage, overrideModule = null) => {
-    if (!activeLesson || !isAuthenticated) return;
-    if (!enrolledIds.includes(activeLesson.course.id)) return;
+  const handleLessonStageChange = (nextStage, overrideModule = null, completedStage = null) => {
+    if (!activeLesson) return;
     const resolvedNodeId =
       overrideModule?.id || activeLesson.node?.id || activeLesson.course.nodes[0].id;
     const resolvedTitle =
@@ -1233,6 +1253,13 @@ function AppShell() {
       activeLesson.topicTitle ||
       activeLesson.node?.label ||
       activeLesson.course.unitTitle;
+
+    saveCoursePosition(isAuthenticated ? user.email : null, activeLesson.course.id, {
+      moduleId: resolvedNodeId,
+      stage: nextStage,
+      markCompletedStage: completedStage,
+    });
+
     if (overrideModule) {
       const matchedNode =
         activeLesson.course.nodes.find((n) => n.id === overrideModule.id) ||
@@ -1243,6 +1270,7 @@ function AppShell() {
           : prev
       );
     }
+    if (!isAuthenticated || !enrolledIds.includes(activeLesson.course.id)) return;
     setLearnerState((prev) => ({
       ...prev,
       lastSession: {
@@ -1333,6 +1361,12 @@ function AppShell() {
 
     const validNodeIds = new Set(course.nodes.map((n) => n.id));
     if (!validNodeIds.has(nodeId)) return;
+
+    if (!isAuthenticated) {
+      markGuestModuleCompleted(courseId, nodeId);
+      return;
+    }
+
     setConfettiBurst((n) => n + 1);
 
     const prevNodes = learnerState.completedNodeIds[courseId] || [];
@@ -1507,14 +1541,74 @@ function AppShell() {
     });
   };
 
-  const handleResumeCourseDirect = (course) => {
+  const handleResumeCourseDirect = (course, overrideStage = undefined) => {
     if (!course) return;
+    const ownerEmail = isAuthenticated ? user.email : null;
+    const saved = getCourseJourney(ownerEmail, course.id);
     const done = visibleCompletedNodeIds[course.id] || [];
+    const savedNode = saved?.moduleId
+      ? course.nodes.find((n) => n.id === saved.moduleId)
+      : null;
     const nextNode =
+      savedNode ||
       course.nodes.find((n) => !done.includes(n.id)) ||
       course.nodes[course.nodes.length - 1];
-    openLessonWithOptionalFtue(course, nextNode, false);
+    const targetStage =
+      typeof overrideStage === 'number'
+        ? overrideStage
+        : savedNode && typeof saved.stage === 'number'
+        ? saved.stage
+        : 0;
+    openLessonWithOptionalFtue(course, nextNode, false, targetStage, nextNode?.label);
   };
+
+  // Step 2: Build "Sambung belajar" card for top of DiscoverTab when any course is in progress
+  const catalogResumeCard = useMemo(() => {
+    const ownerEmail = isAuthenticated ? user.email : null;
+    const ownerJ = getOwnerJourney(ownerEmail);
+    const candidateIds = Array.from(
+      new Set([
+        ownerJ.lastActiveCourseId,
+        visibleLastSession?.courseId,
+        ...visibleEnrolledIds,
+      ].filter(Boolean))
+    );
+    for (const cid of candidateIds) {
+      const course = COURSES.find((c) => c.id === cid);
+      if (!course || !course.nodes?.length) continue;
+      const doneNodes = isAuthenticated
+        ? visibleCompletedNodeIds[cid] || []
+        : ownerJ.completedModules?.[cid] || [];
+      const saved = ownerJ.courses?.[cid];
+      const allDone = doneNodes.length >= course.nodes.length;
+      if (allDone) continue;
+      if (!isAuthenticated && !saved && doneNodes.length === 0) continue;
+
+      const mod =
+        (saved?.moduleId && course.syllabusModules?.find((m) => m.id === saved.moduleId)) ||
+        course.syllabusModules?.find((m) => !doneNodes.includes(m.id)) ||
+        course.syllabusModules?.[0];
+      const stages = getStagesForCourse(course, lang, t);
+      const stageObj = stages.find((s) => s.key === (saved?.stage ?? 0)) || stages[0];
+      const modPct = computeModuleProgressPct({
+        completedStageKeys: saved?.completedStagesByModule?.[mod?.id] || [],
+        validStageKeys: stages.map((s) => s.key),
+        modulePassed: doneNodes.includes(mod?.id),
+      });
+      const coursePct =
+        doneNodes.length > 0
+          ? Math.round((doneNodes.length / course.nodes.length) * 100)
+          : Math.round(modPct / course.nodes.length);
+
+      return {
+        course,
+        progressPct: coursePct,
+        subtitle: mod ? `${mod.title} · ${stageObj.label}` : stageObj.label,
+      };
+    }
+    return null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, user.email, visibleLastSession, visibleEnrolledIds, visibleCompletedNodeIds, journeyVersion, lang]);
 
   const handleOpenPathwayFromSearch = (roleId) => {
     setSelectedPathwayId(roleId);
@@ -1558,7 +1652,38 @@ function AppShell() {
       />
       <div className="w-full max-w-[430px] h-full bg-[var(--bg-canvas)] relative overflow-hidden">
         {phase === 'splash' && (
-          <SplashScreen onComplete={() => setPhase('shell')} />
+          <SplashScreen
+            onComplete={() => {
+              if (!isAuthenticated && !getLearnerPrefs().onboarded) {
+                setPhase('launch');
+              } else {
+                setPhase('shell');
+              }
+            }}
+          />
+        )}
+
+        {phase === 'launch' && (
+          <LaunchOnboardingScreen
+            initialPrefs={learnerPrefs}
+            onExploreGuest={(prefs) => {
+              updateLearnerPrefs(prefs);
+              setPhase('shell');
+              setActiveTab('catalog');
+            }}
+            onOpenSignIn={(prefs) => {
+              updateLearnerPrefs(prefs);
+              setPhase('shell');
+              setActiveTab('catalog');
+              openSignIn(null, 'login');
+            }}
+            onOpenRegister={(prefs) => {
+              updateLearnerPrefs(prefs);
+              setPhase('shell');
+              setActiveTab('catalog');
+              openSignIn(null, 'register');
+            }}
+          />
         )}
 
         {phase === 'shell' && (
@@ -1649,6 +1774,9 @@ function AppShell() {
                 <DiscoverTab
                   isAuthenticated={isAuthenticated}
                   user={session}
+                  learnerPrefs={learnerPrefs}
+                  onChangeLearnerPrefs={updateLearnerPrefs}
+                  resumeCard={catalogResumeCard}
                   enrolledIds={visibleEnrolledIds}
                   onOpenCourseIntro={(courseId) => setIntroCourseId(courseId)}
                   onResumeCourse={handleResumeCourseDirect}
@@ -1933,6 +2061,8 @@ function AppShell() {
                 onSignOut={handleSignOut}
                 isInstructor={isInstructor}
                 onSwitchRole={handleSwitchRole}
+                learnerPrefs={learnerPrefs}
+                onChangeLearnerPrefs={updateLearnerPrefs}
                 onClose={() => setSettingsOpen(false)}
               />
             )}
@@ -1951,6 +2081,9 @@ function AppShell() {
             {authModalOpen && (
               <div className="fixed inset-0 z-[60] bg-[var(--bg-canvas)]">
                 <WelcomeLoginScreen
+                  initialTab={authModalInitialTab}
+                  learnerPrefs={learnerPrefs}
+                  onChangeLearnerPrefs={updateLearnerPrefs}
                   onAuthenticate={handleAuthenticate}
                   onRegister={handleRegister}
                   onGoogleSignIn={handleGoogleSignIn}

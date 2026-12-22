@@ -119,71 +119,94 @@
   --mqf-icon-color: #003087;
 }
 
-/* Fun Kids Theme — Scoped ONLY to KSSR Primary Math Courses (Tahun 1–3) · Pulse & Owie */
+/* School Mode — inherits 100% of the user's chosen theme color; adds playful geometry, soft claymorphic depth, and animated Pulse & Owie motion */
 .theme-kids {
-  --bg-canvas: #f5f3ff;
-  --bg-surface: #ffffff;
-  --bg-subtle: #ede9fe;
-  --bg-container: #ddd6fe;
-  --bg-container-high: #fdf2f8;
-  --bg-header: rgba(245, 243, 255, 0.95);
-  --bg-footer: rgba(255, 255, 255, 0.97);
-
-  --border-hairline: #ddd6fe;
-  --border-strong: #c4b5fd;
-
-  --accent-primary: #c81e62;
-  --accent-hover: #a61650;
-  --accent-tint: #fdf2f8;
-  --accent-tint-border: #fbcfe8;
-  --accent-text: #7c3aed;
-
-  --success: #059669;
-  --success-dark: #047857;
-  --success-tint: #d1fae5;
-  --success-border: #6ee7b7;
-  --success-text: #065f46;
-
-  --warm: #eab308;
-  --warm-tint: #fef9c3;
-  --warm-border: #facc15;
-  --warm-text: #854d0e;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
 }
 
 .theme-kids-dots {
   background-color: var(--bg-canvas);
-  background-image: radial-gradient(rgba(124, 58, 237, 0.16) 1.25px, transparent 1.25px);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--accent-primary) 12%, transparent) 1.25px,
+    transparent 1.25px
+  );
   background-size: 18px 18px;
 }
 
-@keyframes kids-bounce {
-  0%, 100% { transform: scale(1) rotate(0deg); }
-  30% { transform: scale(1.12) rotate(-5deg); }
-  65% { transform: scale(1.06) rotate(4deg); }
+.kids-bezel-shell {
+  padding: 6px;
+  border-radius: 1.75rem;
+  background-color: color-mix(in srgb, var(--accent-tint) 70%, var(--bg-subtle));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 20px rgba(15, 23, 42, 0.05);
 }
 
-.animate-kids-bounce {
-  animation: kids-bounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+.theme-dark .kids-bezel-shell {
+  background-color: color-mix(in srgb, var(--accent-tint) 55%, var(--bg-subtle));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 20px rgba(0, 0, 0, 0.25);
 }
 
-.theme-dark .theme-kids {
-  --bg-canvas: #17122b;
-  --bg-surface: #211a3b;
-  --bg-subtle: #2b224d;
-  --bg-container: #372c61;
-  --bg-header: rgba(23, 18, 43, 0.92);
-  --bg-footer: rgba(33, 26, 59, 0.95);
-  --border-hairline: #3b2f66;
-  --border-strong: #4c3d82;
-  --accent-primary: #f43f82;
-  --accent-hover: #e11d68;
-  --accent-tint: #4c112a;
-  --accent-tint-border: #831843;
-  --accent-text: #c4b5fd;
-  --warm-tint: #3b2f0b;
-  --warm-border: #ca8a04;
-  --warm-text: #fef08a;
+.kids-bezel-core {
+  border-radius: 1.375rem;
+  background-color: var(--bg-surface);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7), 0 2px 8px rgba(15, 23, 42, 0.04);
 }
+
+.theme-dark .kids-bezel-core {
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.06), 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+@keyframes pulse-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes pulse-float-slow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-1.8px); }
+}
+
+@keyframes owie-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.12); }
+}
+
+@keyframes owie-tilt {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(-6deg) translateY(-2px); }
+  70% { transform: rotate(4deg); }
+}
+
+@keyframes pulse-wave {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@keyframes companion-pop {
+  0%, 100% { transform: scale(1) translateY(0); }
+  35% { transform: scale(1.08) translateY(-4px); }
+  70% { transform: scale(0.98) translateY(0); }
+}
+
+@keyframes companion-celebrate {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-6px) scale(1.08) rotate(-3deg); }
+  60% { transform: translateY(-3px) scale(1.05) rotate(3deg); }
+}
+
+@keyframes sparkle-twinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+.animate-pulse-float { animation: pulse-float 3.2s cubic-bezier(0.32, 0.72, 0, 1) infinite; }
+.animate-pulse-float-slow { animation: pulse-float-slow 3.8s cubic-bezier(0.32, 0.72, 0, 1) infinite; }
+.animate-owie-blink { animation: owie-blink 4.4s ease-in-out infinite; }
+.animate-owie-tilt { animation: owie-tilt 0.55s cubic-bezier(0.32, 0.72, 0, 1); }
+.animate-pulse-wave { animation: pulse-wave 0.6s ease-in-out infinite; }
+.animate-companion-pop { animation: companion-pop 0.48s cubic-bezier(0.32, 0.72, 0, 1); }
+.animate-companion-celebrate { animation: companion-celebrate 0.75s cubic-bezier(0.32, 0.72, 0, 1) infinite; }
+.animate-sparkle-twinkle { animation: sparkle-twinkle 1.4s ease-in-out infinite; }
 
 .theme-dark {
   color-scheme: dark;
@@ -519,7 +542,8 @@ a,
   display: none;
 }
 
-.theme-playful .confetti {
+.theme-playful .confetti,
+.theme-kids .confetti {
   display: block;
 }
 
@@ -545,10 +569,19 @@ a,
 
 @media (prefers-reduced-motion: reduce) {
   .animate-card-rise,
-  .animate-loading-bar {
+  .animate-loading-bar,
+  .animate-pulse-float,
+  .animate-pulse-float-slow,
+  .animate-owie-blink,
+  .animate-owie-tilt,
+  .animate-pulse-wave,
+  .animate-companion-pop,
+  .animate-companion-celebrate,
+  .animate-sparkle-twinkle {
     animation: none;
   }
-  .theme-playful .confetti {
+  .theme-playful .confetti,
+  .theme-kids .confetti {
     display: none;
   }
   .pressable,

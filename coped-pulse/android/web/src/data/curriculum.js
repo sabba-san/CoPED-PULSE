@@ -144,14 +144,4 @@ export const SEARCHABLE_TOPICS = COURSES.flatMap((course) =>
   }))
 );
 
-export const INITIAL_CERTIFICATES = [
-  {
-    id: 'cert-kssm-22',
-    courseId: 'web-22',
-    title: 'Matematik Tingkatan 1 KSSM: Nombor Nisbah, Ungkapan Algebra & Persamaan Linear',
-    issuer: 'Pusat STEM · KSSM KPM · CoPED PULSE',
-    completedAt: '30 Nov 2026',
-    grade: '100%',
-    verifyCode: 'KSSM-T1-4102',
-  },
-];
+export const INITIAL_CERTIFICATES = [];

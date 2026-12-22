@@ -23,7 +23,7 @@ import { getPlanarTokens } from '../components/PlanarCourseCard';
 import { PATHWAY_ROLES } from '../data/curriculum';
 import { useI18n } from '../i18n/I18nContext';
 import { getCourseRatingStats } from './tabs/DiscoverTab';
-import { isSchoolFunCourse, KidsBadgeShelf, KidsMascotBanner } from '../components/KidsMascotBanner';
+import { isSchoolFunCourse, KidsCourseMissionCard } from '../components/KidsMascotBanner';
 
 const TAB_ORDER = ['about', 'outcomes', 'modules', 'reviews', 'qna'];
 
@@ -232,21 +232,13 @@ export function CourseIntroductionScreen({
       >
         {/* Clean Compact Hero */}
         {isKidsCourse && (
-          <div className="space-y-3">
-            <KidsMascotBanner
-              course={course}
-              variant="intro"
-              lang={lang}
-              completedCount={completedChaptersCount}
-              totalChapters={totalChaptersCount}
-            />
-            <KidsBadgeShelf
-              completedCount={completedChaptersCount}
-              totalChapters={totalChaptersCount}
-              quizPassed={progressPct >= 100}
-              lang={lang}
-            />
-          </div>
+          <KidsCourseMissionCard
+            course={course}
+            lang={lang}
+            completedCount={completedChaptersCount}
+            totalChapters={totalChaptersCount}
+            quizPassed={progressPct >= 100}
+          />
         )}
         <section className="flex flex-col gap-2.5 pt-1">
           <div className="flex items-center justify-between gap-2">
