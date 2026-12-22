@@ -16,7 +16,19 @@ import {
   UserCircle,
 } from '@phosphor-icons/react';
 import { UserAvatar } from '../../components/AppTopBar';
+import { COURSES } from '../../data/curriculum';
+import { isSchoolCourse } from '../../config/learningConfig';
 import { useI18n } from '../../i18n/I18nContext';
+
+function isSchoolCertRecord(cert) {
+  if (!cert) return false;
+  if (cert.certKind === 'school_completion') return true;
+  const matchedCourse = COURSES.find((c) => c.id === cert.courseId);
+  if (matchedCourse && isSchoolCourse(matchedCourse)) return true;
+  return /kssr|kssm|tahun\s*[123]|tingkatan|matematik/i.test(
+    `${cert.title || ''} ${cert.issuer || ''}`
+  );
+}
 
 export function ProfileTab({
   isAuthenticated = false,
@@ -102,15 +114,25 @@ export function ProfileTab({
       ctx.fillStyle = '#c59b27';
       ctx.fillRect(68, 80, canvas.width - 136, 3);
 
+      const isSchoolCert = isSchoolCertRecord(cert);
+
       // Header institution
       ctx.textAlign = 'center';
       ctx.fillStyle = '#003087';
       ctx.font = '700 32px sans-serif';
-      ctx.fillText('UNIVERSITI UTARA MALAYSIA · CoPED PULSE', 800, 175);
+      ctx.fillText(
+        isSchoolCert ? 'CoPED PULSE · PROGRAM MATEMATIK SEKOLAH' : 'UNIVERSITI UTARA MALAYSIA · CoPED PULSE',
+        800,
+        175
+      );
 
       ctx.fillStyle = '#475569';
       ctx.font = '600 22px sans-serif';
-      ctx.fillText('OFFICIAL DIGITAL MICRO-CREDENTIAL CERTIFICATE', 800, 222);
+      ctx.fillText(
+        isSchoolCert ? 'SIJIL TAMAT KURSUS' : 'SIJIL PENYERTAAN & TAMAT KURSUS',
+        800,
+        222
+      );
 
       // Divider (UUM Heritage Gold)
       ctx.fillStyle = '#c59b27';
@@ -159,9 +181,9 @@ export function ProfileTab({
       ctx.strokeRect(220, boxY, 1160, 150);
 
       const cols = [
-        { label: 'CERTIFICATE ID', value: cert.verifyCode || 'UUM-COPED' },
-        { label: 'ISSUED DATE', value: cert.completedAt || '' },
-        { label: 'RESULT', value: cert.grade || '100%' },
+        { label: 'ID SIJIL', value: cert.verifyCode || 'CP-LOCAL' },
+        { label: 'TARIKH TAMAT', value: cert.completedAt || '' },
+        { label: 'STATUS', value: cert.grade || 'Lulus' },
       ];
       cols.forEach((col, i) => {
         const cx = 413 + i * 387;
@@ -173,11 +195,13 @@ export function ProfileTab({
         ctx.fillText(col.value, cx, boxY + 102);
       });
 
-      // Footer
+      // Footer (no "Verified Digital Credential" claim until web LMS verifies IDs)
       ctx.fillStyle = '#434655';
       ctx.font = '500 20px sans-serif';
       ctx.fillText(
-        `${cert.issuer || 'Universiti Utara Malaysia · CoPED PULSE'} · Verified Digital Credential`,
+        isSchoolCert
+          ? 'Sijil Tamat Kursus · CoPED PULSE'
+          : `${cert.issuer || 'Universiti Utara Malaysia · CoPED PULSE'} · ID Sijil Dijana Peranti`,
         800,
         990
       );
@@ -402,12 +426,19 @@ export function ProfileTab({
                   </button>
                 </div>
               ) : (
-                certificates.map((cert) => (
+                certificates.map((cert) => {
+                  const schoolCert = isSchoolCertRecord(cert);
+                  return (
                   <article
                     key={cert.id}
+                    data-testid="profile-cert-card"
+                    data-cert-kind={schoolCert ? 'school' : 'professional'}
                     className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3"
                   >
                     <div className="flex flex-col gap-1">
+                      <span className="self-start px-2 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent-text)] text-[10.5px] font-display font-bold">
+                        {schoolCert ? 'Sijil Tamat Kursus' : 'Sijil UUM CoPED'}
+                      </span>
                       <h3 className="font-display text-[15px] font-semibold text-[var(--text-primary)] leading-snug">
                         {cert.title}
                       </h3>
@@ -436,7 +467,8 @@ export function ProfileTab({
                       </button>
                     </div>
                   </article>
-                ))
+                  );
+                })
               )}
             </section>
             </>
@@ -463,8 +495,11 @@ export function ProfileTab({
             </div>
 
             <div>
-              <span className="text-[11px] text-[var(--accent-text)] uppercase font-display font-bold tracking-wider">
-                {t('profile.certModalBadge')}
+              <span
+                data-testid="cert-modal-kind-label"
+                className="text-[11px] text-[var(--accent-text)] uppercase font-display font-bold tracking-wider"
+              >
+                {isSchoolCertRecord(previewCert) ? 'Sijil Tamat Kursus' : 'Sijil UUM CoPED'}
               </span>
               <h4 className="font-display text-[17px] font-bold text-[var(--text-primary)] mt-1 leading-snug">
                 {previewCert.title}
@@ -476,7 +511,7 @@ export function ProfileTab({
 
             <div className="w-full bg-[var(--bg-subtle)] rounded-xl p-3.5 flex flex-col space-y-2 text-[13px] text-left">
               <div className="flex justify-between gap-2">
-                <span className="text-[var(--text-secondary)]">{t('profile.certId')}</span>
+                <span className="text-[var(--text-secondary)]">ID Sijil</span>
                 <span className="font-mono font-semibold text-[var(--text-primary)]">
                   {previewCert.verifyCode}
                 </span>

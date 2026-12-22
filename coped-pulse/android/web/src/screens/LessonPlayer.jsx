@@ -165,17 +165,23 @@ export function LessonPlayer({
     return -1;
   }, [modules, moduleIndex, activeModule?.id, completedSet]);
 
-  // Build real quiz set: active module quizzes if any, else course final assessments
+  // Build real quiz set: on final module when all prior modules are done, run 5+ question Final Assessment if available;
+  // otherwise run the active module's quizzes.
+  const hasScoredFinalAssessment = (course?.finalAssessments || []).length >= MIN_SCORED_QUESTIONS;
   const activeQuizzes = useMemo(() => {
-    const modQs = activeModule?.quizzes || [];
-    if (modQs.length > 0) return modQs;
     const finalQs = course?.finalAssessments || [];
+    const modQs = activeModule?.quizzes || [];
+    if (willCompleteCourse && finalQs.length >= MIN_SCORED_QUESTIONS) {
+      return finalQs;
+    }
+    if (modQs.length > 0) return modQs;
     if (finalQs.length > 0) return finalQs;
     return modules.flatMap((m) => m.quizzes || []).slice(0, 5);
-  }, [activeModule, course?.finalAssessments, modules]);
+  }, [activeModule, course?.finalAssessments, modules, willCompleteCourse]);
 
   const isUsingFinalAssessments =
-    (activeModule?.quizzes || []).length === 0 && (course?.finalAssessments || []).length > 0;
+    (willCompleteCourse && hasScoredFinalAssessment) ||
+    ((activeModule?.quizzes || []).length === 0 && (course?.finalAssessments || []).length > 0);
   // Lock Final Assessment until all prior modules are completed so Chapter 1 cannot trigger it
   const finalAssessmentLocked =
     isUsingFinalAssessments && remainingCount > 0 && !willCompleteCourse;

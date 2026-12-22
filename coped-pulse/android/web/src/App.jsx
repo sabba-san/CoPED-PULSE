@@ -7,6 +7,7 @@ import { RateCourseModal, UnenrollConfirmModal } from './components/CourseAction
 import { SettingsModal } from './components/SettingsModal';
 import { Confetti } from './components/Confetti';
 import { CertificateCelebration } from './components/CertificateCelebration';
+import { OfflineBanner, ScreenErrorBoundary } from './components/ScreenStates';
 import {
   COURSES,
   DEFAULT_RECENT_SEARCHES,
@@ -15,9 +16,11 @@ import {
   PATHWAY_ROLES,
 } from './data/curriculum';
 import {
+  MIN_SCORED_QUESTIONS,
   computeModuleProgressPct,
   filterOutSeededCerts,
   getStagesForCourse,
+  isSchoolCourse,
 } from './config/learningConfig';
 import {
   getCourseJourney,
@@ -1385,9 +1388,10 @@ function AppShell() {
     const alreadyHasCert = (learnerState.certificates || []).some(
       (c) => c.courseId === course.id || c.title === course.title
     );
+    const certQuizReady = courseMeetsCertificateQuizRequirement(course);
     // Assignments marked "Required for completion" must be graded at or above their pass mark.
     const requiredStatus = getRequiredAssignmentStatus(course.id, user?.email);
-    const requiredPassed = requiredStatus.passed;
+    const requiredPassed = requiredStatus.passed && certQuizReady;
 
     setLearnerState((prev) => {
       const existingNodes = prev.completedNodeIds[courseId] || [];
@@ -1434,7 +1438,17 @@ function AppShell() {
     });
 
     if (allCompleted && !alreadyHasCert && requiredPassed) {
-      setCertCelebration({ courseId: course.id, title: course.title });
+      setCertCelebration({
+        courseId: course.id,
+        title: course.title,
+        isSchool: isSchoolCourse(course),
+      });
+    } else if (allCompleted && !alreadyHasCert && !certQuizReady) {
+      showNotice(
+        lang === 'ms'
+          ? 'Semua modul selesai! Sijil memerlukan kuiz rasmi (5+ soalan).'
+          : 'All modules completed! Certificate requires a 5+ question scored quiz.'
+      );
     } else if (allCompleted && !alreadyHasCert) {
       showNotice(t('assign.toastCertPending', { count: requiredStatus.pending }));
     } else if (!prevNodes.includes(nodeId)) {
@@ -1647,8 +1661,10 @@ function AppShell() {
       } w-full h-[100dvh] bg-[var(--bg-canvas)] text-[var(--text-primary)] flex justify-center overflow-hidden`}
     >
       {confettiBurst > 0 && <Confetti key={confettiBurst} />}
+      <OfflineBanner />
       <CertificateCelebration
         courseTitle={certCelebration?.title}
+        isSchool={Boolean(certCelebration?.isSchool)}
         onClose={() => setCertCelebration(null)}
         onViewCertificate={() => {
           setPreviewCertCourseId(certCelebration?.courseId || null);
@@ -2139,8 +2155,23 @@ function AppShell() {
   );
 }
 
-/** A UUM CoPED certificate record for a completed course. */
+function courseMeetsCertificateQuizRequirement(course) {
+  if (!course) return false;
+  const finals = course.finalAssessments || [];
+  if (finals.length > 0) {
+    return finals.length >= MIN_SCORED_QUESTIONS;
+  }
+  const modsWithQuiz = (course.syllabusModules || []).filter((m) => (m.quizzes || []).length > 0);
+  return modsWithQuiz.length > 0 && modsWithQuiz.every((m) => m.quizzes.length >= MIN_SCORED_QUESTIONS);
+}
+
+/**
+ * Build certificate record for a completed course (Group 4 rules):
+ * - School courses: "Sijil Tamat Kursus" (never called a verified UUM certificate).
+ * - Professional courses: UUM CoPED certificate with device-generated "ID Sijil" (no "verified" claim until web LMS checks it).
+ */
 function buildCourseCertificate(course) {
+  const school = isSchoolCourse(course);
   const shortTag = String(course.badgeCode || course.courseCode || 'COPED')
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
@@ -2148,22 +2179,28 @@ function buildCourseCertificate(course) {
   return {
     id: `cert-${course.id}-${Date.now()}`,
     courseId: course.id,
+    certKind: school ? 'school_completion' : 'professional_uum',
+    certLabel: school ? 'Sijil Tamat Kursus' : 'Sijil UUM CoPED',
     title: course.title,
-    issuer: `${course.institution} · CoPED PULSE`,
+    issuer: school
+      ? 'Program Matematik Sekolah · CoPED PULSE'
+      : `${course.institution || 'Universiti Utara Malaysia · CoPED'} · CoPED PULSE`,
     completedAt: new Date().toLocaleDateString('en-GB', {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
     }),
-    grade: '100%',
-    verifyCode: `UUM-${shortTag}-${Math.floor(1000 + Math.random() * 9000)}`,
+    grade: 'Lulus',
+    verifyCode: `${school ? 'STK' : 'CP'}-${shortTag}-${Math.floor(1000 + Math.random() * 9000)}`,
   };
 }
 
 export default function App() {
   return (
-    <I18nProvider>
-      <AppShell />
-    </I18nProvider>
+    <ScreenErrorBoundary>
+      <I18nProvider>
+        <AppShell />
+      </I18nProvider>
+    </ScreenErrorBoundary>
   );
 }
