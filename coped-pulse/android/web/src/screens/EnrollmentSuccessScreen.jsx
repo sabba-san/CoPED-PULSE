@@ -11,11 +11,12 @@ export function EnrollmentSuccessScreen({
   onViewMyCourses,
   onClose,
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   if (!course) return null;
 
   const tok = getPlanarTokens(course.colorKey);
   const isCommercial = course.billingType !== 'free' && Number(course.price || 0) > 0;
+  const isDemoReceipt = Boolean(paymentInfo?.isDemo || isCommercial);
   const modCount = course.syllabusModules?.length || 3;
   const paidAmount =
     paymentInfo && typeof paymentInfo.amount === 'number'
@@ -52,12 +53,24 @@ export function EnrollmentSuccessScreen({
           <div className="w-16 h-16 rounded-2xl bg-[var(--success-tint)] border border-[var(--success-border)] text-[var(--success)] flex items-center justify-center">
             <CheckCircle size={36} weight="fill" aria-hidden="true" />
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 items-center">
+            {isDemoReceipt && (
+              <span
+                data-testid="receipt-demo-badge"
+                className="px-3 py-1 rounded-full bg-[var(--warm-tint)] border border-[var(--warm-border)] text-[var(--warm-text)] font-display text-[11.5px] font-bold tracking-wider uppercase"
+              >
+                RESIT DEMO
+              </span>
+            )}
             <h1 className="font-display text-[22px] leading-7 font-bold tracking-tight text-[var(--text-primary)]">
               {t('enroll.successTitle')}
             </h1>
             <p className="text-[13px] leading-5 text-[var(--text-secondary)] max-w-[280px] mx-auto">
-              {t('enroll.successSubtitle')}
+              {isDemoReceipt
+                ? lang === 'ms'
+                  ? 'Demo: tiada bayaran sebenar dikenakan. Akses kursus telah dibuka.'
+                  : 'Demo: no real payment was charged. Course access is unlocked.'
+                : t('enroll.successSubtitle')}
             </p>
           </div>
         </section>
@@ -135,10 +148,11 @@ export function EnrollmentSuccessScreen({
       >
         <button
           type="button"
+          data-testid="receipt-start-module-1"
           onClick={onStartLearning}
           className="pressable w-full h-12 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[15px] font-semibold flex items-center justify-center gap-2"
         >
-          <span>{t('enroll.startNow')}</span>
+          <span>{lang === 'ms' ? 'Mula Module 1' : 'Mula Module 1'}</span>
           <ArrowRight size={17} weight="bold" aria-hidden="true" />
         </button>
         <button

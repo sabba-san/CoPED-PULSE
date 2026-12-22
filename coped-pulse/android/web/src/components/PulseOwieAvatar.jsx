@@ -8,7 +8,6 @@ import React from 'react';
 export function PulseOwieAvatar({
   mood = 'idle',
   size = 'md',
-  equippedGear = [],
   className = '',
 }) {
   const dims =
@@ -18,7 +17,6 @@ export function PulseOwieAvatar({
       ? 'w-12 h-10'
       : 'w-16 h-13';
 
-  const gearSet = new Set(equippedGear);
   const isCelebrate = mood === 'celebrate';
   const isThinking = mood === 'thinking';
   const isTalking = mood === 'talking';
@@ -63,17 +61,6 @@ export function PulseOwieAvatar({
 
       {/* ================= PULSE (Mini Robot) ================= */}
       <g className={groupAnimClass}>
-        {/* Math Crown (if equipped) */}
-        {gearSet.has('crown') && (
-          <path
-            d="M31 19 L34 9 L42 15 L50 9 L53 19 Z"
-            fill="#FACC15"
-            stroke="#CA8A04"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-        )}
-
         {/* Antenna */}
         <line x1="42" y1="16" x2="42" y2="23" stroke="var(--accent-primary)" strokeWidth="2.5" strokeLinecap="round" />
         <circle cx="42" cy="14" r="3.2" fill="var(--accent-primary)" />
@@ -96,15 +83,6 @@ export function PulseOwieAvatar({
 
         {/* Dark Glass Visor */}
         <rect x="23" y="28" width="38" height="24" rx="10" fill="#0F172A" />
-
-        {/* Explorer Goggles overlay (if equipped) */}
-        {gearSet.has('goggles') && (
-          <g>
-            <rect x="22" y="27" width="18" height="14" rx="6" fill="var(--accent-primary)" fillOpacity="0.28" stroke="#38BDF8" strokeWidth="1.6" />
-            <rect x="44" y="27" width="18" height="14" rx="6" fill="var(--accent-primary)" fillOpacity="0.28" stroke="#38BDF8" strokeWidth="1.6" />
-            <line x1="40" y1="34" x2="44" y2="34" stroke="#38BDF8" strokeWidth="1.8" />
-          </g>
-        )}
 
         {/* Pulse Eyes + Heartbeat Wave */}
         {isCelebrate ? (
@@ -152,16 +130,6 @@ export function PulseOwieAvatar({
           strokeWidth="3.2"
           strokeLinecap="round"
         />
-
-        {/* Formula Shield overlay (if equipped) */}
-        {gearSet.has('shield') && (
-          <path
-            d="M15 62 L23 59 L31 62 V70 C31 75 23 79 23 79 C23 79 15 75 15 70 Z"
-            fill="#0EA5E9"
-            stroke="#FFFFFF"
-            strokeWidth="1.6"
-          />
-        )}
       </g>
 
       {/* ================= OWIE (Friendly Owl) ================= */}

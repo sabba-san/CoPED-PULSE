@@ -5,66 +5,55 @@ import {
   Bank,
   CircleNotch,
   CreditCard,
-  Lock,
-  QrCode,
+  DotsThreeVertical,
+  Info,
   SealCheck,
-  Ticket,
   Wallet,
+  WarningCircle,
 } from '@phosphor-icons/react';
 import { useI18n } from '../i18n/I18nContext';
 
-const FPX_BANKS = [
-  { id: 'maybank', labelKey: 'checkout.maybank2u' },
-  { id: 'cimb', labelKey: 'checkout.cimbClicks' },
-  { id: 'bank_islam', labelKey: 'checkout.bankIslam' },
-  { id: 'public_bank', labelKey: 'checkout.publicBank' },
-  { id: 'rhb', labelKey: 'checkout.rhbNow' },
-  { id: 'hong_leong', labelKey: 'checkout.hongLeong' },
+const DEMO_BANKS = [
+  { id: 'bank_a', label: 'Bank Demo A' },
+  { id: 'bank_b', label: 'Bank Demo B' },
+  { id: 'bank_c', label: 'Bank Demo C' },
 ];
 
-const EWALLETS = [
-  { id: 'tng', labelKey: 'checkout.touchGo' },
-  { id: 'grabpay', labelKey: 'checkout.grabPay' },
-  { id: 'boost', labelKey: 'checkout.boost' },
+const DEMO_EWALLETS = [
+  { id: 'wallet_a', label: 'eWallet Demo A' },
+  { id: 'wallet_b', label: 'eWallet Demo B' },
 ];
 
-const VOUCHER_RULES = {
-  UUM2026: 20,
-  JLMFREE: 100,
-};
+// Read-only sample card display values — never stored, logged, or transmitted.
+const DEMO_CARD = Object.freeze({
+  name: 'PELAJAR DEMO',
+  number: '4242 4242 4242 4242',
+  expiry: '12/30',
+  cvv: '123',
+});
 
-function formatCardNumber(raw) {
-  const digits = raw.replace(/\D/g, '').slice(0, 16);
-  return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
-}
-
-function formatExpiry(raw) {
-  const digits = raw.replace(/\D/g, '').slice(0, 4);
-  if (digits.length <= 2) return digits;
-  return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-}
-
-// TODO(security): Sandbox checkout simulates payment client-side for QA/APK preview.
-// Production payments must invoke a server-side gateway (e.g. ePay UUM / FPX) and verify webhooks.
+/**
+ * CAPM RM 199 Demo Checkout (v2.9.6):
+ * - Clearly labelled "Demo: tiada bayaran sebenar" at top & beside the pay button.
+ * - Keeps Debit/Credit Card visual UI with prefilled READ-ONLY sample fields.
+ * - Never stores, logs, or sends card fields anywhere.
+ * - Keeps FPX, DuitNow & eWallet as demo options with NO real bank logos and NO scannable QR code.
+ * - 2-second processing state -> success receipt ("RESIT DEMO") -> Module 1.
+ * - Supports Cancel + discrete demo menu ("Simulasi Gagal") with Retry.
+ */
 export function CheckoutScreen({
   course,
   onClose,
   onConfirmPayment,
-  initialMethod = 'fpx',
+  initialMethod = 'card',
 }) {
-  const { t } = useI18n();
-  const [selectedMethod, setSelectedMethod] = useState(initialMethod || 'fpx');
-  const [selectedBank, setSelectedBank] = useState('maybank');
-  const [selectedWallet, setSelectedWallet] = useState('tng');
-  const [cardName, setCardName] = useState('');
-  const [cardNumber, setCardNumber] = useState('');
-  const [expiry, setExpiry] = useState('');
-  const [cvv, setCvv] = useState('');
-  const [cardError, setCardError] = useState('');
-  const [voucherInput, setVoucherInput] = useState('');
-  const [appliedVoucher, setAppliedVoucher] = useState(null);
-  const [voucherFeedback, setVoucherFeedback] = useState(null);
+  const { t, lang } = useI18n();
+  const [selectedMethod, setSelectedMethod] = useState(initialMethod || 'card');
+  const [selectedBank, setSelectedBank] = useState('bank_a');
+  const [selectedWallet, setSelectedWallet] = useState('wallet_a');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [demoMenuOpen, setDemoMenuOpen] = useState(false);
+  const [paymentFailed, setPaymentFailed] = useState(false);
 
   const timerRef = useRef(null);
 
@@ -88,10 +77,7 @@ export function CheckoutScreen({
 
   if (!course) return null;
 
-  const basePrice = Math.max(0, Number(course.price || 0));
-  const discountPct = appliedVoucher?.percent || 0;
-  const discountAmount = (basePrice * discountPct) / 100;
-  const finalAmount = Math.max(0, basePrice - discountAmount);
+  const finalAmount = Math.max(0, Number(course.price || 0));
   const finalAmountFormatted = finalAmount.toFixed(2);
   const finalAmountCompact = Number.isInteger(finalAmount)
     ? String(finalAmount)
@@ -100,88 +86,57 @@ export function CheckoutScreen({
   const handleSelectMethod = (method) => {
     if (isProcessing) return;
     setSelectedMethod(method);
-    setCardError('');
+    setPaymentFailed(false);
   };
 
-  const handleApplyVoucher = (event) => {
-    event.preventDefault();
-    const code = voucherInput.trim().toUpperCase();
-    if (!code) {
-      setVoucherFeedback({ type: 'error', text: t('checkout.voucherEmpty') });
-      return;
-    }
-    const pct = VOUCHER_RULES[code];
-    if (!pct) {
-      setAppliedVoucher(null);
-      setVoucherFeedback({ type: 'error', text: t('checkout.voucherInvalid') });
-      return;
-    }
-    setAppliedVoucher({ code, percent: pct });
-    setCardError('');
-    setVoucherFeedback({
-      type: 'success',
-      text: t('checkout.voucherApplied', { code, percent: pct }),
-    });
-  };
+  const buildSafeDemoPayload = () => {
+    const methodLabel =
+      selectedMethod === 'card'
+        ? lang === 'ms'
+          ? 'Kad Demo (Simulasi)'
+          : 'Demo Card (Simulated)'
+        : selectedMethod === 'fpx'
+        ? `FPX · ${(DEMO_BANKS.find((b) => b.id === selectedBank) || DEMO_BANKS[0]).label}`
+        : selectedMethod === 'duitnow'
+        ? 'DuitNow Demo'
+        : `eWallet · ${(DEMO_EWALLETS.find((w) => w.id === selectedWallet) || DEMO_EWALLETS[0]).label}`;
 
-  const buildPaymentDetail = () => {
-    if (finalAmount === 0 && appliedVoucher) {
-      return `${t('checkout.agencyVoucher')} (${appliedVoucher.code})`;
-    }
-    if (selectedMethod === 'fpx') {
-      const bank = FPX_BANKS.find((b) => b.id === selectedBank) || FPX_BANKS[0];
-      return `FPX · ${t(bank.labelKey)}`;
-    }
-    if (selectedMethod === 'duitnow') {
-      return t('checkout.duitnowQR');
-    }
-    if (selectedMethod === 'card') {
-      const digits = cardNumber.replace(/\D/g, '');
-      const last4 = digits.slice(-4) || '4242';
-      return `${t('checkout.card')} · •••• ${last4}`;
-    }
-    if (selectedMethod === 'ewallet') {
-      const wallet = EWALLETS.find((w) => w.id === selectedWallet) || EWALLETS[0];
-      return `${t('checkout.ewallet')} · ${t(wallet.labelKey)}`;
-    }
-    return t('checkout.fpx');
+    // Never include card name, number, expiry, or CVV in any stored payload.
+    return {
+      method: `demo-${selectedMethod}`,
+      detail: methodLabel,
+      amount: finalAmount,
+      isDemo: true,
+    };
   };
 
   const handleConfirmPay = () => {
     if (isProcessing) return;
-
-    if (finalAmount > 0 && selectedMethod === 'card') {
-      const cleanCard = cardNumber.replace(/\D/g, '');
-      const cleanCvv = cvv.replace(/\D/g, '');
-      if (
-        !cardName.trim() ||
-        cleanCard.length !== 16 ||
-        !/^\d{2}\/\d{2}$/.test(expiry) ||
-        cleanCvv.length !== 3
-      ) {
-        setCardError(t('checkout.cardIncomplete'));
-        return;
-      }
-    }
-
-    setCardError('');
+    setDemoMenuOpen(false);
+    setPaymentFailed(false);
     setIsProcessing(true);
 
-    const payload = {
-      method: finalAmount === 0 && appliedVoucher ? 'voucher' : selectedMethod,
-      detail: buildPaymentDetail(),
-      amount: finalAmount,
-      voucher: appliedVoucher?.code || null,
-    };
+    const payload = buildSafeDemoPayload();
 
     timerRef.current = setTimeout(() => {
       setIsProcessing(false);
       onConfirmPayment(payload);
-    }, 900);
+    }, 2000);
+  };
+
+  const handleSimulateFailure = () => {
+    if (isProcessing) return;
+    setDemoMenuOpen(false);
+    setIsProcessing(true);
+    timerRef.current = setTimeout(() => {
+      setIsProcessing(false);
+      setPaymentFailed(true);
+    }, 600);
   };
 
   return (
     <div
+      data-testid="demo-checkout-screen"
       className="fixed inset-0 z-[52] max-w-[430px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col overflow-hidden"
       role="dialog"
       aria-modal="true"
@@ -192,14 +147,15 @@ export function CheckoutScreen({
         className="sticky top-0 z-30 bar-translucent border-b border-[var(--border-hairline)]/60 shrink-0"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        <div className="h-14 px-4 flex items-center justify-between gap-3">
+        <div className="h-14 px-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               disabled={isProcessing}
               onClick={onClose}
               aria-label={t('checkout.back')}
-              className="pressable w-9 h-9 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] flex items-center justify-center text-[var(--text-primary)] shrink-0 disabled:opacity-50"
+              data-testid="checkout-back-btn"
+              className="pressable w-10 h-10 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] flex items-center justify-center text-[var(--text-primary)] shrink-0 disabled:opacity-50"
             >
               <ArrowLeft size={18} weight="bold" aria-hidden="true" />
             </button>
@@ -208,19 +164,81 @@ export function CheckoutScreen({
             </h1>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-display font-semibold tracking-wide bg-[var(--warm-tint)] text-[var(--warm-text)] border border-[var(--warm-border)] shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--warm)]" />
-            {t('checkout.sandbox')}
-          </span>
+          {/* Discrete Demo Menu (contains "Simulasi Gagal" without distracting presentations) */}
+          <div className="relative">
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={() => setDemoMenuOpen((v) => !v)}
+              aria-label="Demo options"
+              data-testid="checkout-demo-menu-btn"
+              className="pressable w-9 h-9 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-secondary)] flex items-center justify-center shrink-0"
+            >
+              <DotsThreeVertical size={18} weight="bold" aria-hidden="true" />
+            </button>
+            {demoMenuOpen && (
+              <div
+                data-testid="checkout-demo-menu"
+                className="absolute right-0 mt-1.5 w-48 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-xl p-1.5 z-40"
+              >
+                <button
+                  type="button"
+                  data-testid="checkout-simulate-fail-btn"
+                  onClick={handleSimulateFailure}
+                  className="w-full px-3 py-2.5 rounded-lg text-left text-[12.5px] font-display font-semibold text-[var(--danger)] hover:bg-[var(--danger-tint)] transition-colors"
+                >
+                  Simulasi Gagal
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Prominent Top Demo Notice */}
+        <div
+          data-testid="checkout-top-demo-banner"
+          className="px-4 py-2 bg-[var(--warm-tint)] border-t border-[var(--warm-border)] flex items-center justify-center gap-1.5 text-[12px] font-display font-bold text-[var(--warm-text)]"
+        >
+          <Info size={15} weight="fill" aria-hidden="true" />
+          <span>Demo: tiada bayaran sebenar</span>
         </div>
       </header>
 
       {/* Scrollable Main Content */}
       <main
         className="flex-1 overflow-y-auto scroll-contain no-scrollbar px-4 pt-4 space-y-4"
-        style={{ paddingBottom: 'calc(9rem + env(safe-area-inset-bottom, 0px))' }}
+        style={{ paddingBottom: 'calc(11.5rem + env(safe-area-inset-bottom, 0px))' }}
       >
-        {/* Compact Order Summary Card */}
+        {/* Failure Banner (when Simulasi Gagal triggered) */}
+        {paymentFailed && (
+          <div
+            role="alert"
+            data-testid="checkout-failure-banner"
+            className="rounded-2xl bg-[var(--danger-tint)] border border-[var(--danger-border)] p-4 flex items-start gap-3 animate-card-rise"
+          >
+            <WarningCircle size={22} weight="fill" className="text-[var(--danger)] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="flex-1 space-y-2">
+              <p className="font-display text-[14px] font-bold text-[var(--danger)]">
+                {lang === 'ms' ? 'Bayaran demo gagal' : 'Demo payment failed'}
+              </p>
+              <p className="text-[12.5px] text-[var(--text-primary)] leading-snug">
+                {lang === 'ms'
+                  ? 'Ini hanyalah simulasi kegagalan. Tiada bayaran sebenar dikenakan. Anda boleh cuba semula sekarang.'
+                  : 'This is a simulated failure. No real charge was made. You can retry now.'}
+              </p>
+              <button
+                type="button"
+                data-testid="checkout-retry-btn"
+                onClick={handleConfirmPay}
+                className="pressable h-9 px-3.5 rounded-xl bg-[var(--accent-primary)] text-white font-display text-[12.5px] font-semibold"
+              >
+                {lang === 'ms' ? 'Cuba Semula' : 'Retry Payment'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Order Summary */}
         <section
           aria-labelledby="checkout-order-summary"
           className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-hairline)] p-4 card-elevated"
@@ -242,86 +260,94 @@ export function CheckoutScreen({
               </p>
             </div>
             <div className="text-right shrink-0 pt-4">
-              {discountPct > 0 && (
-                <p className="text-[11px] text-[var(--text-muted)] line-through tabular-nums">
-                  RM {basePrice.toFixed(2)}
-                </p>
-              )}
               <span className="font-display text-[16px] font-bold text-[var(--text-primary)] tabular-nums">
                 RM {finalAmountFormatted}
               </span>
             </div>
           </div>
-
-          {discountPct > 0 && (
-            <div className="mt-3 pt-2.5 border-t border-[var(--border-hairline)]/70 flex items-center justify-between text-[12px]">
-              <span className="text-[var(--success-text)] font-medium">
-                {t('checkout.voucherDiscount', { code: appliedVoucher.code })}
-              </span>
-              <span className="font-semibold text-[var(--success-text)] tabular-nums">
-                - RM {discountAmount.toFixed(2)}
-              </span>
-            </div>
-          )}
-
-          {/* Apply Voucher Code Row */}
-          <div className="mt-3.5 pt-3 border-t border-[var(--border-hairline)]/70">
-            <form className="flex items-center gap-2" onSubmit={handleApplyVoucher}>
-              <div className="relative flex-1 min-w-0">
-                <Ticket
-                  size={16}
-                  weight="duotone"
-                  className="text-[var(--text-outline)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-                <input
-                  type="text"
-                  value={voucherInput}
-                  onChange={(e) => setVoucherInput(e.target.value)}
-                  placeholder={t('checkout.voucherPlaceholder')}
-                  aria-label={t('checkout.haveVoucher')}
-                  className="w-full h-10 pl-9 pr-3 rounded-xl text-[13px] bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] placeholder:text-[var(--text-outline)] focus:outline-none focus:border-[var(--accent-primary)]"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={isProcessing}
-                className="pressable h-10 px-3.5 rounded-xl text-[13px] font-display font-semibold text-[var(--accent-text)] bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] shrink-0 disabled:opacity-50"
-              >
-                {t('checkout.apply')}
-              </button>
-            </form>
-            {voucherFeedback && (
-              <p
-                className={`text-[11.5px] font-medium mt-1.5 ${
-                  voucherFeedback.type === 'success'
-                    ? 'text-[var(--success-text)]'
-                    : 'text-[var(--danger)]'
-                }`}
-              >
-                {voucherFeedback.text}
-              </p>
-            )}
-          </div>
         </section>
 
         {/* Payment Method Radio List */}
         <section aria-labelledby="checkout-payment-method-heading" className="space-y-2.5">
-          <div className="flex items-center justify-between px-0.5">
-            <h2
-              id="checkout-payment-method-heading"
-              className="font-display text-[14px] font-bold text-[var(--text-primary)]"
-            >
-              {t('checkout.paymentMethod')}
-            </h2>
-            <span className="text-[11px] font-medium text-[var(--text-secondary)] flex items-center gap-1">
-              <Lock size={13} weight="fill" className="text-[var(--success)]" aria-hidden="true" />
-              <span>{t('checkout.encrypted')}</span>
-            </span>
-          </div>
+          <h2
+            id="checkout-payment-method-heading"
+            className="font-display text-[14px] font-bold text-[var(--text-primary)] px-0.5"
+          >
+            {t('checkout.paymentMethod')}
+          </h2>
 
           <div role="radiogroup" aria-label={t('checkout.paymentMethod')} className="space-y-2.5">
-            {/* 1. FPX Online Banking */}
+            {/* 1. Debit / Credit Card (Mock UI — prefilled & READ-ONLY) */}
+            <div
+              className={`rounded-2xl bg-[var(--bg-surface)] transition-all overflow-hidden ${
+                selectedMethod === 'card'
+                  ? 'border-2 border-[var(--accent-primary)] card-elevated'
+                  : 'border border-[var(--border-hairline)]'
+              }`}
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={selectedMethod === 'card'}
+                data-testid="checkout-method-card"
+                onClick={() => handleSelectMethod('card')}
+                className="w-full p-3.5 flex items-center gap-3 text-left"
+              >
+                <div className="w-10 h-10 rounded-xl bg-[var(--accent-tint)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
+                  <CreditCard size={20} weight="duotone" aria-hidden="true" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <span className="font-display text-[14px] font-bold text-[var(--text-primary)] block">
+                    {t('checkout.card')}
+                  </span>
+                  <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
+                    {lang === 'ms' ? 'Data sampel baca-sahaja (Demo)' : 'Read-only sample details (Demo)'}
+                  </p>
+                </div>
+                <RadioIndicator checked={selectedMethod === 'card'} />
+              </button>
+
+              {selectedMethod === 'card' && (
+                <div className="px-3.5 pb-3.5 pt-2.5 border-t border-[var(--border-hairline)]/70 space-y-2.5">
+                  <input
+                    type="text"
+                    readOnly
+                    data-testid="checkout-card-name"
+                    value={DEMO_CARD.name}
+                    aria-label={t('checkout.cardholderName')}
+                    className="w-full h-10 px-3 rounded-xl text-[13px] font-medium bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] cursor-default select-none"
+                  />
+                  <input
+                    type="text"
+                    readOnly
+                    data-testid="checkout-card-number"
+                    value={DEMO_CARD.number}
+                    aria-label={t('checkout.cardNumber')}
+                    className="w-full h-10 px-3 rounded-xl font-mono text-[13px] bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] cursor-default select-none"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      data-testid="checkout-card-expiry"
+                      value={DEMO_CARD.expiry}
+                      aria-label={t('checkout.expiry')}
+                      className="w-full h-10 px-3 rounded-xl font-mono text-[13px] bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] cursor-default select-none"
+                    />
+                    <input
+                      type="text"
+                      readOnly
+                      data-testid="checkout-card-cvv"
+                      value={DEMO_CARD.cvv}
+                      aria-label={t('checkout.cvv')}
+                      className="w-full h-10 px-3 rounded-xl font-mono text-[13px] bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] cursor-default select-none"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 2. FPX Demo (No real bank logos) */}
             <div
               className={`rounded-2xl bg-[var(--bg-surface)] transition-all overflow-hidden ${
                 selectedMethod === 'fpx'
@@ -340,16 +366,11 @@ export function CheckoutScreen({
                   <Bank size={20} weight="duotone" aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-display text-[14px] font-bold text-[var(--text-primary)]">
-                      {t('checkout.fpx')}
-                    </span>
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-display font-semibold bg-[var(--accent-tint)] text-[var(--accent-text)]">
-                      {t('checkout.popular')}
-                    </span>
-                  </div>
+                  <span className="font-display text-[14px] font-bold text-[var(--text-primary)] block">
+                    FPX Demo
+                  </span>
                   <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
-                    {t('checkout.fpxSub')}
+                    {lang === 'ms' ? 'Perbankan dalam talian simulasi' : 'Simulated online banking'}
                   </p>
                 </div>
                 <RadioIndicator checked={selectedMethod === 'fpx'} />
@@ -357,24 +378,21 @@ export function CheckoutScreen({
 
               {selectedMethod === 'fpx' && (
                 <div className="px-3.5 pb-3.5 pt-2 border-t border-[var(--border-hairline)]/70">
-                  <p className="text-[11px] font-display font-semibold text-[var(--text-muted)] mb-2">
-                    {t('checkout.selectBank')}
-                  </p>
                   <div className="flex flex-wrap gap-1.5">
-                    {FPX_BANKS.map((bank) => {
+                    {DEMO_BANKS.map((bank) => {
                       const active = selectedBank === bank.id;
                       return (
                         <button
                           key={bank.id}
                           type="button"
                           onClick={() => setSelectedBank(bank.id)}
-                          className={`pressable px-2.5 py-1.5 rounded-lg text-[12px] font-display border transition-colors ${
+                          className={`pressable px-3 py-2 rounded-lg text-[12px] font-display border transition-colors ${
                             active
                               ? 'border-[var(--accent-primary)] bg-[var(--accent-tint)] text-[var(--accent-text)] font-semibold'
                               : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] font-medium'
                           }`}
                         >
-                          {t(bank.labelKey)}
+                          {bank.label}
                         </button>
                       );
                     })}
@@ -383,7 +401,7 @@ export function CheckoutScreen({
               )}
             </div>
 
-            {/* 2. DuitNow QR */}
+            {/* 3. DuitNow Demo (NO scannable QR code) */}
             <div
               className={`rounded-2xl bg-[var(--bg-surface)] transition-all overflow-hidden ${
                 selectedMethod === 'duitnow'
@@ -398,141 +416,34 @@ export function CheckoutScreen({
                 onClick={() => handleSelectMethod('duitnow')}
                 className="w-full p-3.5 flex items-center gap-3 text-left"
               >
-                <div className="w-10 h-10 rounded-xl bg-[var(--danger-tint)] text-[var(--danger)] flex items-center justify-center shrink-0">
-                  <QrCode size={20} weight="duotone" aria-hidden="true" />
+                <div className="w-10 h-10 rounded-xl bg-[var(--bg-subtle)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
+                  <Info size={20} weight="duotone" aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <span className="font-display text-[14px] font-bold text-[var(--text-primary)] block">
-                    {t('checkout.duitnowQR')}
+                    DuitNow Demo
                   </span>
                   <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
-                    {t('checkout.duitnowSub')}
+                    {lang === 'ms' ? 'Simulasi tanpa kod QR sebenar' : 'Simulated transfer (no live QR)'}
                   </p>
                 </div>
                 <RadioIndicator checked={selectedMethod === 'duitnow'} />
               </button>
 
               {selectedMethod === 'duitnow' && (
-                <div className="px-3.5 pb-3.5 pt-2.5 border-t border-[var(--border-hairline)]/70 flex items-center gap-3">
-                  <div className="w-14 h-14 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex items-center justify-center shrink-0 text-[var(--text-primary)]">
-                    <QrCode size={32} weight="regular" aria-hidden="true" />
-                  </div>
-                  <div className="text-[12px] leading-relaxed min-w-0">
-                    <p className="font-display font-semibold text-[var(--text-primary)]">
-                      {t('checkout.duitnowSandboxTitle')}
-                    </p>
-                    <p className="text-[11.5px] text-[var(--text-secondary)] mt-0.5">
-                      {t('checkout.duitnowSandboxDesc')}
+                <div className="px-3.5 pb-3.5 pt-2.5 border-t border-[var(--border-hairline)]/70">
+                  <div className="rounded-xl bg-[var(--bg-subtle)] border border-dashed border-[var(--border-strong)] p-3 text-center">
+                    <p className="font-display text-[12px] font-semibold text-[var(--text-primary)]">
+                      {lang === 'ms'
+                        ? 'Paparan Demo · Bukan Kod QR Sebenar'
+                        : 'Demo Placeholder · Not a Scannable QR'}
                     </p>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* 3. Debit / Credit Card */}
-            <div
-              className={`rounded-2xl bg-[var(--bg-surface)] transition-all overflow-hidden ${
-                selectedMethod === 'card'
-                  ? 'border-2 border-[var(--accent-primary)] card-elevated'
-                  : 'border border-[var(--border-hairline)]'
-              }`}
-            >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={selectedMethod === 'card'}
-                onClick={() => handleSelectMethod('card')}
-                className="w-full p-3.5 flex items-center gap-3 text-left"
-              >
-                <div className="w-10 h-10 rounded-xl bg-[var(--bg-subtle)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
-                  <CreditCard size={20} weight="duotone" aria-hidden="true" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <span className="font-display text-[14px] font-bold text-[var(--text-primary)] block">
-                    {t('checkout.card')}
-                  </span>
-                  <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
-                    {t('checkout.cardSub')}
-                  </p>
-                </div>
-                <RadioIndicator checked={selectedMethod === 'card'} />
-              </button>
-
-              {selectedMethod === 'card' && (
-                <div className="px-3.5 pb-3.5 pt-2.5 border-t border-[var(--border-hairline)]/70 space-y-2.5">
-                  <input
-                    type="text"
-                    value={cardName}
-                    onChange={(e) => {
-                      setCardName(e.target.value);
-                      setCardError('');
-                    }}
-                    placeholder={t('checkout.cardholderName')}
-                    aria-label={t('checkout.cardholderName')}
-                    className="w-full h-10 px-3 rounded-xl text-[13px] bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] placeholder:text-[var(--text-outline)] focus:outline-none focus:border-[var(--accent-primary)]"
-                  />
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={cardNumber}
-                    onChange={(e) => {
-                      setCardNumber(formatCardNumber(e.target.value));
-                      setCardError('');
-                    }}
-                    placeholder={t('checkout.cardNumber')}
-                    aria-label={t('checkout.cardNumber')}
-                    className="w-full h-10 px-3 rounded-xl font-mono text-[13px] bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] placeholder:text-[var(--text-outline)] focus:outline-none focus:border-[var(--accent-primary)]"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={expiry}
-                      onChange={(e) => {
-                        setExpiry(formatExpiry(e.target.value));
-                        setCardError('');
-                      }}
-                      placeholder={t('checkout.expiry')}
-                      aria-label={t('checkout.expiry')}
-                      className="w-full h-10 px-3 rounded-xl font-mono text-[13px] bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] placeholder:text-[var(--text-outline)] focus:outline-none focus:border-[var(--accent-primary)]"
-                    />
-                    <input
-                      type="password"
-                      inputMode="numeric"
-                      maxLength={3}
-                      value={cvv}
-                      onChange={(e) => {
-                        setCvv(e.target.value.replace(/\D/g, '').slice(0, 3));
-                        setCardError('');
-                      }}
-                      placeholder={t('checkout.cvv')}
-                      aria-label={t('checkout.cvv')}
-                      className="w-full h-10 px-3 rounded-xl font-mono text-[13px] bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)] placeholder:text-[var(--text-outline)] focus:outline-none focus:border-[var(--accent-primary)]"
-                    />
-                  </div>
-                  {cardError && (
-                    <p role="alert" className="text-[11.5px] font-medium text-[var(--danger)]">
-                      {cardError}
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCardName('Nadia Rahman');
-                      setCardNumber('4242 4242 4242 4242');
-                      setExpiry('12/28');
-                      setCvv('123');
-                      setCardError('');
-                    }}
-                    className="pressable w-full h-9 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] text-[var(--accent-text)] font-display text-[12px] font-semibold"
-                  >
-                    {t('checkout.fillTestCard')}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* 4. e-Wallet */}
+            {/* 4. eWallet Demo (No real brand logos) */}
             <div
               className={`rounded-2xl bg-[var(--bg-surface)] transition-all overflow-hidden ${
                 selectedMethod === 'ewallet'
@@ -552,10 +463,10 @@ export function CheckoutScreen({
                 </div>
                 <div className="flex-1 min-w-0">
                   <span className="font-display text-[14px] font-bold text-[var(--text-primary)] block">
-                    {t('checkout.ewallet')}
+                    eWallet Demo
                   </span>
                   <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
-                    {t('checkout.ewalletSub')}
+                    {lang === 'ms' ? 'Dompet digital simulasi' : 'Simulated digital wallet'}
                   </p>
                 </div>
                 <RadioIndicator checked={selectedMethod === 'ewallet'} />
@@ -563,24 +474,21 @@ export function CheckoutScreen({
 
               {selectedMethod === 'ewallet' && (
                 <div className="px-3.5 pb-3.5 pt-2 border-t border-[var(--border-hairline)]/70">
-                  <p className="text-[11px] font-display font-semibold text-[var(--text-muted)] mb-2">
-                    {t('checkout.ewalletSelect')}
-                  </p>
                   <div className="flex flex-wrap gap-1.5">
-                    {EWALLETS.map((wallet) => {
+                    {DEMO_EWALLETS.map((wallet) => {
                       const active = selectedWallet === wallet.id;
                       return (
                         <button
                           key={wallet.id}
                           type="button"
                           onClick={() => setSelectedWallet(wallet.id)}
-                          className={`pressable px-2.5 py-1.5 rounded-lg text-[12px] font-display border transition-colors ${
+                          className={`pressable px-3 py-2 rounded-lg text-[12px] font-display border transition-colors ${
                             active
                               ? 'border-[var(--accent-primary)] bg-[var(--accent-tint)] text-[var(--accent-text)] font-semibold'
                               : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] font-medium'
                           }`}
                         >
-                          {t(wallet.labelKey)}
+                          {wallet.label}
                         </button>
                       );
                     })}
@@ -594,43 +502,54 @@ export function CheckoutScreen({
 
       {/* Sticky Bottom Bar */}
       <footer
-        className="fixed bottom-0 inset-x-0 z-40 max-w-[430px] mx-auto footer-translucent border-t border-[var(--border-hairline)]/80 px-4 pt-3"
+        className="fixed bottom-0 inset-x-0 z-40 max-w-[430px] mx-auto footer-translucent border-t border-[var(--border-hairline)]/80 px-4 pt-3 space-y-2"
         style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 1rem))' }}
       >
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-[13px] font-medium text-[var(--text-secondary)]">
-            {t('checkout.totalPayable')}
+        <div className="flex items-center justify-between gap-2">
+          <span
+            data-testid="checkout-bottom-demo-label"
+            className="text-[12px] font-display font-semibold text-[var(--warm-text)]"
+          >
+            Demo: tiada bayaran sebenar
           </span>
           <span className="font-display text-[17px] font-bold text-[var(--text-primary)] tabular-nums">
             RM {finalAmountFormatted}
           </span>
         </div>
 
-        <p className="text-center text-[11.5px] text-[var(--text-secondary)] flex items-center justify-center gap-1.5 mb-2.5">
-          <Lock size={13} weight="fill" className="text-[var(--success)] shrink-0" aria-hidden="true" />
-          <span>{t('checkout.sslNote')}</span>
-        </p>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            disabled={isProcessing}
+            onClick={onClose}
+            data-testid="checkout-cancel-btn"
+            className="pressable h-12 px-4 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] font-display text-[14px] font-semibold disabled:opacity-50"
+          >
+            {lang === 'ms' ? 'Batal' : 'Cancel'}
+          </button>
 
-        <button
-          type="button"
-          disabled={isProcessing}
-          onClick={handleConfirmPay}
-          className="pressable w-full h-12 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[15px] font-bold tracking-tight flex items-center justify-center gap-2 disabled:opacity-75"
-        >
-          {isProcessing ? (
-            <>
-              <CircleNotch size={18} weight="bold" className="animate-spin" aria-hidden="true" />
-              <span>{t('checkout.processing')}</span>
-            </>
-          ) : (
-            <>
-              <span>
-                {t('checkout.confirmPay')} · RM {finalAmountCompact}
-              </span>
-              <ArrowRight size={17} weight="bold" aria-hidden="true" />
-            </>
-          )}
-        </button>
+          <button
+            type="button"
+            disabled={isProcessing}
+            onClick={handleConfirmPay}
+            data-testid="checkout-pay-btn"
+            className="pressable flex-1 h-12 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[15px] font-bold tracking-tight flex items-center justify-center gap-2 disabled:opacity-75"
+          >
+            {isProcessing ? (
+              <>
+                <CircleNotch size={18} weight="bold" className="animate-spin" aria-hidden="true" />
+                <span>{t('checkout.processing')}</span>
+              </>
+            ) : (
+              <>
+                <span>
+                  {lang === 'ms' ? 'Bayar' : 'Pay'} RM {finalAmountCompact}
+                </span>
+                <ArrowRight size={17} weight="bold" aria-hidden="true" />
+              </>
+            )}
+          </button>
+        </div>
       </footer>
     </div>
   );

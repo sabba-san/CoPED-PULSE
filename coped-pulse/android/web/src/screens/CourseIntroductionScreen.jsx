@@ -12,6 +12,7 @@ import {
   TerminalWindow,
   X,
 } from '@phosphor-icons/react';
+import { BottomSheet } from '../components/BottomSheet';
 import { CheckoutScreen } from '../components/CheckoutScreen';
 import { AnnouncementsBanner } from '../components/AnnouncementsBanner';
 import { CourseForumsPanel } from '../components/CourseForumsPanel';
@@ -20,10 +21,11 @@ import { getAnnouncementsForum } from '../data/forumStore';
 import { readReplies } from '../data/instructorData';
 import { formatShortDate } from './instructor/instructorUi';
 import { getPlanarTokens } from '../components/PlanarCourseCard';
+import { getCourseLevel } from '../config/learningConfig';
 import { PATHWAY_ROLES } from '../data/curriculum';
 import { useI18n } from '../i18n/I18nContext';
 import { getCourseRatingStats } from './tabs/DiscoverTab';
-import { isSchoolFunCourse, KidsCourseMissionCard } from '../components/KidsMascotBanner';
+import { KidsConceptCourseHome } from '../components/KidsMascotBanner';
 
 const TAB_ORDER = ['about', 'outcomes', 'modules', 'reviews', 'qna'];
 
@@ -33,6 +35,7 @@ export function CourseIntroductionScreen({
   isEnrolled = false,
   isSaved = false,
   progressPct = 0,
+  completedNodeIds = [],
   userRating,
   initialOpenEnrollConfirm = false,
   onConsumeInitialEnrollConfirm,
@@ -42,12 +45,14 @@ export function CourseIntroductionScreen({
   onEnroll,
   onEnterCourse,
   onOpenModule,
+  onOpenModuleAtStage,
   onSubmitRating,
   user = null,
   onRequireSignIn,
 }) {
   const { t, lang } = useI18n();
   const [activeSection, setActiveSection] = useState('about');
+  const [courseInfoOpen, setCourseInfoOpen] = useState(false);
   const [expandedModuleIdx, setExpandedModuleIdx] = useState(0);
   const [showEnrollConfirm, setShowEnrollConfirm] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -75,6 +80,10 @@ export function CourseIntroductionScreen({
         setIsCheckoutOpen(false);
         return true;
       }
+      if (courseInfoOpen) {
+        setCourseInfoOpen(false);
+        return true;
+      }
       if (showEnrollConfirm) {
         setShowEnrollConfirm(false);
         return true;
@@ -83,7 +92,7 @@ export function CourseIntroductionScreen({
     };
     onRegisterBackHandler(handler);
     return () => onRegisterBackHandler(null);
-  }, [onRegisterBackHandler, isCheckoutOpen, showEnrollConfirm]);
+  }, [onRegisterBackHandler, isCheckoutOpen, courseInfoOpen, showEnrollConfirm]);
 
   const relatedPathways = useMemo(() => {
     if (!course) return [];
@@ -169,18 +178,24 @@ export function CourseIntroductionScreen({
       : t('detail.beginCta')
     : t('detail.enrollCta');
 
+  const courseLevel = getCourseLevel(course); // 'kids' | 'teen' | 'professional'
+  const isKidsCourse = courseLevel === 'kids' || courseLevel === 'teen';
+  const hideQnaAndForum = courseLevel === 'kids';
+
   const tabItems = [
     { id: 'about', label: t('detail.tabAbout') },
     { id: 'outcomes', label: t('detail.tabOutcomes') },
-    { id: 'modules', label: t('detail.tabModules') },
+    ...(!isKidsCourse ? [{ id: 'modules', label: t('detail.tabModules') }] : []),
     { id: 'reviews', label: t('detail.tabReviews') },
-    { id: 'qna', label: t('detail.tabQna') },
-    ...(isEnrolled ? [{ id: 'forum', label: t('detail.tabForum') }] : []),
+    ...(!hideQnaAndForum ? [{ id: 'qna', label: t('detail.tabQna') }] : []),
+    ...(!hideQnaAndForum && isEnrolled ? [{ id: 'forum', label: t('detail.tabForum') }] : []),
   ];
 
-  const isKidsCourse = isSchoolFunCourse(course);
-  const totalChaptersCount = (course.syllabusModules || []).length;
-  const completedChaptersCount = Math.round((progressPct / 100) * totalChaptersCount);
+  const firstUnfinishedIdx = useMemo(() => {
+    const doneSet = new Set(completedNodeIds || []);
+    const idx = modules.findIndex((m) => !doneSet.has(m.id));
+    return idx >= 0 ? idx : 0;
+  }, [modules, completedNodeIds]);
 
   return (
     <div
@@ -227,19 +242,23 @@ export function CourseIntroductionScreen({
       <div
         className="flex-1 overflow-y-auto scroll-contain no-scrollbar px-4 pt-4 space-y-5"
         style={{ paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))' }}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
+        onTouchStart={!isKidsCourse ? handleTouchStart : undefined}
+        onTouchEnd={!isKidsCourse ? handleTouchEnd : undefined}
       >
-        {/* Clean Compact Hero */}
-        {isKidsCourse && (
-          <KidsCourseMissionCard
+        {isKidsCourse ? (
+          <KidsConceptCourseHome
             course={course}
             lang={lang}
-            completedCount={completedChaptersCount}
-            totalChapters={totalChaptersCount}
-            quizPassed={progressPct >= 100}
+            completedNodeIds={completedNodeIds}
+            onSelectModule={(modIdx) => onOpenModule?.(course, modIdx)}
+            onOpenCourseInfo={() => {
+              setActiveSection('about');
+              setCourseInfoOpen(true);
+            }}
           />
-        )}
+        ) : (
+        <>
+        {/* Executive UUM Hero (Professional courses unchanged) */}
         <section className="flex flex-col gap-2.5 pt-1">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -256,11 +275,13 @@ export function CourseIntroductionScreen({
               )}
             </div>
 
-            <div className="flex items-center gap-1 text-[13px] font-semibold text-[var(--text-primary)] tabular-nums shrink-0">
-              <Star size={15} weight="fill" className="text-[var(--uum-gold)]" aria-hidden="true" />
-              <span>{stats.count > 0 ? stats.average.toFixed(1) : t('common.new')}</span>
-              <span className="text-[var(--text-secondary)] font-normal">({stats.count})</span>
-            </div>
+            {stats.count > 0 && (
+              <div className="flex items-center gap-1 text-[13px] font-semibold text-[var(--text-primary)] tabular-nums shrink-0">
+                <Star size={15} weight="fill" className="text-[var(--uum-gold)]" aria-hidden="true" />
+                <span>{stats.average.toFixed(1)}</span>
+                <span className="text-[var(--text-secondary)] font-normal">({stats.count})</span>
+              </div>
+            )}
           </div>
 
           <h2 className="font-display text-[21px] leading-7 font-bold tracking-tight text-[var(--text-primary)]">
@@ -735,7 +756,7 @@ export function CourseIntroductionScreen({
         )}
 
         {/* TAB 6: Discussions (enrolled learners only) */}
-        {activeSection === 'forum' && isEnrolled && (
+        {activeSection === 'forum' && isEnrolled && !hideQnaAndForum && (
           <div className="animate-card-rise">
             <CourseForumsPanel
               course={course}
@@ -745,13 +766,145 @@ export function CourseIntroductionScreen({
             />
           </div>
         )}
+        </>
+        )}
       </div>
+
+      {/* School Mode "Maklumat kursus" Sheet (About, Outcomes, Reviews; Q&A & Forum hidden for kids) */}
+      {isKidsCourse && (
+        <BottomSheet
+          open={courseInfoOpen}
+          onClose={() => setCourseInfoOpen(false)}
+          title={lang === 'ms' ? 'Maklumat kursus' : 'Course info'}
+        >
+          <div className="max-h-[70dvh] overflow-y-auto scroll-contain no-scrollbar space-y-4 pb-2" data-testid="school-course-info-sheet">
+            <nav
+              aria-label="Course info tabs"
+              className="flex items-center gap-1 p-1 bg-[var(--bg-subtle)] rounded-xl"
+            >
+              {tabItems.map((tab) => {
+                const active = activeSection === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    data-testid={`info-tab-${tab.id}`}
+                    aria-selected={active}
+                    onClick={() => {
+                      if (tab.id === 'forum') setForumStartId(null);
+                      setActiveSection(tab.id);
+                    }}
+                    className={`flex-1 min-w-0 px-1 truncate py-2 rounded-lg text-[12px] font-display text-center transition-all ${
+                      active
+                        ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
+                        : 'text-[var(--text-muted)] font-medium'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </nav>
+
+            {activeSection === 'about' && (
+              <div className="space-y-3 text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                <p>{course.shortDesc}</p>
+                <p className="text-[12px] font-medium text-[var(--text-primary)]">
+                  {course.instructor} · {course.institution} · {course.duration}
+                </p>
+              </div>
+            )}
+
+            {activeSection === 'outcomes' && (
+              <ul className="space-y-2">
+                {(course.outcomes || []).map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2 text-[13px] text-[var(--text-primary)]">
+                    <CheckCircle size={17} weight="fill" className="text-[var(--success)] shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {activeSection === 'reviews' && (
+              <div className="space-y-3">
+                {stats.reviews.length === 0 ? (
+                  <p className="text-[13px] text-[var(--text-secondary)] text-center py-4">
+                    {lang === 'ms' ? 'Belum ada ulasan lagi.' : 'No reviews yet.'}
+                  </p>
+                ) : (
+                  stats.reviews.map((rev, idx) => (
+                    <div key={idx} className="rounded-xl bg-[var(--bg-subtle)] p-3 space-y-1">
+                      <div className="flex items-center justify-between text-[12px] font-semibold text-[var(--text-primary)]">
+                        <span>{rev.author}</span>
+                        <span>★ {rev.rating}</span>
+                      </div>
+                      {rev.review && <p className="text-[12.5px] text-[var(--text-secondary)]">{rev.review}</p>}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            {activeSection === 'qna' && !hideQnaAndForum && (
+              <CourseQnaPanel
+                course={course}
+                user={user}
+                isAuthenticated={isAuthenticated}
+                onRequireSignIn={onRequireSignIn}
+              />
+            )}
+
+            {activeSection === 'forum' && isEnrolled && !hideQnaAndForum && (
+              <CourseForumsPanel
+                course={course}
+                viewer={learnerViewer}
+                initialForumId={forumStartId}
+                onExit={() => setForumStartId(null)}
+              />
+            )}
+          </div>
+        </BottomSheet>
+      )}
 
       {/* Clean Sticky Bottom Bar */}
       <footer
         className="fixed bottom-0 inset-x-0 z-40 max-w-[430px] mx-auto footer-translucent px-4 pt-3 border-t border-[var(--border-hairline)]/60"
         style={{ paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom, 0.875rem))' }}
       >
+        {isKidsCourse ? (
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              data-testid="school-mula-belajar-btn"
+              onClick={isEnrolled ? () => onEnterCourse(course.id) : handleEnrollButtonClick}
+              className="pressable h-12 px-4 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[14px] font-semibold flex items-center justify-center gap-1.5"
+            >
+              <span>
+                {isEnrolled
+                  ? lang === 'ms'
+                    ? 'Sambung Belajar'
+                    : 'Continue'
+                  : lang === 'ms'
+                  ? 'Mula Belajar'
+                  : 'Mula Belajar'}
+              </span>
+              <ArrowRight size={16} weight="bold" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              data-testid="school-uji-minda-btn"
+              onClick={() =>
+                onOpenModuleAtStage
+                  ? onOpenModuleAtStage(course, firstUnfinishedIdx, 3)
+                  : onOpenModule?.(course, firstUnfinishedIdx)
+              }
+              className="pressable h-12 px-4 rounded-full bg-[var(--accent-tint)] border border-[var(--accent-primary)] text-[var(--accent-text)] font-display text-[14px] font-semibold flex items-center justify-center gap-1.5"
+            >
+              <span>{lang === 'ms' ? 'Uji Minda' : 'Uji Minda'}</span>
+            </button>
+          </div>
+        ) : (
         <div className="flex items-center justify-between gap-4">
           {!isEnrolled && (
           <div className="flex flex-col shrink-0">
@@ -781,6 +934,7 @@ export function CourseIntroductionScreen({
             <ArrowRight size={17} weight="bold" aria-hidden="true" />
           </button>
         </div>
+        )}
       </footer>
 
       {/* Enrollment Confirmation Bottom Sheet (Matches code_apk_21.md) */}

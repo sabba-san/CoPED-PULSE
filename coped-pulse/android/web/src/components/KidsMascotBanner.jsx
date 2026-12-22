@@ -1,13 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle,
-  Crown,
-  Eyeglasses,
-  LockSimple,
-  ShieldCheck,
+  Info,
+  Lightbulb,
+  Medal,
   SpeakerHigh,
   SpeakerSlash,
+  Star,
+  Trophy,
 } from '@phosphor-icons/react';
+import { getCourseLevel } from '../config/learningConfig';
 import { PulseOwieAvatar } from './PulseOwieAvatar';
 
 const KSSR_COURSE_IDS = new Set(['web-19', 'web-20', 'web-21']);
@@ -168,186 +170,395 @@ function useSpeechHelper(lang) {
 }
 
 /**
- * Course Intro: Double-Bezel Pulse & Owie Mission Card + Unlockable Gear.
- * Inherits 100% of the user's chosen theme color.
+ * Mini colorful topic illustration SVG for the 2-column School Mode topic tiles.
  */
-export function KidsCourseMissionCard({
+function TopicTileArt({ title = '', index = 0 }) {
+  const lower = String(title).toLowerCase();
+  if (/pecahan|fraction|nisbah|peratus/.test(lower)) {
+    return (
+      <svg viewBox="0 0 56 56" className="w-12 h-12 shrink-0" aria-hidden="true">
+        <circle cx="28" cy="28" r="22" fill="#FDE047" />
+        <path d="M28 28 L28 6 A22 22 0 0 1 50 28 Z" fill="#38BDF8" />
+        <path d="M28 28 L50 28 A22 22 0 0 1 28 50 Z" fill="#F472B6" />
+        <path d="M28 28 L28 50 A22 22 0 0 1 6 28 A22 22 0 0 1 28 6 Z" fill="#34D399" />
+        <circle cx="28" cy="28" r="22" fill="none" stroke="#FFFFFF" strokeWidth="2.5" />
+      </svg>
+    );
+  }
+  if (/wang|rm|duit|money/.test(lower)) {
+    return (
+      <svg viewBox="0 0 56 56" className="w-12 h-12 shrink-0" aria-hidden="true">
+        <rect x="6" y="14" width="32" height="22" rx="5" fill="#60A5FA" stroke="#1D4ED8" strokeWidth="1.5" />
+        <circle cx="22" cy="25" r="5" fill="#DBEAFE" />
+        <circle cx="38" cy="34" r="10" fill="#FACC15" stroke="#CA8A04" strokeWidth="1.5" />
+        <text x="38" y="38" textAnchor="middle" fontSize="9" fontWeight="700" fill="#713F12">RM</text>
+      </svg>
+    );
+  }
+  if (/masa|waktu|ukuran|panjang|jisim|isipadu|bentuk|prisma|poligon|sudut|perimeter|luas|pythagoras/.test(lower)) {
+    return (
+      <svg viewBox="0 0 56 56" className="w-12 h-12 shrink-0" aria-hidden="true">
+        <polygon points="28,8 48,44 8,44" fill="#A78BFA" stroke="#6D28D9" strokeWidth="1.8" strokeLinejoin="round" />
+        <circle cx="28" cy="31" r="7" fill="#FEF08A" />
+      </svg>
+    );
+  }
+  if (/graf|kuadratik|fungsi|pembezaan|pengamiran|vektor|janjang/.test(lower)) {
+    return (
+      <svg viewBox="0 0 56 56" className="w-12 h-12 shrink-0" aria-hidden="true">
+        <rect x="8" y="8" width="40" height="40" rx="10" fill="#E0F2FE" />
+        <path d="M14 40 Q28 10 42 40" fill="none" stroke="#0284C7" strokeWidth="3.2" strokeLinecap="round" />
+        <circle cx="28" cy="25" r="3.5" fill="#F43F5E" />
+      </svg>
+    );
+  }
+  const palette = ['#38BDF8', '#34D399', '#FBBF24', '#A78BFA'];
+  const fill = palette[index % palette.length];
+  return (
+    <svg viewBox="0 0 56 56" className="w-12 h-12 shrink-0" aria-hidden="true">
+      <rect x="8" y="8" width="40" height="40" rx="12" fill={fill} opacity="0.22" />
+      <rect x="14" y="14" width="12" height="12" rx="3" fill={fill} />
+      <rect x="30" y="14" width="12" height="12" rx="3" fill="#F59E0B" />
+      <rect x="14" y="30" width="12" height="12" rx="3" fill="#10B981" />
+      <rect x="30" y="30" width="12" height="12" rx="3" fill="#6366F1" />
+    </svg>
+  );
+}
+
+/**
+ * Group 2 School Course Details Home Layout (v2.9.5 layout integrated into v2.9.6):
+ * - Banner (Animated Pulse & Owie + speech bubble + Listen)
+ * - Course Title & Subtitle
+ * - 2-Column Topic Tiles: current unfinished module + next 3, then "Lihat semua topik"
+ * - "Tahukah Anda?" / "Tip Matematik" sunny card
+ * - Badges only (NO Gear)
+ * - "Maklumat kursus" trigger (About, Outcomes, Reviews; Q&A/Forum only for teen, hidden for kids)
+ */
+export function KidsConceptCourseHome({
   course,
   lang = 'en',
-  completedCount = 0,
-  totalChapters = 3,
-  quizPassed = false,
+  completedNodeIds = [],
+  onSelectModule,
+  onOpenCourseInfo,
 }) {
+  const level = getCourseLevel(course); // 'kids' | 'teen'
+  const isKids = level === 'kids';
+  const modules = course?.syllabusModules || [];
+  const completedSet = useMemo(() => new Set(completedNodeIds || []), [completedNodeIds]);
+  const completedCount = modules.filter((m) => completedSet.has(m.id)).length;
+  const totalChapters = modules.length;
   const halfTarget = Math.max(1, Math.ceil(totalChapters / 2));
 
-  const gearItems = [
-    {
-      id: 'goggles',
-      unlocked: completedCount >= 1,
-      icon: Eyeglasses,
-      label: lang === 'ms' ? 'Gogal Peneroka' : 'Explorer Goggles',
-      sub: lang === 'ms' ? '1+ Bab' : '1+ Module',
-    },
-    {
-      id: 'shield',
-      unlocked: completedCount >= halfTarget,
-      icon: ShieldCheck,
-      label: lang === 'ms' ? 'Perisai Formula' : 'Formula Shield',
-      sub: `${Math.min(completedCount, halfTarget)}/${halfTarget} ${lang === 'ms' ? 'Bab' : 'Modules'}`,
-    },
-    {
-      id: 'crown',
-      unlocked: quizPassed || (totalChapters > 0 && completedCount >= totalChapters),
-      icon: Crown,
-      label: lang === 'ms' ? 'Mahkota Matematik' : 'Math Crown',
-      sub: lang === 'ms' ? 'Semua Kuiz' : 'All Quizzes',
-    },
-  ];
+  // Tiles: current unfinished module + next 3, then "Lihat semua topik"
+  const [showAllTopics, setShowAllTopics] = useState(false);
+  const firstUnfinishedIdx = useMemo(() => {
+    const idx = modules.findIndex((m) => !completedSet.has(m.id));
+    return idx >= 0 ? idx : 0;
+  }, [modules, completedSet]);
 
-  const unlockedGearIds = gearItems.filter((g) => g.unlocked).map((g) => g.id);
+  const visibleModuleEntries = useMemo(() => {
+    const indexed = modules.map((mod, idx) => ({ mod, idx }));
+    if (showAllTopics || indexed.length <= 4) return indexed;
+    return indexed.slice(firstUnfinishedIdx, firstUnfinishedIdx + 4);
+  }, [modules, showAllTopics, firstUnfinishedIdx]);
+
+  const facts = getCourseFunFacts(course, lang);
+  const [factIdx, setFactIdx] = useState(0);
 
   const greetings = useMemo(() => {
-    if (completedCount >= totalChapters && totalChapters > 0) {
+    if (isKids) {
       return lang === 'ms'
         ? [
-            'Semua gear Pulse telah dibuka. Sijil anda sudah sedia.',
-            'Ulang kaji mana-mana bab bila-bila masa.',
+            'Jom belajar matematik bersama Pulse & Owie!',
+            'Pilih mana-mana topik di bawah untuk mula bermain & belajar.',
           ]
         : [
-            'All of Pulse’s gear is equipped. Your certificate is ready.',
-            'Revisit any module whenever you want to practice.',
+            "Let's explore math together with Pulse & Owie!",
+            'Tap any topic below to start learning and earning badges.',
           ];
     }
     return lang === 'ms'
       ? [
-          'Siapkan bab dan kuiz untuk membuka gear Pulse.',
-          'Di dalam kelas, Owie boleh buang 1 jawapan salah semasa kuiz.',
+          'Jom kuasai Matematik KSSM langkah demi langkah bersama Pulse & Owie!',
+          'Pilih topik di bawah atau tekan Uji Minda untuk terus ke kuiz.',
         ]
       : [
-          'Clear modules and quizzes to equip Pulse.',
-          'Inside quizzes, Owie can remove 1 wrong answer whenever you need a hint.',
+          "Let's master KSSM Math step by step with Pulse & Owie!",
+          'Pick a topic below or tap Uji Minda to jump straight into a quiz.',
         ];
-  }, [completedCount, totalChapters, lang]);
+  }, [isKids, lang]);
 
   const [msgIdx, setMsgIdx] = useState(0);
   const [mood, setMood] = useState(
-    completedCount >= totalChapters && totalChapters > 0 ? 'celebrate' : 'idle'
+    totalChapters > 0 && completedCount >= totalChapters ? 'celebrate' : 'idle'
   );
   const { canSpeak, speaking, speak } = useSpeechHelper(lang);
   const currentGreeting = greetings[msgIdx % greetings.length];
 
-  const handleTapHero = () => {
+  const handleTapBanner = () => {
     setMsgIdx((prev) => (prev + 1) % greetings.length);
     setMood('talking');
     setTimeout(() => {
-      setMood(completedCount >= totalChapters && totalChapters > 0 ? 'celebrate' : 'idle');
+      setMood(totalChapters > 0 && completedCount >= totalChapters ? 'celebrate' : 'idle');
     }, 520);
   };
 
+  // Badges ONLY (NO Gear)
+  const badges = [
+    {
+      id: 'explorer',
+      unlocked: completedCount >= 1,
+      icon: Star,
+      ring: 'bg-[#FEF3C7] text-[#D97706] border-[#FBBF24]',
+      label: lang === 'ms' ? 'Peneroka' : 'Explorer',
+      sub: lang === 'ms' ? '1+ Topik' : '1+ Topic',
+    },
+    {
+      id: 'champ',
+      unlocked: completedCount >= halfTarget,
+      icon: Trophy,
+      ring: 'bg-[#E0F2FE] text-[#0284C7] border-[#38BDF8]',
+      label: lang === 'ms' ? 'Juara Topik' : 'Topic Champ',
+      sub: `${Math.min(completedCount, halfTarget)}/${halfTarget}`,
+    },
+    {
+      id: 'master',
+      unlocked: totalChapters > 0 && completedCount >= totalChapters,
+      icon: Medal,
+      ring: 'bg-[#FCE7F3] text-[#DB2777] border-[#F472B6]',
+      label: lang === 'ms' ? 'Bintang Kuiz' : 'Quiz Star',
+      sub: lang === 'ms' ? 'Semua Topik' : 'All Topics',
+    },
+  ];
+  const unlockedBadgesCount = badges.filter((b) => b.unlocked).length;
+
   return (
-    <section data-testid="kids-mission-card" className="kids-bezel-shell">
-      <div className="kids-bezel-core overflow-hidden">
-        {/* Interactive Pulse & Owie Header */}
+    <div
+      data-testid="school-course-home"
+      data-school-level={level}
+      className="flex flex-col gap-4"
+    >
+      {/* 1. Top Animated Pulse & Owie Banner + Speech Bubble */}
+      <section data-testid="kids-mission-card" className="kids-bezel-shell">
         <div
           role="button"
           tabIndex={0}
-          onClick={handleTapHero}
+          onClick={handleTapBanner}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              handleTapHero();
+              handleTapBanner();
             }
           }}
-          className="pressable p-4 flex items-center gap-3.5 cursor-pointer select-none"
+          className="kids-bezel-core pressable p-3.5 flex items-center gap-3 cursor-pointer select-none"
         >
-          <PulseOwieAvatar mood={mood} size="lg" equippedGear={unlockedGearIds} />
-
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-display text-[14px] font-bold text-[var(--text-primary)]">
-                Pulse &amp; Owie
-              </span>
-              {canSpeak && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMood('talking');
-                    speak(currentGreeting);
-                    setTimeout(() => setMood('idle'), 520);
-                  }}
-                  aria-label={speaking ? 'Stop reading' : 'Listen'}
-                  data-testid="kids-tts-btn"
-                  className="pressable w-11 h-11 rounded-2xl bg-[var(--accent-tint)] text-[var(--accent-text)] flex items-center justify-center shrink-0"
-                >
-                  {speaking ? (
-                    <SpeakerSlash size={18} weight="bold" aria-hidden="true" />
-                  ) : (
-                    <SpeakerHigh size={18} weight="bold" aria-hidden="true" />
-                  )}
-                </button>
-              )}
-            </div>
-            <p className="text-[13px] leading-snug text-[var(--text-secondary)]">
+          <PulseOwieAvatar mood={mood} size="lg" />
+          <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-[var(--bg-subtle)] px-3 py-2.5">
+            <p className="text-[13px] leading-snug font-medium text-[var(--text-primary)]">
               {currentGreeting}
             </p>
           </div>
+          {canSpeak && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setMood('talking');
+                speak(currentGreeting);
+                setTimeout(() => setMood('idle'), 520);
+              }}
+              aria-label={speaking ? 'Stop reading' : 'Listen'}
+              data-testid="kids-tts-btn"
+              className="pressable w-11 h-11 rounded-2xl bg-[var(--accent-tint)] text-[var(--accent-text)] flex items-center justify-center shrink-0"
+            >
+              {speaking ? (
+                <SpeakerSlash size={18} weight="bold" aria-hidden="true" />
+              ) : (
+                <SpeakerHigh size={18} weight="bold" aria-hidden="true" />
+              )}
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* 2. Course Title & Subtitle */}
+      <div className="space-y-1 px-0.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent-text)] text-[11px] font-display font-semibold">
+            {course.badgeCode || course.level}
+          </span>
+          <span className="text-[12px] font-display font-semibold text-[var(--text-secondary)] tabular-nums">
+            {completedCount}/{totalChapters} {lang === 'ms' ? 'topik' : 'topics'}
+          </span>
+        </div>
+        <h2 className="font-display text-[20px] leading-7 font-bold tracking-tight text-[var(--text-primary)]">
+          {course.title}
+        </h2>
+        <p className="text-[12.5px] text-[var(--text-secondary)]">
+          {course.level} · {course.topic} · {course.duration}
+        </p>
+      </div>
+
+      {/* 3. 2-Column Visual Topic Tiles (current unfinished + next 3, then "Lihat semua topik") */}
+      <section className="space-y-2.5" data-testid="school-topic-tiles">
+        <div className="grid grid-cols-2 gap-3">
+          {visibleModuleEntries.map(({ mod, idx }) => {
+            const done = completedSet.has(mod.id);
+            const isCurrent = idx === firstUnfinishedIdx && !done;
+            return (
+              <button
+                key={mod.id}
+                type="button"
+                data-testid={`topic-tile-${idx}`}
+                onClick={() => onSelectModule?.(idx)}
+                className={`pressable relative rounded-2xl bg-[var(--bg-surface)] p-3.5 text-center flex flex-col items-center gap-2 card-elevated transition-all ${
+                  isCurrent
+                    ? 'ring-2 ring-[var(--accent-primary)]'
+                    : 'border border-[var(--border-hairline)]'
+                }`}
+              >
+                {done && (
+                  <span className="absolute top-2.5 right-2.5 text-[var(--success)]">
+                    <CheckCircle size={18} weight="fill" aria-hidden="true" />
+                  </span>
+                )}
+                <TopicTileArt title={mod.title} index={idx} />
+                <div className="space-y-0.5 min-w-0 w-full">
+                  <p className="font-display text-[13px] font-bold text-[var(--text-primary)] line-clamp-2 leading-snug">
+                    {mod.title}
+                  </p>
+                  <p className="text-[11px] text-[var(--text-secondary)] truncate">
+                    {done
+                      ? lang === 'ms'
+                        ? 'Selesai'
+                        : 'Completed'
+                      : isCurrent
+                      ? lang === 'ms'
+                        ? 'Topik semasa'
+                        : 'Current topic'
+                      : mod.duration}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Clean Unlockable Gear Strip */}
-        <div
-          className="px-4 pb-4 pt-3 border-t border-[var(--border-hairline)]/60 space-y-2.5"
-          data-testid="kids-badge-shelf"
-        >
+        {modules.length > 4 && (
+          <button
+            type="button"
+            data-testid="school-view-all-topics"
+            onClick={() => setShowAllTopics((v) => !v)}
+            className="pressable w-full h-11 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--accent-text)] font-display text-[13px] font-semibold"
+          >
+            {showAllTopics
+              ? lang === 'ms'
+                ? 'Tunjuk kurang topik'
+                : 'Show fewer topics'
+              : lang === 'ms'
+              ? `Lihat semua topik (${modules.length})`
+              : `Lihat semua topik (${modules.length})`}
+          </button>
+        )}
+      </section>
+
+      {/* 4. Tahukah Anda? / Tip Matematik Card */}
+      <button
+        type="button"
+        data-testid="school-tahukah-anda"
+        onClick={() => setFactIdx((prev) => (prev + 1) % facts.length)}
+        className="pressable w-full text-left rounded-2xl bg-[var(--warm-tint)] border border-[var(--warm-border)] p-3.5 flex items-start gap-3"
+      >
+        <span className="w-9 h-9 rounded-xl bg-[var(--bg-surface)] text-[var(--warm)] flex items-center justify-center shrink-0">
+          <Lightbulb size={19} weight="fill" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-display text-[12.5px] font-semibold text-[var(--text-primary)]">
-              {lang === 'ms' ? 'Gear Pulse' : "Pulse's Gear"}
+            <span className="font-display text-[12px] font-bold text-[var(--warm-text)]">
+              {isKids ? 'Tahukah Anda?' : lang === 'ms' ? 'Tip Matematik' : 'Math Tip'}
             </span>
-            <span className="text-[12px] font-display font-semibold text-[var(--accent-text)] tabular-nums">
-              {unlockedGearIds.length} / {gearItems.length}
+            <span className="text-[11px] font-medium text-[var(--warm-text)] opacity-80 tabular-nums">
+              {factIdx + 1}/{facts.length}
             </span>
           </div>
+          <p className="text-[12.5px] leading-snug text-[var(--warm-text)] mt-1">
+            {facts[factIdx % facts.length]}
+          </p>
+        </div>
+      </button>
 
-          <div className="grid grid-cols-3 gap-2.5">
-            {gearItems.map((g) => {
-              const Icon = g.icon;
-              return (
-                <div
-                  key={g.id}
-                  className={`rounded-2xl p-2.5 flex flex-col items-center text-center gap-1 transition-colors ${
-                    g.unlocked
-                      ? 'bg-[var(--accent-tint)] text-[var(--accent-text)]'
-                      : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
+      {/* 5. Circular Badges Only (NO Gear) */}
+      <section
+        data-testid="kids-badge-shelf"
+        className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-3 card-elevated"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-display text-[14px] font-bold text-[var(--text-primary)]">
+            {lang === 'ms' ? 'Lencana Anda' : 'Your Badges'}
+          </h3>
+          <span className="text-[12px] font-display font-semibold text-[var(--accent-text)] tabular-nums">
+            {unlockedBadgesCount} / {badges.length}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2.5">
+          {badges.map((b) => {
+            const Icon = b.icon;
+            return (
+              <div
+                key={b.id}
+                className={`flex flex-col items-center text-center gap-1.5 transition-opacity ${
+                  b.unlocked ? 'opacity-100' : 'opacity-50'
+                }`}
+              >
+                <span
+                  className={`w-14 h-14 rounded-full border-2 flex items-center justify-center shadow-xs ${
+                    b.unlocked
+                      ? b.ring
+                      : 'bg-[var(--bg-subtle)] text-[var(--text-muted)] border-[var(--border-hairline)]'
                   }`}
                 >
-                  <span
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                      g.unlocked
-                        ? 'bg-[var(--accent-primary)] text-white'
-                        : 'bg-[var(--bg-surface)] text-[var(--text-muted)]'
-                    }`}
-                  >
-                    {g.unlocked ? (
-                      <Icon size={18} weight="fill" aria-hidden="true" />
-                    ) : (
-                      <LockSimple size={15} weight="bold" aria-hidden="true" />
-                    )}
-                  </span>
-                  <span className="font-display text-[11px] font-semibold leading-tight text-[var(--text-primary)]">
-                    {g.label}
-                  </span>
-                  <span className="text-[10px] text-[var(--text-secondary)] leading-tight">
-                    {g.unlocked ? (lang === 'ms' ? 'Dibuka' : 'Equipped') : g.sub}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+                  <Icon size={26} weight="fill" aria-hidden="true" />
+                </span>
+                <span className="font-display text-[11.5px] font-bold text-[var(--text-primary)] leading-tight">
+                  {b.label}
+                </span>
+                <span className="text-[10.5px] text-[var(--text-secondary)] leading-tight">
+                  {b.sub}
+                </span>
+              </div>
+            );
+          })}
         </div>
-      </div>
-    </section>
+      </section>
+
+      {/* 6. "Maklumat kursus" disclosure button (About, Outcomes, Reviews; Q&A/Forum only for teen) */}
+      <button
+        type="button"
+        data-testid="school-course-info-btn"
+        onClick={onOpenCourseInfo}
+        className="pressable w-full h-11 px-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-display text-[13px] font-semibold flex items-center justify-between gap-2"
+      >
+        <span className="inline-flex items-center gap-2">
+          <Info size={17} weight="duotone" className="text-[var(--accent-text)]" aria-hidden="true" />
+          <span>{lang === 'ms' ? 'Maklumat kursus' : 'Maklumat kursus · Course info'}</span>
+        </span>
+        <span className="text-[11.5px] text-[var(--text-secondary)]">
+          {isKids
+            ? lang === 'ms'
+              ? 'Tentang · Hasil · Ulasan'
+              : 'About · Outcomes · Reviews'
+            : lang === 'ms'
+            ? 'Tentang · Q&A · Forum'
+            : 'About · Q&A · Forum'}
+        </span>
+      </button>
+    </div>
   );
 }
+
+// Legacy alias kept for compatibility
+export const KidsCourseMissionCard = KidsConceptCourseHome;
 
 /**
  * Concept Stage: Tap-anywhere Double-Bezel Dialogue Card.

@@ -668,6 +668,9 @@ function AppShell() {
 
   const executeEnrolledCourse = (courseId, paymentInfo = null) => {
     const target = COURSES.find((c) => c.id === courseId) || null;
+    const isCommercial = Boolean(
+      target && target.billingType !== 'free' && Number(target.price || 0) > 0
+    );
     setLearnerState((prev) => ({
       ...prev,
       enrolledIds: prev.enrolledIds.includes(courseId)
@@ -678,18 +681,26 @@ function AppShell() {
         [courseId]: {
           at: new Date().toISOString(),
           payment: paymentInfo
-            ? { method: paymentInfo.method || null, amount: paymentInfo.amount ?? null }
+            ? {
+                method: paymentInfo.method || null,
+                amount: paymentInfo.amount ?? null,
+                isDemo: Boolean(paymentInfo.isDemo),
+              }
             : null,
         },
       },
     }));
     setIntroCourseId(null);
-    if (target) {
+    if (target && isCommercial) {
       setEnrollmentReceipt({
         course: target,
         refCode: generateReceiptRef(),
         paymentInfo,
       });
+    } else if (target) {
+      // Free course: one tap -> Module 1 (or saved resume position) directly
+      handleResumeCourseDirect(target);
+      showNotice(t('toast.enrolledCourse'));
     } else {
       setActiveTab('courses');
       showNotice(t('toast.enrolledCourse'));
@@ -1126,13 +1137,10 @@ function AppShell() {
   const handleEnterCourseFromIntro = (courseId) => {
     const course = COURSES.find((c) => c.id === courseId);
     setIntroCourseId(null);
-    setActiveTab('courses');
-    if (course && isAuthenticated) {
-      const done = completedNodeIds[course.id] || [];
-      const nextNode =
-        course.nodes.find((n) => !done.includes(n.id)) ||
-        course.nodes[course.nodes.length - 1];
-      openLessonWithOptionalFtue(course, nextNode, false);
+    if (course) {
+      handleResumeCourseDirect(course);
+    } else {
+      setActiveTab('courses');
     }
   };
 
@@ -1717,7 +1725,7 @@ function AppShell() {
             {globalNotice && (
               <div
                 role="status"
-                className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[80] max-w-[390px] px-4 py-2 rounded-full bg-[var(--inverse-surface)] text-[var(--inverse-on-surface)] text-[13px] font-display font-medium shadow-lg flex items-center gap-2 whitespace-nowrap"
+                className="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-[80] max-w-[390px] px-4 py-2 rounded-full bg-[var(--inverse-surface)] text-[var(--inverse-on-surface)] text-[13px] font-display font-medium shadow-lg flex items-center gap-2 whitespace-nowrap"
               >
                 <CheckCircle size={16} weight="fill" className="text-[#68dba9] shrink-0" aria-hidden="true" />
                 <span className="truncate">{globalNotice}</span>
@@ -1932,6 +1940,11 @@ function AppShell() {
                 isEnrolled={visibleEnrolledIds.includes(introCourse.id)}
                 isSaved={savedIds.includes(introCourse.id)}
                 progressPct={introProgressPct}
+                completedNodeIds={
+                  isAuthenticated
+                    ? visibleCompletedNodeIds[introCourse.id] || []
+                    : getOwnerJourney(null).completedModules?.[introCourse.id] || []
+                }
                 userRating={courseRatings[introCourse.id]}
                 initialOpenEnrollConfirm={autoOpenEnrollConfirm}
                 onConsumeInitialEnrollConfirm={consumeAutoOpenEnrollConfirm}
@@ -1944,6 +1957,11 @@ function AppShell() {
                   const targetNode = courseObj.nodes[modIdx] || courseObj.nodes[0];
                   setIntroCourseId(null);
                   openLessonWithOptionalFtue(courseObj, targetNode, false, 0, targetNode?.label);
+                }}
+                onOpenModuleAtStage={(courseObj, modIdx, stageKey) => {
+                  const targetNode = courseObj.nodes[modIdx] || courseObj.nodes[0];
+                  setIntroCourseId(null);
+                  openLessonWithOptionalFtue(courseObj, targetNode, false, stageKey, targetNode?.label);
                 }}
                 onSubmitRating={handleSaveCourseRating}
                 user={user}
@@ -1960,7 +1978,7 @@ function AppShell() {
                 onStartLearning={() => {
                   const target = enrollmentReceipt.course;
                   setEnrollmentReceipt(null);
-                  handleResumeCourseDirect(target);
+                  openLessonWithOptionalFtue(target, target.nodes[0], false, 0, target.nodes[0]?.label);
                 }}
                 onViewMyCourses={() => {
                   setEnrollmentReceipt(null);
