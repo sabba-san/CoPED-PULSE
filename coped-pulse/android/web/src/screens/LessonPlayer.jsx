@@ -481,6 +481,7 @@ export function LessonPlayer({
           status: 'completed',
           isPractice: false,
           hasQuiz: false,
+          finalAssessmentPassed: false,
         });
         onCompleteNode(course.id, activeModule.id);
       }
@@ -507,6 +508,7 @@ export function LessonPlayer({
           hasQuiz: true,
           scorePct: isScoredQuiz ? scorePct : null,
           passed: isScoredQuiz ? isQuizPassed : false,
+          finalAssessmentPassed: Boolean(isUsingFinalAssessments && isScoredQuiz && isQuizPassed),
           completed: isLatihan ? true : isQuizPassed,
           extraStar: earnedExtraStar,
           attemptNumber,

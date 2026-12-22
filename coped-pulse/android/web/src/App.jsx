@@ -1349,19 +1349,36 @@ function AppShell() {
     const earned = learnerState.certificates || [];
     const newlyEarned = COURSES.filter((course) => {
       const done = learnerState.completedNodeIds?.[course.id] || [];
-      const allDone = course.nodes?.length > 0 && course.nodes.every((n) => done.includes(n.id));
-      if (!allDone) return false;
-      if (earned.some((c) => c.courseId === course.id || c.title === course.title)) return false;
       const status = getRequiredAssignmentStatus(course.id, user.email);
-      return status.total > 0 && status.passed;
+      return (
+        status.total > 0 &&
+        canIssueCourseCertificate({
+          course,
+          completedNodeIds: done,
+          courseJourney: getCourseJourney(user.email, course.id),
+          requiredAssignmentPassed: status.passed,
+          existingCertificates: earned,
+        })
+      );
     });
     if (newlyEarned.length === 0) return;
-    setLearnerState((prev) => ({
-      ...prev,
-      certificates: [...newlyEarned.map(buildCourseCertificate), ...(prev.certificates || [])],
-    }));
+    setLearnerState((prev) => {
+      const prevCerts = prev.certificates || [];
+      const toAdd = newlyEarned.filter(
+        (course) => !prevCerts.some((c) => c.courseId === course.id || c.title === course.title)
+      );
+      if (toAdd.length === 0) return prev;
+      return {
+        ...prev,
+        certificates: [...toAdd.map(buildCourseCertificate), ...prevCerts],
+      };
+    });
     setConfettiBurst((n) => n + 1);
-    setCertCelebration({ courseId: newlyEarned[0].id, title: newlyEarned[0].title });
+    setCertCelebration({
+      courseId: newlyEarned[0].id,
+      title: newlyEarned[0].title,
+      isSchool: isSchoolCourse(newlyEarned[0]),
+    });
     // Re-check when grades change or another learner signs in on this device
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assignmentVersion, session?.email]);
@@ -1382,23 +1399,20 @@ function AppShell() {
 
     const prevNodes = learnerState.completedNodeIds[courseId] || [];
     const nextNodes = Array.from(new Set([...prevNodes, nodeId]));
-    const allCompleted =
-      course.nodes.length > 0 &&
-      course.nodes.every((n) => nextNodes.includes(n.id));
-    const alreadyHasCert = (learnerState.certificates || []).some(
-      (c) => c.courseId === course.id || c.title === course.title
-    );
-    const certQuizReady = courseMeetsCertificateQuizRequirement(course);
+    const courseJourney = getCourseJourney(user?.email, course.id);
     // Assignments marked "Required for completion" must be graded at or above their pass mark.
     const requiredStatus = getRequiredAssignmentStatus(course.id, user?.email);
-    const requiredPassed = requiredStatus.passed && certQuizReady;
+    const shouldIssueCert = canIssueCourseCertificate({
+      course,
+      completedNodeIds: nextNodes,
+      courseJourney,
+      requiredAssignmentPassed: requiredStatus.passed,
+      existingCertificates: learnerState.certificates || [],
+    });
 
     setLearnerState((prev) => {
       const existingNodes = prev.completedNodeIds[courseId] || [];
       const mergedNodes = Array.from(new Set([...existingNodes, nodeId]));
-      const allDone =
-        course.nodes.length > 0 &&
-        course.nodes.every((n) => mergedNodes.includes(n.id));
 
       // Update streak at most once per calendar day (prevents duplicate quiz-resubmit farming)
       const todayKey = getLocalDateKey(0);
@@ -1416,13 +1430,16 @@ function AppShell() {
       }
 
       let nextCertificates = prev.certificates || [];
-      if (allDone) {
-        const alreadyEarned = nextCertificates.some(
-          (c) => c.courseId === course.id || c.title === course.title
-        );
-        if (!alreadyEarned && requiredPassed) {
-          nextCertificates = [buildCourseCertificate(course), ...nextCertificates];
-        }
+      if (
+        canIssueCourseCertificate({
+          course,
+          completedNodeIds: mergedNodes,
+          courseJourney,
+          requiredAssignmentPassed: requiredStatus.passed,
+          existingCertificates: nextCertificates,
+        })
+      ) {
+        nextCertificates = [buildCourseCertificate(course), ...nextCertificates];
       }
 
       return {
@@ -1437,7 +1454,7 @@ function AppShell() {
       };
     });
 
-    if (allCompleted && !alreadyHasCert && requiredPassed) {
+    if (shouldIssueCert) {
       setCertCelebration({
         courseId: course.id,
         title: course.title,
@@ -2163,6 +2180,63 @@ function courseMeetsCertificateQuizRequirement(course) {
   }
   const modsWithQuiz = (course.syllabusModules || []).filter((m) => (m.quizzes || []).length > 0);
   return modsWithQuiz.length > 0 && modsWithQuiz.every((m) => m.quizzes.length >= MIN_SCORED_QUESTIONS);
+}
+
+function getFinalAssessmentHostModuleId(course, completedNodeIds = []) {
+  const validIds = new Set((course?.nodes || []).map((n) => n.id));
+  for (let i = completedNodeIds.length - 1; i >= 0; i -= 1) {
+    if (validIds.has(completedNodeIds[i])) return completedNodeIds[i];
+  }
+  const syllabus = course?.syllabusModules || [];
+  if (syllabus.length > 0) return syllabus[syllabus.length - 1].id;
+  const nodes = course?.nodes || [];
+  return nodes.length > 0 ? nodes[nodes.length - 1].id : null;
+}
+
+function hasPassedCourseFinalAssessment(course, courseJourney, completedNodeIds = []) {
+  if (!course) return false;
+  const moduleScores = courseJourney?.moduleScores || {};
+  const finals = course.finalAssessments || [];
+  if (finals.length > 0) {
+    const scoreRecords = Object.values(moduleScores);
+    if (scoreRecords.some((record) => record?.finalAssessmentPassed === true)) {
+      return true;
+    }
+    const hostModuleId = getFinalAssessmentHostModuleId(course, completedNodeIds);
+    const hostRecord = hostModuleId ? moduleScores[hostModuleId] : null;
+    if (hostRecord && !Object.prototype.hasOwnProperty.call(hostRecord, 'finalAssessmentPassed')) {
+      return hostRecord.passed === true;
+    }
+    return false;
+  }
+  const modsWithQuiz = (course.syllabusModules || []).filter((m) => (m.quizzes || []).length > 0);
+  return modsWithQuiz.length > 0 && modsWithQuiz.every((m) => moduleScores[m.id]?.passed === true);
+}
+
+function canIssueCourseCertificate({
+  course,
+  completedNodeIds = [],
+  courseJourney = null,
+  requiredAssignmentPassed = false,
+  existingCertificates = [],
+}) {
+  if (!course) return false;
+  const alreadyHasCert = existingCertificates.some(
+    (c) => c.courseId === course.id || c.title === course.title
+  );
+  if (alreadyHasCert) return false;
+
+  const allDone =
+    Array.isArray(course.nodes) &&
+    course.nodes.length > 0 &&
+    course.nodes.every((n) => completedNodeIds.includes(n.id));
+  if (!allDone) return false;
+
+  if (!courseMeetsCertificateQuizRequirement(course)) return false;
+  if (!hasPassedCourseFinalAssessment(course, courseJourney, completedNodeIds)) return false;
+  if (!requiredAssignmentPassed) return false;
+
+  return true;
 }
 
 /**

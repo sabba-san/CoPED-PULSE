@@ -166,9 +166,15 @@ export function saveModuleScore(email, courseId, moduleId, scoreRecord) {
         ...scoreRecord,
         scorePct: Math.max(existing.scorePct ?? 0, scoreRecord.scorePct ?? 0),
         passed: Boolean(existing.passed || scoreRecord.passed),
+        finalAssessmentPassed: Boolean(
+          existing.finalAssessmentPassed || scoreRecord.finalAssessmentPassed
+        ),
         extraStar: Boolean(existing.extraStar || scoreRecord.extraStar),
       }
-    : scoreRecord;
+    : {
+        ...scoreRecord,
+        finalAssessmentPassed: Boolean(scoreRecord.finalAssessmentPassed),
+      };
 
   journeyMap = {
     ...journeyMap,
@@ -294,6 +300,7 @@ export function mergeGuestIntoUserJourney({ email, allCourses = [], accountCompl
           ...aSc,
           scorePct: Math.max(aSc.scorePct ?? 0, gSc.scorePct ?? 0),
           passed: Boolean(aSc.passed || gSc.passed),
+          finalAssessmentPassed: Boolean(aSc.finalAssessmentPassed || gSc.finalAssessmentPassed),
           extraStar: Boolean(aSc.extraStar || gSc.extraStar),
         };
       }
