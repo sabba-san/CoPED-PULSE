@@ -1,0 +1,21 @@
+{
+  "folders": [
+    {
+      "name": "Web App (Laravel)",
+      "path": "."
+    },
+    {
+      "name": "Android Mobile App",
+      "path": "android"
+    },
+    {
+      "name": "Android APK Releases",
+      "path": "android/releases"
+    },
+    {
+      "name": "Docs & Plans",
+      "path": "docs"
+    }
+  ],
+  "settings": {}
+}
