@@ -204,3 +204,17 @@ After implementing or changing any user-facing behavior (`app/`, `routes/`, `res
 3. If the feature is new or its behavior changed, update the matching file in `.claude/skills/verify/features/` so the map stays accurate.
 
 Report what was driven and where the evidence is. If a feature could not be driven, say exactly why — never claim it works on tests alone.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `sabba-san/CoPED-PULSE` via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five canonical labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout (`GLOSSARY.md` + `docs/adr/`). See `docs/agents/domain.md`.
