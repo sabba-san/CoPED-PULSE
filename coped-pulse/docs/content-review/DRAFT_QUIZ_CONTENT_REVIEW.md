@@ -12,47 +12,82 @@
 ## 1. Professional Courses — Draft Additional Final Assessment Questions (to reach 5+)
 
 ### A. Vibe Coding (`web-25`) — Currently 2 Final Assessment Questions → +3 DRAFT Questions
-*(Existing Q1 & Q2 remain untouched; review Q3–Q5 below before merging)*
+*(Existing Q1 & Q2 questions and marked answers are unchanged; only `conceptHint`s and per-option explanations are proposed below, alongside DRAFT Q3–Q5.)*
+
+- **EXISTING Q1 — DRAFT hint & explanations:** *What is the most effective way to get reliable output from an AI coding assistant?*
+  - `conceptHint`: What does the assistant need from you so that it doesn't have to guess, and so that you can catch mistakes early?
+  - **A.** Provide a vague one-word instruction and hope for the best *(Explanation: Vague prompts force the AI to guess your intent, which usually produces buggy or off-target code.)*
+  - **B (Correct).** Give clear requirements, constraints, and small verifiable steps *(Explanation: Correct — explicit boundaries and bite-sized chunks let you catch mistakes early and guide the AI accurately.)*
+  - **C.** Skip testing completely because generated code is always bug-free *(Explanation: AI-generated code can contain logic errors or edge-case bugs, so skipping tests leaves defects undetected.)*
+  - **D.** Avoid reading any error messages during iteration *(Explanation: Ignoring error messages hides the exact clues needed to diagnose and fix failing code.)*
+
+- **EXISTING Q2 — DRAFT hint & explanations:** *Before shipping an AI-assisted prototype, what should a builder always do?*
+  - `conceptHint`: Ask yourself what safeguards confirm that generated code actually works safely for users before release.
+  - **A (Correct).** Verify the real app behavior, review diffs, and check basic security *(Explanation: Correct — testing the live app, inspecting code changes, and screening for safety issues prevents broken or unsafe releases.)*
+  - **B.** Hardcode secret API keys directly in public files *(Explanation: Hardcoding credentials in public files exposes them to anyone who inspects the codebase or client bundle.)*
+  - **C.** Delete all tests to make the folder smaller *(Explanation: Removing tests strips away your safety net without solving any real shipping risk.)*
+  - **D.** Deploy without opening the app once *(Explanation: Shipping without running the app leaves obvious crashes and broken flows for users to discover.)*
 
 - **DRAFT Q3:** *Why should you write a clear specification or checklist before asking an AI coding assistant to edit multiple files?*
   - `conceptHint`: Think about how ambiguity leads to unintended edits across files.
-  - **A.** It makes the AI respond slower. *(Explanation: Clear specs actually reduce back-and-forth rework.)*
-  - **B (Correct).** It aligns scope, constraints, and acceptance criteria so changes stay surgical and verifiable. *(Explanation: Correct — explicit specs prevent scope creep and make testing straightforward.)*
-  - **C.** AI tools cannot read code without a PDF spec. *(Explanation: AI tools can read source files directly, though specs guide intent.)*
+  - **A (Correct).** It sets the scope and how to check the result. *(Explanation: Correct — explicit specs prevent scope creep and make testing straightforward.)*
+  - **B.** It makes the AI respond slower. *(Explanation: Clear specs actually reduce back-and-forth rework.)*
+  - **C.** It lets the AI skip reading the existing code. *(Explanation: The AI still needs to read the code; a spec only guides the change.)*
   - **D.** It replaces the need for running tests. *(Explanation: Specs define what to test, they never replace running tests.)*
 
 - **DRAFT Q4:** *After an AI generates a bug fix, what is the safest step before committing the code?*
   - `conceptHint`: Consider how you prove a fix actually works in the real app.
   - **A.** Trust the summary and push immediately. *(Explanation: Summaries can miss runtime or edge-case regressions.)*
-  - **B.** Delete existing unit tests so the build passes. *(Explanation: Removing tests hides regressions instead of fixing them.)*
-  - **C (Correct).** Review the diff and run the relevant automated/live verification checks. *(Explanation: Correct — inspecting the diff and running real checks proves the fix works without regressions.)*
+  - **B.** Ask the AI to confirm that its fix is correct. *(Explanation: The AI can repeat its own mistake; only real checks prove the fix.)*
+  - **C (Correct).** Review the diff and run the relevant checks. *(Explanation: Correct — inspecting the diff and running real checks proves the fix works without regressions.)*
   - **D.** Copy the code into a separate unused folder. *(Explanation: Unused copies do not verify the active codebase.)*
 
 - **DRAFT Q5:** *Which practice best prevents leaking secrets when prototyping apps with AI?*
   - `conceptHint`: Recall where API keys and passwords should live versus source code.
   - **A.** Paste production API keys directly into frontend components. *(Explanation: Frontend code is visible to every user and leaks keys immediately.)*
-  - **B (Correct).** Keep secrets in gitignored `.env` files and never commit real credentials. *(Explanation: Correct — environment variables keep secrets out of version control and client bundles.)*
+  - **B.** Rename the secret variable to `tempKey`. *(Explanation: Renaming a hardcoded secret still exposes it in source control.)*
   - **C.** Share `.env` files in public chat threads. *(Explanation: Sharing `.env` files exposes credentials.)*
-  - **D.** Rename the secret variable to `tempKey`. *(Explanation: Renaming a hardcoded secret still exposes it in source control.)*
+  - **D (Correct).** Keep secrets in server-side environment variables, and gitignore the `.env` file. *(Explanation: Correct — the server uses the key, so it never reaches the browser or version control. Variables exposed to frontend code, such as `VITE_*`, are still public.)*
 
 ---
 
 ### B. CAPM® Exam Preparation (`web-16`) — Currently 3 Final Assessment Questions → +2 DRAFT Questions
-*(Aligned with PMI CAPM® ECO Domains 3 & 4; review before merging)*
+*(Existing Q1–Q3 questions and marked answers are unchanged; only `conceptHint`s and per-option explanations are proposed below, alongside DRAFT Q4–Q5 aligned with PMI CAPM® ECO Domains 3 & 4.)*
 
-- **DRAFT Q4 (Domain 3 · Agile):** *In Scrum, who is primarily responsible for maximizing the value of the product and ordering the Product Backlog?*
-  - `conceptHint`: Distinguish between the role that owns product value vs the role that facilitates Scrum ceremonies.
-  - **A.** Scrum Master *(Explanation: The Scrum Master coaches the team and removes impediments, rather than owning backlog priority.)*
-  - **B (Correct).** Product Owner *(Explanation: Correct — the Product Owner is accountable for maximizing value and managing the Product Backlog.)*
-  - **C.** Project Sponsor *(Explanation: The Sponsor provides funding and executive support, not day-to-day backlog ordering.)*
-  - **D.** Quality Auditor *(Explanation: Quality auditing verifies process compliance, not backlog prioritization.)*
+- **EXISTING Q1 — DRAFT hint & explanations:** *Mengikut panduan PMBOK® terkini, apakah perbezaan utama antara pendekatan projek Prediktif (Predictive) dan Adaptif (Agile)?*
+  - `conceptHint`: Fikirkan bagaimana setiap pendekatan menangani perubahan keperluan dari permulaan hingga akhir projek.
+  - **A.** Pendekatan adaptif tidak memerlukan sebarang perancangan awal *(Explanation: Pendekatan adaptif tetap memerlukan perancangan awal seperti visi produk dan backlog, cuma perinciannya dikemas kini mengikut lelaran.)*
+  - **B (Correct).** Pendekatan prediktif menetapkan skop, masa, dan kos di awal projek, manakala adaptif menyesuaikan skop secara berulang mengikut maklum balas pantas *(Explanation: Tepat — pendekatan prediktif merancang skop di awal dan mengurus perubahan melalui proses kawalan rasmi, manakala adaptif menyesuaikan skop pada setiap lelaran.)*
+  - **C.** Pendekatan prediktif hanya digunakan untuk perisian komputer sahaja *(Explanation: Pendekatan prediktif sebenarnya lazim digunakan dalam pembinaan, kejuruteraan, dan pembuatan, bukan terhad kepada perisian.)*
+  - **D.** Pendekatan adaptif tidak membenarkan penglibatan pihak berkepentingan (stakeholders) *(Explanation: Pendekatan adaptif justru bergantung pada penglibatan berterusan pihak berkepentingan untuk menyemak hasil setiap lelaran.)*
 
-- **DRAFT Q5 (Domain 4 · Business Analysis):** *Which artifact links each project requirement from its origin through design, implementation, and testing?*
-  - `conceptHint`: Think of the matrix used to trace requirements to deliverables and test cases.
-  - **A.** Risk Register *(Explanation: A Risk Register tracks threats and opportunities, not requirement lineage.)*
-  - **B.** RACI Chart *(Explanation: A RACI Chart maps roles and responsibilities, not requirement traceability.)*
-  - **C (Correct).** Requirements Traceability Matrix (RTM) *(Explanation: Correct — an RTM tracks each requirement from business need to verified deliverable.)*
-  - **D.** Issue Log *(Explanation: An Issue Log tracks active problems needing resolution.)*
+- **EXISTING Q2 — DRAFT hint & explanations:** *Dalam rangka kerja Scrum, siapakah individu yang bertanggungjawab memaksimumkan nilai produk dan menguruskan Product Backlog?*
+  - `conceptHint`: Bezakan peranan yang menentukan keutamaan kerja pasukan daripada peranan yang membina hasil atau memudahcara proses.
+  - **A.** Scrum Master *(Explanation: Scrum Master membimbing pasukan memahami amalan Scrum dan menghapuskan halangan, bukan mengurus keutamaan backlog.)*
+  - **B (Correct).** Product Owner *(Explanation: Tepat — Product Owner bertanggungjawab menetapkan hala tuju nilai dan menyusun keutamaan item dalam Product Backlog.)*
+  - **C.** Pembangun Perisian (Developers) *(Explanation: Pembangun bertanggungjawab menghasilkan increment yang berkualiti dalam setiap Sprint, bukan memiliki keutamaan keseluruhan backlog.)*
+  - **D.** Pegawai Kewangan Syarikat *(Explanation: Pegawai kewangan bukan peranan dalam pasukan Scrum dan tidak menguruskan Product Backlog harian.)*
+
+- **EXISTING Q3 — DRAFT hint & explanations:** *Apakah tujuan utama penyediaan Piagam Projek (Project Charter) pada fasa permulaan projek?*
+  - `conceptHint`: Fikirkan dokumen pengesahan awal yang membolehkan sesuatu projek diiktiraf secara sah sebelum perancangan terperinci dijalankan.
+  - **A.** Mengesahkan kelulusan bajet minit akhir secara tidak rasmi *(Explanation: Piagam Projek ialah dokumen formal pada permulaan projek, bukan kelulusan tidak rasmi pada saat akhir.)*
+  - **B (Correct).** Memberi kuasa rasmi kepada Pengurus Projek untuk memulakan projek dan menggunakan sumber organisasi *(Explanation: Tepat — Piagam Projek mengesahkan kewujudan projek secara rasmi dan memberi mandat kepada Pengurus Projek untuk menggerakkan sumber.)*
+  - **C.** Menggantikan keperluan pelan pengurusan risiko *(Explanation: Piagam Projek hanya mencatat risiko peringkat tinggi dan tidak menggantikan pelan pengurusan risiko terperinci.)*
+  - **D.** Menetapkan tarikh cuti tahunan kakitangan *(Explanation: Urusan cuti tahunan kakitangan ialah hal sumber manusia dan bukan tujuan Piagam Projek.)*
+
+- **DRAFT Q4 (Domain 3 · Agile):** *Apakah tujuan utama Sprint Retrospective dalam Scrum?*
+  - `conceptHint`: Bandingkan perkara yang disemak dalam setiap acara Scrum, dan bila acara itu berlaku dalam Sprint.
+  - **A.** Membentangkan hasil Sprint kepada pihak berkepentingan untuk mendapatkan maklum balas *(Explanation: Ini tujuan Sprint Review, yang menyemak hasil Sprint.)*
+  - **B.** Memilih item Product Backlog untuk Sprint seterusnya *(Explanation: Ini dilakukan semasa Sprint Planning.)*
+  - **C.** Menyemak kemajuan harian ke arah Sprint Goal *(Explanation: Ini tujuan Daily Scrum.)*
+  - **D (Correct).** Merancang cara untuk meningkatkan kualiti dan keberkesanan pasukan *(Explanation: Tepat — pasukan menilai cara mereka bekerja dan memilih penambahbaikan.)*
+
+- **DRAFT Q5 (Domain 4 · Business Analysis):** *Artifak manakah yang menghubungkan setiap keperluan projek daripada asal-usulnya hingga reka bentuk, pelaksanaan dan pengujian?*
+  - `conceptHint`: Dokumen manakah yang akan anda semak untuk memastikan tiada permintaan pihak berkepentingan yang tertinggal atau belum diuji?
+  - **A (Correct).** Matriks Kebolehkesanan Keperluan (Requirements Traceability Matrix, RTM) *(Explanation: Tepat — RTM menjejaki setiap keperluan daripada keperluan perniagaan hingga hasil yang disahkan.)*
+  - **B.** Carta RACI (RACI Chart) *(Explanation: Carta RACI memetakan peranan dan tanggungjawab, bukan asal-usul keperluan.)*
+  - **C.** Daftar Risiko (Risk Register) *(Explanation: Daftar Risiko merekodkan ancaman dan peluang, bukan perjalanan sesuatu keperluan.)*
+  - **D.** Log Isu (Issue Log) *(Explanation: Log Isu menjejaki masalah semasa yang perlu diselesaikan, bukan asal-usul atau pengujian keperluan.)*
 
 ---
 
@@ -62,9 +97,9 @@
 
 ### Example: KSSM Tingkatan 1 (`web-22`) — Bab 1 & Final Assessment Sample
 - **Q (`Antara berikut, yang manakah integer negatif?`):**
-  - `conceptHint`: Integer negatif ialah nombor bulat yang bernilai kurang daripada sifar dan bertanda `−`.
+  - `conceptHint`: Bayangkan garis nombor. Di sebelah manakah sifar letaknya integer negatif?
   - **A. `+7`:** *(Explanation: `+7` ialah integer positif kerana lebih besar daripada 0.)*
-  - **B. `-4` (Correct):** *(Explanation: Tepat — `-4` ialah nombor bulat bertanda negatif yang kurang daripada 0.)*
+  - **B. `−4` (Correct):** *(Explanation: Tepat — `−4` ialah nombor bulat bertanda negatif yang kurang daripada 0.)*
   - **C. `0`:** *(Explanation: `0` ialah integer neutral — bukan positif dan bukan negatif.)*
   - **D. `1/2`:** *(Explanation: `1/2` ialah pecahan positif, bukan integer.)*
 
@@ -77,5 +112,23 @@
 
 ## 3. Approval Checklist
 - [ ] Approve Vibe Coding (`web-25`) DRAFT Q3–Q5
+- [ ] Approve hints and explanations for existing `web-25` Q1–Q2
 - [ ] Approve CAPM® (`web-16`) DRAFT Q4–Q5
-- [ ] Approve School (`web-19`–`web-24`) `conceptHint` & per-option `explanation` format so all 30 School Final Assessment questions can be populated & shipped in `webCourses.json`
+- [ ] Approve hints and explanations for existing `web-16` Q1–Q3
+- [ ] Approve the School `conceptHint` and explanation format only
+- [ ] Subject teacher reviews the full content of `web-19`
+- [ ] Subject teacher reviews the full content of `web-20`
+- [ ] Subject teacher reviews the full content of `web-21`
+- [ ] Subject teacher reviews the full content of `web-22`
+- [ ] Subject teacher reviews the full content of `web-23`
+- [ ] Subject teacher reviews the full content of `web-24`
+- [ ] Tahun 2 teacher confirms whether "pengangka" and "penyebut" suit that level (`web-20`)
+- [ ] Confirm CAPM domain names and numbers against the current PMI ECO
+
+---
+
+## 4. Decisions for Product Owner
+- `web-16` EXISTING Q1 says "panduan PMBOK terkini", which goes out of date with each new edition. Remove "terkini" or name the edition?
+- Several existing wrong options in `web-25` Q1–Q2 and `web-16` Q3 are too obvious. Rewrite them later?
+- `web-16` existing answers are all `B`. Reorder them when shipping?
+- Learners who already finished `web-16` or `web-25` must reopen the final module and pass the scored assessment to get a certificate. How should they be told?
