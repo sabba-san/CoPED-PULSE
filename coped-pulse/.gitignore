@@ -45,7 +45,7 @@ android/.claude/
 /.agents/skills/ui-ux-pro-max/
 
 # Local server requirements form (Word copy)
-/BORANG_KEPERLUAN_SERVER_COPED_PULSE.docx
+/docs/BORANG_KEPERLUAN_SERVER_COPED_PULSE.docx
 
 # Verification runs (.claude/skills/verify)
 .verify-run/

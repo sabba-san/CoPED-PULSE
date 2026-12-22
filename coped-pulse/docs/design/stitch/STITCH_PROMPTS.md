@@ -3,9 +3,9 @@
 ## How to Use These Files in Google Stitch
 
 1. Open **[labs.google/stitch](https://labs.google/stitch)** and start a new project (choose **Web** for Laravel LMS screens or **Mobile** for Android companion screens).
-2. **Load the Design System first:** Copy the full contents of `stitch design/DESIGN.md` and paste it as your project Design System / Design Guidelines (or include it at the top of your first Stitch prompt).
+2. **Load the Design System first:** Copy the full contents of `docs/design/stitch/DESIGN.md` and paste it as your project Design System / Design Guidelines (or include it at the top of your first Stitch prompt).
 3. **Generate one screen at a time** using the screen prompts below so every screen shares the exact same CoPED PULSE tokens, typography, and flat hairline aesthetic.
-4. **Export / Sync back to code:** Check `stitch design/CODE_DESIGN_MAP.md` to see the exact `.jsx` file in `resources/js/Pages/design_v1/` (Web) or `android/web/src/screens/` (Mobile) that corresponds to the Stitch screen you designed.
+4. **Export / Sync back to code:** Check `docs/design/stitch/CODE_DESIGN_MAP.md` to see the exact `.jsx` file in `resources/js/Pages/design_v1/` (Web) or `android/web/src/screens/` (Mobile) that corresponds to the Stitch screen you designed.
 
 ---
 

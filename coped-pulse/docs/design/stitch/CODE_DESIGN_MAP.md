@@ -8,9 +8,9 @@ This document shows **exactly where every design file lives** in this repository
 
 | File | What It Defines |
 |---|---|
-| `docs/DESIGN_STANDARDS.md` | **Newest Approved Standard** — Project POV, Daylight Light-First palette (`#F8FAFC` canvas, Academic Cobalt `#1D4ED8`, `1px` `#E2E8F0` borders), `Plus Jakarta Sans` + `DM Sans` + `JetBrains Mono`, opt-in Soft Slate dark mode, UX copy rules, and 2-pass pre-ship audit. |
+| `docs/design/DESIGN_STANDARDS.md` | **Newest Approved Standard** — Project POV, Daylight Light-First palette (`#F8FAFC` canvas, Academic Cobalt `#1D4ED8`, `1px` `#E2E8F0` borders), `Plus Jakarta Sans` + `DM Sans` + `JetBrains Mono`, opt-in Soft Slate dark mode, UX copy rules, and 2-pass pre-ship audit. |
 | `docs/DESIGN_SYSTEM_AND_ARCHITECTURE.md` | **Web LMS Architecture & Flat Poster Guide** — The 4 Non-Negotiable Rules (Zero Shadows, Zero Gradients, Zero Blurs, Zero Em-Dashes), 6-Color Course Theme System, Staff & Learner workflows, and component directory map. |
-| `stitch design/DESIGN.md` | **Google Stitch Design System** — Unified, Stitch-ready semantic specification synthesized from both docs and CSS tokens. |
+| `docs/design/stitch/DESIGN.md` | **Google Stitch Design System** — Unified, Stitch-ready semantic specification synthesized from both docs and CSS tokens. |
 
 > **Important Note on the Two Theme Files in the Repo:**
 > - The **Android / Mobile App** (`android/web/src/index.css`) already implements the newer **`docs/DESIGN_STANDARDS.md`** palette (`#1D4ED8` Cobalt, `Plus Jakarta Sans` + `DM Sans` + `JetBrains Mono`, `1px` hairline borders, optional `.theme-dark`).
@@ -70,7 +70,7 @@ This document shows **exactly where every design file lives** in this repository
   - `resources/js/Pages/design_v1/Staff/Organization/Show.jsx` — Coordinator site administration view.
 
 > **Legacy Folders (Do Not Use as Primary Reference):**
-> - `design-ver-1/` — Older archived snapshot of layouts/pages.
+> - `docs/archive/design-ver-1/` — Older archived snapshot of layouts/pages.
 > - `resources/js/Pages/Staff/`, `resources/js/Pages/Learner/`, `resources/js/Pages/Auth/`, `resources/js/Layouts/StaffLayout.jsx` — Superseded by `resources/js/Pages/design_v1/` and `resources/js/Layouts/design_v1/`.
 
 ---

@@ -80,8 +80,8 @@ flowchart LR
 
 Evidence of this process in the repo:
 
-- Design iterations: `design-ver-1/`, `stitch design/`, `docs/design_update.md`.
-- Testing rounds: `docs/INTERNAL_TESTING_FORM_COPEDPULSE24.md`, `...30.md` (internal tester forms per Android build).
+- Design iterations: `docs/archive/design-ver-1/`, `docs/design/stitch/`, `docs/design/design_update.md`.
+- Testing rounds: `docs/testing/INTERNAL_TESTING_FORM_COPEDPULSE24.md`, `...30.md` (internal tester forms per Android build).
 - Automated tests: `tests/Feature/` (21 files covering auth, catalog, payment, progress, assessments, certificate, chat, coordinator rules).
 - Android releases: v2.6.0 → v2.8.0 in the git history.
 
