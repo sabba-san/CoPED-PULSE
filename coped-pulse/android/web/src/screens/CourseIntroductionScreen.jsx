@@ -23,7 +23,7 @@ import { getPlanarTokens } from '../components/PlanarCourseCard';
 import { PATHWAY_ROLES } from '../data/curriculum';
 import { useI18n } from '../i18n/I18nContext';
 import { getCourseRatingStats } from './tabs/DiscoverTab';
-import { isKidsPrimaryCourse, KidsMascotBanner } from '../components/KidsMascotBanner';
+import { isSchoolFunCourse, KidsBadgeShelf, KidsMascotBanner } from '../components/KidsMascotBanner';
 
 const TAB_ORDER = ['about', 'outcomes', 'modules', 'reviews', 'qna'];
 
@@ -178,7 +178,9 @@ export function CourseIntroductionScreen({
     ...(isEnrolled ? [{ id: 'forum', label: t('detail.tabForum') }] : []),
   ];
 
-  const isKidsCourse = isKidsPrimaryCourse(course);
+  const isKidsCourse = isSchoolFunCourse(course);
+  const totalChaptersCount = (course.syllabusModules || []).length;
+  const completedChaptersCount = Math.round((progressPct / 100) * totalChaptersCount);
 
   return (
     <div
@@ -229,7 +231,23 @@ export function CourseIntroductionScreen({
         onTouchEnd={handleTouchEnd}
       >
         {/* Clean Compact Hero */}
-        {isKidsCourse && <KidsMascotBanner variant="intro" lang={lang} />}
+        {isKidsCourse && (
+          <div className="space-y-3">
+            <KidsMascotBanner
+              course={course}
+              variant="intro"
+              lang={lang}
+              completedCount={completedChaptersCount}
+              totalChapters={totalChaptersCount}
+            />
+            <KidsBadgeShelf
+              completedCount={completedChaptersCount}
+              totalChapters={totalChaptersCount}
+              quizPassed={progressPct >= 100}
+              lang={lang}
+            />
+          </div>
+        )}
         <section className="flex flex-col gap-2.5 pt-1">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 flex-wrap">

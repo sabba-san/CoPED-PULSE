@@ -156,6 +156,16 @@
   background-size: 18px 18px;
 }
 
+@keyframes kids-bounce {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  30% { transform: scale(1.12) rotate(-5deg); }
+  65% { transform: scale(1.06) rotate(4deg); }
+}
+
+.animate-kids-bounce {
+  animation: kids-bounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
 .theme-dark .theme-kids {
   --bg-canvas: #17122b;
   --bg-surface: #211a3b;

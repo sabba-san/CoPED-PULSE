@@ -33,7 +33,7 @@ import { getDiscussionForums, useForumVersion } from '../data/forumStore';
 import { AssignmentCard } from '../components/AssignmentCard';
 import { getAssignmentsForCourse, getRequiredAssignmentStatus, getSubmission, useAssignmentVersion } from '../data/assignmentStore';
 import { SegmentedTabs } from './instructor/instructorUi';
-import { isKidsPrimaryCourse, KidsMascotBanner } from '../components/KidsMascotBanner';
+import { isSchoolFunCourse, KidsFunFactCard, KidsMascotBanner } from '../components/KidsMascotBanner';
 import { extractYouTubeVideoId } from '../utils/youtube';
 import { pushBackHandler } from '../utils/backStack';
 
@@ -378,7 +378,37 @@ export function LessonPlayer({
     { key: 3, label: t('lesson.stageQuiz') },
   ];
 
-  const progressWidth = `${((stage + 1) / 4) * 100}%`;
+  const isChapterCompleted =
+    Boolean(activeModule?.id && completedSet.has(activeModule.id)) ||
+    (stage === 3 && quizSubmitted && isPerfectQuiz);
+
+  const answeredInActiveQuiz = activeQuizzes.filter((q) => Boolean(answersByQId[q.id])).length;
+  const quizAnswerRatio =
+    activeQuizzes.length > 0 ? answeredInActiveQuiz / activeQuizzes.length : 0;
+
+  const progressWidth = isChapterCompleted
+    ? '100%'
+    : stage < 3
+    ? `${((stage + 1) / 4) * 100}%`
+    : `${Math.min(95, Math.round(75 + quizAnswerRatio * 20))}%`;
+
+  const isCurrentLabSolved =
+    (labKind === 'python' && isPythonSolved) ||
+    (labKind === 'balance' && isBalanceSolved) ||
+    (labKind === 'quadratic' && isQuadSolved) ||
+    (labKind === 'bits' && isBitsSolved) ||
+    (labKind === 'data' && isDataSolved);
+
+  const kidsMascotMood =
+    stage === 3
+      ? quizSubmitted
+        ? isPerfectQuiz
+          ? 'correct'
+          : 'retry'
+        : 'quiz'
+      : stage === 1 && isCurrentLabSolved
+      ? 'labSolved'
+      : 'lesson';
 
   const primaryCtaLabel =
     stage === 0
@@ -490,7 +520,7 @@ export function LessonPlayer({
     setTimeout(() => setDownloadStatus(''), 3200);
   };
 
-  const isKidsCourse = isKidsPrimaryCourse(course);
+  const isKidsCourse = isSchoolFunCourse(course);
 
   return (
     <div
@@ -538,11 +568,13 @@ export function LessonPlayer({
           </button>
         </div>
 
-        {/* Subtle Stage Progress Track */}
-        <div className="w-full h-1 bg-[var(--bg-container)]">
+        {/* Subtle Stage Progress Track — turns green ONLY when chapter/quiz is passed */}
+        <div className="w-full h-1 bg-[var(--bg-container)]" data-testid="lesson-progress-track">
           <div
+            data-testid="lesson-progress-bar"
+            data-completed={isChapterCompleted ? 'true' : 'false'}
             className={`h-full transition-all duration-300 ${
-              stage === 3 ? 'bg-[var(--success)]' : 'bg-[var(--accent-primary)]'
+              isChapterCompleted ? 'bg-[var(--success)]' : 'bg-[var(--accent-primary)]'
             }`}
             style={{ width: progressWidth }}
           />
@@ -556,7 +588,8 @@ export function LessonPlayer({
       >
         {isKidsCourse && (
           <KidsMascotBanner
-            variant={stage === 3 ? 'quiz' : 'lesson'}
+            course={course}
+            mood={kidsMascotMood}
             lang={lang}
             completedCount={completedCount}
             totalChapters={totalChapters}
@@ -688,6 +721,7 @@ export function LessonPlayer({
         {/* STAGE 0: CONCEPT (REAL WEB LESSONS, VIDEO, ARTICLES, TRANSCRIPTS) */}
         {section === 'lesson' && stage === 0 && (
           <section className="flex flex-col gap-4 animate-card-rise">
+            {isKidsCourse && <KidsFunFactCard course={course} lang={lang} />}
             {/* Sub-lesson switcher if module has multiple lessons */}
             {moduleLessons.length > 1 && (
               <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-0.5">

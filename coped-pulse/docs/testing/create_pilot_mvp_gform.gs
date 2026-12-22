@@ -94,7 +94,7 @@ function createPilotTestingForm() {
     },
     {
       title: 'Langkah 4 · Lihat Butiran & Modul Kursus (View Course Details & Modules)',
-      help: 'Buka satu kursus dan semak tab About, Outcomes, dan Modules (termasuk tema ceria Pulse & Owie dalam Matematik KSSR Tahun 1–3).'
+      help: 'Buka satu kursus dan semak tab About, Outcomes, dan Modules (termasuk tema ceria interaktif Pulse & Owie dalam Matematik KSSR & KSSM).'
     },
     {
       title: 'Langkah 5 · Daftar Kursus (Free Enroll / CAPM® Sandbox Checkout)',
@@ -150,7 +150,7 @@ function createPilotTestingForm() {
     '2. Navigasi antara Katalog, Carian, Kursus Saya, dan Profil adalah intuitif. (Navigation across tabs was intuitive.)',
     '3. Maklumat kursus dan susunan modul mudah difahami sebelum mendaftar. (Course details and module outlines were clear.)',
     '4. Antara muka umum/profesional (UUM CoPED / CAPM®) kelihatan kemas dan meyakinkan. (The general/professional interface felt clean and trustworthy.)',
-    '5. Tema warna ceria dan maskot dalam modul kanak-kanak (KSSR) menarik dan menyeronokkan. (The fun color theme and mascot in KSSR kids modules felt engaging.)',
+    '5. Tema warna ceria dan maskot interaktif Pulse & Owie dalam modul sekolah (KSSR & KSSM) menarik dan menyeronokkan. (The fun color theme and interactive Pulse & Owie mascot in KSSR & KSSM school modules felt engaging.)',
     '6. Bahan pembelajaran, nota, dan aktiviti mudah dibaca dan digunakan. (Learning materials, notes, and activities were easy to read and interact with.)',
     '7. Proses menjawab kuiz dan paparan keputusan berfungsi dengan lancar. (Quiz submission and score feedback worked smoothly.)',
     '8. Penjejakan kemajuan (progress bar) memaparkan status pembelajaran saya dengan tepat. (Progress tracking accurately reflected completed modules.)',

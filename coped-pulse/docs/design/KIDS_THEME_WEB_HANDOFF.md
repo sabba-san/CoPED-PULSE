@@ -1,6 +1,6 @@
 # CoPED PULSE · Kids Theme Design Handoff (for Web / `dinosdilia`)
 
-> **Context:** Per Dr. Syafiq's requirement, the **general CoPED-PULSE interface stays unchanged** (UUM Royal Navy `#003087`, clean executive slate/white, UUM Gold accents). **Only when a learner opens a KSSR Primary Math Course (Tahun 1–3, ages 7–9)** does the Course Introduction and Lesson Player switch to the playful **Pulse & Owie Kids Theme**.
+> **Context:** Per Dr. Syafiq's requirement, the **general CoPED-PULSE interface stays unchanged** (UUM Royal Navy `#003087`, clean executive slate/white, UUM Gold accents). **Only when a learner opens a School Math Course — both KSSR Primary (Tahun 1–3) and KSSM High School (Tingkatan 1, 4 & Add Math)** — does the Course Introduction and Lesson Player switch to the playful, interactive **Pulse & Owie School Theme**.
 
 ---
 
@@ -15,10 +15,11 @@
 
 ## 2. Which Courses Activate `.theme-kids`?
 
-Only **KSSR Primary Math Courses (Tahun 1–3)**:
-- **Android:** `['web-19', 'web-20', 'web-21'].includes(course.id) || /kssr/i.test(course.badgeCode || course.title || '')`
-- **Web (Laravel / Inertia):** Match by course slug/title containing `KSSR` or `Tahun 1` / `Tahun 2` / `Tahun 3` (e.g., `const isKidsCourse = /kssr|tahun\s*[1-3]/i.test(course?.title || '');`).
-- **Stay Professional / Academic:** Catalog, Login, Dashboard, Profile, CAPM® Exam Preparation, Vibe Coding, and KSSM Secondary Math (Tingkatan 1 & 4).
+All **6 School Math Courses** (`audience === 'school'`):
+- **Primary (KSSR Tahun 1–3):** `web-19`, `web-20`, `web-21` → badge label **`Pulse & Owie · Zon Ceria KSSR`**
+- **High School (KSSM Tingkatan 1, 4 & Add Math):** `web-22`, `web-23`, `web-24` → badge label **`Pulse & Owie · Zon Matematik KSSM`**
+- **Web (Laravel / Inertia):** Match by course title/category containing `KSSR` or `KSSM` or `Matematik`.
+- **Stay Professional / Executive:** Catalog, Login, Dashboard, Profile, CAPM® Exam Preparation, and Vibe Coding.
 
 ---
 
@@ -64,13 +65,14 @@ Add this scoped token block in `resources/css/app.css` and apply `className={isK
 
 ---
 
-## 4. Key UI Touches Inside KSSR Courses (Lightweight & Zero Rewrite)
+## 4. Interactive UI Touches Inside School Courses (KSSR & KSSM)
 
-1. **Playful Dotted Lavender Canvas:** Apply `.theme-kids-dots` to the lesson background so kids immediately feel they've entered a fun learning space.
-2. **Pulse & Owie Speech-Bubble Banner:** Show a compact rounded card at the top of KSSR Course Intro and Lesson Player with Pulse & Owie's circular avatar (`48×48px`) + an encouraging message:
-   - Intro: *"Hai! Saya Pulse dan ini Owie. Jom teroka Matematik KSSR dan kumpul bintang bersama!"* / *"Hi! I'm Pulse and this is Owie. Let's explore KSSR Math and collect stars together!"*
-   - Lesson: *"Bagus! Jom baca nota ringkas dan cuba aktiviti seronok bersama Pulse & Owie!"*
-   - Quiz: *"Masa kuiz! Pulse & Owie yakin kamu boleh buat!"*
-3. **Berry Primary Buttons (`#C81E62`):** Use `#C81E62` for `Enroll Now`, `Start Learning`, `Next Chapter`, and `Check Answer` inside KSSR courses.
-4. **Sunny Yellow Tip Card (`#FEF9C3`):** Highlight takeaways / "Tahukah Anda?" notes in `#FEF9C3` with a `#FACC15` border.
-5. **Star Progress Pills:** Show friendly star/trophy badges next to completed chapters (`1/3`, `2/3`, `3/3`).
+1. **Playful Dotted Lavender Canvas:** Apply `.theme-kids-dots` to the lesson background so students immediately feel they've entered a fun learning space.
+2. **Interactive Pulse & Owie Companion Card (Tap-to-Talk + Read Aloud `🔊`):**
+   - Tapping the card bounces Pulse & Owie (`animate-kids-bounce`) and cycles encouraging tips tailored to KSSR (Primary) or KSSM (High School).
+   - Includes an offline **Read Aloud (`🔊`)** button using `window.speechSynthesis` (`ms-MY` / `en-US`).
+   - Reacts live to **Lab solved** (`labSolved`), **Quiz in progress** (`quiz`), **Quiz 100% passed** (`correct` — green celebration tint), and **Quiz retry** (`retry` — warm encouragement).
+3. **Collectible Badge Shelf (`Lencana Anda`):** 3 badges (*Peneroka*, *Juara Bab*, *Bintang Kuiz*) on Course Details that light up as chapters and quizzes are completed.
+4. **Tappable `"Tahukah Anda?"` (KSSR) / `"Tip Pantas Matematik"` (KSSM) Card:** Sunny butter-yellow (`#FEF9C3`) card in Lesson Player that flips through 3 course-specific math facts/formulas on tap.
+5. **Berry Primary Buttons (`#C81E62`):** Use `#C81E62` for `Enroll Now`, `Start Learning`, `Next Chapter`, and `Check Answer`.
+6. **Quiz Progress Line Rule (All Courses — School & Professional):** Keep the top progress bar in `--accent-primary` while studying and answering quiz questions (`25% → 50% → 75% → 95%`), and switch to **100% solid green (`#059669`) ONLY after the quiz/chapter is actually passed**.
