@@ -57,8 +57,24 @@ const MIME = {
 };
 
 const COURSES = JSON.parse(fs.readFileSync(COURSES_PATH, 'utf8'));
-const web25 = COURSES.find((c) => c.id === 'web-25'); // 2 Final Assessment questions (< 5)
 const web20 = COURSES.find((c) => c.id === 'web-20'); // 5 Final Assessment questions (>= 5)
+
+// Synthetic <5-question fixture course so T01 stays independent of live web-25 content
+const testLt5Course = {
+  ...web20,
+  id: 'test-lt5-fixture',
+  title: 'Synthetic Fixture (<5 Final Assessment Qs)',
+  audience: 'career',
+  syllabusModules: [
+    { id: 'tf-m1', order: 1, title: 'Fixture Module 1', duration: '10 min', quizzes: [] },
+    { id: 'tf-m2', order: 2, title: 'Fixture Module 2', duration: '10 min', quizzes: [] },
+  ],
+  nodes: [
+    { id: 'tf-m1', moduleIndex: 0, label: 'Fixture Module 1', duration: '10 min', xp: 40, kind: 'concept', stage: 0 },
+    { id: 'tf-m2', moduleIndex: 1, label: 'Fixture Module 2', duration: '10 min', xp: 40, kind: 'concept', stage: 0 },
+  ],
+  finalAssessments: web20.finalAssessments.slice(0, 2),
+};
 
 const server = http.createServer((req, res) => {
   const cleanUrl = (req.url || '/').split('?')[0];
@@ -181,6 +197,7 @@ const EMAIL = 'test.learner@example.test';
       hasAssignment = true,
       assignmentPassed = true,
       existingCerts = [],
+      extraCourses = [],
     }) {
       const allDone = completedNodeIds.length >= course.nodes.length;
       const effectiveResume =
@@ -198,9 +215,13 @@ const EMAIL = 'test.learner@example.test';
         hasAssignment,
         assignmentPassed,
         existingCerts,
+        customCoursesList: extraCourses.length > 0 ? [...COURSES, ...extraCourses] : null,
       };
       await evalJs(`((p) => {
         localStorage.clear();
+        if (p.customCoursesList) {
+          localStorage.setItem('coped_pulse_courses_v3', JSON.stringify({ courses: p.customCoursesList }));
+        }
         localStorage.setItem('coped_pulse_learner_prefs_v1', JSON.stringify({ track: 'school', schoolLevel: 'kids', onboarded: true }));
         localStorage.setItem('coped_pulse_guide_v2_done', 'true');
         localStorage.setItem('coped_pulse_profile_v2', JSON.stringify({ name: 'Test Learner', email: p.email, role: 'learner' }));
@@ -328,17 +349,18 @@ const EMAIL = 'test.learner@example.test';
       console.log(`${id}: ${pass ? 'PASS' : 'FAIL'} (${detail})`);
     };
 
-    // 1. Final Assessment < 5 questions + assignment passed = no certificate
+    // 1. Final Assessment < 5 questions (synthetic 2-Q fixture) + assignment passed = no certificate
     const r1 = await seedAndBoot({
-      course: web25,
-      completedNodeIds: web25.nodes.map((n) => n.id),
+      course: testLt5Course,
+      completedNodeIds: testLt5Course.nodes.map((n) => n.id),
       moduleScores: {
-        [web25.nodes[web25.nodes.length - 1].id]: {
+        'tf-m2': {
           status: 'completed', isPractice: true, hasQuiz: true, scorePct: null, passed: false, finalAssessmentPassed: false,
         },
       },
       hasAssignment: true,
       assignmentPassed: true,
+      extraCourses: [testLt5Course],
     });
     record('T01_LT5_ASG_PASSED', r1.length === 0, `certs=${r1.length}`);
 
