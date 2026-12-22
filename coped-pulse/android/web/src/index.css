@@ -199,6 +199,23 @@
   50% { opacity: 1; transform: scale(1.1); }
 }
 
+@keyframes pulse-arm-wave {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-10deg); }
+  55% { transform: rotate(5deg); }
+}
+
+@keyframes owie-wing-wave {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(12deg); }
+  65% { transform: rotate(-4deg); }
+}
+
+@keyframes owie-tassel {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(5deg); }
+}
+
 .animate-pulse-float { animation: pulse-float 3.2s cubic-bezier(0.32, 0.72, 0, 1) infinite; }
 .animate-pulse-float-slow { animation: pulse-float-slow 3.8s cubic-bezier(0.32, 0.72, 0, 1) infinite; }
 .animate-owie-blink { animation: owie-blink 4.4s ease-in-out infinite; }
@@ -207,6 +224,11 @@
 .animate-companion-pop { animation: companion-pop 0.48s cubic-bezier(0.32, 0.72, 0, 1); }
 .animate-companion-celebrate { animation: companion-celebrate 0.75s cubic-bezier(0.32, 0.72, 0, 1) infinite; }
 .animate-sparkle-twinkle { animation: sparkle-twinkle 1.4s ease-in-out infinite; }
+.animate-pulse-arm-wave { animation: pulse-arm-wave 3.4s cubic-bezier(0.32, 0.72, 0, 1) infinite; }
+.animate-pulse-arm-wave-fast { animation: pulse-arm-wave 0.55s cubic-bezier(0.32, 0.72, 0, 1) 2; }
+.animate-owie-wing-wave { animation: owie-wing-wave 3.8s cubic-bezier(0.32, 0.72, 0, 1) infinite; }
+.animate-owie-wing-wave-fast { animation: owie-wing-wave 0.55s cubic-bezier(0.32, 0.72, 0, 1) 2; }
+.animate-owie-tassel { animation: owie-tassel 4.2s ease-in-out infinite; }
 
 .theme-dark {
   color-scheme: dark;
@@ -577,7 +599,12 @@ a,
   .animate-pulse-wave,
   .animate-companion-pop,
   .animate-companion-celebrate,
-  .animate-sparkle-twinkle {
+  .animate-sparkle-twinkle,
+  .animate-pulse-arm-wave,
+  .animate-pulse-arm-wave-fast,
+  .animate-owie-wing-wave,
+  .animate-owie-wing-wave-fast,
+  .animate-owie-tassel {
     animation: none;
   }
   .theme-playful .confetti,
