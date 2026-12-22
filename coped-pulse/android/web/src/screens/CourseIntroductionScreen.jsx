@@ -23,6 +23,7 @@ import { getPlanarTokens } from '../components/PlanarCourseCard';
 import { PATHWAY_ROLES } from '../data/curriculum';
 import { useI18n } from '../i18n/I18nContext';
 import { getCourseRatingStats } from './tabs/DiscoverTab';
+import { isKidsPrimaryCourse, KidsMascotBanner } from '../components/KidsMascotBanner';
 
 const TAB_ORDER = ['about', 'outcomes', 'modules', 'reviews', 'qna'];
 
@@ -177,8 +178,14 @@ export function CourseIntroductionScreen({
     ...(isEnrolled ? [{ id: 'forum', label: t('detail.tabForum') }] : []),
   ];
 
+  const isKidsCourse = isKidsPrimaryCourse(course);
+
   return (
-    <div className="fixed inset-0 z-40 max-w-[430px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col overflow-hidden">
+    <div
+      className={`fixed inset-0 z-40 max-w-[430px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col overflow-hidden ${
+        isKidsCourse ? 'theme-kids theme-kids-dots' : ''
+      }`}
+    >
       {/* Minimal Contextual Top Bar */}
       <header
         className="sticky top-0 z-30 bar-translucent border-b border-[var(--border-hairline)]/60 shrink-0"
@@ -222,6 +229,7 @@ export function CourseIntroductionScreen({
         onTouchEnd={handleTouchEnd}
       >
         {/* Clean Compact Hero */}
+        {isKidsCourse && <KidsMascotBanner variant="intro" lang={lang} />}
         <section className="flex flex-col gap-2.5 pt-1">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 flex-wrap">

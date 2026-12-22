@@ -33,6 +33,7 @@ import { getDiscussionForums, useForumVersion } from '../data/forumStore';
 import { AssignmentCard } from '../components/AssignmentCard';
 import { getAssignmentsForCourse, getRequiredAssignmentStatus, getSubmission, useAssignmentVersion } from '../data/assignmentStore';
 import { SegmentedTabs } from './instructor/instructorUi';
+import { isKidsPrimaryCourse, KidsMascotBanner } from '../components/KidsMascotBanner';
 import { extractYouTubeVideoId } from '../utils/youtube';
 import { pushBackHandler } from '../utils/backStack';
 
@@ -489,8 +490,14 @@ export function LessonPlayer({
     setTimeout(() => setDownloadStatus(''), 3200);
   };
 
+  const isKidsCourse = isKidsPrimaryCourse(course);
+
   return (
-    <div className="fixed inset-0 z-40 max-w-[430px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col overflow-hidden">
+    <div
+      className={`fixed inset-0 z-40 max-w-[430px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col overflow-hidden ${
+        isKidsCourse ? 'theme-kids theme-kids-dots' : ''
+      }`}
+    >
       {/* Contextual Top Bar */}
       <header
         className="sticky top-0 z-30 bar-translucent shrink-0"
@@ -547,6 +554,14 @@ export function LessonPlayer({
         className="flex-1 overflow-y-auto scroll-contain no-scrollbar px-4 pt-4 flex flex-col gap-4"
         style={{ paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))' }}
       >
+        {isKidsCourse && (
+          <KidsMascotBanner
+            variant={stage === 3 ? 'quiz' : 'lesson'}
+            lang={lang}
+            completedCount={completedCount}
+            totalChapters={totalChapters}
+          />
+        )}
         {!isEnrolled && (
           <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] px-3.5 py-2 flex items-center justify-between gap-2">
             <span className="text-[11.5px] font-display font-semibold text-[var(--accent-text)] truncate">

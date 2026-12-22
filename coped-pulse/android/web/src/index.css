@@ -119,6 +119,62 @@
   --mqf-icon-color: #003087;
 }
 
+/* Fun Kids Theme — Scoped ONLY to KSSR Primary Math Courses (Tahun 1–3) · Pulse & Owie */
+.theme-kids {
+  --bg-canvas: #f5f3ff;
+  --bg-surface: #ffffff;
+  --bg-subtle: #ede9fe;
+  --bg-container: #ddd6fe;
+  --bg-container-high: #fdf2f8;
+  --bg-header: rgba(245, 243, 255, 0.95);
+  --bg-footer: rgba(255, 255, 255, 0.97);
+
+  --border-hairline: #ddd6fe;
+  --border-strong: #c4b5fd;
+
+  --accent-primary: #c81e62;
+  --accent-hover: #a61650;
+  --accent-tint: #fdf2f8;
+  --accent-tint-border: #fbcfe8;
+  --accent-text: #7c3aed;
+
+  --success: #059669;
+  --success-dark: #047857;
+  --success-tint: #d1fae5;
+  --success-border: #6ee7b7;
+  --success-text: #065f46;
+
+  --warm: #eab308;
+  --warm-tint: #fef9c3;
+  --warm-border: #facc15;
+  --warm-text: #854d0e;
+}
+
+.theme-kids-dots {
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(rgba(124, 58, 237, 0.16) 1.25px, transparent 1.25px);
+  background-size: 18px 18px;
+}
+
+.theme-dark .theme-kids {
+  --bg-canvas: #17122b;
+  --bg-surface: #211a3b;
+  --bg-subtle: #2b224d;
+  --bg-container: #372c61;
+  --bg-header: rgba(23, 18, 43, 0.92);
+  --bg-footer: rgba(33, 26, 59, 0.95);
+  --border-hairline: #3b2f66;
+  --border-strong: #4c3d82;
+  --accent-primary: #f43f82;
+  --accent-hover: #e11d68;
+  --accent-tint: #4c112a;
+  --accent-tint-border: #831843;
+  --accent-text: #c4b5fd;
+  --warm-tint: #3b2f0b;
+  --warm-border: #ca8a04;
+  --warm-text: #fef08a;
+}
+
 .theme-dark {
   color-scheme: dark;
   --bg-canvas: #0f172a;
