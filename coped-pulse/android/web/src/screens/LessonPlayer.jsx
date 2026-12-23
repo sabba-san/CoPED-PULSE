@@ -24,11 +24,13 @@ import {
 } from '@phosphor-icons/react';
 import { BottomSheet } from '../components/BottomSheet';
 import { MarkdownContent } from '../components/MarkdownContent';
+import { SchoolActivity } from '../components/SchoolActivity';
 import { SpotlightTutorial } from '../components/SpotlightTutorial';
 import { VideoLectureCard } from '../components/VideoLectureCard';
 import { useI18n } from '../i18n/I18nContext';
 import { CourseQnaPanel } from '../components/CourseQnaPanel';
 import { CourseForumsPanel } from '../components/CourseForumsPanel';
+import { SCHOOL_ACTIVITIES } from '../data/schoolActivities';
 import { getDiscussionForums, useForumVersion } from '../data/forumStore';
 import { AssignmentCard } from '../components/AssignmentCard';
 import { getAssignmentsForCourse, getRequiredAssignmentStatus, getSubmission, useAssignmentVersion } from '../data/assignmentStore';
@@ -198,6 +200,7 @@ export function LessonPlayer({
   const [balance, setBalance] = useState({ a: 2, b: 5, r: 13, tilt: 0 });
   const [quad, setQuad] = useState({ a: 1, c: 0 });
   const [bits, setBits] = useState([0, 0, 0, 0, 0]);
+  const [solvedActivityModuleId, setSolvedActivityModuleId] = useState(null);
   const [bizPrice, setBizPrice] = useState(20);
   const [bizUnits, setBizUnits] = useState(20);
 
@@ -368,7 +371,8 @@ export function LessonPlayer({
   };
 
   // Interactive Lab computations
-  const labKind = activeModule?.interactiveKind || course.interactiveKind || 'python';
+  const schoolActivities = SCHOOL_ACTIVITIES[activeModule?.id];
+  const labKind = schoolActivities ? 'school' : activeModule?.interactiveKind || course.interactiveKind || 'python';
 
   const pyTerms = useMemo(() => {
     const items = [];
@@ -577,6 +581,7 @@ export function LessonPlayer({
   const progressWidth = `${progressPct}%`;
 
   const isCurrentLabSolved =
+    (labKind === 'school' && solvedActivityModuleId === activeModule.id) ||
     (labKind === 'python' && isPythonSolved) ||
     (labKind === 'balance' && isBalanceSolved) ||
     (labKind === 'quadratic' && isQuadSolved) ||
@@ -1089,6 +1094,14 @@ export function LessonPlayer({
                 </p>
               </div>
             </div>
+
+            {labKind === 'school' && (
+              <SchoolActivity
+                key={activeModule.id}
+                problems={schoolActivities}
+                onSolved={() => setSolvedActivityModuleId(activeModule.id)}
+              />
+            )}
 
             {/* LAB A: PYTHON / AI BATCH RUNNER */}
             {labKind === 'python' && (
