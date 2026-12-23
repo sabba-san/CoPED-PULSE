@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { COURSES, SEARCHABLE_TOPICS } from './curriculum';
+import { replaceRetiredVideos } from './retiredVideos';
 
 /**
  * Unified course store (single source of truth for courses + modules).
@@ -211,7 +212,7 @@ function loadCourses() {
     const raw = localStorage.getItem(STORE_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
     if (parsed && Array.isArray(parsed.courses)) {
-      return parsed.courses.map(withInstructorDefaults);
+      return parsed.courses.map(replaceRetiredVideos).map(withInstructorDefaults);
     }
   } catch {
     // fall through to seeding
