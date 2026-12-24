@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { COURSES, SEARCHABLE_TOPICS } from './curriculum';
-import { CONTENT_VERSION, refreshBundledContent } from './courseRefresh';
+import { CONTENT_VERSION, inferCategoryId, keepOwnLabel, refreshBundledContent } from './courseRefresh';
 import { replaceRetiredVideos } from './retiredVideos';
 
 /**
@@ -38,21 +38,15 @@ export const COURSE_CATEGORIES = [
 /** Instructor-named category: a general look and lab; only the name (course.topic) is custom. */
 export const CUSTOM_CATEGORY = { id: 'custom', labelKey: 'instructor.cat.custom', topic: '', subjectKey: 'ai', colorKey: 'indigo', audience: 'career', interactiveKind: 'data' };
 
-function inferCategoryId(course) {
-  if (course.categoryId) return course.categoryId;
-  if (course.audience === 'school') return 'school';
-  if (course.subjectKey === 'security') return 'security';
-  if (course.subjectKey === 'business') return 'business';
-  return 'ai';
-}
+const withOwnLabel = (course) => keepOwnLabel(course, BASE_COURSES.find((c) => c.id === course.id));
 
 function withInstructorDefaults(course) {
-  return {
+  return withOwnLabel({
     published: true,
     mode: 'self-paced',
     ...course,
     categoryId: inferCategoryId(course),
-  };
+  });
 }
 
 function parseMinutes(duration) {
@@ -62,7 +56,7 @@ function parseMinutes(duration) {
   return /hr|jam|hour/.test(text) ? Math.round(num * 60) : Math.round(num);
 }
 
-function formatTotalDuration(modules) {
+export function formatTotalDuration(modules) {
   const minutes = modules.reduce((sum, m) => sum + parseMinutes(m.duration), 0);
   if (minutes <= 0) return '0 min';
   return minutes >= 60 ? `${Math.round((minutes / 60) * 10) / 10} hrs` : `${minutes} min`;
@@ -215,7 +209,7 @@ function loadCourses() {
     if (parsed && Array.isArray(parsed.courses)) {
       const saved = parsed.courses.map(replaceRetiredVideos);
       if (parsed.contentVersion === CONTENT_VERSION) return saved.map(withInstructorDefaults);
-      const refreshed = refreshBundledContent(saved, BASE_COURSES)
+      const refreshed = refreshBundledContent(saved, BASE_COURSES, parsed.contentVersion)
         .map((course) => (saved.includes(course) ? course : withSyncedModules(course, course.syllabusModules)))
         .map(withInstructorDefaults);
       persist(refreshed);
@@ -368,12 +362,12 @@ export function createCourse(form, { ownerName, ownerEmail } = {}) {
 export function updateCourse(id, form) {
   const { category, fields } = courseFieldsFromForm(form);
   mapCourse(id, (c) => {
-    const next = {
+    const next = withOwnLabel({
       ...c,
       ...fields,
       keywords: `${fields.title} ${fields.shortDesc} ${fields.topic}`.toLowerCase(),
       updatedAt: new Date().toISOString(),
-    };
+    });
     if (c.categoryId === category.id) return next;
     // Category changed: the lab follows it, except on modules the instructor set to another lab.
     const oldKind = c.interactiveKind;

@@ -1,8 +1,16 @@
-/** Courses that were not in the first bundle. */
+/** Courses added in CONTENT_VERSION 1. */
 export const ADDED_COURSE_IDS = ['web-26', 'web-27'];
 
-/** Fingerprints of the lessons shipped before CONTENT_VERSION 1, to recognise modules nobody edited. */
+/**
+ * Fingerprints of the lessons shipped before a course was rewritten, to recognise modules nobody edited.
+ * `version` is the CONTENT_VERSION that brought the rewrite (1 when left out).
+ */
 export const RETIRED_CONTENT = {
+  'web-16': {
+    version: 2,
+    fields: { title: 'tj7g6u', certTitle: '1huo3n', shortDesc: '1yjd9y4', outcomes: '6hpw2v', keywords: '1y5vhbx', finalAssessments: 'q3sh95', totalQuizzes: 'ezvv42' },
+    modules: { 'm-capm-1': '1c94azn', 'm-capm-2': '1vna5br', 'm-capm-3': '1ayo9ge', 'm-capm-4': '1k6behg' },
+  },
   'web-23': {
     fields: { title: '1n3zu20', certTitle: '1rw9i0i', shortDesc: 'skgui', outcomes: '1vo4kuo', keywords: 'zsohsa', finalAssessments: 'zzj0it', totalQuizzes: '76w5r2' },
     modules: { 'm-48': 'hyg7yb', 'm-49': '17770am', 'm-50': '1y1gm1t', 'm-51': '1dfmfj9', 'm-52': 'd8v430', 'm-53': 'amy261', 'm-54': 'ih5h0b', 'm-55': '1r9cz2e', 'm-56': 'zwnhtg', 'm-57': '1nnvx4e' },

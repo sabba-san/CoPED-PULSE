@@ -11,6 +11,8 @@ import { getPlanarTokens } from '../../components/PlanarCourseCard';
 import {
   filterOutSeededBaseReviews,
   getSchoolCatalogGroup,
+  coursePriceLabel,
+  isComingSoon,
 } from '../../config/learningConfig';
 import { COURSES } from '../../data/curriculum';
 import { useI18n } from '../../i18n/I18nContext';
@@ -64,7 +66,7 @@ export function DiscoverTab({
   onOpenCourseIntro,
   onResumeCourse,
 }) {
-  const { t, lang } = useI18n();
+  const { t, lang, len } = useI18n();
   const isSchoolUser = Boolean(user?.email && /@moe-dl\.edu\.my$/i.test(user.email));
   const preferredTrack =
     learnerPrefs?.track || (isSchoolUser ? 'school' : 'professional');
@@ -120,6 +122,7 @@ export function DiscoverTab({
     audienceTrack === 'professional' &&
     !normalizedQuery &&
     Boolean(spotlightCourse) &&
+    !isComingSoon(spotlightCourse.id) &&
     (activeFilter === 'all' || activeFilter === getCourseCategory(spotlightCourse)) &&
     filteredCourses.some((c) => c.id === spotlightCourse.id);
 
@@ -147,22 +150,22 @@ export function DiscoverTab({
         {resumeCard?.course && (
           <section
             data-testid="catalog-sambung-belajar"
-            className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-3.5 card-elevated flex flex-col gap-2.5 animate-card-rise"
+            className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-3.5 card-elevated flex flex-col gap-2.5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[11.5px] font-display font-bold text-[var(--accent-text)]">
                 <PlayCircle size={16} weight="fill" aria-hidden="true" />
-                <span>Sambung belajar</span>
+                <span>{lang === 'ms' ? 'Sambung belajar' : 'Continue learning'}</span>
               </span>
               {typeof resumeCard.progressPct === 'number' && (
-                <span className="text-[11.5px] font-mono font-semibold text-[var(--text-secondary)] tabular-nums">
+                <span className="text-[11.5px] font-display font-semibold text-[var(--text-secondary)] tabular-nums">
                   {resumeCard.progressPct}%
                 </span>
               )}
             </div>
 
             <div className="min-w-0">
-              <h2 className="font-display text-[14.5px] font-bold text-[var(--text-primary)] truncate">
+              <h2 className="font-display text-[14.5px] leading-snug font-bold text-[var(--text-primary)] line-clamp-2">
                 {resumeCard.course.title}
               </h2>
               {resumeCard.subtitle && (
@@ -174,8 +177,8 @@ export function DiscoverTab({
 
             <div className="w-full h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
               <div
-                className="h-full rounded-full bg-[var(--accent-primary)] transition-all"
-                style={{ width: `${Math.min(100, Math.max(4, resumeCard.progressPct || 0))}%` }}
+                className="w-full h-full rounded-full bg-[var(--accent-primary)] transition-transform duration-300 motion-reduce:transition-none"
+                style={{ transform: `translateX(${(resumeCard.progressPct > 0 ? Math.min(100, Math.max(4, resumeCard.progressPct)) : 0) - 100}%)` }}
               />
             </div>
 
@@ -185,7 +188,7 @@ export function DiscoverTab({
               onClick={() => onResumeCourse?.(resumeCard.course)}
               className="pressable w-full h-11 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5"
             >
-              <span>{lang === 'ms' ? 'Sambung belajar' : 'Sambung belajar · Continue'}</span>
+              <span>{lang === 'ms' ? 'Sambung belajar' : 'Continue'}</span>
               <ArrowRight size={16} weight="bold" aria-hidden="true" />
             </button>
           </section>
@@ -210,7 +213,7 @@ export function DiscoverTab({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('catalog.searchPlaceholder')}
             aria-label={t('catalog.searchPlaceholder')}
-            className="w-full h-11 pl-11 pr-10 rounded-xl bg-[var(--bg-surface)] text-[var(--text-primary)] placeholder:text-[var(--text-outline)] text-[15px] card-elevated border border-[var(--border-hairline)]/70 outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20 transition-all"
+            className="w-full h-11 pl-11 pr-10 rounded-xl bg-[var(--bg-surface)] text-[var(--text-primary)] placeholder:text-[var(--text-outline)] text-[15px] card-elevated border border-[var(--border-hairline)]/70 outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20 transition-colors"
           />
           {searchQuery && (
             <button
@@ -253,7 +256,7 @@ export function DiscoverTab({
                   setActiveFilter('all');
                   onChangeLearnerPrefs?.({ track: track.id });
                 }}
-                className={`pressable h-10 px-3 rounded-lg text-[12.5px] font-semibold transition-all ${
+                className={`pressable h-10 px-3 rounded-lg text-[12.5px] font-semibold ${
                   active
                     ? 'bg-[var(--accent-primary)] text-white shadow-xs'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -276,7 +279,7 @@ export function DiscoverTab({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setActiveFilter(chip.id)}
-                  className={`pressable shrink-0 px-3.5 h-9 rounded-lg border text-[12.5px] font-medium transition-all ${
+                  className={`pressable shrink-0 px-3.5 h-9 rounded-lg border text-[12.5px] font-medium ${
                     active
                       ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)] font-semibold'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
@@ -303,7 +306,7 @@ export function DiscoverTab({
                       onChangeLearnerPrefs?.({ track: 'school', schoolLevel: chip.id });
                     }
                   }}
-                  className={`pressable shrink-0 px-3.5 h-9 rounded-lg border text-[12.5px] font-medium transition-all ${
+                  className={`pressable shrink-0 px-3.5 h-9 rounded-lg border text-[12.5px] font-medium ${
                     active
                       ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)] font-semibold'
                       : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
@@ -329,7 +332,7 @@ export function DiscoverTab({
                 onOpenCourseIntro(spotlightCourse.id);
               }
             }}
-            className="animate-card-rise pressable flex flex-col rounded-2xl p-4 gap-3.5 cursor-pointer card-elevated"
+            className="pressable flex flex-col rounded-2xl p-4 gap-3.5 cursor-pointer card-elevated"
             style={{
               backgroundColor: spotlightTokens.bg,
               border: `1px solid ${spotlightTokens.border}`,
@@ -348,11 +351,9 @@ export function DiscoverTab({
                 {spotlightCourse.title}
               </h2>
               <p className="text-[13px] leading-5 text-[var(--text-secondary)]">
-                {spotlightCourse.instructor} · {spotlightCourse.duration} ·{' '}
+                {spotlightCourse.instructor} · {len(spotlightCourse.duration)} ·{' '}
                 <span className="font-semibold" style={{ color: spotlightTokens.text }}>
-                  {Number(spotlightCourse.price || 0) > 0
-                    ? `RM ${spotlightCourse.price}`
-                    : t('common.free')}
+                  {coursePriceLabel(spotlightCourse, t)}
                 </span>
               </p>
             </div>
@@ -409,12 +410,10 @@ export function DiscoverTab({
             </div>
           ) : (
             <div className="flex flex-col gap-3">
-              {listCourses.map((course, idx) => {
+              {listCourses.map((course) => {
                 const tok = getPlanarTokens(course.colorKey);
                 const isEnrolled = isAuthenticated && enrolledIds.includes(course.id);
                 const modCount = course.syllabusModules?.length || 3;
-                const isCommercial =
-                  course.billingType !== 'free' && Number(course.price || 0) > 0;
 
                 return (
                   <article
@@ -428,11 +427,10 @@ export function DiscoverTab({
                         onOpenCourseIntro(course.id);
                       }
                     }}
-                    className="animate-card-rise pressable flex items-center gap-3.5 rounded-2xl p-3.5 cursor-pointer card-elevated"
+                    className="pressable flex items-center gap-3.5 rounded-2xl p-3.5 cursor-pointer card-elevated"
                     style={{
                       backgroundColor: tok.bg,
                       border: `1px solid ${tok.border}`,
-                      animationDelay: `${Math.min(idx * 35, 180)}ms`,
                     }}
                   >
                     <CourseTileThumb course={course} />
@@ -456,16 +454,16 @@ export function DiscoverTab({
                       </div>
 
                       <h4
-                        className="font-display text-[15px] leading-snug font-semibold truncate"
+                        className="font-display text-[15px] leading-snug font-semibold line-clamp-2"
                         style={{ color: tok.title }}
                       >
                         {course.title}
                       </h4>
 
                       <p className="text-[12.5px] leading-5 text-[var(--text-secondary)] truncate tabular-nums">
-                        {t(modCount === 1 ? 'common.moduleSingle' : 'common.modules', { count: modCount })} · {course.duration} ·{' '}
+                        {t(modCount === 1 ? 'common.moduleSingle' : 'common.modules', { count: modCount })} · {len(course.duration)} ·{' '}
                         <span className="font-semibold" style={{ color: tok.text }}>
-                          {isCommercial ? `RM ${course.price}` : t('common.free')}
+                          {coursePriceLabel(course, t)}
                         </span>
                       </p>
                     </div>

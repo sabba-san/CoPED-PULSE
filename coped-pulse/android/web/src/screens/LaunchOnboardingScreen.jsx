@@ -99,14 +99,14 @@ export function LaunchOnboardingScreen({
         </div>
 
         {/* 2 Primary Track Cards */}
-        <div className="flex flex-col gap-3" role="radiogroup" aria-label="Learning purpose">
+        <div className="flex flex-col gap-3" role="radiogroup" aria-label={lang === 'ms' ? 'Tujuan belajar' : 'Learning purpose'}>
           <button
             type="button"
             role="radio"
             aria-checked={track === 'professional'}
             data-testid="launch-track-professional"
             onClick={() => setTrack('professional')}
-            className={`pressable w-full p-4 rounded-2xl text-left flex items-center justify-between gap-3 transition-all ${
+            className={`pressable w-full p-4 rounded-2xl text-left flex items-center justify-between gap-3 ${
               track === 'professional'
                 ? 'bg-[var(--bg-surface)] ring-2 ring-[var(--accent-primary)] card-elevated'
                 : 'bg-[var(--bg-surface)] border border-[var(--border-hairline)]'
@@ -118,12 +118,12 @@ export function LaunchOnboardingScreen({
               </span>
               <div className="min-w-0">
                 <span className="block font-display text-[15px] font-bold text-[var(--text-primary)]">
-                  Untuk kerja / universiti
+                  {lang === 'ms' ? 'Untuk kerja / universiti' : 'For work / university'}
                 </span>
                 <span className="block text-[12.5px] text-[var(--text-secondary)] truncate">
                   {lang === 'ms'
                     ? 'CAPM® & Vibe Coding · Profesional UUM'
-                    : 'For work / university · CAPM® & Vibe Coding'}
+                    : 'CAPM® & Vibe Coding · UUM professional'}
                 </span>
               </div>
             </div>
@@ -138,7 +138,7 @@ export function LaunchOnboardingScreen({
             aria-checked={track === 'school'}
             data-testid="launch-track-school"
             onClick={() => setTrack('school')}
-            className={`pressable w-full p-4 rounded-2xl text-left flex items-center justify-between gap-3 transition-all ${
+            className={`pressable w-full p-4 rounded-2xl text-left flex items-center justify-between gap-3 ${
               track === 'school'
                 ? 'bg-[var(--bg-surface)] ring-2 ring-[var(--accent-primary)] card-elevated'
                 : 'bg-[var(--bg-surface)] border border-[var(--border-hairline)]'
@@ -150,12 +150,12 @@ export function LaunchOnboardingScreen({
               </span>
               <div className="min-w-0">
                 <span className="block font-display text-[15px] font-bold text-[var(--text-primary)]">
-                  Untuk sekolah
+                  {lang === 'ms' ? 'Untuk sekolah' : 'For school'}
                 </span>
                 <span className="block text-[12.5px] text-[var(--text-secondary)] truncate">
                   {lang === 'ms'
                     ? 'Matematik KSSR & KSSM · Percuma'
-                    : 'For school · Free KSSR & KSSM Mathematics'}
+                    : 'KSSR & KSSM Mathematics · Free'}
                 </span>
               </div>
             </div>
@@ -180,7 +180,7 @@ export function LaunchOnboardingScreen({
                     type="button"
                     data-testid={`launch-level-${opt.id}`}
                     onClick={() => setSchoolLevel(opt.id)}
-                    className={`pressable w-full min-h-[46px] px-3.5 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 transition-all ${
+                    className={`pressable w-full min-h-[46px] px-3.5 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 ${
                       active
                         ? 'bg-[var(--accent-tint)] border border-[var(--accent-primary)] text-[var(--accent-text)]'
                         : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'

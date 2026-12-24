@@ -10,7 +10,7 @@ import { CertificateCelebration } from './components/CertificateCelebration';
 import { OfflineBanner, ScreenErrorBoundary } from './components/ScreenStates';
 import {
   COURSES,
-  DEFAULT_RECENT_SEARCHES,
+  OLD_SAMPLE_SEARCHES,
   normalizeCourseId,
   ORGANIZATIONS,
   PATHWAY_ROLES,
@@ -20,6 +20,7 @@ import {
   computeModuleProgressPct,
   filterOutSeededCerts,
   getStagesForCourse,
+  isComingSoon,
   isSchoolCourse,
 } from './config/learningConfig';
 import {
@@ -32,7 +33,7 @@ import {
   updateLearnerPrefs,
   useJourneyVersion,
 } from './data/journeyStore';
-import { getAllCourses, useCourseStoreVersion } from './data/courseStore';
+import { formatTotalDuration, getAllCourses, useCourseStoreVersion } from './data/courseStore';
 import { deleteThreadsForCourse, getThreads, isThreadAnswered, useQnaVersion } from './data/qnaStore';
 import { deleteForumsForCourse, getAllDiscussionTopics, topicNeedsAttention, useForumVersion } from './data/forumStore';
 import {
@@ -183,7 +184,6 @@ function AppShell() {
   const [activeTab, setActiveTab] = useState('catalog');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [hasUnreadNotif, setHasUnreadNotif] = useState(true);
   const [activitySeenAt, setActivitySeenAt] = useState(() => {
     try {
       return Number(localStorage.getItem(ACTIVITY_SEEN_KEY)) || 0;
@@ -309,9 +309,10 @@ function AppShell() {
   const certificates = learnerState.certificates || [];
   const lastSession = learnerState.lastSession || null;
 
-  const [recentSearches, setRecentSearches] = useState(() =>
-    readJson(RECENT_SEARCHES_STORAGE_KEY, DEFAULT_RECENT_SEARCHES)
-  );
+  const [recentSearches, setRecentSearches] = useState(() => {
+    const saved = readJson(RECENT_SEARCHES_STORAGE_KEY, []);
+    return String(saved) === String(OLD_SAMPLE_SEARCHES) ? [] : saved;
+  });
 
   const [courseRatings, setCourseRatings] = useState(() =>
     readJson(RATINGS_STORAGE_KEY, {})
@@ -342,13 +343,10 @@ function AppShell() {
   );
   const visibleEnrolledIds = isAuthenticated ? enrolledIds : [];
   const visibleCompletedNodeIds = isAuthenticated ? completedNodeIds : {};
-  const visibleStreak = isAuthenticated ? streak : 0;
+  // Older builds seeded a streak with no activity behind it.
+  const visibleStreak = isAuthenticated && learnerState.lastActivityDate ? streak : 0;
   const visibleCertificates = isAuthenticated ? certificates : [];
   const visibleLastSession = isAuthenticated ? lastSession : null;
-  const visibleCompletedChaptersCount = Object.values(visibleCompletedNodeIds).reduce(
-    (sum, list) => sum + (Array.isArray(list) ? list.length : 0),
-    0
-  );
 
   const instructorCourses = useMemo(
     () => (isInstructor ? getAllCourses().filter((c) => isCourseOwnedBy(c, user)) : []),
@@ -402,9 +400,7 @@ function AppShell() {
         : [],
     [instructorMode, instructorCourses, instructorRows, instructorThreads, instructorQnaThreads, t]
   );
-  const showUnreadDot = instructorMode
-    ? latestActivityTime(instructorActivity) > activitySeenAt
-    : hasUnreadNotif;
+  const showUnreadDot = instructorMode && latestActivityTime(instructorActivity) > activitySeenAt;
 
   const showNotice = (msg) => {
     setGlobalNotice(msg);
@@ -772,14 +768,11 @@ function AppShell() {
       ? {
           enrolledIds: loggedUser.defaultCourseId ? [loggedUser.defaultCourseId] : [],
           completedNodeIds: {},
-          streak: loggedUser.streak ?? 1,
+          streak: 0,
           certificates: [],
           lastSession: null,
         }
-      : {
-          ...EMPTY_LEARNER_STATE,
-          streak: loggedUser.streak ?? 1,
-        };
+      : EMPTY_LEARNER_STATE;
 
     // Merge guest preview progress non-destructively (keeps furthest progress per module & clears guest data)
     const { mergedCompletedNodeIds } = mergeGuestIntoUserJourney({
@@ -789,7 +782,7 @@ function AppShell() {
     });
 
     const pendingEnrollTarget =
-      action?.type === 'enroll-course'
+      action?.type === 'enroll-course' || action?.type === 'enroll-topic'
         ? COURSES.find((c) => c.id === action.courseId) || null
         : null;
     const isPendingPaidEnroll = Boolean(
@@ -799,9 +792,7 @@ function AppShell() {
     );
 
     const extraIds =
-      action?.type === 'enroll-topic'
-        ? [action.courseId]
-        : action?.type === 'enroll-course' && !isPendingPaidEnroll
+      pendingEnrollTarget && !isPendingPaidEnroll
         ? [action.courseId]
         : action?.type === 'enroll-track'
         ? action.courseIds
@@ -816,7 +807,7 @@ function AppShell() {
       : null;
 
     const nextTopicSession =
-      action?.type === 'enroll-topic'
+      action?.type === 'enroll-topic' && !isPendingPaidEnroll
         ? {
             courseId: action.courseId,
             nodeId: mergedCoursePos?.moduleId || action.nodeId,
@@ -832,7 +823,7 @@ function AppShell() {
       enrolledIds: Array.from(
         new Set([...extraIds, ...baseState.enrolledIds, ...defaultIds])
       ),
-      streak: baseState.streak || loggedUser.streak || 1,
+      streak: baseState.streak || 0,
       lastSession: nextTopicSession,
     });
 
@@ -851,7 +842,12 @@ function AppShell() {
           topicTitle: action.topicTitle || targetNode.label,
         });
       }
-      showNotice(t('toast.enrolledProgressSaved'));
+      // Paid: back to the lesson, where Enroll opens the payment page.
+      showNotice(
+        isPendingPaidEnroll
+          ? t('toast.welcomeBack', { name: loggedUser.name.split(' ')[0] })
+          : t('toast.enrolledProgressSaved')
+      );
     } else if (action?.type === 'enroll-course') {
       const target = pendingEnrollTarget;
       if (target && isPendingPaidEnroll) {
@@ -1023,7 +1019,6 @@ function AppShell() {
         ? 'Pelajar Sekolah · CoPED PULSE'
         : 'Enrolled Learner · UUM CoPED',
       defaultCourseId: null,
-      streak: 1,
     };
 
     setRegisteredAccounts((prev) => [newAccount, ...prev]);
@@ -1118,8 +1113,7 @@ function AppShell() {
         : isSchoolDomain
         ? 'KPM Learner · School Track'
         : 'Enrolled Learner · UUM CoPED',
-      defaultCourseId: isSchoolDomain ? null : 'web-25',
-      streak: 1,
+      defaultCourseId: null,
     };
 
     if (!existingAcc) {
@@ -1216,6 +1210,10 @@ function AppShell() {
       showNotice(t('toast.noModulesYet'));
       return;
     }
+    if (isComingSoon(course.id) && !visibleEnrolledIds.includes(course.id)) {
+      setIntroCourseId(course.id);
+      return;
+    }
     const resolvedStage = initialStage ?? node?.stage ?? 0;
     const topicTitle = customTopicTitle || node?.label || course.unitTitle;
 
@@ -1302,7 +1300,7 @@ function AppShell() {
     openLessonWithOptionalFtue(course, node, false, topic.stage, topic.title);
   };
 
-  const handleEnrollFromTopic = (course, node, currentStage) => {
+  const handleEnrollFromTopic = (course, node, currentStage, paymentInfo = null) => {
     const resolvedNodeId = node?.id || course.nodes[0].id;
     const topicTitle =
       activeLesson?.topicTitle || node?.label || course.unitTitle;
@@ -1318,6 +1316,7 @@ function AppShell() {
       return;
     }
 
+    if (paymentInfo) executeEnrolledCourse(course.id, paymentInfo);
     setLearnerState((prev) => ({
       ...prev,
       enrolledIds: prev.enrolledIds.includes(course.id)
@@ -1331,7 +1330,7 @@ function AppShell() {
         updatedAt: new Date().toISOString(),
       },
     }));
-    showNotice(t('toast.enrolledProgressSaved'));
+    if (!paymentInfo) showNotice(t('toast.enrolledProgressSaved'));
   };
 
   const closeFtue = () => {
@@ -1423,15 +1422,11 @@ function AppShell() {
       const todayKey = getLocalDateKey(0);
       const yesterdayKey = getLocalDateKey(-1);
       const prevDate = prev.lastActivityDate || null;
-      let nextStreak = prev.streak || 0;
+      let nextStreak = 1;
       if (prevDate === todayKey) {
         nextStreak = Math.max(1, prev.streak || 1);
       } else if (prevDate === yesterdayKey) {
         nextStreak = (prev.streak || 0) + 1;
-      } else if (!prevDate && (prev.streak || 0) > 0) {
-        nextStreak = prev.streak;
-      } else {
-        nextStreak = 1;
       }
 
       let nextCertificates = prev.certificates || [];
@@ -1750,8 +1745,6 @@ function AppShell() {
                     } catch {
                       /* storage unavailable */
                     }
-                  } else {
-                    setHasUnreadNotif(false);
                   }
                   setNotificationsOpen(true);
                 }}
@@ -1896,7 +1889,11 @@ function AppShell() {
                   isAuthenticated={isAuthenticated}
                   user={user}
                   streak={visibleStreak}
-                  completedChaptersCount={visibleCompletedChaptersCount}
+                  studyTime={formatTotalDuration(
+                    COURSES.flatMap((c) =>
+                      (c.syllabusModules || []).filter((m) => visibleCompletedNodeIds[c.id]?.includes(m.id))
+                    )
+                  )}
                   enrolledCount={visibleEnrolledIds.length}
                   certificates={visibleCertificates}
                   onOpenSignIn={() => openSignIn(null)}
@@ -1952,14 +1949,9 @@ function AppShell() {
                       <Bell size={18} weight="duotone" aria-hidden="true" />
                     </span>
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-display text-[13.5px] font-semibold text-[var(--text-primary)] truncate">
-                          {t(`notif.item${n}.title`)}
-                        </p>
-                        <span className="text-[11px] text-[var(--text-muted)] shrink-0">
-                          {t(`notif.item${n}.time`)}
-                        </span>
-                      </div>
+                      <p className="font-display text-[13.5px] font-semibold text-[var(--text-primary)]">
+                        {t(`notif.item${n}.title`)}
+                      </p>
                       <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
                         {t(`notif.item${n}.body`)}
                       </p>
@@ -2013,18 +2005,21 @@ function AppShell() {
                 course={enrollmentReceipt.course}
                 refCode={enrollmentReceipt.refCode}
                 paymentInfo={enrollmentReceipt.paymentInfo}
+                inLesson={Boolean(activeLesson)}
                 onStartLearning={() => {
                   const target = enrollmentReceipt.course;
                   setEnrollmentReceipt(null);
+                  if (activeLesson) return;
                   openLessonWithOptionalFtue(target, target.nodes[0], false, 0, target.nodes[0]?.label);
                 }}
                 onViewMyCourses={() => {
                   setEnrollmentReceipt(null);
+                  setActiveLesson(null);
                   setActiveTab('courses');
                 }}
                 onClose={() => {
                   setEnrollmentReceipt(null);
-                  setActiveTab('courses');
+                  if (!activeLesson) setActiveTab('courses');
                 }}
               />
             )}
@@ -2103,7 +2098,7 @@ function AppShell() {
                     // ignore
                   }
                   const targetCourse =
-                    COURSES.find((c) => c.id === visibleEnrolledIds[0]) || COURSES[0];
+                    COURSES.find((c) => c.id === visibleEnrolledIds[0]) || COURSES.find((c) => !isComingSoon(c.id));
                   openLessonWithOptionalFtue(targetCourse, targetCourse.nodes[0], true);
                 }}
                 onClearEnrollments={() => {

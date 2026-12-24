@@ -164,7 +164,11 @@ const EMAIL = 'test.learner@example.test';
         ws.addEventListener('message', onEv);
         send('Page.reload', { ignoreCache: true });
       });
-      await new Promise((r) => setTimeout(r, 550));
+      // The splash screen comes first; wait for the real tabs.
+      for (let i = 0; i < 50 && !(await evalJs(`Boolean(document.querySelector('[aria-label="Primary Navigation"]'))`)); i += 1) {
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      await new Promise((r) => setTimeout(r, 200));
     };
 
     await send('Emulation.setDeviceMetricsOverride', {
@@ -182,12 +186,16 @@ const EMAIL = 'test.learner@example.test';
         returnByValue: true,
       });
       if (res.exceptionDetails) {
-        throw new Error(res.exceptionDetails.text || JSON.stringify(res.exceptionDetails));
+        throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text || JSON.stringify(res.exceptionDetails));
       }
       return res.result?.value;
     };
 
-    await new Promise((r) => setTimeout(r, 600));
+    // Chrome can still be on about:blank here, where localStorage throws.
+    const pageReady = `location.port === '${port}' && document.readyState === 'complete'`;
+    for (let i = 0; i < 50 && !(await evalJs(pageReady)); i += 1) {
+      await new Promise((r) => setTimeout(r, 200));
+    }
 
     async function seedAndBoot({
       course,
@@ -286,9 +294,7 @@ const EMAIL = 'test.learner@example.test';
         })()`);
         await new Promise((r) => setTimeout(r, 350));
         await evalJs(`(() => {
-          Array.from(document.querySelectorAll('article[role="button"], div[role="button"], button')).find(
-            el => el.textContent && el.textContent.includes('Matematik Tahun 2 KSSR') && el.textContent.length < 300
-          )?.click();
+          Array.from(document.querySelectorAll('h4')).find(el => el.textContent.includes('Matematik Tahun 2 KSSR'))?.click();
         })()`);
       } else {
         await evalJs(`(() => {
@@ -301,7 +307,7 @@ const EMAIL = 'test.learner@example.test';
 
       if (clickTileText) {
         await evalJs(`(() => {
-          Array.from(document.querySelectorAll('button')).find(b => /Lihat semua topik/i.test(b.textContent))?.click();
+          Array.from(document.querySelectorAll('button')).find(b => /Show all topics|Lihat semua topik/i.test(b.textContent))?.click();
         })()`);
         await new Promise((r) => setTimeout(r, 300));
         await evalJs(`((txt) => {
@@ -309,7 +315,7 @@ const EMAIL = 'test.learner@example.test';
         })(${JSON.stringify(clickTileText)})`);
       } else {
         await evalJs(`(() => {
-          Array.from(document.querySelectorAll('button')).find(b => /Continue|Sambung|Uji Minda|Mula Belajar|Review|Semak/i.test(b.textContent))?.click();
+          Array.from(document.querySelectorAll('button')).find(b => /Continue|Sambung|Take quiz|Uji Minda|Start learning|Mula Belajar|Review|Semak/i.test(b.textContent))?.click();
         })()`);
       }
       await new Promise((r) => setTimeout(r, 450));
@@ -334,7 +340,7 @@ const EMAIL = 'test.learner@example.test';
       }
       if (shouldPass) {
         await evalJs(`(() => {
-          Array.from(document.querySelectorAll('button')).find(x => /View Certificate|Lihat Sijil|Complete|Selesai|Finish/i.test(x.textContent) && !x.disabled)?.click();
+          document.querySelector('[data-testid="lesson-primary-cta"]')?.click();
         })()`);
         await new Promise((r) => setTimeout(r, 450));
       }
@@ -516,7 +522,8 @@ const EMAIL = 'test.learner@example.test';
     // 13. Reopen and fail = no certificate
     await seedAndBoot({ course: web20, completedNodeIds: web20All, moduleScores: latihanScores, resumeModId: mLast, hasAssignment: false });
     const r13 = await takeWeb20FinalQuiz({ shouldPass: false, clickTileText: 'Unit 7 & 8', fromCompletedTab: true });
-    record('T13_LATIHAN_REOPEN_FAIL', r13.length === 0, `certs=${r13.length}`);
+    const r13Pct = await evalJs(`JSON.parse(localStorage.getItem('coped_pulse_journey_v1') || '{}')['user:${EMAIL}']?.courses?.['web-20']?.moduleScores?.['${mLast}']?.scorePct`);
+    record('T13_LATIHAN_REOPEN_FAIL', r13.length === 0 && r13Pct === 0, `score=${r13Pct}, certs=${r13.length}`);
 
     // 14. Modules completed out of order, Final Assessment passed = 1 certificate
     await seedAndBoot({ course: web20, completedNodeIds: [mLast, ...web20All.filter((id) => id !== mLast && id !== mMid)], moduleScores: {}, resumeModId: null, hasAssignment: false });
@@ -546,7 +553,7 @@ const EMAIL = 'test.learner@example.test';
       await new Promise((r) => setTimeout(r, 400));
     };
     await clickButton(`(el) => el.textContent.includes('Matematik Tahun 1 KSSR') && el.textContent.length < 240`);
-    await clickButton(`(el) => /Continue|Sambung|Uji Minda|Mula Belajar/i.test(el.textContent)`);
+    await clickButton(`(el) => /Continue|Sambung|Take quiz|Uji Minda|Start learning|Mula Belajar/i.test(el.textContent)`);
     await clickButton(`(el) => ['Uji', 'Quiz'].includes(el.textContent.trim())`);
     for (const q of unit1.quizzes) {
       await clickButton(`(el) => el.dataset.optionKey === '${q.correctKey}'`);
@@ -565,6 +572,21 @@ const EMAIL = 'test.learner@example.test';
     const r17 = await takeWeb20FinalQuiz({ shouldPass: true });
     const r17Closed = await evalJs(`!document.querySelector('[data-testid="lesson-primary-cta"]')`);
     record('T17_LAST_MODULE_ASG_PENDING', r17.length === 0 && r17Closed, `certs=${r17.length}, closed=${r17Closed}`);
+
+    // 18. A saved streak only shows when there is real activity behind it
+    const shownStreak = async (hasActivity) => {
+      await evalJs(`(() => {
+        const key = 'coped_pulse_learner_state_v2';
+        const s = { ...JSON.parse(localStorage.getItem(key)), streak: 5, lastActivityDate: '2026-12-22' };
+        if (!${hasActivity}) delete s.lastActivityDate;
+        localStorage.setItem(key, JSON.stringify(s));
+      })()`);
+      await waitLoadAndReact();
+      await clickButton(`(el) => ['Profile', 'Profil'].includes(el.textContent.trim())`);
+      return evalJs(`document.body.innerText.match(/(\\d+) (Days?|Hari)/)?.[1]`);
+    };
+    const r18 = [await shownStreak(false), await shownStreak(true)];
+    record('T18_STREAK_NEEDS_ACTIVITY', r18[0] === '0' && r18[1] === '5', JSON.stringify(r18));
 
     const failed = results.filter((r) => !r.pass);
     console.log(`\nSUMMARY: ${results.length - failed.length}/${results.length} PASSED`);

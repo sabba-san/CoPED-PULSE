@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from '@phosphor-icons/react';
 import { pushBackHandler } from '../utils/backStack';
+import { useI18n } from '../i18n/I18nContext';
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -13,6 +14,7 @@ export function BottomSheet({
   ariaLabel,
   children,
 }) {
+  const { t } = useI18n();
   const [rendered, setRendered] = useState(open);
   const [visible, setVisible] = useState(false);
   const sheetRef = useRef(null);
@@ -99,7 +101,7 @@ export function BottomSheet({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className={`fixed inset-0 bg-[#283044]/45 transition-opacity duration-200 ${
+        className={`fixed inset-0 bg-[#283044]/45 transition-opacity duration-200 motion-reduce:transition-none ${
           visible ? 'opacity-100' : 'opacity-0'
         }`}
       />
@@ -109,7 +111,7 @@ export function BottomSheet({
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel || title}
-        className={`relative z-10 w-full rounded-t-3xl bg-[var(--bg-surface)] px-5 pt-3 transition-transform duration-200 ease-out ${
+        className={`relative z-10 w-full rounded-t-3xl bg-[var(--bg-surface)] px-5 pt-3 transition-transform duration-200 ease-out motion-reduce:transition-none ${
           visible ? 'translate-y-0' : 'translate-y-full'
         }`}
         style={{
@@ -133,7 +135,7 @@ export function BottomSheet({
             ref={closeBtnRef}
             type="button"
             onClick={onClose}
-            aria-label={`Close ${title}`}
+            aria-label={t('common.close')}
             className="w-9 h-9 rounded-full bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center shrink-0 active:scale-95 transition-transform"
           >
             <X size={17} weight="bold" aria-hidden="true" />

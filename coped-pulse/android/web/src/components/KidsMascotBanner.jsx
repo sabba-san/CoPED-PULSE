@@ -10,6 +10,7 @@ import {
   Trophy,
 } from '@phosphor-icons/react';
 import { getCourseLevel } from '../config/learningConfig';
+import { localizeLength } from '../i18n/I18nContext';
 import { PulseOwieAvatar } from './PulseOwieAvatar';
 
 const KSSR_COURSE_IDS = new Set(['web-19', 'web-20', 'web-21']);
@@ -193,10 +194,21 @@ function useSpeechHelper(lang) {
   return { canSpeak, speaking, speak, stop };
 }
 
+function TopicGlyph({ label, fill, ink }) {
+  return (
+    <svg viewBox="0 0 56 56" className="w-12 h-12 shrink-0" aria-hidden="true">
+      <rect x="6" y="6" width="44" height="44" rx="12" fill={fill} />
+      <text x="28" y="34.5" textAnchor="middle" fontSize={label.length > 3 ? 15 : 19} fontWeight="700" fill={ink}>
+        {label}
+      </text>
+    </svg>
+  );
+}
+
 /**
  * Mini colorful topic illustration SVG for the 2-column School Mode topic tiles.
  */
-function TopicTileArt({ title = '', index = 0 }) {
+function TopicTileArt({ title = '' }) {
   const lower = String(title).toLowerCase();
   if (/pecahan|fraction|nisbah|peratus/.test(lower)) {
     return (
@@ -209,7 +221,7 @@ function TopicTileArt({ title = '', index = 0 }) {
       </svg>
     );
   }
-  if (/wang|rm|duit|money/.test(lower)) {
+  if (/wang|\brm|insurans|cukai/.test(lower)) {
     return (
       <svg viewBox="0 0 56 56" className="w-12 h-12 shrink-0" aria-hidden="true">
         <rect x="6" y="14" width="32" height="22" rx="5" fill="#60A5FA" stroke="#1D4ED8" strokeWidth="1.5" />
@@ -219,7 +231,27 @@ function TopicTileArt({ title = '', index = 0 }) {
       </svg>
     );
   }
-  if (/masa|waktu|ukuran|panjang|jisim|isipadu|bentuk|prisma|poligon|sudut|perimeter|luas|pythagoras/.test(lower)) {
+  if (/operasi (tambah|tolak)|tambah dan tolak|darab|bahagi/.test(lower)) {
+    return <TopicGlyph label={/darab|bahagi/.test(lower) ? '× ÷' : '+ −'} fill="#D1FAE5" ink="#065F46" />;
+  }
+  if (/\bmasa\b/.test(lower)) {
+    return (
+      <svg viewBox="0 0 56 56" className="w-12 h-12 shrink-0" aria-hidden="true">
+        <circle cx="28" cy="28" r="21" fill="#FEF3C7" stroke="#B45309" strokeWidth="2.5" />
+        <path d="M28 16 V28 L36 33" fill="none" stroke="#B45309" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (/\bdata\b|kebarangkalian/.test(lower) && !/bentuk/.test(lower)) {
+    return (
+      <svg viewBox="0 0 56 56" className="w-12 h-12 shrink-0" aria-hidden="true">
+        <rect x="9" y="28" width="10" height="18" rx="2.5" fill="#38BDF8" />
+        <rect x="23" y="12" width="10" height="34" rx="2.5" fill="#34D399" />
+        <rect x="37" y="21" width="10" height="25" rx="2.5" fill="#F59E0B" />
+      </svg>
+    );
+  }
+  if (/ukuran|panjang|jisim|bentuk|prisma|poligon|sudut|perimeter|luas|pythagoras|geometri|segi tiga|membulat|transformasi/.test(lower)) {
     return (
       <svg viewBox="0 0 56 56" className="w-12 h-12 shrink-0" aria-hidden="true">
         <polygon points="28,8 48,44 8,44" fill="#A78BFA" stroke="#6D28D9" strokeWidth="1.8" strokeLinejoin="round" />
@@ -236,17 +268,13 @@ function TopicTileArt({ title = '', index = 0 }) {
       </svg>
     );
   }
-  const palette = ['#38BDF8', '#34D399', '#FBBF24', '#A78BFA'];
-  const fill = palette[index % palette.length];
-  return (
-    <svg viewBox="0 0 56 56" className="w-12 h-12 shrink-0" aria-hidden="true">
-      <rect x="8" y="8" width="40" height="40" rx="12" fill={fill} opacity="0.22" />
-      <rect x="14" y="14" width="12" height="12" rx="3" fill={fill} />
-      <rect x="30" y="14" width="12" height="12" rx="3" fill="#F59E0B" />
-      <rect x="14" y="30" width="12" height="12" rx="3" fill="#10B981" />
-      <rect x="30" y="30" width="12" height="12" rx="3" fill="#6366F1" />
-    </svg>
-  );
+  if (/algebra|persamaan|linear|matriks|ubahan|surd/.test(lower)) {
+    return <TopicGlyph label="x = ?" fill="#EDE9FE" ink="#5B21B6" />;
+  }
+  if (/\bset\b|logik/.test(lower)) {
+    return <TopicGlyph label="{ }" fill="#EDE9FE" ink="#5B21B6" />;
+  }
+  return <TopicGlyph label="123" fill="#E0F2FE" ink="#075985" />;
 }
 
 /**
@@ -308,7 +336,7 @@ export function KidsConceptCourseHome({
         ]
       : [
           "Let's master KSSM Math step by step with Pulse & Owie!",
-          'Pick a topic below or tap Uji Minda to jump straight into a quiz.',
+          'Pick a topic below or tap Take quiz to jump straight into a quiz.',
         ];
   }, [isKids, lang]);
 
@@ -363,7 +391,7 @@ export function KidsConceptCourseHome({
       className="flex flex-col gap-4"
     >
       {/* 1. Top Animated Pulse & Owie Banner + Speech Bubble */}
-      <section data-testid="kids-mission-card" className="kids-bezel-shell">
+      <section data-testid="kids-mission-card" className="kids-card">
         <div
           role="button"
           tabIndex={0}
@@ -374,7 +402,7 @@ export function KidsConceptCourseHome({
               handleTapBanner();
             }
           }}
-          className="kids-bezel-core pressable p-3.5 flex items-center gap-3 cursor-pointer select-none"
+          className="pressable p-3.5 flex items-center gap-3 cursor-pointer select-none"
         >
           <PulseOwieAvatar mood={mood} size="lg" />
           <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-[var(--bg-subtle)] px-3 py-2.5">
@@ -391,7 +419,7 @@ export function KidsConceptCourseHome({
                 speak(currentGreeting);
                 setTimeout(() => setMood('idle'), 520);
               }}
-              aria-label={speaking ? 'Stop reading' : 'Listen'}
+              aria-label={lang === 'ms' ? (speaking ? 'Henti baca' : 'Dengar') : speaking ? 'Stop reading' : 'Listen'}
               data-testid="kids-tts-btn"
               className="pressable w-11 h-11 rounded-2xl bg-[var(--accent-tint)] text-[var(--accent-text)] flex items-center justify-center shrink-0"
             >
@@ -408,7 +436,7 @@ export function KidsConceptCourseHome({
       {/* 2. Course Title & Subtitle */}
       <div className="space-y-1 px-0.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent-text)] text-[11px] font-display font-semibold">
+          <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent-text)] text-[12px] font-display font-semibold">
             {course.badgeCode || course.level}
           </span>
           <span className="text-[12px] font-display font-semibold text-[var(--text-secondary)] tabular-nums">
@@ -419,7 +447,7 @@ export function KidsConceptCourseHome({
           {course.title}
         </h2>
         <p className="text-[12.5px] text-[var(--text-secondary)]">
-          {course.level} · {course.topic} · {course.duration}
+          {course.level} · {course.topic} · {localizeLength(course.duration, lang)}
         </p>
       </div>
 
@@ -435,7 +463,7 @@ export function KidsConceptCourseHome({
                 type="button"
                 data-testid={`topic-tile-${idx}`}
                 onClick={() => onSelectModule?.(idx)}
-                className={`pressable relative rounded-2xl bg-[var(--bg-surface)] p-3.5 text-center flex flex-col items-center gap-2 card-elevated transition-all ${
+                className={`pressable relative rounded-2xl bg-[var(--bg-surface)] p-3.5 text-center flex flex-col items-center gap-2 card-elevated ${
                   isCurrent
                     ? 'ring-2 ring-[var(--accent-primary)]'
                     : 'border border-[var(--border-hairline)]'
@@ -446,12 +474,12 @@ export function KidsConceptCourseHome({
                     <CheckCircle size={18} weight="fill" aria-hidden="true" />
                   </span>
                 )}
-                <TopicTileArt title={mod.title} index={idx} />
+                <TopicTileArt title={mod.title} />
                 <div className="space-y-0.5 min-w-0 w-full">
                   <p className="font-display text-[13px] font-bold text-[var(--text-primary)] line-clamp-2 leading-snug">
                     {mod.title}
                   </p>
-                  <p className="text-[11px] text-[var(--text-secondary)] truncate">
+                  <p className="text-[12px] text-[var(--text-secondary)] truncate">
                     {done
                       ? lang === 'ms'
                         ? 'Selesai'
@@ -481,7 +509,7 @@ export function KidsConceptCourseHome({
                 : 'Show fewer topics'
               : lang === 'ms'
               ? `Lihat semua topik (${modules.length})`
-              : `Lihat semua topik (${modules.length})`}
+              : `Show all topics (${modules.length})`}
           </button>
         )}
       </section>
@@ -499,9 +527,15 @@ export function KidsConceptCourseHome({
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             <span className="font-display text-[12px] font-bold text-[var(--warm-text)]">
-              {isKids ? 'Tahukah Anda?' : lang === 'ms' ? 'Tip Matematik' : 'Math Tip'}
+              {isKids
+                ? lang === 'ms'
+                  ? 'Tahukah Anda?'
+                  : 'Did you know?'
+                : lang === 'ms'
+                ? 'Tip Matematik'
+                : 'Math Tip'}
             </span>
-            <span className="text-[11px] font-medium text-[var(--warm-text)] opacity-80 tabular-nums">
+            <span className="text-[12px] font-medium text-[var(--warm-text)] opacity-80 tabular-nums">
               {factIdx + 1}/{facts.length}
             </span>
           </div>
@@ -531,9 +565,7 @@ export function KidsConceptCourseHome({
             return (
               <div
                 key={b.id}
-                className={`flex flex-col items-center text-center gap-1.5 transition-opacity ${
-                  b.unlocked ? 'opacity-100' : 'opacity-50'
-                }`}
+                className="flex flex-col items-center text-center gap-1.5"
               >
                 <span
                   className={`w-14 h-14 rounded-full border-2 flex items-center justify-center shadow-xs ${
@@ -544,10 +576,10 @@ export function KidsConceptCourseHome({
                 >
                   <Icon size={26} weight="fill" aria-hidden="true" />
                 </span>
-                <span className="font-display text-[11.5px] font-bold text-[var(--text-primary)] leading-tight">
+                <span className="font-display text-[12px] font-bold text-[var(--text-primary)] leading-tight">
                   {b.label}
                 </span>
-                <span className="text-[10.5px] text-[var(--text-secondary)] leading-tight">
+                <span className="text-[12px] text-[var(--text-secondary)] leading-tight">
                   {b.sub}
                 </span>
               </div>
@@ -565,9 +597,9 @@ export function KidsConceptCourseHome({
       >
         <span className="inline-flex items-center gap-2">
           <Info size={17} weight="duotone" className="text-[var(--accent-text)]" aria-hidden="true" />
-          <span>{lang === 'ms' ? 'Maklumat kursus' : 'Maklumat kursus · Course info'}</span>
+          <span>{lang === 'ms' ? 'Maklumat kursus' : 'Course info'}</span>
         </span>
-        <span className="text-[11.5px] text-[var(--text-secondary)]">
+        <span className="text-[12px] text-[var(--text-secondary)]">
           {isKids
             ? lang === 'ms'
               ? 'Tentang · Hasil · Ulasan'
@@ -650,7 +682,7 @@ export function KidsDialogueStage({ course, module, lang = 'en' }) {
   };
 
   return (
-    <section data-testid="kids-dialogue-stage" className="kids-bezel-shell">
+    <section data-testid="kids-dialogue-stage" className="kids-card">
       <div
         role="button"
         tabIndex={0}
@@ -662,7 +694,7 @@ export function KidsDialogueStage({ course, module, lang = 'en' }) {
           }
         }}
         data-testid="kids-dialogue-card"
-        className="kids-bezel-core pressable p-3.5 flex items-center gap-3 cursor-pointer select-none"
+        className="pressable p-3.5 flex items-center gap-3 cursor-pointer select-none"
       >
         <PulseOwieAvatar mood={mood} size="md" />
 
@@ -675,7 +707,7 @@ export function KidsDialogueStage({ course, module, lang = 'en' }) {
               {beats.map((_, i) => (
                 <span
                   key={i}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                  className={`h-1.5 rounded-full transition-colors ${
                     i === beatIdx ? 'w-4 bg-[var(--accent-primary)]' : 'w-1.5 bg-[var(--border-strong)]'
                   }`}
                 />
@@ -690,7 +722,7 @@ export function KidsDialogueStage({ course, module, lang = 'en' }) {
             {currentBeat.text}
           </p>
 
-          <span className="block text-[11px] font-medium text-[var(--text-muted)]">
+          <span className="block text-[12px] font-medium text-[var(--text-muted)]">
             {lang === 'ms' ? 'Ketik kad untuk teruskan' : 'Tap card for next'}
           </span>
         </div>
@@ -704,7 +736,7 @@ export function KidsDialogueStage({ course, module, lang = 'en' }) {
               speak(currentBeat.text);
               setTimeout(() => setMood('idle'), 500);
             }}
-            aria-label={speaking ? 'Stop reading' : 'Listen'}
+            aria-label={lang === 'ms' ? (speaking ? 'Henti baca' : 'Dengar') : speaking ? 'Stop reading' : 'Listen'}
             data-testid="kids-tts-btn"
             className="pressable w-11 h-11 rounded-2xl bg-[var(--accent-tint)] text-[var(--accent-text)] flex items-center justify-center shrink-0"
           >
@@ -763,15 +795,15 @@ export function KidsQuizHelperBar({
           : 'Practice complete! Pulse & Owie are proud of your effort.'
         : extraStar
         ? lang === 'ms'
-          ? '100% cubaan pertama! Kamu dapat Bintang Tambahan ⭐!'
-          : '100% on the first try! You earned an Extra Star ⭐!'
+          ? '100% cubaan pertama! Kamu dapat Bintang Tambahan!'
+          : '100% on the first try! You earned an Extra Star!'
         : lang === 'ms'
         ? 'Tahniah, lulus! Sedia untuk modul seterusnya?'
         : 'Well done, passed! Ready for the next module?'
       : mood === 'retry'
       ? lang === 'ms'
-        ? 'Hampir tepat. Soalan yang salah akan kembali — cuba lagi!'
-        : 'Almost there. Missed questions will return — try again!'
+        ? 'Hampir tepat. Soalan yang salah akan kembali. Cuba lagi!'
+        : 'Almost there. Missed questions will return. Try again!'
       : hintRevealed && hasConceptHint
       ? conceptHint
       : removeWrongUsed
@@ -789,8 +821,8 @@ export function KidsQuizHelperBar({
   };
 
   return (
-    <div data-testid="kids-quiz-helper" className="kids-bezel-shell">
-      <div className="kids-bezel-core p-3 space-y-2.5">
+    <div data-testid="kids-quiz-helper" className="rounded-2xl bg-[var(--bg-subtle)]">
+      <div className="p-3 space-y-2.5">
         <div
           role="button"
           tabIndex={0}
@@ -818,7 +850,7 @@ export function KidsQuizHelperBar({
             type="button"
             onClick={onRevealConceptHint}
             data-testid="quiz-concept-hint-btn"
-            className="pressable w-full h-11 px-4 rounded-xl bg-[var(--accent-tint)] text-[var(--accent-text)] font-display text-[13px] font-semibold inline-flex items-center justify-center gap-2"
+            className="pressable w-full h-11 px-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--accent-tint-border)] text-[var(--accent-text)] font-display text-[13px] font-semibold inline-flex items-center justify-center gap-2"
           >
             <Lightbulb size={17} weight="fill" aria-hidden="true" />
             <span>{lang === 'ms' ? 'Petunjuk Konsep' : 'Concept Hint'}</span>
@@ -835,7 +867,7 @@ export function KidsQuizHelperBar({
             className={`pressable w-full h-11 px-4 rounded-xl font-display text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors ${
               removeWrongUsed
                 ? 'bg-[var(--success-tint)] text-[var(--success-text)]'
-                : 'bg-[var(--accent-tint)] text-[var(--accent-text)] hover:bg-[var(--accent-primary)] hover:text-white'
+                : 'bg-[var(--bg-surface)] border border-[var(--accent-tint-border)] text-[var(--accent-text)]'
             }`}
           >
             {removeWrongUsed && <CheckCircle size={17} weight="fill" aria-hidden="true" />}
@@ -846,7 +878,7 @@ export function KidsQuizHelperBar({
                   : '1 wrong answer removed'
                 : lang === 'ms'
                 ? 'Buang 1 jawapan salah'
-                : 'Buang 1 jawapan salah'}
+                : 'Remove 1 wrong answer'}
             </span>
           </button>
         )}
@@ -911,7 +943,7 @@ export function KidsMiniBuddy({ course, mood = 'lesson', lang = 'en' }) {
         onClick={handleTap}
         aria-label={lang === 'ms' ? 'Dengar tip Pulse dan Owie' : 'Hear a tip from Pulse and Owie'}
         data-testid="kids-mini-buddy"
-        className="pointer-events-auto pressable w-14 h-14 rounded-full bg-[var(--bg-surface)] border-2 border-[var(--accent-primary)] shadow-lg flex items-center justify-center p-1"
+        className="pointer-events-auto pressable h-14 px-2.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-lg flex items-center justify-center"
       >
         <PulseOwieAvatar mood={avatarMood} size="sm" />
       </button>

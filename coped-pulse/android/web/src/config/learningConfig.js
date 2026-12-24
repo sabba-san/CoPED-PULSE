@@ -1,7 +1,19 @@
 // Central learning rules & domain classification for CoPED PULSE v2.9.6
 
-export const PASS_MARK = 80;
+export const PASS_MARK = 100;
 export const MIN_SCORED_QUESTIONS = 5;
+
+// Listed in the catalogue but closed to new learners until the real content arrives.
+const COMING_SOON_COURSE_IDS = new Set(['web-25']);
+
+export function isComingSoon(courseId) {
+  return COMING_SOON_COURSE_IDS.has(courseId);
+}
+
+export function coursePriceLabel(course, t) {
+  if (isComingSoon(course.id)) return t('common.comingSoon');
+  return course.billingType !== 'free' && Number(course.price || 0) > 0 ? `RM ${course.price}` : t('common.free');
+}
 
 const KIDS_COURSE_IDS = new Set(['web-19', 'web-20', 'web-21']);
 const TEEN_COURSE_IDS = new Set(['web-22', 'web-23', 'web-24']);
@@ -47,16 +59,16 @@ export function getSchoolCatalogGroup(course) {
 
 /**
  * Stage definitions by course level:
- * - kids (Tahun 1-3): Belajar -> Main -> Uji (3 stages; Notes & Paper-Scan hidden)
+ * - kids (Tahun 1-3): Learn -> Play -> Quiz (3 stages; Notes & Paper-Scan hidden)
  * - teen & professional: Concept -> Lab -> Notes -> Quiz (4 stages)
  */
 export function getStagesForCourse(course, lang = 'en', t = null) {
   const level = getCourseLevel(course);
   if (level === 'kids') {
     return [
-      { key: 0, id: 'concept', label: lang === 'ms' ? 'Belajar' : 'Belajar' },
-      { key: 1, id: 'lab', label: lang === 'ms' ? 'Main' : 'Main' },
-      { key: 3, id: 'quiz', label: lang === 'ms' ? 'Uji' : 'Uji' },
+      { key: 0, id: 'concept', label: lang === 'ms' ? 'Belajar' : 'Learn' },
+      { key: 1, id: 'lab', label: lang === 'ms' ? 'Main' : 'Play' },
+      { key: 3, id: 'quiz', label: lang === 'ms' ? 'Uji' : 'Quiz' },
     ];
   }
   return [

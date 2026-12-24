@@ -8,6 +8,8 @@ use Illuminate\Database\Seeder;
 
 class CourseSeeder extends Seeder
 {
+    public const CAPM_TITLE = 'Pengurusan Projek Profesional (CAPM® Exam Preparation)';
+
     public const KSSM_F1_TITLE = 'Matematik Tingkatan 1 KSSM: Nombor Nisbah, Ungkapan Algebra & Persamaan Linear';
 
     public const KSSM_F4_TITLE = 'Matematik Tingkatan 4 KSSM: Fungsi & Persamaan Kuadratik, Asas Nombor & Penaakulan Logik';
@@ -161,105 +163,32 @@ class CourseSeeder extends Seeder
         // -------------------------------------------------------------
         // 2. Pengurusan Projek Profesional (CAPM® Exam Preparation) - Flagship Certification
         // -------------------------------------------------------------
+        // Content lives in capm_curriculum.php, which also feeds the Android bundle.
+        $capm = self::capmCurriculum();
         $capmCourse = Course::updateOrCreate(
-            ['title' => 'Pengurusan Projek Profesional (CAPM® Exam Preparation)'],
+            ['title' => $capm['title']],
             [
-                'description' => 'Program persediaan pensijilan antarabangsa Certified Associate in Project Management (CAPM)® berpandukan PMBOK® Guide edisi terkini untuk pengurus projek dan pentadbir industri.',
+                'description' => $capm['description'],
                 'instructor_id' => $staffId,
                 'status' => 'published',
-                'academic_year' => '2026 / 2027 · Cohort 1',
+                'academic_year' => $capm['academic_year'],
                 'category_logo' => 'capm',
                 'billing_type' => 'subscription',
                 'price' => 199.00,
-                'cert_title' => 'CAPM® · Certified Associate in Project Management',
+                'cert_title' => $capm['cert_title'],
                 'cert_url' => 'https://www.pmi.org/certifications/certified-associate-capm',
-                'bundle_title' => 'PMI-CAPM® Complete Study Kit & Practice Exam Simulation Pack',
-                'bundle_url' => 'https://drive.google.com/drive/folders/coped-capm-study-kit-demo',
+                'bundle_title' => null,
+                'bundle_url' => null,
             ]
         );
-
-        $capm1 = $capmCourse->modules()->updateOrCreate(
-            ['course_id' => $capmCourse->id, 'order' => 1],
-            [
-                'title' => 'Modul 1: Kerangka Pengurusan Projek & Domain Prestasi PMBOK®',
-                'description' => 'Pengenalan kepada kitaran hayat projek, peranan pengurus projek, dan domain prestasi projek berpandukan standard global PMI.',
-                'content_type' => 'link',
-                'media_url' => 'https://www.youtube.com/watch?v=Wg7575ZVxxg',
-            ]
-        );
-        $capm1->lessons()->updateOrCreate(
-            ['module_id' => $capm1->id, 'order' => 1],
-            [
-                'title' => 'Subtopik 1.1: Asas Metodologi Projek & Kod Etika PMI',
-                'content_type' => 'link',
-                'content_url' => 'https://www.youtube.com/watch?v=Wg7575ZVxxg',
-            ]
-        );
-
-        $capm2 = $capmCourse->modules()->updateOrCreate(
-            ['course_id' => $capmCourse->id, 'order' => 2],
-            [
-                'title' => 'Modul 2: Pendekatan Pembangunan & Prinsip Agile/Hibrid',
-                'description' => 'Memahami perbezaan antara pendekatan prediktif (waterfall), adaptif (Agile, Scrum), dan hibrid dalam mengurus skop dan jadual projek.',
-                'content_type' => 'link',
-                'media_url' => 'https://www.youtube.com/watch?v=YP_ZcGdlbH0',
-            ]
-        );
-        $capm2->lessons()->updateOrCreate(
-            ['module_id' => $capm2->id, 'order' => 1],
-            [
-                'title' => 'Subtopik 2.1: Upacara Scrum & Peranan Product Owner / Scrum Master',
-                'content_type' => 'link',
-                'content_url' => 'https://www.youtube.com/watch?v=YP_ZcGdlbH0',
-            ]
-        );
-
-        $capm3 = $capmCourse->modules()->updateOrCreate(
-            ['course_id' => $capmCourse->id, 'order' => 3],
-            [
-                'title' => 'Modul 3: Pengurusan Risiko, Kualiti & Penyerahan Nilai Perniagaan',
-                'description' => 'Strategi pengenalpastian risiko awal, analisis impak kualitatif/kuantitatif, dan pengukuran pulangan nilai bagi pihak berkepentingan.',
-                'content_type' => 'link',
-                'media_url' => 'https://www.pmi.org/certifications/certified-associate-capm',
-            ]
-        );
-        $capm3->lessons()->updateOrCreate(
-            ['module_id' => $capm3->id, 'order' => 1],
-            [
-                'title' => 'Subtopik 3.1: Matriks Penilaian Risiko & Pelan Tindak Balas Mitigasi',
-                'content_type' => 'link',
-                'content_url' => 'https://www.pmi.org/certifications/certified-associate-capm',
-            ]
-        );
-
-        if ($capmCourse->assessments()->count() === 0) {
-            $capmCourse->assessments()->create([
-                'question' => 'Mengikut panduan PMBOK® terkini, apakah perbezaan utama antara pendekatan projek Prediktif (Predictive) dan Adaptif (Agile)?',
-                'option_a' => 'Pendekatan adaptif tidak memerlukan sebarang perancangan awal',
-                'option_b' => 'Pendekatan prediktif menetapkan skop, masa, dan kos di awal projek, manakala adaptif menyesuaikan skop secara berulang mengikut maklum balas pantas',
-                'option_c' => 'Pendekatan prediktif hanya digunakan untuk perisian komputer sahaja',
-                'option_d' => 'Pendekatan adaptif tidak membenarkan penglibatan pihak berkepentingan (stakeholders)',
-                'correct_option' => 'b',
-            ]);
-
-            $capmCourse->assessments()->create([
-                'question' => 'Dalam rangka kerja Scrum, siapakah individu yang bertanggungjawab memaksimumkan nilai produk dan menguruskan Product Backlog?',
-                'option_a' => 'Scrum Master',
-                'option_b' => 'Product Owner',
-                'option_c' => 'Pembangun Perisian (Developers)',
-                'option_d' => 'Pegawai Kewangan Syarikat',
-                'correct_option' => 'b',
-            ]);
-
-            $capmCourse->assessments()->create([
-                'question' => 'Apakah tujuan utama penyediaan Piagam Projek (Project Charter) pada fasa permulaan projek?',
-                'option_a' => 'Mengesahkan kelulusan bajet minit akhir secara tidak rasmi',
-                'option_b' => 'Memberi kuasa rasmi kepada Pengurus Projek untuk memulakan projek dan menggunakan sumber organisasi',
-                'option_c' => 'Menggantikan keperluan pelan pengurusan risiko',
-                'option_d' => 'Menetapkan tarikh cuti tahunan kakitangan',
-                'correct_option' => 'b',
-            ]);
+        foreach ($capm['chapters'] as $i => $chapter) {
+            $this->seedKssmChapter($capmCourse, $i + 1, $chapter, null);
         }
+        // Databases seeded before the real content arrived still hold the three placeholder questions.
+        if ($capmCourse->assessments()->whereNull('module_id')->where('question', 'like', 'Mengikut panduan PMBOK%')->exists()) {
+            $capmCourse->assessments()->whereNull('module_id')->delete();
+        }
+        $this->seedKssmFinal($capmCourse, $capm['final']);
 
         // -------------------------------------------------------------
         // 3. Intro to AI (The user's authored course)
@@ -955,32 +884,51 @@ class CourseSeeder extends Seeder
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public static function capmCurriculum(): array
+    {
+        return require __DIR__.'/capm_curriculum.php';
+    }
+
+    /**
      * Study notes for a whole chapter, shared by the website and the Android bundle.
      */
     public static function chapterNotes(array $chapter): string
     {
         $notes = $chapter['notes'] ?? array_merge(...array_column($chapter['lessons'], 1));
 
-        return "### Nota {$chapter['title']}\n\n- ".implode("\n- ", $notes);
+        $heading = ($chapter['lang'] ?? 'ms') === 'en' ? 'Key points' : "Nota {$chapter['title']}";
+
+        return "### {$heading}\n\n- ".implode("\n- ", $notes);
     }
 
     /**
-     * Lessons for a chapter: one per subtopic (the first carries the video), then the textbook reference.
+     * Lessons for a chapter: one per subtopic (the first carries the video, if any), then the textbook reference, if any.
      *
      * @return list<array{title: string, type: string, url: ?string, content: string}>
      */
-    public static function chapterLessons(int $order, array $chapter, string $pdf): array
+    public static function chapterLessons(int $order, array $chapter, ?string $pdf): array
     {
-        $video = 'https://www.youtube.com/watch?v='.$chapter['v'];
+        $video = self::chapterVideo($chapter);
+        $english = ($chapter['lang'] ?? 'ms') === 'en';
         $subtopics = $chapter['lessons'] ?? [[$chapter['sub'], $chapter['notes'], $chapter['example'] ?? []]];
 
         $lessons = [];
         foreach ($subtopics as $i => [$name, $notes, $example]) {
             $content = '- '.implode("\n- ", $notes);
             if ($example) {
-                $content .= "\n\n### Contoh\n\n".array_shift($example)."\n\n- ".implode("\n- ", $example);
+                $content .= "\n\n### ".($english ? 'Example' : 'Contoh')."\n\n".array_shift($example)."\n\n- ".implode("\n- ", $example);
             }
-            $lessons[] = ['title' => "Subtopik {$order}.".($i + 1).": {$name}", 'type' => $i === 0 ? 'video' : 'text', 'url' => $i === 0 ? $video : null, 'content' => $content];
+            $lessons[] = [
+                'title' => $english ? $name : "Subtopik {$order}.".($i + 1).": {$name}",
+                'type' => $i === 0 && $video ? 'video' : 'text',
+                'url' => $i === 0 ? $video : null,
+                'content' => $content,
+            ];
+        }
+        if ($pdf === null) {
+            return $lessons;
         }
         $unit = strtok($chapter['title'], ':-');
         $lessons[] = ['title' => "Subtopik {$order}.".(count($lessons) + 1).': Rujukan Buku Teks '.trim($unit).' (PDF)', 'type' => 'pdf', 'url' => $pdf, 'content' => 'Rujuk '.trim($unit).' dalam buku teks rasmi KPM.'];
@@ -988,20 +936,26 @@ class CourseSeeder extends Seeder
         return $lessons;
     }
 
+    public static function chapterVideo(array $chapter): ?string
+    {
+        return isset($chapter['v']) ? 'https://www.youtube.com/watch?v='.$chapter['v'] : null;
+    }
+
     /**
      * @param  bool  $matchByTitle  Find the module by title, for courses that gained units before their existing ones.
      */
-    private function seedKssmChapter(Course $course, int $order, array $chapter, string $pdf, bool $matchByTitle = false): void
+    private function seedKssmChapter(Course $course, int $order, array $chapter, ?string $pdf, bool $matchByTitle = false): void
     {
+        $seconds = ($chapter['minutes'] ?? 25) * 60;
         $module = $course->modules()->updateOrCreate(
             $matchByTitle ? ['title' => $chapter['title']] : ['order' => $order],
             [
                 'title' => $chapter['title'],
                 'order' => $order,
                 'description' => $chapter['sub'],
-                'duration' => 1500,
+                'duration' => $seconds,
                 'content_type' => 'link',
-                'media_url' => 'https://www.youtube.com/watch?v='.$chapter['v'],
+                'media_url' => self::chapterVideo($chapter),
                 'transcript' => self::chapterNotes($chapter),
             ] + (isset($chapter['modes']) ? ['interactive_modes' => $chapter['modes']] : [])
         );
@@ -1014,7 +968,7 @@ class CourseSeeder extends Seeder
                     'title' => $lesson['title'],
                     'content_type' => $lesson['type'],
                     'content_url' => $lesson['url'],
-                    'duration' => intdiv(1500, count($lessons)),
+                    'duration' => intdiv($seconds, count($lessons)),
                     'content' => "### {$lesson['title']}\n\n{$lesson['content']}",
                     'transcript' => $lesson['title'],
                 ]

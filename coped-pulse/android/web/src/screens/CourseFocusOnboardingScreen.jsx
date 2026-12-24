@@ -15,7 +15,7 @@ export function CourseFocusOnboardingScreen({
   onComplete,
   onSkip,
 }) {
-  const { t } = useI18n();
+  const { t, len } = useI18n();
   const [selectedIds, setSelectedIds] = useState(() =>
     Array.from(
       new Set(
@@ -113,7 +113,7 @@ export function CourseFocusOnboardingScreen({
                     role="checkbox"
                     aria-checked={selected}
                     onClick={() => toggleCourse(course.id)}
-                    className={`pressable w-full bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated flex items-center justify-between gap-3 text-left transition-all ${
+                    className={`pressable w-full bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated flex items-center justify-between gap-3 text-left ${
                       selected
                         ? 'ring-2 ring-[var(--accent-primary)]'
                         : 'border border-[var(--border-hairline)]/60'
@@ -134,7 +134,7 @@ export function CourseFocusOnboardingScreen({
                           {course.title}
                         </span>
                         <span className="text-[12.5px] text-[var(--text-secondary)] truncate">
-                          {course.level} · {course.duration} ·{' '}
+                          {course.level} · {len(course.duration)} ·{' '}
                           {isCommercial ? `RM ${course.price}` : t('common.free')}
                         </span>
                       </div>

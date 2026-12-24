@@ -607,8 +607,8 @@ export function SettingsModal({
             <div className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  { id: 'professional', label: 'Untuk kerja / universiti' },
-                  { id: 'school', label: 'Untuk sekolah' },
+                  { id: 'professional', label: lang === 'ms' ? 'Untuk kerja / universiti' : 'For work / university' },
+                  { id: 'school', label: lang === 'ms' ? 'Untuk sekolah' : 'For school' },
                 ].map((opt) => {
                   const active = (learnerPrefs?.track || 'professional') === opt.id;
                   return (
@@ -617,7 +617,7 @@ export function SettingsModal({
                       type="button"
                       data-testid={`settings-track-${opt.id}`}
                       onClick={() => onChangeLearnerPrefs({ track: opt.id, onboarded: true })}
-                      className={`pressable min-h-[44px] px-3 py-2 rounded-xl text-[12.5px] font-display font-semibold transition-all ${
+                      className={`pressable min-h-[44px] px-3 py-2 rounded-xl text-[12.5px] font-display font-semibold ${
                         active
                           ? 'bg-[var(--accent-primary)] text-white'
                           : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
@@ -643,7 +643,7 @@ export function SettingsModal({
                         type="button"
                         data-testid={`settings-level-${lvl.id}`}
                         onClick={() => onChangeLearnerPrefs({ schoolLevel: lvl.id, onboarded: true })}
-                        className={`pressable min-h-[40px] px-2 py-1.5 rounded-xl text-[12px] font-display font-semibold transition-all ${
+                        className={`pressable min-h-[40px] px-2 py-1.5 rounded-xl text-[12px] font-display font-semibold ${
                           active
                             ? 'bg-[var(--accent-tint)] border border-[var(--accent-primary)] text-[var(--accent-text)]'
                             : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]'

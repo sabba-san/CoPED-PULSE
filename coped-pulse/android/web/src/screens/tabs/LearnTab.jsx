@@ -22,6 +22,7 @@ import { CourseActionsMenu } from '../../components/CourseActionsMenu';
 import { getPlanarTokens } from '../../components/PlanarCourseCard';
 import { getRequiredAssignmentStatus, useAssignmentVersion } from '../../data/assignmentStore';
 import { COURSES } from '../../data/curriculum';
+import { coursePriceLabel } from '../../config/learningConfig';
 import { useI18n } from '../../i18n/I18nContext';
 
 function NodeKindIcon({ kind, completed }) {
@@ -93,7 +94,7 @@ export function LearnTab({
   onReplayTutorial,
   user = null,
 }) {
-  const { t } = useI18n();
+  const { t, len } = useI18n();
   const assignmentVersion = useAssignmentVersion();
   const learnerEmail = user?.email || readStoredEmail();
   const chaptersDone = (course) =>
@@ -183,7 +184,7 @@ export function LearnTab({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSubTab(tabItem.id)}
-                className={`flex-1 py-2 px-2 rounded-lg text-[12.5px] font-display text-center transition-all truncate ${
+                className={`flex-1 py-2 px-2 rounded-lg text-[12.5px] font-display text-center transition-colors truncate ${
                   active
                     ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
                     : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -268,7 +269,7 @@ export function LearnTab({
 
                   return (
                     <article
-                      className="animate-card-rise flex flex-col rounded-2xl p-5 card-elevated gap-4"
+                      className="flex flex-col rounded-2xl p-5 card-elevated gap-4"
                       style={{
                         backgroundColor: tok.bg,
                         border: `1px solid ${tok.border}`,
@@ -286,7 +287,7 @@ export function LearnTab({
                         </span>
                         <div className="flex items-center gap-1.5">
                           <span
-                            className="text-[12px] font-mono font-bold tabular-nums"
+                            className="text-[12px] font-display font-bold tabular-nums"
                             style={{ color: tok.text }}
                           >
                             {pct}%
@@ -330,9 +331,9 @@ export function LearnTab({
                         style={{ backgroundColor: tok.track }}
                       >
                         <div
-                          className="h-full rounded-full transition-all duration-500"
+                          className="w-full h-full rounded-full transition-transform duration-300 motion-reduce:transition-none"
                           style={{
-                            width: `${Math.max(pct, 6)}%`,
+                            transform: `translateX(${(pct > 0 ? Math.max(pct, 6) : 0) - 100}%)`,
                             backgroundColor: tok.accent,
                           }}
                         />
@@ -407,7 +408,7 @@ export function LearnTab({
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0">
                                 <span
-                                  className="text-[12px] font-mono font-bold tabular-nums"
+                                  className="text-[12px] font-display font-bold tabular-nums"
                                   style={{ color: tok.text }}
                                 >
                                   {pct}%
@@ -430,8 +431,8 @@ export function LearnTab({
                               style={{ backgroundColor: tok.track }}
                             >
                               <div
-                                className="h-full rounded-full transition-all duration-300"
-                                style={{ width: `${pct}%`, backgroundColor: tok.accent }}
+                                className="w-full h-full rounded-full transition-transform duration-300 motion-reduce:transition-none"
+                                style={{ transform: `translateX(${pct - 100}%)`, backgroundColor: tok.accent }}
                               />
                             </div>
 
@@ -507,7 +508,7 @@ export function LearnTab({
                                             <NodeKindIcon kind={node.kind} completed={completed} />
                                           </span>
                                           <div className="min-w-0">
-                                            <p className="font-mono text-[10.5px] text-[var(--text-muted)] tabular-nums">
+                                            <p className="font-display text-[10.5px] text-[var(--text-muted)] tabular-nums">
                                               {t('myCourses.stepLabel', { num: stepIdx + 1 })} · {node.duration}
                                             </p>
                                             <p className="font-display text-xs font-semibold text-[var(--text-primary)] truncate">
@@ -644,8 +645,6 @@ export function LearnTab({
             ) : (
               savedCourses.map((course) => {
                 const tok = getPlanarTokens(course.colorKey);
-                const isCommercial =
-                  course.billingType !== 'free' && Number(course.price || 0) > 0;
 
                 return (
                   <article
@@ -680,9 +679,9 @@ export function LearnTab({
                         {course.title}
                       </h4>
                       <p className="text-[12.5px] text-[var(--text-secondary)] truncate">
-                        {course.instructor} · {course.duration} ·{' '}
+                        {course.instructor} · {len(course.duration)} ·{' '}
                         <span className="font-semibold" style={{ color: tok.text }}>
-                          {isCommercial ? `RM ${course.price}` : t('common.free')}
+                          {coursePriceLabel(course, t)}
                         </span>
                       </p>
                     </div>

@@ -18,7 +18,6 @@ export const DEMO_ACCOUNTS = [
     role: 'learner',
     audience: 'school',
     defaultCourseId: 'web-22',
-    streak: 5,
   },
   {
     id: 't4',
@@ -31,7 +30,6 @@ export const DEMO_ACCOUNTS = [
     role: 'learner',
     audience: 'school',
     defaultCourseId: 'web-23',
-    streak: 4,
   },
   {
     id: 'ai',
@@ -44,7 +42,6 @@ export const DEMO_ACCOUNTS = [
     role: 'learner',
     audience: 'career',
     defaultCourseId: 'web-25',
-    streak: 7,
   },
   {
     id: 'capm',
@@ -57,7 +54,6 @@ export const DEMO_ACCOUNTS = [
     role: 'learner',
     audience: 'career',
     defaultCourseId: 'web-16',
-    streak: 6,
   },
   {
     id: 'instructor',
@@ -70,7 +66,6 @@ export const DEMO_ACCOUNTS = [
     role: 'instructor',
     audience: 'career',
     defaultCourseId: null,
-    streak: 0,
   },
 ];
 

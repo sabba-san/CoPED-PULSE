@@ -211,6 +211,33 @@ class NewCourseAssessmentTest extends TestCase
         $this->assertSame(5, $course->assessments()->whereNull('module_id')->count());
     }
 
+    public function test_seeding_replaces_the_capm_placeholder_and_keeps_later_final_question_edits(): void
+    {
+        $course = Course::factory()->create(['title' => CourseSeeder::CAPM_TITLE]);
+        $module = $course->modules()->create(['title' => 'Modul 1: Kerangka', 'order' => 1, 'content_type' => 'link', 'media_url' => 'https://example.com/old']);
+        $placeholder = $course->assessments()->create([
+            'question' => 'Mengikut panduan PMBOK® terkini, apakah perbezaan utama?',
+            'option_a' => 'A', 'option_b' => 'B', 'option_c' => 'C', 'option_d' => 'D', 'correct_option' => 'b',
+        ]);
+
+        $this->seed(CourseSeeder::class);
+
+        $this->assertSame(5, $course->modules()->count());
+        $this->assertStringStartsWith('Domain 1:', $module->fresh()->title);
+        $this->assertNull($module->fresh()->media_url);
+        $this->assertSame(10, $module->lessons()->count());
+        $this->assertModelMissing($placeholder);
+        $this->assertSame(10, $course->assessments()->whereNull('module_id')->count());
+        $this->assertSame(52, $course->assessments()->whereNotNull('module_id')->count());
+
+        $edited = $course->assessments()->whereNull('module_id')->first();
+        $edited->update(['question' => 'Edited by the instructor']);
+        $this->seed(CourseSeeder::class);
+
+        $this->assertSame('Edited by the instructor', $edited->fresh()->question);
+        $this->assertSame(10, $course->assessments()->whereNull('module_id')->count());
+    }
+
     public function test_seeded_tingkatan_5_courses_have_eight_chapters_with_quizzes(): void
     {
         $this->seed(CourseSeeder::class);

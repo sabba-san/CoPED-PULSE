@@ -29,7 +29,7 @@ export function LanguageToggle({ compact = false, onChangeNotice }) {
             type="button"
             aria-pressed={active}
             onClick={() => handleSelect(opt.id)}
-            className={`px-2.5 h-full rounded-[10px] font-mono text-[11px] font-bold tracking-wide transition-all ${
+            className={`px-2.5 h-full rounded-[10px] font-display text-[11px] font-bold transition-colors ${
               active
                 ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] card-elevated'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'

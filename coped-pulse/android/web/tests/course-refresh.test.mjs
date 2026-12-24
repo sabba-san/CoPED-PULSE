@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { fingerprint, moduleContent, refreshBundledContent } from '../src/data/courseRefresh.js';
+import { fingerprint, inferCategoryId, keepOwnLabel, moduleContent, refreshBundledContent } from '../src/data/courseRefresh.js';
 import { ADDED_COURSE_IDS, RETIRED_CONTENT } from '../src/data/retiredContent.js';
 
 const bundled = JSON.parse(fs.readFileSync(new URL('../src/data/webCourses.json', import.meta.url), 'utf8'));
@@ -54,7 +54,70 @@ test('modules an instructor edited, added or deleted stay that way', () => {
   });
 });
 
+test('a device on version 1 gets the CAPM content, and maths it already refreshed stays as it is', () => {
+  const placeholder = { ...shipped, id: 'm-capm-1' };
+  const { modules } = RETIRED_CONTENT['web-16'];
+  const real = modules['m-capm-1'];
+  modules['m-capm-1'] = fingerprint(moduleContent(placeholder));
+  try {
+    const maths = { id: 'web-19', syllabusModules: [find(bundled, 'web-19').syllabusModules[0]] };
+    const result = refreshBundledContent([{ id: 'web-16', syllabusModules: [placeholder] }, maths], bundled, 1);
+    const fresh = find(bundled, 'web-16').syllabusModules;
+    assert.deepEqual(find(result, 'web-16').syllabusModules[0], fresh[0]);
+    assert.ok(find(result, 'web-16').syllabusModules.some((m) => m.id === 'm-capm-5'));
+    assert.equal(find(result, 'web-19'), maths, 'units the instructor deleted stay deleted');
+    assert.equal(result.length, 2, 'courses the instructor deleted stay deleted');
+  } finally {
+    modules['m-capm-1'] = real;
+  }
+});
+
+test('every CAPM question is complete and its explanation matches the marked answer', () => {
+  const course = find(bundled, 'web-16');
+  const questions = [...course.syllabusModules.flatMap((m) => m.quizzes), ...course.finalAssessments];
+  for (const mod of course.syllabusModules) assert.ok(mod.quizzes.length >= 5, mod.id);
+  assert.ok(course.finalAssessments.length >= 5);
+  for (const q of questions) {
+    assert.ok(q.conceptHint, q.question);
+    for (const o of q.options) assert.equal(o.explanation.startsWith('Correct.'), o.key === q.correctKey, q.question);
+  }
+});
+
 test('courses with no retired content are untouched', () => {
-  const saved = [{ id: 'ins-1', syllabusModules: [] }, find(bundled, 'web-16')];
+  const saved = [{ id: 'ins-1', syllabusModules: [] }, find(bundled, 'web-25')];
   assert.deepEqual(refreshBundledContent(saved, bundled).slice(0, 2), saved);
+});
+
+test('a Tahun course saved with the general school label goes back to KSSR', () => {
+  const base = find(bundled, 'web-21');
+  const saved = {
+    ...base,
+    categoryId: 'school',
+    price: 20,
+    topic: 'KSSM Mathematics',
+    badgeCode: 'KSSM Mathematics',
+    subjectKey: 'linear',
+    colorKey: 'emerald',
+    keywords: 'tajuk guru kssm mathematics',
+  };
+  const fixed = keepOwnLabel(saved, base);
+  assert.equal(fixed.topic, 'KSSR Tahun 3');
+  assert.equal(fixed.badgeCode, 'KSSR THN 3');
+  assert.equal(fixed.colorKey, base.colorKey);
+  assert.equal(fixed.keywords, 'tajuk guru kssr tahun 3');
+  assert.equal(fixed.price, 20);
+});
+
+test('no bundled course changes when it is saved as shipped', () => {
+  for (const base of bundled) {
+    const saved = { ...base, categoryId: inferCategoryId(base) };
+    assert.deepEqual(keepOwnLabel(saved, base), saved, base.id);
+  }
+});
+
+test('a course moved to another category, or made by an instructor, keeps the chosen label', () => {
+  const moved = { id: 'web-21', categoryId: 'custom', topic: 'Kelab Matematik' };
+  assert.equal(keepOwnLabel(moved, find(bundled, 'web-21')), moved);
+  const own = { id: 'ins-1', categoryId: 'school', topic: 'KSSM Mathematics' };
+  assert.equal(keepOwnLabel(own, undefined), own);
 });

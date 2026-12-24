@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Rebuild the school courses in android/web/src/data/webCourses.json from the seeder curriculum files,
+ * Rebuild the CAPM and school courses in android/web/src/data/webCourses.json from the seeder curriculum files,
  * so the website and the app teach the same thing. Only courses with an 'app' key are written.
  * Existing lesson and question IDs are reused by position. Safe to run again.
  *
@@ -30,10 +30,11 @@ $newQuestion = $nextId('q');
 
 $questions = fn (array $defs, array $old): array => array_map(function (array $q, int $i) use ($old, $newQuestion): array {
     [$text, $options, $key] = $q;
+    $why = $q[4] ?? [];
     $entry = [
         'id' => $old[$i]['id'] ?? $newQuestion(),
         'question' => $text,
-        'options' => array_map(fn (string $k, string $t) => ['key' => $k, 'text' => $t], ['a', 'b', 'c', 'd'], $options),
+        'options' => array_map(fn (string $k, string $t, ?string $e) => ['key' => $k, 'text' => $t] + ($e ? ['explanation' => $e] : []), ['a', 'b', 'c', 'd'], $options, $why),
         'correctKey' => $key,
         'correctText' => $options[ord($key) - 97],
     ];
@@ -41,7 +42,7 @@ $questions = fn (array $defs, array $old): array => array_map(function (array $q
     return isset($q[3]) ? $entry + ['conceptHint' => $q[3]] : $entry;
 }, $defs, array_keys($defs));
 
-foreach (CourseSeeder::schoolCurriculum() as $def) {
+foreach ([CourseSeeder::capmCurriculum(), ...CourseSeeder::schoolCurriculum()] as $def) {
     if (! isset($def['app'])) {
         continue;
     }
@@ -55,15 +56,16 @@ foreach (CourseSeeder::schoolCurriculum() as $def) {
     foreach ($def['chapters'] as $i => $chapter) {
         $id = "m-{$chapter['id']}";
         $old = $oldModules[$id] ?? [];
-        $video = 'https://www.youtube.com/watch?v='.$chapter['v'];
-        $lessons = CourseSeeder::chapterLessons($i + 1, $chapter, $chapter['pdf'] ?? $def['pdf']);
+        $video = CourseSeeder::chapterVideo($chapter) ?? '';
+        $duration = isset($chapter['minutes']) ? $chapter['minutes'].' min' : ($old['duration'] ?? '25 min');
+        $lessons = CourseSeeder::chapterLessons($i + 1, $chapter, $chapter['pdf'] ?? $def['pdf'] ?? null);
         $modules[] = [
             'id' => $id,
-            'dbId' => $chapter['id'],
+            'dbId' => $chapter['dbId'] ?? $chapter['id'],
             'order' => $i + 1,
             'title' => $chapter['title'],
             'desc' => $chapter['sub'],
-            'duration' => $old['duration'] ?? '25 min',
+            'duration' => $duration,
             'lessonsCount' => count($lessons),
             'videoUrl' => $video,
             'mediaUrl' => $video,
@@ -76,11 +78,12 @@ foreach (CourseSeeder::schoolCurriculum() as $def) {
                 'contentUrl' => $lesson['type'] === 'pdf' ? '' : (string) $lesson['url'],
                 'bookRef' => $lesson['type'] === 'pdf' ? basename($lesson['url']) : '',
                 'content' => $lesson['content'],
-                'transcript' => $lesson['title'],
-                'duration' => $old['lessons'][$n]['duration'] ?? '8 min',
+                // Empty shows the module's key points under "transcript" instead of repeating the title.
+                'transcript' => ($chapter['lang'] ?? 'ms') === 'en' ? '' : $lesson['title'],
+                'duration' => isset($chapter['minutes']) ? max(1, intdiv($chapter['minutes'], count($lessons))).' min' : ($old['lessons'][$n]['duration'] ?? '8 min'),
             ], $lessons, array_keys($lessons)),
             'quizzes' => $questions($chapter['quiz'], $old['quizzes'] ?? []),
-        ];
+        ] + (($chapter['lang'] ?? 'ms') === 'en' ? ['takeaways' => str_replace('**', '', $chapter['notes'])] : []);
     }
 
     $titles = array_column($modules, 'title');
@@ -91,8 +94,8 @@ foreach (CourseSeeder::schoolCurriculum() as $def) {
         'academicYear' => $def['academic_year'],
         'certTitle' => $def['cert_title'],
         'shortDesc' => $def['description'],
-        'outcomes' => array_slice(array_column($modules, 'desc'), 0, 4),
-        'unitCode' => 'Modul 1 · '.($app['courseCode'] ?? $course['courseCode']),
+        'outcomes' => $def['outcomes'] ?? array_slice(array_column($modules, 'desc'), 0, 4),
+        'unitCode' => $app['unitCode'] ?? 'Modul 1 · '.($app['courseCode'] ?? $course['courseCode']),
         'unitTitle' => $titles[0],
         'syllabusModules' => $modules,
         'finalAssessments' => $questions($def['final'], $course['finalAssessments']),

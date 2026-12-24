@@ -54,7 +54,7 @@ export function AppTopBar({
   activeTab = 'catalog',
   user,
   isAuthenticated,
-  hasUnreadNotif = true,
+  hasUnreadNotif = false,
   onOpenNotifications,
   onOpenSettings,
 }) {

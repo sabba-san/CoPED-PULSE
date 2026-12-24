@@ -1,23 +1,23 @@
-import React, { useEffect, useState } from 'react';
-import { Star, Warning, X } from '@phosphor-icons/react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Star, Warning } from '@phosphor-icons/react';
+import { BottomSheet } from './BottomSheet';
 import { useI18n } from '../i18n/I18nContext';
 
-export function RateCourseModal({
-  course,
-  isEnrolled,
-  existingRating,
-  onSubmit,
-  onEnrollFirst,
-  onClose,
-}) {
+export function RateCourseModal({ onSubmit, onEnrollFirst, onClose, ...current }) {
   const { t } = useI18n();
+  // Keep the last course on screen while the sheet slides away.
+  const shown = useRef(current);
+  if (current.course) shown.current = current;
+  const { course, isEnrolled, existingRating } = shown.current;
   const [rating, setRating] = useState(existingRating?.rating || 0);
   const [review, setReview] = useState(existingRating?.review || '');
 
+  const isOpen = Boolean(current.course);
   useEffect(() => {
+    if (!isOpen) return;
     setRating(existingRating?.rating || 0);
     setReview(existingRating?.review || '');
-  }, [course?.id, existingRating]);
+  }, [isOpen, course?.id, existingRating]);
 
   if (!course) return null;
 
@@ -29,41 +29,13 @@ export function RateCourseModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 max-w-[430px] mx-auto bg-[#283044]/45 flex items-end justify-center"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('rate.title')}
-      onClick={onClose}
+    <BottomSheet
+      open={isOpen}
+      onClose={onClose}
+      title={existingRating ? t('rate.updateTitle') : t('rate.title')}
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full rounded-t-3xl bg-[var(--bg-surface)] px-5 pt-3 flex flex-col gap-4"
-        style={{
-          paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom, 1.5rem))',
-          boxShadow: 'var(--sheet-shadow)',
-        }}
-      >
-        <div className="w-10 h-1 rounded-full bg-[var(--border-strong)]/60 mx-auto" />
-
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex flex-col gap-0.5">
-            <h2 className="font-display text-[18px] font-bold text-[var(--text-primary)]">
-              {existingRating ? t('rate.updateTitle') : t('rate.title')}
-            </h2>
-            <p className="text-[13px] text-[var(--text-secondary)] truncate">
-              {course.title}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('common.close')}
-            className="w-9 h-9 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--text-muted)] shrink-0"
-          >
-            <X size={17} weight="bold" aria-hidden="true" />
-          </button>
-        </div>
+      <div className="flex flex-col gap-4">
+        <p className="text-[13px] text-[var(--text-secondary)] truncate">{course.title}</p>
 
         {!isEnrolled ? (
           <div className="rounded-2xl bg-[var(--bg-subtle)] p-4 space-y-3">
@@ -139,7 +111,7 @@ export function RateCourseModal({
           </form>
         )}
       </div>
-    </div>
+    </BottomSheet>
   );
 }
 
@@ -157,7 +129,7 @@ export function UnenrollConfirmModal({ course, onConfirm, onClose }) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm bg-[var(--bg-surface)] rounded-3xl p-5 shadow-2xl flex flex-col gap-4 text-center"
+        className="w-full max-w-sm bg-[var(--bg-surface)] rounded-3xl p-5 shadow-2xl flex flex-col gap-4 text-center animate-card-rise"
       >
         <div className="w-12 h-12 rounded-full bg-[var(--danger-tint)] text-[var(--danger)] flex items-center justify-center mx-auto">
           <Warning size={24} weight="fill" aria-hidden="true" />

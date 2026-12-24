@@ -14,20 +14,6 @@ export function CourseSpotlightBanner({ course, badgeText }) {
         backgroundColor: '#002870',
       }}
     >
-      {/* Subtle architectural grid lines + UUM Gold top trim */}
-      <div
-        className="pointer-events-none absolute top-0 inset-x-0 h-1"
-        style={{ backgroundColor: '#C59B27' }}
-      />
-      <div
-        className="pointer-events-none absolute inset-0 opacity-10"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
-          backgroundSize: '28px 28px',
-        }}
-      />
-
       {/* Top bar: Institutional pill + Course code */}
       <div className="relative z-10 flex items-center justify-between gap-2">
         {badgeText ? (
@@ -71,10 +57,6 @@ export function CourseTileThumb({ course }) {
         color: t.accent,
       }}
     >
-      <div
-        className="absolute top-0 inset-x-0 h-[3px]"
-        style={{ backgroundColor: t.accent }}
-      />
       <SubjectIcon subjectKey={course.subjectKey} size={22} weight="regular" className="relative z-10" />
     </div>
   );

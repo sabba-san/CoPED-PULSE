@@ -7,11 +7,12 @@ export function EnrollmentSuccessScreen({
   course,
   refCode,
   paymentInfo = null,
+  inLesson = false,
   onStartLearning,
   onViewMyCourses,
   onClose,
 }) {
-  const { t, lang } = useI18n();
+  const { t, lang, len } = useI18n();
   if (!course) return null;
 
   const tok = getPlanarTokens(course.colorKey);
@@ -59,7 +60,7 @@ export function EnrollmentSuccessScreen({
                 data-testid="receipt-demo-badge"
                 className="px-3 py-1 rounded-full bg-[var(--warm-tint)] border border-[var(--warm-border)] text-[var(--warm-text)] font-display text-[11.5px] font-bold tracking-wider uppercase"
               >
-                RESIT DEMO
+                {lang === 'ms' ? 'RESIT DEMO' : 'DEMO RECEIPT'}
               </span>
             )}
             <h1 className="font-display text-[22px] leading-7 font-bold tracking-tight text-[var(--text-primary)]">
@@ -101,7 +102,7 @@ export function EnrollmentSuccessScreen({
             <p className="text-[13px] text-[var(--text-secondary)]">
               {course.instructor} ·{' '}
               {t(modCount === 1 ? 'common.moduleSingle' : 'common.modules', { count: modCount })} ·{' '}
-              {course.duration}
+              {len(course.duration)}
             </p>
           </div>
 
@@ -152,7 +153,9 @@ export function EnrollmentSuccessScreen({
           onClick={onStartLearning}
           className="pressable w-full h-12 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[15px] font-semibold flex items-center justify-center gap-2"
         >
-          <span>{lang === 'ms' ? 'Mula Module 1' : 'Mula Module 1'}</span>
+          <span>
+            {inLesson ? t('myCourses.continueLearning') : lang === 'ms' ? 'Mula Modul 1' : 'Start Module 1'}
+          </span>
           <ArrowRight size={17} weight="bold" aria-hidden="true" />
         </button>
         <button

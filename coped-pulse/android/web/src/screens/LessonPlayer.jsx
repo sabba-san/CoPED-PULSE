@@ -57,6 +57,7 @@ import {
 } from '../components/KidsMascotBanner';
 import { extractYouTubeVideoId } from '../utils/youtube';
 import { pushBackHandler } from '../utils/backStack';
+import { CheckoutScreen } from '../components/CheckoutScreen';
 
 const NOTES_STORAGE_PREFIX = 'coped_pulse_notes_v3_';
 const BIT_VALUES = [16, 8, 4, 2, 1];
@@ -115,11 +116,11 @@ export function LessonPlayer({
   const [discussionOpen, setDiscussionOpen] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
   const [showCommercialConfirm, setShowCommercialConfirm] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
   const activeModule = modules[moduleIndex] || modules[0] || null;
   const moduleLessons = activeModule?.lessons || [];
-  // Stage 2 list: instructor-written takeaways, else the lesson titles
-  const takeawayItems = activeModule?.takeaways?.length ? activeModule.takeaways : moduleLessons.map((les) => les.title);
+  const takeawayItems = activeModule?.takeaways || [];
   const activeSubLesson = moduleLessons[lessonIndex] || moduleLessons[0] || null;
   useForumVersion();
   const moduleForums = course && activeModule ? getDiscussionForums(course.id, { moduleId: activeModule.id }) : [];
@@ -350,6 +351,10 @@ export function LessonPlayer({
     return true;
   };
   useEffect(() => pushBackHandler(() => stageBackRef.current()), []);
+  useEffect(
+    () => (isCheckoutOpen ? pushBackHandler(() => setIsCheckoutOpen(false)) : undefined),
+    [isCheckoutOpen]
+  );
 
   const selectChapter = (idx) => {
     const targetMod = modules[idx];
@@ -578,7 +583,6 @@ export function LessonPlayer({
     validStageKeys,
     modulePassed: isChapterCompleted,
   });
-  const progressWidth = `${progressPct}%`;
 
   const isCurrentLabSolved =
     (labKind === 'school' && solvedActivityModuleId === activeModule.id) ||
@@ -727,7 +731,7 @@ export function LessonPlayer({
   return (
     <div
       className={`fixed inset-0 z-40 max-w-[430px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col overflow-hidden ${
-        isKidsCourse ? 'theme-kids theme-kids-dots' : ''
+        isKidsCourse ? 'theme-kids' : ''
       }`}
     >
       {/* Contextual Top Bar */}
@@ -740,7 +744,7 @@ export function LessonPlayer({
             type="button"
             onClick={onClose}
             aria-label={t('common.back')}
-            className="pressable w-10 h-10 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] flex items-center justify-center text-[var(--text-primary)] shrink-0"
+            className="pressable w-11 h-11 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] flex items-center justify-center text-[var(--text-primary)] shrink-0"
           >
             <ArrowLeft size={19} weight="bold" aria-hidden="true" />
           </button>
@@ -756,7 +760,7 @@ export function LessonPlayer({
             </span>
             <span className="text-[11px] text-[var(--text-secondary)] truncate">
               {t('lesson.moduleSelect', { num: moduleIndex + 1, total: Math.max(1, modules.length) })} ·{' '}
-              {t('lesson.stageCounter', { current: stage + 1 })}
+              {t('lesson.stageCounter', { current: currentStagePos + 1, total: stageTabs.length })}
             </span>
           </button>
 
@@ -764,21 +768,21 @@ export function LessonPlayer({
             type="button"
             onClick={onReplayTutorial}
             aria-label={t('lesson.guideAria')}
-            className="pressable w-10 h-10 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] flex items-center justify-center text-[var(--accent-text)] shrink-0"
+            className="pressable w-11 h-11 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] flex items-center justify-center text-[var(--accent-text)] shrink-0"
           >
             <Question size={20} weight="bold" aria-hidden="true" />
           </button>
         </div>
 
         {/* Subtle Stage Progress Track — turns green ONLY when chapter/quiz is passed */}
-        <div className="w-full h-1 bg-[var(--bg-container)]" data-testid="lesson-progress-track">
+        <div className="w-full h-1 overflow-hidden bg-[var(--bg-container)]" data-testid="lesson-progress-track">
           <div
             data-testid="lesson-progress-bar"
             data-completed={isChapterCompleted ? 'true' : 'false'}
-            className={`h-full transition-all duration-300 ${
+            className={`w-full h-full transition-transform duration-300 motion-reduce:transition-none ${
               isChapterCompleted ? 'bg-[var(--success)]' : 'bg-[var(--accent-primary)]'
             }`}
-            style={{ width: progressWidth }}
+            style={{ transform: `translateX(${progressPct - 100}%)` }}
           />
         </div>
       </header>
@@ -886,7 +890,7 @@ export function LessonPlayer({
           />
         )}
 
-        {/* Stage Tab Switcher: 3 tabs (Belajar -> Main -> Uji) for Kids, 4 tabs for Pro/Teen */}
+        {/* Stage Tab Switcher: 3 tabs for Kids, 4 tabs for Pro/Teen */}
         {section === 'lesson' && (
         <nav
           aria-label="Lesson stages"
@@ -903,7 +907,7 @@ export function LessonPlayer({
                 type="button"
                 aria-selected={active}
                 onClick={() => updateStage(tab.key)}
-                className={`py-2 rounded-lg text-[12.5px] font-display text-center transition-all ${
+                className={`py-2 rounded-lg text-[12.5px] font-display text-center transition-colors ${
                   active
                     ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
                     : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -935,7 +939,7 @@ export function LessonPlayer({
                         setLessonIndex(idx);
                         setShowTranscript(false);
                       }}
-                      className={`pressable shrink-0 max-w-[230px] px-3.5 h-9 rounded-full font-display text-[12px] font-semibold truncate border transition-all ${
+                      className={`pressable shrink-0 max-w-[230px] px-3.5 h-9 rounded-full font-display text-[12px] font-semibold truncate border ${
                         active
                           ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]'
                           : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
@@ -1195,7 +1199,7 @@ print("Total =", total)`}
                 </div>
 
                 <div className="py-4 px-2 flex flex-col items-center">
-                  <div className="w-full max-w-[290px] transition-transform duration-300 ease-out" style={{ transform: `rotate(${balance.tilt}deg)` }}>
+                  <div className="w-full max-w-[290px] transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `rotate(${balance.tilt}deg)` }}>
                     <div className="grid grid-cols-2 gap-4 items-end px-2 pb-1">
                       <div className="min-h-[56px] rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-hairline)] p-2 flex flex-wrap items-center justify-center gap-1.5">
                         {Array.from({ length: balance.a }).map((_, idx) => (
@@ -1309,7 +1313,7 @@ print("Total =", total)`}
                         onClick={() =>
                           setBits((prev) => prev.map((b, i) => (i === idx ? (b ? 0 : 1) : b)))
                         }
-                        className={`pressable rounded-xl p-2.5 flex flex-col items-center gap-1 border transition-all ${
+                        className={`pressable rounded-xl p-2.5 flex flex-col items-center gap-1 border ${
                           on
                             ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]'
                             : 'bg-[var(--bg-subtle)] text-[var(--text-primary)] border-[var(--border-hairline)]'
@@ -1386,6 +1390,7 @@ print("Total =", total)`}
         {/* STAGE 2: NOTES & PAPER-SCAN (HIDDEN for Tahun 1-3 kids) */}
         {section === 'lesson' && stage === 2 && !isKidsOnly && (
           <section className="flex flex-col gap-4 animate-card-rise">
+            {takeawayItems.length > 0 && (
             <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
               <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
                 {t('lesson.keyTakeaways')}
@@ -1395,7 +1400,6 @@ print("Total =", total)`}
                 {activeModule?.desc || course.shortDesc}
               </p>
 
-              {takeawayItems.length > 0 && (
                 <ul className="flex flex-col gap-2">
                   {takeawayItems.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2 text-[13px] text-[var(--text-primary)]">
@@ -1404,8 +1408,8 @@ print("Total =", total)`}
                     </li>
                   ))}
                 </ul>
-              )}
             </article>
+            )}
 
             {/* Personal Notes & Paper-Scan Card */}
             <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3.5">
@@ -1524,7 +1528,7 @@ print("Total =", total)`}
                   <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--accent-text)] text-[11px] font-display font-semibold">
                     {t('lesson.finalAssessment')}
                   </span>
-                  <span className="text-[12px] font-mono font-medium text-[var(--text-secondary)] tabular-nums">
+                  <span className="text-[12px] font-display font-medium text-[var(--text-secondary)] tabular-nums">
                     {t('lesson.chaptersProgressPill', {
                       done: completedCount,
                       total: totalChapters,
@@ -1563,14 +1567,16 @@ print("Total =", total)`}
                     }`}
                   >
                     {isLatihan
-                      ? 'Latihan'
+                      ? lang === 'ms'
+                        ? 'Latihan'
+                        : 'Practice'
                       : isUsingFinalAssessments
                       ? t('lesson.finalAssessment')
                       : t('lesson.moduleQuiz')}
                   </span>
                   <span
                     data-testid="quiz-counter"
-                    className="text-[12px] font-mono font-medium text-[var(--text-secondary)] tabular-nums"
+                    className="text-[12px] font-display font-medium text-[var(--text-secondary)] tabular-nums"
                   >
                     {t('lesson.quizCounter', {
                       current: safeQuizIndex + 1,
@@ -1593,7 +1599,7 @@ print("Total =", total)`}
                           type="button"
                           data-testid={`quiz-dot-${idx}`}
                           onClick={() => setQuizIndex(idx)}
-                          className={`w-8 h-8 rounded-lg font-mono text-[11.5px] font-bold transition-all ${
+                          className={`w-8 h-8 rounded-lg font-display text-[11.5px] font-bold transition-colors ${
                             isRight
                               ? 'bg-[var(--success)] text-white'
                               : isWrong
@@ -1635,7 +1641,7 @@ print("Total =", total)`}
                           data-eliminated={isEliminated ? 'true' : 'false'}
                           data-option-key={opt.key}
                           onClick={() => handleSelectOption(currentQuiz.id, opt.key)}
-                          className={`pressable w-full min-h-[48px] p-3.5 rounded-xl flex items-center justify-between gap-2 text-left text-[13.5px] font-display transition-all ${
+                          className={`pressable w-full min-h-[48px] p-3.5 rounded-xl flex items-center justify-between gap-2 text-left text-[13.5px] font-display ${
                             showCorrectHighlight
                               ? 'bg-[var(--success-tint)] ring-2 ring-[var(--success)] font-semibold text-[var(--text-primary)]'
                               : showWrongHighlight
@@ -1951,7 +1957,7 @@ print("Total =", total)`}
                     selectChapter(idx);
                     setModuleDrawerOpen(false);
                   }}
-                  className={`pressable w-full p-3 rounded-xl flex items-center gap-3 text-left transition-all ${
+                  className={`pressable w-full p-3 rounded-xl flex items-center gap-3 text-left ${
                     active
                       ? 'bg-[var(--accent-tint)] ring-2 ring-[var(--accent-primary)]'
                       : isDone
@@ -1965,7 +1971,7 @@ print("Total =", total)`}
                     </span>
                   ) : (
                     <span
-                      className={`w-7 h-7 rounded-lg font-mono text-xs font-bold flex items-center justify-center shrink-0 ${
+                      className={`w-7 h-7 rounded-lg font-display text-xs font-bold flex items-center justify-center shrink-0 ${
                         active
                           ? 'bg-[var(--accent-primary)] text-white'
                           : 'bg-[var(--bg-surface)] text-[var(--accent-text)]'
@@ -2032,27 +2038,21 @@ print("Total =", total)`}
       </BottomSheet>
 
       {/* Paid Course Enroll Confirmation from Preview */}
-      {showCommercialConfirm && (
-        <div
-          className="fixed inset-0 z-50 max-w-[430px] mx-auto bg-[#283044]/45 flex items-end justify-center"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('enroll.confirmTitle')}
-          onClick={() => setShowCommercialConfirm(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full rounded-t-3xl bg-[var(--bg-surface)] px-5 pt-4 space-y-4"
-            style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom, 1.5rem))' }}
-          >
-            <div className="space-y-1">
-              <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-                {t('enroll.confirmTitle')}
-              </h2>
-              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                {course.title} · RM {course.price}
-              </p>
-            </div>
+      <BottomSheet
+        open={showCommercialConfirm}
+        onClose={() => setShowCommercialConfirm(false)}
+        title={t('enroll.confirmTitle')}
+      >
+          <div className="space-y-4">
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              {course.title} · RM {course.price}
+            </p>
+            <p
+              data-testid="enroll-demo-label"
+              className="text-center text-[12px] font-display font-semibold text-[var(--warm-text)]"
+            >
+              {t('checkout.demoNotice')}
+            </p>
             <div className="grid grid-cols-2 gap-2.5">
               <button type="button" onClick={() => setShowCommercialConfirm(false)} className="h-11 rounded-xl bg-[var(--bg-subtle)] font-display text-sm font-semibold text-[var(--text-primary)]">
                 {t('common.cancel')}
@@ -2061,7 +2061,7 @@ print("Total =", total)`}
                 type="button"
                 onClick={() => {
                   setShowCommercialConfirm(false);
-                  onEnrollFromTopic?.(course, activeModule || node, stage);
+                  setIsCheckoutOpen(true);
                 }}
                 className="h-11 rounded-xl bg-[var(--accent-primary)] font-display text-sm font-semibold text-white inline-flex items-center justify-center gap-1.5"
               >
@@ -2070,7 +2070,17 @@ print("Total =", total)`}
               </button>
             </div>
           </div>
-        </div>
+      </BottomSheet>
+
+      {isCheckoutOpen && (
+        <CheckoutScreen
+          course={course}
+          onClose={() => setIsCheckoutOpen(false)}
+          onConfirmPayment={(paymentInfo) => {
+            setIsCheckoutOpen(false);
+            onEnrollFromTopic?.(course, activeModule || node, stage, paymentInfo);
+          }}
+        />
       )}
 
       {/* Compact Animated Pulse & Owie Buddy on Lab & Notes in School Mode */}
@@ -2080,7 +2090,7 @@ print("Total =", total)`}
 
       {isKidsCourse && stage === 3 && quizSubmitted && isQuizPassed && isScoredQuiz && <Confetti />}
 
-      <SpotlightTutorial active={ftueActive} onNext={onFtueNext} onSkip={onFtueSkip} />
+      <SpotlightTutorial active={ftueActive} kids={isKidsOnly} onNext={onFtueNext} onSkip={onFtueSkip} />
     </div>
   );
 }

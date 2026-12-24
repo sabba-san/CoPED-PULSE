@@ -4,10 +4,21 @@ import { TRANSLATIONS } from './translations';
 const LANG_STORAGE_KEY = 'coped_pulse_lang_v2';
 const VALID_LANGS = new Set(['en', 'ms']);
 
+const LENGTH_WORDS = {
+  en: { jam: 'hrs', bab: 'chapters', modul: 'modules' },
+  ms: { hrs: 'jam', hr: 'jam' },
+};
+
+/** Course lengths are stored as text ("3.3 hrs", "13 Bab"), so swap the unit for the screen's language. */
+export function localizeLength(text, lang) {
+  return String(text ?? '').replace(/[a-z]+/gi, (word) => LENGTH_WORDS[lang]?.[word.toLowerCase()] ?? word);
+}
+
 const I18nContext = createContext({
   lang: 'en',
   setLang: () => {},
   t: (key) => key,
+  len: (text) => text,
 });
 
 export function I18nProvider({ children }) {
@@ -51,7 +62,9 @@ export function I18nProvider({ children }) {
     [lang]
   );
 
-  const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t]);
+  const len = useCallback((text) => localizeLength(text, lang), [lang]);
+
+  const value = useMemo(() => ({ lang, setLang, t, len }), [lang, setLang, t, len]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

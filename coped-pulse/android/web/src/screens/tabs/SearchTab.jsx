@@ -18,7 +18,9 @@ import {
   PATHWAY_ROLES,
   POPULAR_SEARCH_TERMS,
   SEARCHABLE_TOPICS,
+  localizeRole,
 } from '../../data/curriculum';
+import { coursePriceLabel, isComingSoon } from '../../config/learningConfig';
 import { useI18n } from '../../i18n/I18nContext';
 import { getCourseRatingStats } from './DiscoverTab';
 
@@ -42,7 +44,7 @@ export function SearchTab({
   onOpenTopic,
   onOpenPathway,
 }) {
-  const { t } = useI18n();
+  const { t, lang, len } = useI18n();
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState('all'); // 'all' | 'courses' | 'free' | 'pathways' | 'topics'
   const [sortMode, setSortMode] = useState('relevant');
@@ -78,14 +80,14 @@ export function SearchTab({
     if (!normalized) return [];
     return PATHWAY_ROLES.filter((role) => {
       const haystack =
-        `${role.title} ${role.summary} ${role.credentialLabel} ${role.keywords}`.toLowerCase();
+        `${role.title} ${role.summary} ${role.en.title} ${role.en.summary} ${role.credentialLabel} ${role.keywords}`.toLowerCase();
       return haystack.includes(normalized);
-    });
-  }, [normalized]);
+    }).map((role) => localizeRole(role, lang));
+  }, [normalized, lang]);
 
   const matchingTopics = useMemo(() => {
     if (!normalized) return [];
-    return SEARCHABLE_TOPICS.filter((topic) => topic.keywords.includes(normalized));
+    return SEARCHABLE_TOPICS.filter((topic) => !isComingSoon(topic.courseId) && topic.keywords.includes(normalized));
   }, [normalized]);
 
   const scopeTabs = [
@@ -140,7 +142,7 @@ export function SearchTab({
       <div className="flex flex-col w-full space-y-5">
         {/* Clean Search Input */}
         <form onSubmit={handleSubmit} className="w-full">
-          <div className="relative flex items-center w-full h-12 bg-[var(--bg-surface)] rounded-xl card-elevated border border-[var(--border-hairline)]/70 focus-within:ring-2 focus-within:ring-[var(--accent-primary)]/20 transition-all">
+          <div className="relative flex items-center w-full h-12 bg-[var(--bg-surface)] rounded-xl card-elevated border border-[var(--border-hairline)]/70 focus-within:ring-2 focus-within:ring-[var(--accent-primary)]/20 transition-colors">
             <MagnifyingGlass
               size={19}
               weight="bold"
@@ -258,7 +260,7 @@ export function SearchTab({
                     key={tab.id}
                     type="button"
                     onClick={() => setScope(tab.id)}
-                    className={`pressable px-4 h-9 rounded-full font-display text-[13px] font-medium shrink-0 transition-all ${
+                    className={`pressable px-4 h-9 rounded-full font-display text-[13px] font-medium shrink-0 ${
                       active
                         ? 'bg-[var(--accent-primary)] text-white'
                         : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border border-[var(--border-hairline)]/70'
@@ -326,8 +328,6 @@ export function SearchTab({
                   matchingCourses.map((course) => {
                     const tok = getPlanarTokens(course.colorKey);
                     const isEnrolled = enrolledIds.includes(course.id);
-                    const isCommercial =
-                      course.billingType !== 'free' && Number(course.price || 0) > 0;
                     const modCount = course.syllabusModules?.length || 3;
 
                     return (
@@ -368,15 +368,15 @@ export function SearchTab({
                             )}
                           </div>
                           <h3
-                            className="font-display text-[15px] font-semibold truncate"
+                            className="font-display text-[15px] leading-snug font-semibold line-clamp-2"
                             style={{ color: tok.title }}
                           >
                             {course.title}
                           </h3>
                           <p className="text-[12.5px] text-[var(--text-secondary)] truncate">
-                            {t(modCount === 1 ? 'common.moduleSingle' : 'common.modules', { count: modCount })} · {course.duration} ·{' '}
+                            {t(modCount === 1 ? 'common.moduleSingle' : 'common.modules', { count: modCount })} · {len(course.duration)} ·{' '}
                             <span className="font-semibold" style={{ color: tok.text }}>
-                              {isCommercial ? `RM ${course.price}` : t('common.free')}
+                              {coursePriceLabel(course, t)}
                             </span>
                           </p>
                         </div>

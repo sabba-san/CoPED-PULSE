@@ -61,7 +61,7 @@ export function SegmentedTabs({ items, value, onChange, ariaLabel }) {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.id)}
-            className={`flex-1 py-2 px-2 rounded-lg text-[12.5px] font-display text-center transition-all truncate ${
+            className={`flex-1 py-2 px-2 rounded-lg text-[12.5px] font-display text-center transition-colors truncate ${
               active
                 ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
                 : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'

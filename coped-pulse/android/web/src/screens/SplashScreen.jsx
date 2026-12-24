@@ -7,8 +7,8 @@ export function SplashScreen({ onComplete }) {
   const [fading, setFading] = useState(false);
 
   useEffect(() => {
-    const fadeTimer = setTimeout(() => setFading(true), 680);
-    const doneTimer = setTimeout(() => onComplete(), 900);
+    const fadeTimer = setTimeout(() => setFading(true), 300);
+    const doneTimer = setTimeout(() => onComplete(), 500);
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(doneTimer);
@@ -44,10 +44,6 @@ export function SplashScreen({ onComplete }) {
           <p className="text-[13px] leading-5 text-[var(--text-secondary)]">
             {t('brand.tagline')}
           </p>
-        </div>
-
-        <div className="w-32 h-1 rounded-full bg-[var(--bg-container)] overflow-hidden mt-2">
-          <div className="w-14 h-full rounded-full bg-[var(--accent-primary)] animate-loading-bar" />
         </div>
       </main>
 

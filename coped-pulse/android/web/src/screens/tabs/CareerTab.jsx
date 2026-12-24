@@ -10,7 +10,8 @@ import {
 } from '@phosphor-icons/react';
 import { getPlanarTokens } from '../../components/PlanarCourseCard';
 import { SubjectIcon } from '../../components/SubjectVisual';
-import { COURSES, PATHWAY_ROLES } from '../../data/curriculum';
+import { COURSES, PATHWAY_ROLES, localizeRole } from '../../data/curriculum';
+import { coursePriceLabel, isComingSoon } from '../../config/learningConfig';
 import { useI18n } from '../../i18n/I18nContext';
 
 function getRoleMeta(role) {
@@ -44,28 +45,29 @@ export function CareerTab({
   onEnrollTrack,
   onOpenCourseIntro,
 }) {
-  const { t } = useI18n();
+  const { t, lang, len } = useI18n();
   const [domainFilter, setDomainFilter] = useState('all');
+  const roles = useMemo(() => PATHWAY_ROLES.map((role) => localizeRole(role, lang)), [lang]);
 
   const activeRole = useMemo(
     () =>
       selectedPathwayId
-        ? PATHWAY_ROLES.find((role) => role.id === selectedPathwayId) || null
+        ? roles.find((role) => role.id === selectedPathwayId) || null
         : null,
-    [selectedPathwayId]
+    [roles, selectedPathwayId]
   );
 
   const spotlightRole = useMemo(
-    () => PATHWAY_ROLES.find((r) => r.id === 'role-project-capm') || PATHWAY_ROLES[0],
-    []
+    () => roles.find((r) => r.id === 'role-project-capm') || roles[0],
+    [roles]
   );
 
   const visibleRoles = useMemo(() => {
-    return PATHWAY_ROLES.filter((role) => {
+    return roles.filter((role) => {
       if (domainFilter === 'all') return true;
       return getRoleMeta(role).filter === domainFilter;
     });
-  }, [domainFilter]);
+  }, [roles, domainFilter]);
 
   const includedCourses = useMemo(
     () =>
@@ -91,6 +93,9 @@ export function CareerTab({
     Boolean(activeRole) &&
     isAuthenticated &&
     activeRole.courseIds.some((id) => enrolledIds.includes(id));
+
+  const openCourseIds = activeRole ? activeRole.courseIds.filter((id) => !isComingSoon(id)) : [];
+  const trackClosed = openCourseIds.length === 0 && !allEnrolled;
 
   const completedCoursesCount = isAuthenticated
     ? includedCourses.filter((c) => {
@@ -149,9 +154,9 @@ export function CareerTab({
                 <GraduationCap size={14} weight="duotone" aria-hidden="true" />
                 <span>{activeRole.credentialLabel}</span>
               </span>
-              <span className="inline-flex items-center gap-1 font-mono text-xs font-medium text-blue-100 tabular-nums shrink-0">
+              <span className="inline-flex items-center gap-1 font-display text-xs font-medium text-blue-100 tabular-nums shrink-0">
                 <Clock size={14} aria-hidden="true" />
-                <span>{activeRole.durationLabel}</span>
+                <span>{len(activeRole.durationLabel)}</span>
               </span>
             </div>
 
@@ -168,7 +173,7 @@ export function CareerTab({
               <div className="space-y-1.5 pt-1">
                 <div className="flex items-center justify-between text-xs tabular-nums">
                   <span className="text-blue-100 font-medium">{t('pathways.progress')}</span>
-                  <span className="font-mono font-bold text-white">
+                  <span className="font-display font-bold text-white">
                     {t('pathways.coursesCompleted', {
                       done: completedCoursesCount,
                       total: includedCourses.length,
@@ -177,8 +182,8 @@ export function CareerTab({
                 </div>
                 <div className="w-full h-1.5 rounded-full bg-white/25 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-white transition-all duration-300"
-                    style={{ width: `${Math.max(pct, 6)}%` }}
+                    className="w-full h-full rounded-full bg-white transition-transform duration-300 motion-reduce:transition-none"
+                    style={{ transform: `translateX(${(pct > 0 ? Math.max(pct, 6) : 0) - 100}%)` }}
                   />
                 </div>
               </div>
@@ -186,7 +191,8 @@ export function CareerTab({
 
             <button
               type="button"
-              onClick={() => onEnrollTrack(activeRole.courseIds)}
+              disabled={trackClosed}
+              onClick={() => onEnrollTrack(openCourseIds)}
               className="pressable w-full h-11 rounded-xl bg-white text-[#0037b0] font-display text-sm font-bold flex items-center justify-center gap-2"
             >
               {allEnrolled ? (
@@ -194,6 +200,8 @@ export function CareerTab({
                   <CheckCircle size={17} weight="fill" className="text-[#006948]" aria-hidden="true" />
                   <span>{t('pathways.openMyCourses')}</span>
                 </>
+              ) : trackClosed ? (
+                <span>{t('common.comingSoon')}</span>
               ) : (
                 <>
                   <Certificate size={17} weight="duotone" aria-hidden="true" />
@@ -238,8 +246,8 @@ export function CareerTab({
                     >
                       {starterCourse.title}
                     </p>
-                    <p className="font-mono text-[11px] text-[var(--text-secondary)] mt-0.5 tabular-nums">
-                      {starterCourse.courseCode} · {starterCourse.duration}
+                    <p className="font-display text-[11px] text-[var(--text-secondary)] mt-0.5 tabular-nums">
+                      {starterCourse.courseCode} · {len(starterCourse.duration)}
                     </p>
                   </div>
                 </div>
@@ -292,12 +300,12 @@ export function CareerTab({
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-[11px] font-semibold text-[var(--text-muted)] tabular-nums">
+                          <span className="font-display text-[11px] font-semibold text-[var(--text-muted)] tabular-nums">
                             {t('pathways.courseNumber', { num: idx + 1 })}
                           </span>
                           <span className="text-[11px] text-[var(--text-muted)]">·</span>
-                          <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                            {course.duration}
+                          <span className="font-display text-[11px] text-[var(--text-muted)]">
+                            {len(course.duration)}
                           </span>
                           {isCourseEnrolled && (
                             <span className="px-2 py-0.5 rounded-full bg-[var(--success-tint)] text-[var(--success-text)] text-[10px] font-display font-semibold">
@@ -312,8 +320,7 @@ export function CareerTab({
                           {course.title}
                         </p>
                         <p className="text-xs text-[var(--text-secondary)] mt-0.5 truncate">
-                          {course.institution} ·{' '}
-                          {course.billingType === 'free' ? t('common.free') : `RM ${course.price}`}
+                          {course.institution} · {coursePriceLabel(course, t)}
                         </p>
                       </div>
                     </div>
@@ -374,7 +381,7 @@ export function CareerTab({
         </div>
 
         {/* Minimal Spotlight Card */}
-        {spotlightRole && (domainFilter === 'all' || domainFilter === 'ai') && (
+        {spotlightRole && !spotlightRole.courseIds.every(isComingSoon) && (domainFilter === 'all' || domainFilter === 'ai') && (
           <section className="w-full">
             <div className="bg-[var(--bg-subtle)] rounded-2xl p-5 flex flex-col gap-3.5 border border-[var(--border-hairline)]/60">
               <span className="self-start px-2.5 py-0.5 rounded-full bg-[var(--bg-surface)] text-[var(--accent-text)] text-[11px] font-display font-semibold">
@@ -389,7 +396,7 @@ export function CareerTab({
                     spotlightRole.courseIds.length === 1 ? 'common.courseSingle' : 'common.courses',
                     { count: spotlightRole.courseIds.length }
                   )}{' '}
-                  · {spotlightRole.durationLabel} · {spotlightRole.credentialLabel}
+                  · {len(spotlightRole.durationLabel)} · {spotlightRole.credentialLabel}
                 </p>
               </div>
               <button
@@ -397,7 +404,9 @@ export function CareerTab({
                 onClick={() => openPathway(spotlightRole.id)}
                 className="pressable w-full h-11 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[13.5px] font-semibold flex items-center justify-center gap-1.5"
               >
-                <span>{t('pathways.startPathway')}</span>
+                <span>
+                  {t('pathways.startPathway')}
+                </span>
                 <ArrowRight size={16} weight="bold" aria-hidden="true" />
               </button>
             </div>
@@ -411,7 +420,7 @@ export function CareerTab({
           </h3>
 
           <div className="flex flex-col gap-3">
-            {visibleRoles.map((role, idx) => {
+            {visibleRoles.map((role) => {
               const meta = getRoleMeta(role);
               const tok = getPlanarTokens(meta.colorKey);
               return (
@@ -426,11 +435,10 @@ export function CareerTab({
                       openPathway(role.id);
                     }
                   }}
-                  className="animate-card-rise pressable w-full rounded-2xl p-4 card-elevated flex items-center justify-between gap-3 cursor-pointer select-none"
+                  className="pressable w-full rounded-2xl p-4 card-elevated flex items-center justify-between gap-3 cursor-pointer select-none"
                   style={{
                     backgroundColor: tok.bg,
                     border: `1px solid ${tok.border}`,
-                    animationDelay: `${Math.min(idx * 35, 180)}ms`,
                   }}
                 >
                   <div className="flex flex-col gap-1 min-w-0">
@@ -453,7 +461,8 @@ export function CareerTab({
                       {t(role.courseIds.length === 1 ? 'common.courseSingle' : 'common.courses', {
                         count: role.courseIds.length,
                       })}{' '}
-                      · {role.durationLabel}
+                      · {len(role.durationLabel)}
+                      {role.courseIds.every(isComingSoon) && ` · ${t('common.comingSoon')}`}
                     </p>
                   </div>
 

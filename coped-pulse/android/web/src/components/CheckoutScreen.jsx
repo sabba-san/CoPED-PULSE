@@ -187,7 +187,7 @@ export function CheckoutScreen({
                   onClick={handleSimulateFailure}
                   className="w-full px-3 py-2.5 rounded-lg text-left text-[12.5px] font-display font-semibold text-[var(--danger)] hover:bg-[var(--danger-tint)] transition-colors"
                 >
-                  Simulasi Gagal
+                  {lang === 'ms' ? 'Simulasi Gagal' : 'Simulate failure'}
                 </button>
               </div>
             )}
@@ -200,7 +200,7 @@ export function CheckoutScreen({
           className="px-4 py-2 bg-[var(--warm-tint)] border-t border-[var(--warm-border)] flex items-center justify-center gap-1.5 text-[12px] font-display font-bold text-[var(--warm-text)]"
         >
           <Info size={15} weight="fill" aria-hidden="true" />
-          <span>Demo: tiada bayaran sebenar</span>
+          <span>{t('checkout.demoNotice')}</span>
         </div>
       </header>
 
@@ -279,7 +279,7 @@ export function CheckoutScreen({
           <div role="radiogroup" aria-label={t('checkout.paymentMethod')} className="space-y-2.5">
             {/* 1. Debit / Credit Card (Mock UI — prefilled & READ-ONLY) */}
             <div
-              className={`rounded-2xl bg-[var(--bg-surface)] transition-all overflow-hidden ${
+              className={`rounded-2xl bg-[var(--bg-surface)] transition-colors overflow-hidden ${
                 selectedMethod === 'card'
                   ? 'border-2 border-[var(--accent-primary)] card-elevated'
                   : 'border border-[var(--border-hairline)]'
@@ -349,7 +349,7 @@ export function CheckoutScreen({
 
             {/* 2. FPX Demo (No real bank logos) */}
             <div
-              className={`rounded-2xl bg-[var(--bg-surface)] transition-all overflow-hidden ${
+              className={`rounded-2xl bg-[var(--bg-surface)] transition-colors overflow-hidden ${
                 selectedMethod === 'fpx'
                   ? 'border-2 border-[var(--accent-primary)] card-elevated'
                   : 'border border-[var(--border-hairline)]'
@@ -403,7 +403,7 @@ export function CheckoutScreen({
 
             {/* 3. DuitNow Demo (NO scannable QR code) */}
             <div
-              className={`rounded-2xl bg-[var(--bg-surface)] transition-all overflow-hidden ${
+              className={`rounded-2xl bg-[var(--bg-surface)] transition-colors overflow-hidden ${
                 selectedMethod === 'duitnow'
                   ? 'border-2 border-[var(--accent-primary)] card-elevated'
                   : 'border border-[var(--border-hairline)]'
@@ -445,7 +445,7 @@ export function CheckoutScreen({
 
             {/* 4. eWallet Demo (No real brand logos) */}
             <div
-              className={`rounded-2xl bg-[var(--bg-surface)] transition-all overflow-hidden ${
+              className={`rounded-2xl bg-[var(--bg-surface)] transition-colors overflow-hidden ${
                 selectedMethod === 'ewallet'
                   ? 'border-2 border-[var(--accent-primary)] card-elevated'
                   : 'border border-[var(--border-hairline)]'
@@ -510,7 +510,7 @@ export function CheckoutScreen({
             data-testid="checkout-bottom-demo-label"
             className="text-[12px] font-display font-semibold text-[var(--warm-text)]"
           >
-            Demo: tiada bayaran sebenar
+            {t('checkout.demoNotice')}
           </span>
           <span className="font-display text-[17px] font-bold text-[var(--text-primary)] tabular-nums">
             RM {finalAmountFormatted}

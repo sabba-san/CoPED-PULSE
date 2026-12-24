@@ -10,7 +10,6 @@ import {
   SealCheck,
   Star,
   TerminalWindow,
-  X,
 } from '@phosphor-icons/react';
 import { BottomSheet } from '../components/BottomSheet';
 import { CheckoutScreen } from '../components/CheckoutScreen';
@@ -21,13 +20,12 @@ import { getAnnouncementsForum } from '../data/forumStore';
 import { readReplies } from '../data/instructorData';
 import { formatShortDate } from './instructor/instructorUi';
 import { getPlanarTokens } from '../components/PlanarCourseCard';
-import { getCourseLevel } from '../config/learningConfig';
-import { PATHWAY_ROLES } from '../data/curriculum';
+import { getCourseLevel, isComingSoon } from '../config/learningConfig';
+import { PATHWAY_ROLES, localizeRole } from '../data/curriculum';
 import { useI18n } from '../i18n/I18nContext';
 import { getCourseRatingStats } from './tabs/DiscoverTab';
 import { KidsConceptCourseHome } from '../components/KidsMascotBanner';
 
-const TAB_ORDER = ['about', 'outcomes', 'modules', 'reviews', 'qna'];
 
 export function CourseIntroductionScreen({
   course,
@@ -50,7 +48,7 @@ export function CourseIntroductionScreen({
   user = null,
   onRequireSignIn,
 }) {
-  const { t, lang } = useI18n();
+  const { t, lang, len } = useI18n();
   const [activeSection, setActiveSection] = useState('about');
   const [courseInfoOpen, setCourseInfoOpen] = useState(false);
   const [expandedModuleIdx, setExpandedModuleIdx] = useState(0);
@@ -84,21 +82,17 @@ export function CourseIntroductionScreen({
         setCourseInfoOpen(false);
         return true;
       }
-      if (showEnrollConfirm) {
-        setShowEnrollConfirm(false);
-        return true;
-      }
       return false;
     };
     onRegisterBackHandler(handler);
     return () => onRegisterBackHandler(null);
-  }, [onRegisterBackHandler, isCheckoutOpen, courseInfoOpen, showEnrollConfirm]);
+  }, [onRegisterBackHandler, isCheckoutOpen, courseInfoOpen]);
 
   const relatedPathways = useMemo(() => {
     if (!course) return [];
     const matches = PATHWAY_ROLES.filter((r) => r.courseIds.includes(course.id));
-    return matches.length > 0 ? matches.slice(0, 3) : PATHWAY_ROLES.slice(0, 2);
-  }, [course]);
+    return (matches.length > 0 ? matches.slice(0, 3) : PATHWAY_ROLES.slice(0, 2)).map((r) => localizeRole(r, lang));
+  }, [course, lang]);
 
   if (!course) return null;
 
@@ -135,7 +129,7 @@ export function CourseIntroductionScreen({
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-    const order = isEnrolled ? [...TAB_ORDER, 'forum'] : TAB_ORDER;
+    const order = tabItems.map((tab) => tab.id);
     const idx = order.indexOf(activeSection);
     if (dx < 0 && idx < order.length - 1) {
       setActiveSection(order[idx + 1]);
@@ -181,11 +175,13 @@ export function CourseIntroductionScreen({
   const courseLevel = getCourseLevel(course); // 'kids' | 'teen' | 'professional'
   const isKidsCourse = courseLevel === 'kids' || courseLevel === 'teen';
   const hideQnaAndForum = courseLevel === 'kids';
+  const isClosed = isComingSoon(course.id) && !isEnrolled;
+  const showAccreditation = course.id !== 'web-16'; // CAPM: UUM Senate & MQA accreditation is not confirmed.
 
   const tabItems = [
     { id: 'about', label: t('detail.tabAbout') },
     { id: 'outcomes', label: t('detail.tabOutcomes') },
-    ...(!isKidsCourse ? [{ id: 'modules', label: t('detail.tabModules') }] : []),
+    ...(!isKidsCourse && !isClosed ? [{ id: 'modules', label: t('detail.tabModules') }] : []),
     { id: 'reviews', label: t('detail.tabReviews') },
     ...(!hideQnaAndForum ? [{ id: 'qna', label: t('detail.tabQna') }] : []),
     ...(!hideQnaAndForum && isEnrolled ? [{ id: 'forum', label: t('detail.tabForum') }] : []),
@@ -200,7 +196,7 @@ export function CourseIntroductionScreen({
   return (
     <div
       className={`fixed inset-0 z-40 max-w-[430px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col overflow-hidden ${
-        isKidsCourse ? 'theme-kids theme-kids-dots' : ''
+        isKidsCourse ? 'theme-kids' : ''
       }`}
     >
       {/* Minimal Contextual Top Bar */}
@@ -213,7 +209,7 @@ export function CourseIntroductionScreen({
             type="button"
             onClick={onBack}
             aria-label={t('common.back')}
-            className="pressable w-10 h-10 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] flex items-center justify-center text-[var(--text-primary)] shrink-0"
+            className="pressable w-11 h-11 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] flex items-center justify-center text-[var(--text-primary)] shrink-0"
           >
             <ArrowLeft size={19} weight="bold" aria-hidden="true" />
           </button>
@@ -227,7 +223,7 @@ export function CourseIntroductionScreen({
             onClick={() => onToggleSave?.(course.id)}
             aria-label={isSaved ? t('detail.bookmarkRemove') : t('detail.bookmarkAdd')}
             aria-pressed={isSaved}
-            className={`pressable w-10 h-10 rounded-xl flex items-center justify-center transition-colors shrink-0 ${
+            className={`pressable w-11 h-11 rounded-xl flex items-center justify-center transition-colors shrink-0 ${
               isSaved
                 ? 'bg-[var(--accent-tint)] text-[var(--accent-text)]'
                 : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-text)]'
@@ -297,7 +293,7 @@ export function CourseIntroductionScreen({
               {instructorInitials}
             </span>
             <span className="text-[13px] text-[var(--text-secondary)] truncate">
-              {course.instructor} · {course.duration}
+              {course.instructor} · {len(course.duration)}
             </span>
           </div>
         </section>
@@ -318,7 +314,7 @@ export function CourseIntroductionScreen({
                   if (tab.id === 'forum') setForumStartId(null);
                   setActiveSection(tab.id);
                 }}
-                className={`flex-1 min-w-0 px-0.5 truncate py-2 rounded-lg text-[12px] font-display text-center transition-all ${
+                className={`flex-1 min-w-0 px-0.5 truncate py-2 rounded-lg text-[12px] font-display text-center transition-colors ${
                   active
                     ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
                     : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -364,7 +360,7 @@ export function CourseIntroductionScreen({
               </ul>
             </section>
 
-            {/* Minimal 2x2 Details Grid */}
+            {/* Details Grid */}
             <section className="grid grid-cols-2 gap-3">
               <div className="bg-[var(--bg-surface)] rounded-2xl p-3.5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-0.5">
                 <span className="text-[12px] text-[var(--text-secondary)]">
@@ -379,10 +375,10 @@ export function CourseIntroductionScreen({
                   {t('detail.curriculum')}
                 </span>
                 <span className="text-[13.5px] font-display font-semibold text-[var(--text-primary)]">
-                  {t(modules.length === 1 ? 'common.moduleSingle' : 'common.modules', { count: modules.length })} · {course.duration}
+                  {t(modules.length === 1 ? 'common.moduleSingle' : 'common.modules', { count: modules.length })} · {len(course.duration)}
                 </span>
               </div>
-              <div className="bg-[var(--bg-surface)] rounded-2xl p-3.5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-0.5">
+              <div className={`bg-[var(--bg-surface)] rounded-2xl p-3.5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-0.5 ${showAccreditation ? '' : 'col-span-2'}`}>
                 <span className="text-[12px] text-[var(--text-secondary)]">
                   {t('detail.certificate')}
                 </span>
@@ -390,14 +386,16 @@ export function CourseIntroductionScreen({
                   {t('detail.certificateValue')}
                 </span>
               </div>
-              <div className="bg-[var(--bg-surface)] rounded-2xl p-3.5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-0.5">
-                <span className="text-[12px] text-[var(--text-secondary)]">
-                  {t('detail.accreditation')}
-                </span>
-                <span className="text-[13.5px] font-display font-semibold text-[var(--text-primary)]">
-                  {t('detail.accreditationValue')}
-                </span>
-              </div>
+              {showAccreditation && (
+                <div className="bg-[var(--bg-surface)] rounded-2xl p-3.5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-0.5">
+                  <span className="text-[12px] text-[var(--text-secondary)]">
+                    {t('detail.accreditation')}
+                  </span>
+                  <span className="text-[13.5px] font-display font-semibold text-[var(--text-primary)]">
+                    {t('detail.accreditationValue')}
+                  </span>
+                </div>
+              )}
             </section>
 
             {/* Instructor Card */}
@@ -444,7 +442,7 @@ export function CourseIntroductionScreen({
                   className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 space-y-2.5"
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="w-7 h-7 rounded-lg bg-[var(--bg-subtle)] text-[var(--accent-text)] flex items-center justify-center text-[12px] font-mono font-bold shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-[var(--bg-subtle)] text-[var(--accent-text)] flex items-center justify-center text-[12px] font-display font-bold shrink-0">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
                     <h4 className="font-display text-[15px] font-semibold text-[var(--text-primary)] leading-snug">
@@ -478,7 +476,7 @@ export function CourseIntroductionScreen({
                       {role.title}
                     </span>
                     <span className="text-[12px] text-[var(--text-secondary)]">
-                      {role.credentialLabel} · {role.durationLabel}
+                      {role.credentialLabel} · {len(role.durationLabel)}
                     </span>
                   </div>
                 ))}
@@ -486,17 +484,19 @@ export function CourseIntroductionScreen({
             </section>
 
             {/* Accreditation Note */}
-            <div className="bg-[var(--bg-subtle)] rounded-2xl p-4 flex items-center gap-3">
-              <SealCheck size={22} weight="fill" className="text-[var(--accent-text)] shrink-0" aria-hidden="true" />
-              <div className="flex flex-col">
-                <span className="text-[13px] font-display font-semibold text-[var(--text-primary)]">
-                  {t('detail.accreditationNoteTitle')}
-                </span>
-                <span className="text-[12px] text-[var(--text-secondary)]">
-                  {t('detail.accreditationNoteSub')}
-                </span>
+            {showAccreditation && (
+              <div className="bg-[var(--bg-subtle)] rounded-2xl p-4 flex items-center gap-3">
+                <SealCheck size={22} weight="fill" className="text-[var(--accent-text)] shrink-0" aria-hidden="true" />
+                <div className="flex flex-col">
+                  <span className="text-[13px] font-display font-semibold text-[var(--text-primary)]">
+                    {t('detail.accreditationNoteTitle')}
+                  </span>
+                  <span className="text-[12px] text-[var(--text-secondary)]">
+                    {t('detail.accreditationNoteSub')}
+                  </span>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
 
@@ -530,7 +530,7 @@ export function CourseIntroductionScreen({
                       className="w-full text-left p-4 flex items-center justify-between gap-3 hover:bg-[var(--bg-subtle)]/40 transition-colors"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-8 h-8 rounded-full bg-[var(--bg-subtle)] text-[var(--accent-text)] flex items-center justify-center font-mono font-bold text-[13px] shrink-0">
+                        <span className="w-8 h-8 rounded-full bg-[var(--bg-subtle)] text-[var(--accent-text)] flex items-center justify-center font-display font-bold text-[13px] shrink-0">
                           {idx + 1}
                         </span>
                         <div className="flex flex-col min-w-0">
@@ -625,7 +625,7 @@ export function CourseIntroductionScreen({
                   const w = stats.count ? (c / stats.count) * 100 : 0;
                   return (
                     <div key={starNum} className="flex items-center gap-2 text-[11px] tabular-nums">
-                      <span className="w-6 text-[var(--text-secondary)] font-mono">{starNum}★</span>
+                      <span className="w-6 text-[var(--text-secondary)] font-display">{starNum}★</span>
                       <div className="flex-1 h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
                         <div
                           className="h-full rounded-full bg-[var(--accent-primary)]"
@@ -794,7 +794,7 @@ export function CourseIntroductionScreen({
                       if (tab.id === 'forum') setForumStartId(null);
                       setActiveSection(tab.id);
                     }}
-                    className={`flex-1 min-w-0 px-1 truncate py-2 rounded-lg text-[12px] font-display text-center transition-all ${
+                    className={`flex-1 min-w-0 px-1 truncate py-2 rounded-lg text-[12px] font-display text-center transition-colors ${
                       active
                         ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
                         : 'text-[var(--text-muted)] font-medium'
@@ -810,7 +810,7 @@ export function CourseIntroductionScreen({
               <div className="space-y-3 text-[13px] text-[var(--text-secondary)] leading-relaxed">
                 <p>{course.shortDesc}</p>
                 <p className="text-[12px] font-medium text-[var(--text-primary)]">
-                  {course.instructor} · {course.institution} · {course.duration}
+                  {course.instructor} · {course.institution} · {len(course.duration)}
                 </p>
               </div>
             )}
@@ -887,7 +887,7 @@ export function CourseIntroductionScreen({
                     : 'Continue'
                   : lang === 'ms'
                   ? 'Mula Belajar'
-                  : 'Mula Belajar'}
+                  : 'Start learning'}
               </span>
               <ArrowRight size={16} weight="bold" aria-hidden="true" />
             </button>
@@ -901,8 +901,13 @@ export function CourseIntroductionScreen({
               }
               className="pressable h-12 px-4 rounded-full bg-[var(--accent-tint)] border border-[var(--accent-primary)] text-[var(--accent-text)] font-display text-[14px] font-semibold flex items-center justify-center gap-1.5"
             >
-              <span>{lang === 'ms' ? 'Uji Minda' : 'Uji Minda'}</span>
+              <span>{lang === 'ms' ? 'Uji Minda' : 'Take quiz'}</span>
             </button>
+          </div>
+        ) : isClosed ? (
+          <div className="h-12 flex flex-col items-center justify-center text-center">
+            <span className="font-display text-[15px] font-bold text-[var(--text-primary)]">{t('common.comingSoon')}</span>
+            <span className="text-[12.5px] text-[var(--text-secondary)]">{t('detail.comingSoonNote')}</span>
           </div>
         ) : (
         <div className="flex items-center justify-between gap-4">
@@ -938,42 +943,13 @@ export function CourseIntroductionScreen({
       </footer>
 
       {/* Enrollment Confirmation Bottom Sheet (Matches code_apk_21.md) */}
-      {showEnrollConfirm && (
-        <div
-          className="fixed inset-0 z-50 max-w-[430px] mx-auto bg-[#283044]/45 flex items-end justify-center"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('enroll.confirmTitle')}
-          onClick={() => setShowEnrollConfirm(false)}
-        >
-          <section
-            onClick={(e) => e.stopPropagation()}
-            className="w-full rounded-t-3xl bg-[var(--bg-surface)] px-5 pt-3 flex flex-col gap-5"
-            style={{
-              paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom, 1.5rem))',
-              boxShadow: 'var(--sheet-shadow)',
-            }}
-          >
-            <div className="w-10 h-1 rounded-full bg-[var(--border-strong)]/60 mx-auto" />
-
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <h2 className="font-display text-[18px] font-bold text-[var(--text-primary)]">
-                  {t('enroll.confirmTitle')}
-                </h2>
-                <p className="text-[13px] text-[var(--text-secondary)] truncate">
-                  {course.title}
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label={t('common.close')}
-                onClick={() => setShowEnrollConfirm(false)}
-                className="w-9 h-9 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--text-muted)] shrink-0"
-              >
-                <X size={17} weight="bold" aria-hidden="true" />
-              </button>
-            </div>
+      <BottomSheet
+        open={showEnrollConfirm}
+        onClose={() => setShowEnrollConfirm(false)}
+        title={t('enroll.confirmTitle')}
+      >
+          <div className="flex flex-col gap-5">
+            <p className="text-[13px] text-[var(--text-secondary)] truncate">{course.title}</p>
 
             <div className="bg-[var(--bg-subtle)] rounded-2xl p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between">
@@ -1004,6 +980,14 @@ export function CourseIntroductionScreen({
             </div>
 
             <div className="flex flex-col gap-2.5">
+              {isCommercial && (
+                <p
+                  data-testid="enroll-demo-label"
+                  className="text-center text-[12px] font-display font-semibold text-[var(--warm-text)]"
+                >
+                  {t('checkout.demoNotice')}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -1031,9 +1015,8 @@ export function CourseIntroductionScreen({
                 {t('common.cancel')}
               </button>
             </div>
-          </section>
-        </div>
-      )}
+          </div>
+      </BottomSheet>
 
       {/* Full-Screen Payment Checkout Overlay (Paid Courses) */}
       {isCheckoutOpen && (

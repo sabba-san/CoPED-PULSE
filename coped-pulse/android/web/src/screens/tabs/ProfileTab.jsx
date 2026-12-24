@@ -34,7 +34,7 @@ export function ProfileTab({
   isAuthenticated = false,
   user = null,
   streak = 0,
-  completedChaptersCount = 0,
+  studyTime = '0 min',
   enrolledCount = 0,
   certificates = [],
   onOpenSignIn,
@@ -49,7 +49,7 @@ export function ProfileTab({
   previewCertCourseId = null,
   onPreviewCertShown,
 }) {
-  const { t } = useI18n();
+  const { t, len } = useI18n();
   const [previewCert, setPreviewCert] = useState(null);
 
   // Opened from the "course completed" sheet: show that certificate straight away.
@@ -234,8 +234,6 @@ export function ProfileTab({
     }
   };
 
-  const studyHours = Math.max(0, completedChaptersCount * 2);
-
   return (
     <div
       className="h-full overflow-y-auto scroll-contain no-scrollbar px-4 bg-[var(--bg-canvas)]"
@@ -392,7 +390,7 @@ export function ProfileTab({
               </div>
               <div className="bg-[var(--bg-surface)] rounded-2xl p-3.5 flex flex-col items-center text-center card-elevated border border-[var(--border-hairline)]/60">
                 <span className="font-display text-[17px] font-bold text-[var(--text-primary)]">
-                  {t('common.hours', { count: studyHours })}
+                  {len(studyTime)}
                 </span>
                 <span className="text-[12.5px] text-[var(--text-secondary)]">
                   {t('profile.statHours')}

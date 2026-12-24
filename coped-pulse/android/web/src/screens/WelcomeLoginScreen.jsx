@@ -15,6 +15,10 @@ import { LanguageToggle } from '../components/LanguageToggle';
 import { DEMO_ACCOUNTS, DEMO_MODE, DEMO_PASSWORD, isInstructorRole } from '../data/demoAccounts';
 import { useI18n } from '../i18n/I18nContext';
 
+// Temporary support contact for the demo.
+const SUPPORT_EMAIL = 'abbasabudzarr@gmail.com';
+const SUPPORT_PHONE = '0123456789';
+
 const MIN_PASSWORD_LENGTH = 6;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -72,7 +76,7 @@ export function WelcomeLoginScreen({
         (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA') &&
         scrollRegionRef.current?.contains(active)
       ) {
-        active.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        active.scrollIntoView({ block: 'center' });
       }
     };
 
@@ -83,7 +87,7 @@ export function WelcomeLoginScreen({
   const handleFieldFocus = (event) => {
     const el = event.currentTarget;
     setTimeout(() => {
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el.scrollIntoView({ block: 'center' });
     }, 120);
   };
 
@@ -303,7 +307,7 @@ export function WelcomeLoginScreen({
               role="tab"
               aria-selected={tab === 'login'}
               onClick={() => handleSwitchTab('login')}
-              className={`py-2.5 rounded-lg text-[13px] font-display transition-all ${
+              className={`py-2.5 rounded-lg text-[13px] font-display transition-colors ${
                 tab === 'login'
                   ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
                   : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -316,7 +320,7 @@ export function WelcomeLoginScreen({
               role="tab"
               aria-selected={tab === 'register'}
               onClick={() => handleSwitchTab('register')}
-              className={`py-2.5 rounded-lg text-[13px] font-display transition-all ${
+              className={`py-2.5 rounded-lg text-[13px] font-display transition-colors ${
                 tab === 'register'
                   ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
                   : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -393,7 +397,7 @@ export function WelcomeLoginScreen({
                       if (loginErrors.email || loginErrors.form) setLoginErrors({});
                     }}
                     placeholder={t('auth.emailPlaceholder')}
-                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-all"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-colors"
                   />
                   {loginErrors.email && (
                     <p role="alert" className="text-xs font-semibold text-[var(--danger)]">
@@ -427,7 +431,7 @@ export function WelcomeLoginScreen({
                         if (loginErrors.password || loginErrors.form) setLoginErrors({});
                       }}
                       placeholder={t('auth.passwordPlaceholder')}
-                      className="w-full h-11 pl-3.5 pr-11 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-all"
+                      className="w-full h-11 pl-3.5 pr-11 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-colors"
                     />
                     <button
                       type="button"
@@ -446,12 +450,22 @@ export function WelcomeLoginScreen({
                 </div>
 
                 {loginStatus && (
-                  <p
+                  <div
                     role="status"
                     className="px-3 py-2.5 rounded-xl bg-[var(--bg-subtle)] text-xs font-medium text-[var(--accent-text)] leading-relaxed"
                   >
                     {loginStatus}
-                  </p>
+                    {loginStatus === t('auth.forgotNotice') && (
+                      <span className="flex flex-col">
+                        <a href={`mailto:${SUPPORT_EMAIL}`} className="py-3 underline font-semibold">
+                          {SUPPORT_EMAIL}
+                        </a>
+                        <a href={`tel:${SUPPORT_PHONE}`} className="py-3 underline font-semibold">
+                          {SUPPORT_PHONE}
+                        </a>
+                      </span>
+                    )}
+                  </div>
                 )}
 
                 {loginErrors.form && (
@@ -533,7 +547,7 @@ export function WelcomeLoginScreen({
                       }
                     }}
                     placeholder={t('auth.fullNamePlaceholder')}
-                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-all"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-colors"
                   />
                   {signupErrors.name && (
                     <p role="alert" className="text-xs font-semibold text-[var(--danger)]">
@@ -572,7 +586,7 @@ export function WelcomeLoginScreen({
                           : 'parent@example.com'
                         : t('auth.emailPlaceholder')
                     }
-                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-all"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-colors"
                   />
                   {isKidsTrack && (
                     <p
@@ -609,7 +623,7 @@ export function WelcomeLoginScreen({
                         }
                       }}
                       placeholder={t('auth.passwordMinPlaceholder')}
-                      className="w-full h-11 pl-3.5 pr-11 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-all"
+                      className="w-full h-11 pl-3.5 pr-11 rounded-xl bg-[var(--bg-subtle)]/80 border border-[var(--border-strong)]/60 text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] transition-colors"
                     />
                     <button
                       type="button"
@@ -673,7 +687,7 @@ export function WelcomeLoginScreen({
           className="text-center pt-2"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
-          <span className="font-mono text-[11px] tracking-wider text-[var(--text-outline)]">
+          <span className="font-display text-[11px] text-[var(--text-outline)]">
             {t('brand.footerFull')}
           </span>
         </footer>
@@ -723,7 +737,7 @@ export function WelcomeLoginScreen({
           }}
           title={t('auth.demoSheetTitle')}
           headerExtra={
-            <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] font-mono text-[11px] font-medium text-[var(--text-secondary)]">
+            <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] font-display text-[11px] font-medium text-[var(--text-secondary)]">
               {t('auth.demoPasswordLabel', { password: DEMO_PASSWORD })}
             </span>
           }
@@ -743,7 +757,7 @@ export function WelcomeLoginScreen({
               { id: 'instructor', titleKey: 'auth.demoGroupInstructor', accounts: DEMO_ACCOUNTS.filter((a) => isInstructorRole(a.role)) },
             ].map((group) => (
               <section key={group.id} className="space-y-2" aria-label={t(group.titleKey)}>
-                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <h3 className="font-display text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                   {t(group.titleKey)}
                 </h3>
                 <div className="grid grid-cols-1 gap-2">

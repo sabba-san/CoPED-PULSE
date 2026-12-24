@@ -68,7 +68,7 @@ export function OwieMascot({ mood = 'idle', className = 'w-12 h-15' }) {
     ? 'animate-companion-celebrate'
     : isTalking || isEncourage
     ? 'animate-companion-pop'
-    : 'animate-owie-bob';
+    : 'animate-pulse-float-slow';
 
   return (
     <span

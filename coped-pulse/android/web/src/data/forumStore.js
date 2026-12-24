@@ -35,7 +35,7 @@ const SEED_FORUMS = [
         authorEmail: '',
         authorRole: 'instructor',
         title: 'Welcome to CAPM® Exam Preparation',
-        body: 'Review the 4 official PMI CAPM® exam domains in the syllabus. Pilot slides and practice question banks will be uploaded in Phase 2.',
+        body: 'Start with Domain 1 and work through the 4 PMI CAPM® exam domains. Each one has notes, worked examples and practice questions. Finish with the exam preparation module.',
         pinned: true,
         locked: false,
         endorsedPostId: null,
