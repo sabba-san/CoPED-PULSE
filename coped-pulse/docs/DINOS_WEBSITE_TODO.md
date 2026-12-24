@@ -4,7 +4,9 @@ Updated 2026-12-24. For the demo and pilot in January 2027.
 
 The CAPM course now has real content: 5 modules, 39 lessons and 62 questions, in English. The website and the Android app read the same file, [capm_curriculum.php](../database/seeders/capm_curriculum.php). This list covers what is left on the website, most important first.
 
-**Before you start:** pull the latest `release/v2.9.6`. If `database/seeders/capm_curriculum.php` is missing, Abbas has not pushed it yet.
+**Before you start:** pull the latest `release/v2.9.6`.
+
+**App status:** Abbas tested CAPM on a real Android phone on 2026-12-24 (test APK v7) and all 6 phone checks passed: new content, demo sign-in, certificate PDF, back button, Google sign-in opens, and offline lessons and quizzes. What is left is on the website.
 
 | # | Task | Issue |
 |---|---|---|
@@ -14,6 +16,7 @@ The CAPM course now has real content: 5 modules, 39 lessons and 62 questions, in
 | 4 | [Show only the demo courses](#4-show-only-the-demo-courses) | [#5](https://github.com/sabba-san/CoPED-PULSE/issues/5) |
 | 5 | [Tidy lessons that have no video](#5-tidy-lessons-that-have-no-video) | none yet |
 | 6 | [Show hints and explanations in quizzes](#6-show-hints-and-explanations-in-quizzes) | none yet |
+| 7 | [Finish the browser checks](#7-finish-the-browser-checks) | [#11](https://github.com/sabba-san/CoPED-PULSE/issues/11) |
 
 ## 1. Load the CAPM content
 
@@ -99,6 +102,19 @@ Every CAPM question has a hint and an explanation for each option. The app shows
 - [ ] Agree with Abbas whether this is needed for the demo.
 - [ ] If yes, add the columns, fill them in the seeder and show them after the learner answers.
 - [ ] Do not send final assessment explanations to the browser before the learner passes. They give away the answers.
+
+## 7. Finish the browser checks
+
+These have not been ticked off in a real browser yet. Do them after tasks 1 to 4.
+
+- [ ] The register page has no staff or instructor option.
+- [ ] Passing the final before finishing the modules does not complete the course, and the page says to finish the modules. The "Certificate Unlocked" text in task 3 breaks this today.
+- [ ] A course with no final assessment shows as completed once every lesson is ticked.
+- [ ] A learner cannot unenrol from a paid course.
+- [ ] The staff course chat does not show private messages between learners.
+- [ ] The staff dashboard loads normally.
+
+Write down anything that fails, with a screenshot, and send it to Abbas.
 
 ## Already written up elsewhere
 

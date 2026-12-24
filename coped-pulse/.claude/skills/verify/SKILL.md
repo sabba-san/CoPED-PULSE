@@ -105,6 +105,8 @@ Defined in `android/web/src/data/demoAccounts.js`; the password is `coped2026`.
 These need the APK on a device:
 - `window.CopedNative`: certificate PDF save, study-guide save, Google sign-in, following the system dark theme, the Android back button.
 
+Checked by hand on a real phone on 2026-12-24 with test APK v7 (demo build of `aebc1d4`): certificate PDF save, the back button, and Google sign-in opening its sheet. Offline CAPM lessons and quizzes work too. Not checked there: study-guide save and following the system dark theme.
+
 When a phone is connected (`~/Android/Sdk/platform-tools/adb devices`):
 - build the APK as described in the project notes;
 - install it with `adb install -r android/CoPED-PULSE-audit-test.apk`;
