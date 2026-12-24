@@ -17,5 +17,7 @@
       "path": "docs"
     }
   ],
-  "settings": {}
+  "settings": {
+    "java.configuration.updateBuildConfiguration": "automatic"
+  }
 }
