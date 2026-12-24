@@ -21,15 +21,15 @@ const SCHOOL_LEVEL_OPTIONS = [
   },
   {
     id: 'teen',
-    labelMs: 'Tingkatan 1 / 4',
-    labelEn: 'Tingkatan 1 / 4 (Secondary)',
+    labelMs: 'Tingkatan 1 / 4 / 5',
+    labelEn: 'Tingkatan 1 / 4 / 5 (Secondary)',
     subMs: 'Matematik Teras KSSM',
     subEn: 'KSSM Core Mathematics',
   },
   {
     id: 'addmath',
     labelMs: 'Add Math',
-    labelEn: 'Add Math (Tingkatan 4)',
+    labelEn: 'Add Math (Tingkatan 4 / 5)',
     subMs: 'Matematik Tambahan KSSM',
     subEn: 'KSSM Additional Mathematics',
   },

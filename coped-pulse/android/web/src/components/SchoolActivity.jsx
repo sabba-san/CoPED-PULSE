@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { ArrowCounterClockwise, ArrowRight, CheckCircle, Lightbulb, Minus, Plus, WarningCircle } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, ArrowRight, CheckCircle, Lightbulb, Minus, Plus, Star, WarningCircle } from '@phosphor-icons/react';
 import { useI18n } from '../i18n/I18nContext';
 import { initActivity, isActivitySolved } from '../data/schoolActivities';
+import { Confetti } from './Confetti';
+import { PulseMascot } from './PulseOwieAvatar';
 
 const PANEL = 'rounded-xl bg-[var(--bg-subtle)] p-3';
 const OPTION = 'pressable min-h-[44px] px-3 py-2 rounded-xl border text-[14px] font-semibold text-balance';
@@ -30,28 +32,79 @@ function Stepper({ label, value, min, max, step = 1, onChange }) {
   );
 }
 
-function Blocks({ value, onChange }) {
-  const [tens, ones] = value;
+const SHAPES = {
+  triangle: 'M24 5 44 42H4Z',
+  circle: 'M24 4a20 20 0 1 1 0 40a20 20 0 1 1 0-40Z',
+  rectangle: 'M3 12H45V36H3Z',
+  pyramid: 'M24 4 45 34 27 45 3 34ZM24 4 27 45',
+  pentagon: 'M24 4 43 18 36 40H12L5 18Z',
+  hexagon: 'M14 7H34L44 24 34 41H14L4 24Z',
+  octagon: 'M16 4H32L44 16V32L32 44H16L4 32V16Z',
+};
+
+function Picture({ picture }) {
+  const shape = picture.startsWith('shape:') && SHAPES[picture.slice(6)];
+  if (shape) {
+    return (
+      <svg viewBox="0 0 48 48" className="w-12 h-12 shrink-0" aria-hidden="true">
+        <path d={shape} fill="#FDE68A" stroke="#D97706" strokeWidth="2.5" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  // 'x + y' is two groups to count, one per line.
+  const groups = picture.split(' + ');
+  return (
+    <span aria-hidden="true" className={groups.length > 1 ? 'w-full flex flex-col text-[24px] leading-snug' : 'text-[38px] leading-none'}>
+      {groups.map((group, i) => <span key={i}>{group}</span>)}
+    </span>
+  );
+}
+
+/** Tens and ones made of real things. Tap a big picture button to add one more. */
+function Blocks({ problem, value, onChange }) {
+  const { t } = useI18n();
+  const places = [
+    { label: 'Puluh', add: '+10', tint: 'bg-[#DBEAFE]', button: 'bg-[#2563EB]', size: 10 },
+    { label: 'Sa', add: '+1', tint: 'bg-[#FEF3C7]', button: 'bg-[#B45309]', size: 1 },
+  ];
+  const set = (place, count) => onChange(value.map((v, i) => (i === place ? count : v)));
   return (
     <>
-      <div className={`${PANEL} min-h-[104px] flex items-end gap-4`} aria-hidden="true">
-        <div className="flex gap-1.5">
-          {Array.from({ length: tens }, (_, i) => (
-            <span key={i} className="w-3.5 h-20 rounded bg-[var(--accent-primary)]" />
-          ))}
-        </div>
-        <div className="grid grid-cols-3 gap-1.5">
-          {Array.from({ length: ones }, (_, i) => (
-            <span key={i} className="w-4 h-4 rounded bg-[var(--warm)]" />
-          ))}
-        </div>
+      <div className="grid grid-cols-2 gap-2">
+        {places.map(({ label, add, tint, button, size }, place) => (
+          <div key={label} className={`${tint} rounded-2xl p-2.5 flex flex-col gap-2 text-[#0F172A]`}>
+            <p className="flex items-baseline justify-between px-1 text-[14px] font-bold">
+              {label}
+              <span className="text-[26px] leading-none font-extrabold tabular-nums">{value[place]}</span>
+            </p>
+            <div className="flex-1 min-h-[176px] flex flex-wrap content-start gap-1.5" aria-hidden="true">
+              {Array.from({ length: value[place] }, (_, i) =>
+                size === 10 ? (
+                  <span key={i} className="animate-companion-pop grid grid-cols-5 gap-px rounded-lg bg-white p-1 text-[9.5px] leading-[1.25]">
+                    {Array.from({ length: 10 }, (_, j) => <span key={j}>{problem.icon}</span>)}
+                  </span>
+                ) : (
+                  <span key={i} className="animate-companion-pop w-[42px] text-center text-[32px] leading-[1.25]">{problem.icon}</span>
+                )
+              )}
+            </div>
+            <div className="flex gap-1.5">
+              <button type="button" aria-label={`${t('activity.less')}: ${label}`} disabled={value[place] <= 0} onClick={() => set(place, value[place] - 1)} className="pressable w-12 h-14 shrink-0 rounded-xl bg-white flex items-center justify-center disabled:opacity-40">
+                <Minus size={20} weight="bold" aria-hidden="true" />
+              </button>
+              <button type="button" aria-label={`${t('activity.more')}: ${label}`} disabled={value[place] >= 9} onClick={() => set(place, value[place] + 1)} className={`pressable flex-1 h-14 rounded-xl ${button} text-white text-[19px] font-extrabold disabled:opacity-40`}>
+                <span aria-hidden="true">{problem.icon}</span> {add}
+              </button>
+            </div>
+          </div>
+        ))}
       </div>
-      <Stepper label="Puluh" value={tens} min={0} max={9} onChange={(v) => onChange([v, ones])} />
-      <Stepper label="Sa" value={ones} min={0} max={9} onChange={(v) => onChange([tens, v])} />
-      <Readout>{`${tens} puluh ${ones} sa = ${tens * 10 + ones}`}</Readout>
+      <Readout>{`${value[0]} puluh ${value[1]} sa = ${value[0] * 10 + value[1]}`}</Readout>
     </>
   );
 }
+
+const RAINBOW = ['#F43F5E', '#F97316', '#EAB308', '#22C55E', '#0EA5E9', '#6366F1', '#A855F7'];
 
 function Fraction({ problem, value, onChange }) {
   const { t } = useI18n();
@@ -66,7 +119,8 @@ function Fraction({ problem, value, onChange }) {
             aria-pressed={on}
             aria-label={t('activity.part', { n: i + 1 })}
             onClick={() => onChange(value.map((v, j) => (j === i ? !v : v)))}
-            className={`pressable h-14 rounded-lg border-2 ${on ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)]' : 'bg-[var(--bg-surface)] border-[var(--border-strong)]'}`}
+            style={on ? { backgroundColor: RAINBOW[i % RAINBOW.length], borderColor: RAINBOW[i % RAINBOW.length] } : undefined}
+            className={`pressable h-20 rounded-xl border-2 ${on ? 'animate-companion-pop' : 'bg-[var(--bg-surface)] border-[var(--border-strong)]'}`}
           />
         ))}
       </div>
@@ -75,21 +129,28 @@ function Fraction({ problem, value, onChange }) {
   );
 }
 
+/** Each value has its own colour. Sen are round like coins. */
+const MONEY_COLORS = { 10000: '#7C3AED', 5000: '#0F766E', 2000: '#C2410C', 1000: '#DC2626', 500: '#15803D', 100: '#2563EB' };
+const moneyLook = (sen) => ({
+  style: { backgroundColor: MONEY_COLORS[sen] || '#A16207' },
+  className: `pressable text-white font-extrabold tabular-nums border-2 border-white/60 shadow-sm ${sen < 100 ? 'w-14 h-14 rounded-full text-[12.5px]' : 'min-w-[72px] h-12 px-2 rounded-lg text-[16px]'}`,
+});
+
 function Money({ problem, value, onChange }) {
   const { t } = useI18n();
   return (
     <>
-      <div className={`${PANEL} min-h-[72px] flex flex-wrap content-start gap-1.5`}>
+      <div className={`${PANEL} min-h-[76px] flex flex-wrap items-center content-start gap-1.5`}>
         {value.length === 0 && <span className="text-[13px] text-[var(--text-secondary)]">{t('activity.trayEmpty')}</span>}
         {value.map((sen, i) => (
-          <button key={i} type="button" aria-label={t('activity.removeNote', { note: ringgit(sen) })} onClick={() => onChange(value.filter((_, j) => j !== i))} className={`${OPTION} ${OPTION_ON} tabular-nums`}>
+          <button key={i} type="button" aria-label={t('activity.removeNote', { note: ringgit(sen) })} onClick={() => onChange(value.filter((_, j) => j !== i))} {...moneyLook(sen)}>
             {ringgit(sen)}
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         {problem.notes.map((sen) => (
-          <button key={sen} type="button" onClick={() => onChange([...value, sen])} className={`${OPTION} ${OPTION_OFF} px-1 tabular-nums`}>
+          <button key={sen} type="button" onClick={() => onChange([...value, sen])} {...moneyLook(sen)}>
             {ringgit(sen)}
           </button>
         ))}
@@ -128,10 +189,17 @@ function Clock({ problem, value, onChange }) {
   );
 }
 
-function Choices({ problem, value, onChange }) {
+function Choices({ problem, value, onChange, showRight }) {
+  const { t } = useI18n();
   return problem.items.map((item, i) => (
     <fieldset key={item.label} className={PANEL}>
-      <legend className="float-left w-full mb-2 text-[14px] font-semibold text-[var(--text-primary)]">{item.label}</legend>
+      <legend className="float-left w-full mb-2 text-[14px] font-semibold text-[var(--text-primary)]">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {item.picture && <Picture picture={item.picture} />}
+          <span className={item.picture ? 'flex-1 min-w-0 text-[16px]' : ''}>{item.label}</span>
+          {showRight && value[i] === item.answer && <CheckCircle size={24} weight="fill" className="text-[var(--success)]" role="img" aria-label={t('activity.correct')} />}
+        </span>
+      </legend>
       <div className="clear-both flex flex-wrap gap-2">
         {item.options.map((option) => (
           <button key={option} type="button" aria-pressed={value[i] === option} onClick={() => onChange(value.map((v, j) => (j === i ? option : v)))} className={`${OPTION} flex-1 ${value[i] === option ? OPTION_ON : OPTION_OFF}`}>
@@ -194,7 +262,13 @@ const DRAWINGS = {
       ))}
       {problem.params.map((p, i) => (
         <g key={p.key}>
-          <rect x={52 + i * 76} y={145 - value[p.key] * 16} width="44" height={value[p.key] * 16} rx="3" fill="var(--accent-primary)" />
+          {p.icon ? (
+            Array.from({ length: value[p.key] }, (_, n) => (
+              <text key={n} x={74 + i * 76} y={142 - n * 16} fontSize="15" textAnchor="middle">{p.icon}</text>
+            ))
+          ) : (
+            <rect x={52 + i * 76} y={145 - value[p.key] * 16} width="44" height={value[p.key] * 16} rx="3" fill="var(--accent-primary)" />
+          )}
           <text x={74 + i * 76} y="162" {...LABEL}>{p.label}</text>
         </g>
       ))}
@@ -220,7 +294,11 @@ const DRAWINGS = {
             <text x={x(mx)} y={y(my) - 8} {...LABEL} fontWeight="700">{name}</text>
           </g>
         ))}
-        <circle cx={x(value.x)} cy={y(value.y)} r="7" fill="var(--accent-primary)" />
+        {problem.token ? (
+          <text x={x(value.x)} y={y(value.y) + 8} fontSize="24" textAnchor="middle">{problem.token}</text>
+        ) : (
+          <circle cx={x(value.x)} cy={y(value.y)} r="7" fill="var(--accent-primary)" />
+        )}
       </>
     );
   },
@@ -334,7 +412,7 @@ function Readout({ children }) {
 const WIDGETS = { blocks: Blocks, fraction: Fraction, money: Money, clock: Clock, choices: Choices, sequence: Sequence, adjust: Adjust };
 
 /** Runs one module's activities in order. Mount with key={module.id} so progress resets per module. */
-export function SchoolActivity({ problems, onSolved }) {
+export function SchoolActivity({ problems, onSolved, kids = false }) {
   const { t } = useI18n();
   const [index, setIndex] = useState(0);
   const [value, setValue] = useState(() => initActivity(problems[0]));
@@ -344,6 +422,8 @@ export function SchoolActivity({ problems, onSolved }) {
   const problem = problems[index];
   const isLast = index === problems.length - 1;
   const Widget = WIDGETS[problem.kind];
+  const stars = index + (status === 'correct' ? 1 : 0);
+  const prompt = <h2 className="font-display text-[17px] leading-snug font-bold text-pretty text-[var(--text-primary)]">{keepMath(problem.prompt)}</h2>;
 
   const show = (nextIndex) => {
     setIndex(nextIndex);
@@ -360,15 +440,33 @@ export function SchoolActivity({ problems, onSolved }) {
 
   return (
     <article data-testid="school-activity" data-kind={problem.kind} className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
-      <p className="text-[12.5px] font-semibold tabular-nums text-[var(--accent-text)]">
-        {t('activity.count', { n: index + 1, total: problems.length })}
-      </p>
-      <h2 className="font-display text-[17px] leading-snug font-bold text-pretty text-[var(--text-primary)]">{keepMath(problem.prompt)}</h2>
+      {kids && status === 'correct' && <Confetti key={index} />}
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[12.5px] font-semibold tabular-nums text-[var(--accent-text)]">
+          {t('activity.count', { n: index + 1, total: problems.length })}
+        </p>
+        {kids && (
+          <p role="img" aria-label={t('activity.stars', { n: stars, total: problems.length })} data-testid="activity-stars" data-stars={stars} className="flex gap-1">
+            {problems.map((_, i) => (
+              <Star key={i} size={28} weight="fill" aria-hidden="true" className={i < stars ? 'animate-companion-pop text-[#FACC15]' : 'text-[var(--border-strong)] opacity-40'} />
+            ))}
+          </p>
+        )}
+      </div>
+      {kids ? (
+        <div className="flex items-end gap-2">
+          <PulseMascot key={status} mood={status === 'correct' ? 'celebrate' : status === 'wrong' ? 'encourage' : 'idle'} className="w-16 h-[74px]" />
+          <div className="flex-1 min-w-0 rounded-2xl rounded-bl-sm bg-[var(--accent-tint)] px-3.5 py-3">{prompt}</div>
+        </div>
+      ) : (
+        prompt
+      )}
 
       <fieldset disabled={status === 'correct'} className="min-w-0 flex flex-col gap-3">
         <Widget
           problem={problem}
           value={value}
+          showRight={kids && status === 'wrong'}
           onChange={(next) => {
             setValue(next);
             setStatus('idle');
@@ -384,13 +482,13 @@ export function SchoolActivity({ problems, onSolved }) {
         {status === 'correct' && (
           <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[var(--success-text)]">
             <CheckCircle size={18} weight="fill" aria-hidden="true" />
-            {isLast ? t('activity.allDone') : t('activity.correct')}
+            {t(isLast ? (kids ? 'activity.kidsAllDone' : 'activity.allDone') : kids ? 'activity.kidsCorrect' : 'activity.correct')}
           </p>
         )}
         {status === 'wrong' && (
           <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[var(--warm-text)]">
             <WarningCircle size={18} weight="fill" aria-hidden="true" />
-            {t('activity.wrong')}
+            {t(kids ? 'activity.kidsWrong' : 'activity.wrong')}
           </p>
         )}
       </div>

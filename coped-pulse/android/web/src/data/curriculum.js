@@ -50,6 +50,7 @@ export const POPULAR_SEARCH_TERMS = [
   'Vibe Coding',
   'KSSM Tingkatan 1',
   'KSSM Tingkatan 4',
+  'KSSM Tingkatan 5',
   'Matematik Tambahan',
   'KSSR',
 ];
@@ -114,14 +115,27 @@ export const PATHWAY_ROLES = [
     keywords: 'kssm tingkatan 4 spm matematik tambahan kuadratik asas nombor janjang vektor',
   },
   {
+    id: 'role-form5-math',
+    categoryId: 'school-exam',
+    title: 'Persediaan SPM: Matematik & Add Math Tingkatan 5',
+    chipLabel: 'KSSM Tingkatan 5',
+    credentialLabel: 'Sijil KSSM',
+    durationLabel: '16 Bab',
+    summary:
+      'Ubahan, matriks, insurans dan percukaian, serta pembezaan, pengamiran dan taburan kebarangkalian.',
+    starterCourseId: 'web-26',
+    courseIds: ['web-26', 'web-27'],
+    keywords: 'kssm tingkatan 5 spm matematik tambahan ubahan matriks pembezaan pengamiran kebarangkalian',
+  },
+  {
     id: 'role-kssr-math',
     categoryId: 'school-exam',
     title: 'Asas Matematik KSSR (Tahun 1 - 3)',
     chipLabel: 'KSSR Tahun 1 - 3',
     credentialLabel: 'Sijil KSSR · KPM',
-    durationLabel: '9 Modul',
+    durationLabel: '22 Modul',
     summary:
-      'Bina asas nombor hingga 100, pecahan, wang, masa, ukuran metrik, prisma, dan data untuk murid Tahap 1.',
+      'Bina asas nombor, empat operasi, pecahan, wang, masa, ukuran, bentuk dan data untuk murid Tahap 1.',
     starterCourseId: 'web-19',
     courseIds: ['web-19', 'web-20', 'web-21'],
     keywords: 'kssr tahun 1 tahun 2 tahun 3 pecahan wang masa ukuran prisma',

@@ -633,7 +633,7 @@ export function SettingsModal({
                 <div className="grid grid-cols-3 gap-1.5 pt-1">
                   {[
                     { id: 'kids', label: 'Tahun 1–3' },
-                    { id: 'teen', label: 'Tingkatan 1/4' },
+                    { id: 'teen', label: 'Tingkatan 1/4/5' },
                     { id: 'addmath', label: 'Add Math' },
                   ].map((lvl) => {
                     const active = (learnerPrefs?.schoolLevel || 'kids') === lvl.id;

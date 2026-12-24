@@ -171,22 +171,58 @@ class NewCourseAssessmentTest extends TestCase
     {
         $this->seed(CourseSeeder::class);
 
-        $expectedTitles = [
-            'Matematik Tahun 1 KSSR (Jilid 1): Nombor Hingga 100, Tambah & Tolak',
-            'Matematik Tahun 2 KSSR (Jilid 2): Pecahan, Wang, Masa, Ukuran & Bentuk',
-            'Matematik Tahun 3 KSSR (Jilid 2): Wang, Masa, Ukuran Metrik, Prisma & Data',
+        // title => module count
+        $expected = [
+            'Matematik Tahun 1 KSSR: Nombor, Tambah & Tolak, Wang, Masa dan Bentuk' => 9,
+            'Matematik Tahun 2 KSSR: Nombor Hingga 1 000, Empat Operasi, Pecahan & Ukuran' => 6,
+            'Matematik Tahun 3 KSSR: Nombor Hingga 10 000, Operasi, Pecahan, Wang & Data' => 7,
         ];
 
-        foreach ($expectedTitles as $title) {
+        foreach ($expected as $title => $moduleCount) {
             $course = Course::where('title', $title)->with('modules.lessons')->first();
             $this->assertNotNull($course, "KSSR course '{$title}' should be seeded.");
             $this->assertSame('published', $course->status);
             $this->assertSame('free', $course->billing_type);
             $this->assertNotEmpty($course->bundle_url, "KSSR course '{$title}' should have a downloadable KPM textbook PDF URL.");
-            $this->assertSame(3, $course->modules->count(), "KSSR course '{$title}' should have 3 modules.");
+            $this->assertSame($moduleCount, $course->modules->count(), "KSSR course '{$title}' should have {$moduleCount} modules.");
 
             $finalQuestions = $course->assessments()->whereNull('module_id')->get();
             $this->assertSame(5, $finalQuestions->count(), "KSSR course '{$title}' should have 5 final assessment questions.");
+        }
+    }
+
+    public function test_reseeding_upgrades_an_old_kssr_course_in_place(): void
+    {
+        $oldTitle = 'Matematik Tahun 2 KSSR (Jilid 2): Pecahan, Wang, Masa, Ukuran & Bentuk';
+        $course = Course::factory()->create(['title' => $oldTitle]);
+        $module = $course->modules()->create([
+            'title' => 'Unit 3 & 4 - Pecahan, Perpuluhan & Wang Hingga RM100',
+            'order' => 1,
+            'content_type' => 'link',
+        ]);
+
+        $this->seed(CourseSeeder::class);
+        $this->seed(CourseSeeder::class);
+
+        $this->assertDatabaseMissing('courses', ['title' => $oldTitle]);
+        $this->assertStringStartsWith('Matematik Tahun 2 KSSR: Nombor', $course->fresh()->title);
+        $this->assertSame(6, $course->modules()->count());
+        $this->assertSame(4, $module->fresh()->order, 'The new units come first; the old module keeps its id.');
+        $this->assertSame(5, $course->assessments()->whereNull('module_id')->count());
+    }
+
+    public function test_seeded_tingkatan_5_courses_have_eight_chapters_with_quizzes(): void
+    {
+        $this->seed(CourseSeeder::class);
+
+        foreach ([CourseSeeder::KSSM_F5_TITLE, CourseSeeder::KSSM_ADD_F5_TITLE] as $title) {
+            $course = Course::where('title', $title)->with('modules')->firstOrFail();
+
+            $this->assertSame('school', $course->course_mode);
+            $this->assertSame(8, $course->modules->count());
+            foreach ($course->modules as $module) {
+                $this->assertSame(3, $course->assessments()->where('module_id', $module->id)->count(), $module->title);
+            }
         }
     }
 }

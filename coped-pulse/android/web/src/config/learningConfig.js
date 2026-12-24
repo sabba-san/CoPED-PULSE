@@ -8,7 +8,7 @@ const TEEN_COURSE_IDS = new Set(['web-22', 'web-23', 'web-24']);
 const ADDMATH_COURSE_IDS = new Set(['web-24']);
 
 /**
- * Canonical course level: 'kids' (Tahun 1-3) | 'teen' (Tingkatan 1/4 & Add Math) | 'professional'
+ * Canonical course level: 'kids' (Tahun 1-3) | 'teen' (Tingkatan 1/4/5 & Add Math) | 'professional'
  */
 export function getCourseLevel(course) {
   if (!course) return 'professional';
@@ -34,7 +34,7 @@ export function isSchoolCourse(course) {
 }
 
 /**
- * Sub-track for School catalog filtering: 'kids' (Tahun 1-3) | 'teen' (Tingkatan 1/4) | 'addmath' (Add Math)
+ * Sub-track for School catalog filtering: 'kids' (Tahun 1-3) | 'teen' (Tingkatan 1/4/5) | 'addmath' (Add Math)
  */
 export function getSchoolCatalogGroup(course) {
   if (!isSchoolCourse(course)) return null;

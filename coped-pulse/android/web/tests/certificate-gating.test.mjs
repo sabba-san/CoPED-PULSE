@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Certificate-gating end-to-end test suite (15 cases / 16 assertions).
+ * Certificate-gating end-to-end test suite (17 cases / 18 assertions).
  * Runs against the built Android WebView bundle in android/app/src/main/assets.
  * Uses synthetic test data only (no real emails, passwords, or learner records).
  *
@@ -300,6 +300,10 @@ const EMAIL = 'test.learner@example.test';
       await new Promise((r) => setTimeout(r, 450));
 
       if (clickTileText) {
+        await evalJs(`(() => {
+          Array.from(document.querySelectorAll('button')).find(b => /Lihat semua topik/i.test(b.textContent))?.click();
+        })()`);
+        await new Promise((r) => setTimeout(r, 300));
         await evalJs(`((txt) => {
           Array.from(document.querySelectorAll('button')).find(b => b.textContent && b.textContent.includes(txt))?.click();
         })(${JSON.stringify(clickTileText)})`);
@@ -341,8 +345,8 @@ const EMAIL = 'test.learner@example.test';
     }
 
     const web20All = web20.nodes.map((n) => n.id);
-    const [mFirst, mMid, mLast] = web20All;
-    const web20Prior = [mFirst, mMid];
+    const [mFirst, mMid, mLast] = web20All.slice(-3); // Unit 3 & 4, Unit 5 & 6, Unit 7 & 8
+    const web20Prior = web20All.slice(0, -1);
     const results = [];
     const record = (id, pass, detail) => {
       results.push({ id, pass, detail });
@@ -515,7 +519,7 @@ const EMAIL = 'test.learner@example.test';
     record('T13_LATIHAN_REOPEN_FAIL', r13.length === 0, `certs=${r13.length}`);
 
     // 14. Modules completed out of order, Final Assessment passed = 1 certificate
-    await seedAndBoot({ course: web20, completedNodeIds: [mLast, mFirst], moduleScores: {}, resumeModId: null, hasAssignment: false });
+    await seedAndBoot({ course: web20, completedNodeIds: [mLast, ...web20All.filter((id) => id !== mLast && id !== mMid)], moduleScores: {}, resumeModId: null, hasAssignment: false });
     const r14 = await takeWeb20FinalQuiz({ shouldPass: true });
     const r14Flag = await evalJs(`(() => {
       const j = JSON.parse(localStorage.getItem('coped_pulse_journey_v1') || '{}');
@@ -532,6 +536,35 @@ const EMAIL = 'test.learner@example.test';
       assignmentPassed: true,
     });
     record('T15_LEGACY_NO_FIELD_HOST_PASS', r15.length === 1, `certs=${r15.length}`);
+
+    // 16. Signed-in learner finishes a module that is not the last one = the next module opens on its lesson, not its quiz
+    const web19 = COURSES.find((c) => c.id === 'web-19');
+    const [unit1, unit2] = web19.syllabusModules;
+    await seedAndBoot({ course: web19, completedNodeIds: [], moduleScores: {}, resumeModId: unit1.id, hasAssignment: false });
+    const clickButton = async (matcher) => {
+      await evalJs(`(() => { Array.from(document.querySelectorAll('article[role="button"], div[role="button"], button')).find(${matcher})?.click(); })()`);
+      await new Promise((r) => setTimeout(r, 400));
+    };
+    await clickButton(`(el) => el.textContent.includes('Matematik Tahun 1 KSSR') && el.textContent.length < 240`);
+    await clickButton(`(el) => /Continue|Sambung|Uji Minda|Mula Belajar/i.test(el.textContent)`);
+    await clickButton(`(el) => ['Uji', 'Quiz'].includes(el.textContent.trim())`);
+    for (const q of unit1.quizzes) {
+      await clickButton(`(el) => el.dataset.optionKey === '${q.correctKey}'`);
+      await clickButton(`(el) => el.dataset.testid === 'lesson-primary-cta'`);
+    }
+    await clickButton(`(el) => el.dataset.testid === 'lesson-primary-cta'`);
+    const r16 = await evalJs(`(() => {
+      const done = JSON.parse(localStorage.getItem('coped_pulse_learner_state_v2')).completedNodeIds['web-19'] || [];
+      const at = JSON.parse(localStorage.getItem('coped_pulse_journey_v1'))['user:${EMAIL}'].courses['web-19'].moduleId;
+      return { done, at, titleShown: document.body.innerText.includes(${JSON.stringify(unit2.title)}), onQuiz: Boolean(document.querySelector('[data-option-key]')) };
+    })()`);
+    record('T16_NEXT_MODULE_OPENS', r16.done.includes(unit1.id) && r16.at === unit2.id && r16.titleShown && !r16.onQuiz, JSON.stringify(r16));
+
+    // 17. Last module passed while a required assignment is pending = lesson closes, no certificate yet
+    await seedAndBoot({ course: web20, completedNodeIds: web20Prior, moduleScores: {}, hasAssignment: true, assignmentPassed: false });
+    const r17 = await takeWeb20FinalQuiz({ shouldPass: true });
+    const r17Closed = await evalJs(`!document.querySelector('[data-testid="lesson-primary-cta"]')`);
+    record('T17_LAST_MODULE_ASG_PENDING', r17.length === 0 && r17Closed, `certs=${r17.length}, closed=${r17Closed}`);
 
     const failed = results.filter((r) => !r.pass);
     console.log(`\nSUMMARY: ${results.length - failed.length}/${results.length} PASSED`);

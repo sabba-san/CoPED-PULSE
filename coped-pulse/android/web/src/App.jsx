@@ -1277,7 +1277,7 @@ function AppShell() {
         activeLesson.node;
       setActiveLesson((prev) =>
         prev
-          ? { ...prev, node: matchedNode, topicTitle: resolvedTitle }
+          ? { ...prev, node: matchedNode, topicTitle: resolvedTitle, initialStage: nextStage }
           : prev
       );
     }
@@ -1410,6 +1410,11 @@ function AppShell() {
       existingCertificates: learnerState.certificates || [],
     });
 
+    const allCompleted = course.nodes.every((n) => nextNodes.includes(n.id));
+    const alreadyHasCert = (learnerState.certificates || []).some(
+      (c) => c.courseId === course.id || c.title === course.title
+    );
+
     setLearnerState((prev) => {
       const existingNodes = prev.completedNodeIds[courseId] || [];
       const mergedNodes = Array.from(new Set([...existingNodes, nodeId]));
@@ -1460,13 +1465,13 @@ function AppShell() {
         title: course.title,
         isSchool: isSchoolCourse(course),
       });
-    } else if (allCompleted && !alreadyHasCert && !certQuizReady) {
+    } else if (allCompleted && !alreadyHasCert && !courseMeetsCertificateQuizRequirement(course)) {
       showNotice(
         lang === 'ms'
           ? 'Semua modul selesai! Sijil memerlukan kuiz rasmi (5+ soalan).'
           : 'All modules completed! Certificate requires a 5+ question scored quiz.'
       );
-    } else if (allCompleted && !alreadyHasCert) {
+    } else if (allCompleted && !alreadyHasCert && !requiredStatus.passed) {
       showNotice(t('assign.toastCertPending', { count: requiredStatus.pending }));
     } else if (!prevNodes.includes(nodeId)) {
       showNotice(

@@ -1114,6 +1114,7 @@ export default function Learn({
     const kssrYearLevel = useMemo(() => {
         const text = `${course?.title || ''} ${course?.academic_year || ''} ${course?.description || ''} ${course?.category || ''}`;
         // KSSM secondary levels return strings; keep them away from Number() coercion.
+        if (/tingkatan\s*5\b|form\s*5\b/i.test(text)) return 'F5';
         if (/matematik\s*tambahan|add(itional)?\s*math/i.test(text)) return 'F4_ADD';
         if (/tingkatan\s*1\b|form\s*1\b/i.test(text)) return 'F1';
         if (/tingkatan\s*4\b|form\s*4\b/i.test(text)) return 'F4';
@@ -1122,11 +1123,12 @@ export default function Learn({
         return 1;
     }, [course?.title, course?.academic_year, course?.description, course?.category]);
 
-    const isSecondaryMath = ['F1', 'F4', 'F4_ADD'].includes(kssrYearLevel);
+    const isSecondaryMath = ['F1', 'F4', 'F4_ADD', 'F5'].includes(kssrYearLevel);
 
     // Instructor-authored Imbasan Kertas task: null worksheet = built-in task, enabled:false = hidden
     const authoredWorksheet = activeModule?.worksheet?.enabled ? activeModule.worksheet : null;
-    const showPaperTab = isKssrCourse && activeModule?.worksheet?.enabled !== false;
+    // Tingkatan 5 has no built-in task, so the tab only shows when an instructor writes one.
+    const showPaperTab = isKssrCourse && activeModule?.worksheet?.enabled !== false && (authoredWorksheet || kssrYearLevel !== 'F5');
 
     // Penilaian Hibrid (Paper Worksheet & Scan/Photo Upload) State
     const hybridTask = useMemo(() => {
@@ -1507,6 +1509,8 @@ export default function Learn({
                                                     ? 'KSSM Menengah · Tingkatan 4'
                                                     : kssrYearLevel === 'F4_ADD'
                                                     ? 'KSSM Menengah Atas · Matematik Tambahan Tingkatan 4'
+                                                    : kssrYearLevel === 'F5'
+                                                    ? course.academic_year
                                                     : `KSSR Rendah · Tahun ${kssrYearLevel}`}
                                             </span>
                                         </div>

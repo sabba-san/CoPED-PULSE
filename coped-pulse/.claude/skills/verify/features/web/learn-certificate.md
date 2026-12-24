@@ -28,6 +28,8 @@ An enrolled learner works through chapters (`modules`) and subtopics (`lessons`)
 
 Proven on 2026-12-20 in `.verify-evidence/web-20261220-084522/` (w09–w12, w17): completion, persistence, the certificate redirect, the leak check, and the hidden-topic 404.
 
+School courses (Tahun 2, both Tingkatan 5) proven on 2026-12-24 in `.verify-evidence/web-20261224-082533/`: level badge, notes, mini-quiz, and textbook PDFs. These pages default to Malay, so wait for "Tandakan Selesai".
+
 ## Gotchas
 
 - Inertia v3 keeps the page props in `<script data-page type="application/json">`, not in `#app`'s `data-page` attribute.

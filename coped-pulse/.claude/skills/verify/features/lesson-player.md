@@ -27,6 +27,14 @@ Preconditions: signed in as `t1` (see sign-in.md). The seed data enrols `t1` in 
 - **School activity:** close the first-open guide with `$D click-text '/Got it, Start Learning/'`, then `$D click-text '/^(Lab|Main)$/'`. `$D click '[data-action="activity-check"]'` before answering shows "Not yet. Try again.". Answer with the steppers (`aria-label` "More: …" / "Less: …") or option buttons, check again, then `$D click '[data-action="activity-next"]'`.
 - **Proof:** a screenshot of each section, plus `coped_pulse_learner_state_v2.completedNodeIds` before and after finishing a stage.
 
+- **First launch:** a fresh profile may show "What are you learning for today?" first. Click `/Untuk sekolah/`, then `/KSSM Core Mathematics/`, then `/^Explore as guest$/`, then sign in.
+- **A chosen school course:** Catalog → level chip (for example `/^Tahun 1–3$/`) → course card → `/Lihat semua topik/` → the chapter title. "Continue Learning" on the Courses tab opens the last active course, not a chosen one.
+- **School courses:** Tahun 1-3 are `web-19` to `web-21` (9, 6 and 7 modules), Tingkatan 5 is `web-26` and `web-27` (`m-81` to `m-96`). Their content comes from `database/seeders/*_curriculum.php` through `php android/web/scripts/export-courses.php`; do not edit those courses in `webCourses.json` by hand.
+- **Chapter quizzes under 5 questions** end as "Practice Completed", with no score.
+
+- **Tahun 1-3 activities** (`web-19` to `web-21`) use the children's layout: mascot, picture buttons, `[data-testid="activity-stars"]` with `data-stars`, and confetti on a right answer. The wrong-answer text is "Almost! Try again." / "Hampir betul! Cuba lagi.". The other school courses keep the plain layout.
+- **Next module:** answer the quiz, press `[data-testid="lesson-primary-cta"]` to check, then press it again ("Next Module" / "Modul Seterusnya"). The header must show the next module's title.
+
 ## Gotchas
 
 - The switch only shows when the learner is signed in **and** enrolled.
@@ -35,3 +43,5 @@ Preconditions: signed in as `t1` (see sign-in.md). The seed data enrols `t1` in 
 
 Proven on 2026-12-20 as `t1` (Lesson, Tasks, Q&A) and `ai` (Tasks with a card) in `.verify-evidence/20261220-084835/`.
 School activities proven on 2026-12-23 as `t1`, all six school courses, in `.verify-evidence/20261223-145019/`.
+Children's layout and the next-module step proven on 2026-12-23 as `t1` in `.verify-evidence/20261223-154108/`.
+New Tahun 1 unit (Data picture lab, wrong then right answer) and Tingkatan 5 (Bab 1 finished, moved to Bab 2) proven on 2026-12-24 as `t1` in `.verify-evidence/20261224-081651/`.

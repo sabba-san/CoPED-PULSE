@@ -112,6 +112,30 @@ const FUN_FACTS_BY_COURSE = {
       'A vector carries both magnitude and direction.',
     ],
   },
+  'web-26': {
+    ms: [
+      'Dalam ubahan songsang, hasil darab dua kuantiti sentiasa sama.',
+      'Matriks tidak mempunyai songsangan jika penentunya 0.',
+      'Jika faktor skala ialah k, luas imej ialah k² kali luas objek.',
+    ],
+    en: [
+      'In inverse variation, the product of the two quantities stays the same.',
+      'A matrix has no inverse when its determinant is 0.',
+      'With scale factor k, the image area is k² times the object area.',
+    ],
+  },
+  'web-27': {
+    ms: [
+      'Pengamiran ialah songsangan pembezaan. Jangan lupa pemalar c.',
+      'π radian sama dengan 180°.',
+      'Pilih atur mementingkan susunan. Gabungan tidak.',
+    ],
+    en: [
+      'Integration reverses differentiation. Do not forget the constant c.',
+      'π radians equal 180°.',
+      'Order matters in permutations. It does not in combinations.',
+    ],
+  },
 };
 
 export function getCourseFunFacts(course, lang = 'en') {

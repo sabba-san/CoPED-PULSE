@@ -1083,7 +1083,7 @@ export function LessonPlayer({
         {/* STAGE 1: INTERACTIVE LAB */}
         {section === 'lesson' && stage === 1 && (
           <section className="flex flex-col gap-4 animate-card-rise">
-            <div className="bg-[var(--bg-subtle)] rounded-2xl p-4 flex items-start gap-3">
+            {!isKidsOnly && <div className="bg-[var(--bg-subtle)] rounded-2xl p-4 flex items-start gap-3">
               <TerminalWindow size={20} weight="duotone" className="text-[var(--accent-text)] shrink-0 mt-0.5" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="font-display text-[13.5px] font-bold text-[var(--text-primary)]">
@@ -1093,12 +1093,13 @@ export function LessonPlayer({
                   {activeModule?.desc || course.shortDesc}
                 </p>
               </div>
-            </div>
+            </div>}
 
             {labKind === 'school' && (
               <SchoolActivity
                 key={activeModule.id}
                 problems={schoolActivities}
+                kids={isKidsOnly}
                 onSolved={() => setSolvedActivityModuleId(activeModule.id)}
               />
             )}
@@ -2073,7 +2074,7 @@ print("Total =", total)`}
       )}
 
       {/* Compact Animated Pulse & Owie Buddy on Lab & Notes in School Mode */}
-      {isKidsCourse && section === 'lesson' && (stage === 1 || stage === 2) && (
+      {isKidsCourse && section === 'lesson' && ((stage === 1 && !isKidsOnly) || stage === 2) && (
         <KidsMiniBuddy course={course} mood={kidsMascotMood} lang={lang} />
       )}
 

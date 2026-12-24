@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { COURSES, SEARCHABLE_TOPICS } from './curriculum';
+import { CONTENT_VERSION, refreshBundledContent } from './courseRefresh';
 import { replaceRetiredVideos } from './retiredVideos';
 
 /**
@@ -212,7 +213,13 @@ function loadCourses() {
     const raw = localStorage.getItem(STORE_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
     if (parsed && Array.isArray(parsed.courses)) {
-      return parsed.courses.map(replaceRetiredVideos).map(withInstructorDefaults);
+      const saved = parsed.courses.map(replaceRetiredVideos);
+      if (parsed.contentVersion === CONTENT_VERSION) return saved.map(withInstructorDefaults);
+      const refreshed = refreshBundledContent(saved, BASE_COURSES)
+        .map((course) => (saved.includes(course) ? course : withSyncedModules(course, course.syllabusModules)))
+        .map(withInstructorDefaults);
+      persist(refreshed);
+      return refreshed;
     }
   } catch {
     // fall through to seeding
@@ -224,7 +231,7 @@ function loadCourses() {
 
 function persist(courses) {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ courses }));
+    localStorage.setItem(STORE_KEY, JSON.stringify({ courses, contentVersion: CONTENT_VERSION }));
     localStorage.removeItem(PREV_STORE_KEY);
     localStorage.removeItem(LEGACY_STORE_KEY);
   } catch {

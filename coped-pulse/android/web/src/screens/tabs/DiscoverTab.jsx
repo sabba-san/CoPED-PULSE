@@ -50,7 +50,7 @@ const PROFESSIONAL_CHIPS = [
 const SCHOOL_CHIPS = [
   { id: 'all', labelMs: 'Semua Sekolah', labelEn: 'All School' },
   { id: 'kids', labelMs: 'Tahun 1–3', labelEn: 'Tahun 1–3' },
-  { id: 'teen', labelMs: 'Tingkatan 1 / 4', labelEn: 'Tingkatan 1 / 4' },
+  { id: 'teen', labelMs: 'Tingkatan 1 / 4 / 5', labelEn: 'Tingkatan 1 / 4 / 5' },
   { id: 'addmath', labelMs: 'Add Math', labelEn: 'Add Math' },
 ];
 
