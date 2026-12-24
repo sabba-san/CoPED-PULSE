@@ -52,6 +52,20 @@
 ---
 
 ### B. CAPM® Exam Preparation (`web-16`) — Currently 3 Final Assessment Questions → +2 DRAFT Questions
+
+> **Replaced on 2026-12-24.** The Malay questions below are no longer in the course. It now has 62 English questions (52 in the modules, 10 in the final assessment) in `database/seeders/capm_curriculum.php`. 40 of them are adapted from the supplied bank, `CAPM_PerformanceDomain_Questions.pdf`, and each has a `// Bank:` comment with its original number.
+>
+> **The bank had no answer key.** A CAPM® or PMP® certified trainer should check every marked answer before the course opens to new learners. Start with these six, where the original question had more than one defensible answer:
+>
+> | Bank question | What we marked | Why it needs a look |
+> |---|---|---|
+> | Governance 6 (new project manager, what first) | Read the project charter | The issue log or the plan could also be argued. We added "why the project exists" to the question. |
+> | Governance 8 (customer refuses to sign off) | Raise a change request | Variance analysis could come first. We made the defect confirmed. |
+> | Scope 3 (features differ from the scope statement) | Requirements traceability matrix | The WBS dictionary could also be argued. We now ask about tracing to the requirement. |
+> | Scope 8 (missing artifact in sprint planning) | Sprint backlog | The increment is also an artifact. We now describe the missing list of work. |
+> | Schedule 9 (velocity below plan, select two) | Update the forecast with the Product Owner | The second answer looked like "add more resources", which we left out. |
+> | Cost 8 (fence labour cost) | Parametric estimating | Analogous was also defensible. We rewrote the question with a fixed rate. |
+
 *(Existing Q1–Q3 questions and marked answers are unchanged; only `conceptHint`s and per-option explanations are proposed below, alongside DRAFT Q4–Q5 aligned with PMI CAPM® ECO Domains 3 & 4.)*
 
 - **EXISTING Q1 — DRAFT hint & explanations:** *Mengikut panduan PMBOK® terkini, apakah perbezaan utama antara pendekatan projek Prediktif (Predictive) dan Adaptif (Agile)?*
@@ -113,8 +127,8 @@
 ## 3. Approval Checklist
 - [ ] Approve Vibe Coding (`web-25`) DRAFT Q3–Q5
 - [ ] Approve hints and explanations for existing `web-25` Q1–Q2
-- [ ] Approve CAPM® (`web-16`) DRAFT Q4–Q5
-- [ ] Approve hints and explanations for existing `web-16` Q1–Q3
+- [ ] Certified trainer checks all 62 CAPM® (`web-16`) answers in `database/seeders/capm_curriculum.php`
+- [ ] Confirm permission to use the CAPM® slides and question bank as source material
 - [ ] Approve the School `conceptHint` and explanation format only
 - [ ] Subject teacher reviews the full content of `web-19`
 - [ ] Subject teacher reviews the full content of `web-20`
@@ -123,12 +137,10 @@
 - [ ] Subject teacher reviews the full content of `web-23`
 - [ ] Subject teacher reviews the full content of `web-24`
 - [ ] Tahun 2 teacher confirms whether "pengangka" and "penyebut" suit that level (`web-20`)
-- [ ] Confirm CAPM domain names and numbers against the current PMI ECO
+- [x] Confirm CAPM domain names and numbers against the current PMI ECO (2023 outline: 36 / 17 / 20 / 27)
 
 ---
 
 ## 4. Decisions for Product Owner
-- `web-16` EXISTING Q1 says "panduan PMBOK terkini", which goes out of date with each new edition. Remove "terkini" or name the edition?
-- Several existing wrong options in `web-25` Q1–Q2 and `web-16` Q3 are too obvious. Rewrite them later?
-- `web-16` existing answers are all `B`. Reorder them when shipping?
+- Several existing wrong options in `web-25` Q1–Q2 are too obvious. Rewrite them later?
 - Learners who already finished `web-16` or `web-25` must reopen the final module and pass the scored assessment to get a certificate. How should they be told?

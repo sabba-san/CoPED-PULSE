@@ -7,6 +7,7 @@ When a learner completes a course, the "Congratulations!" sheet appears. The cer
 - `celebration`: the completion sheet with "Later" and "View certificate".
 - `list`: Profile → "Official Certificates (N)", each with "View Certificate" and Share.
 - `download`: the preview → download button. The APK saves a PDF to Downloads/CoPED-PULSE and opens it. In Chrome it falls back to a PNG download.
+- `pass-mark`: the final quiz needs 5 questions and a 100% score. 4 out of 5 shows "Not Passed Yet (Need 100%)" and "Retry Quiz".
 - `gate`: required assignments must be passed (by best grade) before the certificate is issued.
 
 ## How to get to it (user POV)
@@ -27,3 +28,4 @@ When a learner completes a course, the "Congratulations!" sheet appears. The cer
 - **The toast is not proof.** In Chrome, and on the error path, the app still shows "Certificate PDF saved to Downloads." (`profile.toastPdf`), although no PDF was made (ProfileTab.jsx:201-208).
 
 Proven on 2026-12-20 (the list shows 2 certificates, preview, and the download button "Download Certificate PDF") in `.verify-evidence/20261220-084835/` (a02, a03). The celebration and the gate need a course finished end to end and have not been driven.
+The 100% pass mark (4/5 fails, 5/5 gives a certificate on Profile) proven on 2026-12-24 as `t1` on `web-20` in `.verify-evidence/20261224-093945/` (w4, x1, x2).

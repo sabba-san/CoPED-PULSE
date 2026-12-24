@@ -97,6 +97,8 @@ Defined in `android/web/src/data/demoAccounts.js`; the password is `coped2026`.
 
 **Switching user** on the same device: run `$D click-text '/^(Profile|Profil)$/'` (the avatar button only exists on the Profile tab), then `$D click '[aria-label="Account Settings"], [aria-label="Tetapan Akaun"]'` (the avatar at the top right), then `$D click-text '/^(Sign out|Log keluar)$/'`, then sign in again. `coped_pulse_session_v2` is removed, while courses, submissions and other data stay because it is the same localStorage. This is how one run does a learner→instructor→learner hand-off (proven 2026-12-19, and again 2026-12-20 across five switches).
 
+**Coming soon:** `web-25` (Vibe Coding) is closed to new learners (`isComingSoon` in `android/web/src/config/learningConfig.js`). `web-16` (CAPM) is open at RM 199, so use it to see checkout: guest → `/^For work/` → `/^View Course$/` → `/^Enroll Now$/` → sign in as `t4` → `/^Pay & Enroll/` → `/^Pay RM 199$/`. Proof: `web-16` is in `coped_pulse_learner_state_v2.enrolledIds`. Proven 2026-12-24 in `.verify-evidence/20261224-123159/` (o01 to o10). The CAPM page shows no accreditation text (UUM Senate & MQA is not confirmed for it); other courses still do. Proven in `.verify-evidence/20261224-123742/`.
+
 **Course ownership:** the demo instructor owns `web-14`…`web-21`. Her courses have the learners `ai` (`web-18`) and `capm` (`web-16`); `t1` (`web-22`) and `t4` (`web-23`) are in courses she doesn't own. Use `ai` for any instructor↔learner journey.
 
 ### What can't be driven here

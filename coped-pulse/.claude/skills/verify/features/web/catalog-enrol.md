@@ -21,7 +21,7 @@ Learners browse published courses, open one, and enrol: free courses directly, p
 - Run `$D goto /learner/catalog/<id>`, then `$D click-text '/^Enroll in Course$/'`, then `$D wait-js "location.pathname==='/portal'" 15000`.
 - **Proof:** `$S/db.sh "select e.course_id, e.progress from enrollments e join users u on u.id=e.user_id where u.email='learner@coped.org' and e.course_id=<id>"` returns the new row.
 
-Proven on 2026-12-20 (a free course) in `.verify-evidence/web-20261220-084522/` (w02–w08). The paid checkout has not been driven.
+Proven on 2026-12-20 (a free course) in `.verify-evidence/web-20261220-084522/` (w02–w08). The paid checkout was proven on 2026-12-24 with CAPM (course 2) in `.verify-evidence/web-20261224-122748/` (w02–w05): Enroll in Course → `/^Continue to Payment/` → `/Confirm & Pay/` → the receipt at `/learner/payments/{id}`.
 
 ## Gotchas
 

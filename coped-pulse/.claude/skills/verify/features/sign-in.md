@@ -7,6 +7,8 @@ Guests start on the Catalog tab. Signing in unlocks enrolment, lessons, assignme
 - `demo-sign-in`: one-tap demo accounts. Only appears when built with `VITE_DEMO_MODE=true`.
 - `email-sign-in`: email and password for accounts registered on this device.
 - `sign-up`: create a learner account (Create Account tab).
+- `forgot`: "Forgot password?" shows a support email and phone link. There is no reset in the app.
+- `streak`: Profile shows 0 days until a module is finished. Demo accounts no longer start with a streak.
 - `guest`: "Continue exploring without signing in".
 
 ## How to get to it (user POV)
