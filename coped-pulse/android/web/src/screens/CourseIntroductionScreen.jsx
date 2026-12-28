@@ -20,7 +20,7 @@ import { getAnnouncementsForum } from '../data/forumStore';
 import { readReplies } from '../data/instructorData';
 import { formatShortDate } from './instructor/instructorUi';
 import { getPlanarTokens } from '../components/PlanarCourseCard';
-import { getCourseLevel, isComingSoon } from '../config/learningConfig';
+import { canOpenModule, getCourseLevel, isComingSoon, trialModuleCount } from '../config/learningConfig';
 import { PATHWAY_ROLES, localizeRole } from '../data/curriculum';
 import { useI18n } from '../i18n/I18nContext';
 import { getCourseRatingStats } from './tabs/DiscoverTab';
@@ -31,6 +31,7 @@ export function CourseIntroductionScreen({
   course,
   isAuthenticated = false,
   isEnrolled = false,
+  hasFullAccess = isEnrolled,
   isSaved = false,
   progressPct = 0,
   completedNodeIds = [],
@@ -181,7 +182,7 @@ export function CourseIntroductionScreen({
   const tabItems = [
     { id: 'about', label: t('detail.tabAbout') },
     { id: 'outcomes', label: t('detail.tabOutcomes') },
-    ...(!isKidsCourse && !isClosed ? [{ id: 'modules', label: t('detail.tabModules') }] : []),
+    ...(!isKidsCourse ? [{ id: 'modules', label: t('detail.tabModules') }] : []),
     { id: 'reviews', label: t('detail.tabReviews') },
     ...(!hideQnaAndForum ? [{ id: 'qna', label: t('detail.tabQna') }] : []),
     ...(!hideQnaAndForum && isEnrolled ? [{ id: 'forum', label: t('detail.tabForum') }] : []),
@@ -192,6 +193,48 @@ export function CourseIntroductionScreen({
     const idx = modules.findIndex((m) => !doneSet.has(m.id));
     return idx >= 0 ? idx : 0;
   }, [modules, completedNodeIds]);
+
+  const trialCount = trialModuleCount(course);
+  const trialDone = modules.slice(0, trialCount).filter((m) => completedNodeIds.includes(m.id)).length;
+  const trialCard = !hasFullAccess && trialCount > 0 && (
+    <section
+      data-testid="trial-card"
+      className="rounded-2xl bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] p-4 flex flex-col gap-3"
+    >
+      <h3 className="font-display text-[16px] font-bold text-[var(--text-primary)]">
+        {t('trial.title', { count: trialCount, total: modules.length })}
+      </h3>
+      <ul className="flex flex-col gap-2 text-[13px] leading-snug text-[var(--text-primary)]">
+        <li className="flex gap-2">
+          <CheckCircle size={17} weight="fill" className="text-[var(--success)] shrink-0" aria-hidden="true" />
+          {t('trial.open')}
+          {!isAuthenticated && ` ${t('trial.noAccount')}`}
+        </li>
+        <li className="flex gap-2">
+          <Lock size={17} weight="fill" className="text-[var(--accent-text)] shrink-0" aria-hidden="true" />
+          {isClosed
+            ? t('trial.soon')
+            : t(isCommercial ? 'trial.enrollPaid' : 'trial.enrollFree', { price: course.price, total: modules.length })}
+        </li>
+        {!isClosed && (
+          <li className="flex gap-2">
+            <SealCheck size={17} weight="fill" className="text-[var(--accent-text)] shrink-0" aria-hidden="true" />
+            {t('trial.kept')}
+          </li>
+        )}
+      </ul>
+      {trialDone < trialCount && (
+        <button
+          type="button"
+          data-testid="start-trial"
+          onClick={() => onOpenModule?.(course, firstUnfinishedIdx)}
+          className="pressable h-11 rounded-xl bg-[var(--bg-surface)] border border-[var(--accent-primary)] text-[var(--accent-text)] font-display text-[14px] font-semibold"
+        >
+          {t(trialDone > 0 ? 'trial.resume' : 'trial.start')}
+        </button>
+      )}
+    </section>
+  );
 
   return (
     <div
@@ -241,11 +284,13 @@ export function CourseIntroductionScreen({
         onTouchStart={!isKidsCourse ? handleTouchStart : undefined}
         onTouchEnd={!isKidsCourse ? handleTouchEnd : undefined}
       >
+        {trialCard}
         {isKidsCourse ? (
           <KidsConceptCourseHome
             course={course}
             lang={lang}
             completedNodeIds={completedNodeIds}
+            hasFullAccess={hasFullAccess}
             onSelectModule={(modIdx) => onOpenModule?.(course, modIdx)}
             onOpenCourseInfo={() => {
               setActiveSection('about');
@@ -542,6 +587,9 @@ export function CourseIntroductionScreen({
                           </span>
                         </div>
                       </div>
+                      {!canOpenModule(course, idx, hasFullAccess) && (
+                        <Lock size={16} weight="fill" className="ml-auto text-[var(--text-muted)] shrink-0" aria-label={t('trial.locked')} />
+                      )}
                       <CaretDown
                         size={18}
                         weight="bold"
@@ -885,9 +933,7 @@ export function CourseIntroductionScreen({
                   ? lang === 'ms'
                     ? 'Sambung Belajar'
                     : 'Continue'
-                  : lang === 'ms'
-                  ? 'Mula Belajar'
-                  : 'Start learning'}
+                  : t('detail.enrollCta')}
               </span>
               <ArrowRight size={16} weight="bold" aria-hidden="true" />
             </button>

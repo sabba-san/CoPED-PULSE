@@ -15,6 +15,7 @@ import {
   FileText,
   GraduationCap,
   Info,
+  Lock,
   Play,
   Question,
   SealCheck,
@@ -45,6 +46,9 @@ import { Confetti } from '../components/Confetti';
 import {
   PASS_MARK,
   MIN_SCORED_QUESTIONS,
+  canOpenModule,
+  isComingSoon,
+  trialModuleCount,
   getCourseLevel,
   getLabForModule,
   getStagesForCourse,
@@ -91,6 +95,7 @@ export function LessonPlayer({
   completedNodeIds = [],
   isAuthenticated = false,
   isEnrolled = true,
+  hasFullAccess = isEnrolled,
   ftueActive,
   onFtueNext,
   onFtueSkip,
@@ -135,7 +140,7 @@ export function LessonPlayer({
   useAssignmentVersion();
   const moduleAssignments = course && activeModule ? getAssignmentsForCourse(course.id, { moduleId: activeModule.id }) : [];
   const pendingTaskCount = moduleAssignments.filter((a) => !getSubmission(a.id, user?.email || '')).length;
-  const requiredStatus = course && isEnrolled ? getRequiredAssignmentStatus(course.id, user?.email) : { pending: 0 };
+  const requiredStatus = course && isEnrolled ? getRequiredAssignmentStatus(course, user?.email) : { pending: 0 };
 
   // Real chapter completion tracking (certificate unlocks ONLY when all chapters are done)
   const completedSet = useMemo(() => new Set(completedNodeIds), [completedNodeIds]);
@@ -167,14 +172,16 @@ export function LessonPlayer({
       const m = modules[idx];
       return !m || m.id === activeModule?.id || completedSet.has(m.id);
     };
-    for (let i = moduleIndex + 1; i < modules.length; i++) {
-      if (!isDoneOrCurrent(i)) return i;
+    const left = [];
+    for (let i = 1; i < modules.length; i++) {
+      const idx = (moduleIndex + i) % modules.length;
+      if (!isDoneOrCurrent(idx)) left.push(idx);
     }
-    for (let i = 0; i < moduleIndex; i++) {
-      if (!isDoneOrCurrent(i)) return i;
-    }
-    return -1;
-  }, [modules, moduleIndex, activeModule?.id, completedSet]);
+    // Chapters the learner can open come first.
+    return left.find((idx) => canOpenModule(course, idx, hasFullAccess)) ?? left[0] ?? -1;
+  }, [course, modules, moduleIndex, activeModule?.id, completedSet, hasFullAccess]);
+  const comingSoon = isComingSoon(course?.id);
+  const isLocked = !canOpenModule(course, moduleIndex, hasFullAccess);
 
   // Build real quiz set: on final module when all prior modules are done, run 5+ question Final Assessment if available;
   // otherwise run the active module's quizzes.
@@ -385,6 +392,7 @@ export function LessonPlayer({
   // Mid-quiz draft is already persisted in journeyStore so Back never loses quiz answers.
   const stageBackRef = useRef(() => false);
   stageBackRef.current = () => {
+    if (isLocked) return false;
     if (section !== 'lesson') {
       setSection('lesson');
       return true;
@@ -407,15 +415,28 @@ export function LessonPlayer({
   };
 
   const handleEnrollClick = () => {
-    if (!isAuthenticated) {
-      onEnrollFromTopic?.(course, activeModule || node, stage);
-      return;
-    }
-    if (isCommercial) {
+    if (comingSoon) return;
+    if (isAuthenticated && isCommercial) {
       setShowCommercialConfirm(true);
       return;
     }
     onEnrollFromTopic?.(course, activeModule || node, stage);
+  };
+
+  /** Save the finished chapter, then open the next one. Past the trial, that one explains how to enrol. */
+  const finishChapter = () => {
+    // Without enrolment the last missing chapter is not saved, because it would earn the certificate.
+    if (activeModule?.id && (isEnrolled || remainingAfterCurrent > 0)) {
+      saveQuizDraft(ownerEmail, course.id, activeModule.id, null);
+      onCompleteNode(course.id, activeModule.id);
+    }
+    if (nextIncompleteIndex >= 0) {
+      selectChapter(nextIncompleteIndex);
+    } else if (isEnrolled || comingSoon) {
+      onClose();
+    } else {
+      handleEnrollClick();
+    }
   };
 
   // Interactive Lab computations
@@ -538,10 +559,6 @@ export function LessonPlayer({
 
     // Stage 3: Quiz navigation & completion
     if (finalAssessmentLocked || activeQuizzes.length === 0) {
-      if (!isEnrolled) {
-        handleEnrollClick();
-        return;
-      }
       if (activeModule?.id) {
         saveModuleScore(ownerEmail, course.id, activeModule.id, {
           status: 'completed',
@@ -549,15 +566,8 @@ export function LessonPlayer({
           hasQuiz: false,
           finalAssessmentPassed: false,
         });
-        onCompleteNode(course.id, activeModule.id);
       }
-      if (willCompleteCourse) {
-        onClose();
-      } else if (nextIncompleteIndex >= 0) {
-        selectChapter(nextIncompleteIndex);
-      } else {
-        onClose();
-      }
+      finishChapter();
       return;
     }
 
@@ -584,21 +594,7 @@ export function LessonPlayer({
     }
 
     if (isQuizPassed) {
-      if (!isEnrolled) {
-        handleEnrollClick();
-        return;
-      }
-      if (activeModule?.id) {
-        saveQuizDraft(ownerEmail, course.id, activeModule.id, null);
-        onCompleteNode(course.id, activeModule.id);
-      }
-      if (willCompleteCourse) {
-        onClose();
-      } else if (nextIncompleteIndex >= 0) {
-        selectChapter(nextIncompleteIndex);
-      } else {
-        onClose();
-      }
+      finishChapter();
     } else {
       // Retry: School returns ONLY wrong questions; Professional resets to a full new attempt
       if (isSchool) {
@@ -660,6 +656,9 @@ export function LessonPlayer({
       ? 'labSolved'
       : 'lesson';
 
+  const mustEnrollNext =
+    !comingSoon &&
+    (nextIncompleteIndex >= 0 ? !canOpenModule(course, nextIncompleteIndex, hasFullAccess) : !isEnrolled);
   const nextStageObj = stageTabs.find((st) => st.key === nextStageKey);
   const primaryCtaLabel =
     hasNextCard
@@ -671,8 +670,8 @@ export function LessonPlayer({
         ? `${lang === 'ms' ? 'Ke' : 'Go to'} ${nextStageObj.label}`
         : t({ lab: 'lesson.toLab', notes: 'lesson.toNotes', quiz: 'lesson.toQuiz' }[nextStageObj.id])
       : finalAssessmentLocked || activeQuizzes.length === 0
-      ? !isEnrolled
-        ? t('lesson.enrollToSave')
+      ? mustEnrollNext
+        ? t('trial.enrollToContinue')
         : nextIncompleteIndex >= 0
         ? lang === 'ms'
           ? 'Modul Seterusnya'
@@ -685,8 +684,8 @@ export function LessonPlayer({
         ? t('lesson.quizNextQuestion')
         : t('lesson.checkAnswer')
       : isQuizPassed
-      ? !isEnrolled
-        ? t('lesson.enrollToSave')
+      ? mustEnrollNext
+        ? t('trial.enrollToContinue')
         : willCompleteCourse
         ? t('lesson.finishCourseGetCert')
         : nextIncompleteIndex >= 0
@@ -893,6 +892,7 @@ export function LessonPlayer({
   );
 
   const isKidsCourse = isSchoolFunCourse(course);
+  const view = isLocked ? 'locked' : section;
 
   return (
     <div
@@ -959,10 +959,32 @@ export function LessonPlayer({
         className="flex-1 overflow-y-auto scroll-contain no-scrollbar px-4 pt-4 flex flex-col gap-4"
         style={{ paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))' }}
       >
-        {!isEnrolled && (
+        {isLocked && (
+          <section
+            data-testid="chapter-locked"
+            className="order-last bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3"
+          >
+            <span className="w-11 h-11 rounded-2xl bg-[var(--accent-tint)] text-[var(--accent-text)] flex items-center justify-center">
+              <Lock size={22} weight="duotone" aria-hidden="true" />
+            </span>
+            <h3 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
+              {t(comingSoon ? 'trial.soonTitle' : 'trial.lockedTitle')}
+            </h3>
+            <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
+              {t('trial.lockedBody', { count: trialModuleCount(course) })}
+              {!comingSoon &&
+                ` ${t(isCommercial ? 'trial.enrollPaid' : 'trial.enrollFree', { price: course.price, total: modules.length })}`}
+            </p>
+            {!comingSoon && <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">{t('trial.kept')}</p>}
+          </section>
+        )}
+
+        {!isEnrolled && !isLocked && (
           <div className="rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] px-3.5 py-2 flex items-center justify-between gap-2">
             <span className="text-[11.5px] font-display font-semibold text-[var(--accent-text)] truncate">
-              {t('lesson.previewBanner')}
+              {hasFullAccess
+                ? t('lesson.previewBanner')
+                : t('trial.banner', { num: moduleIndex + 1, count: trialModuleCount(course) })}
             </span>
             {onOpenCourseIntro && (
               <button
@@ -1006,6 +1028,7 @@ export function LessonPlayer({
             />
           </button>
 
+          {!comingSoon && (
           <button
             type="button"
             disabled={!(isEnrolled && remainingCount === 0 && requiredStatus.pending > 0)}
@@ -1030,6 +1053,7 @@ export function LessonPlayer({
                 : t('lesson.chaptersLeftForCert', { count: remainingCount })}
             </span>
           </button>
+          )}
         </div>
         )}
 
@@ -1060,7 +1084,7 @@ export function LessonPlayer({
         )}
 
         {/* Stage Tab Switcher: 3 tabs for Kids, 4 tabs for Pro/Teen */}
-        {section === 'lesson' && (
+        {view === 'lesson' && (
         <nav
           aria-label="Lesson stages"
           data-testid="lesson-stage-tabs"
@@ -1090,7 +1114,7 @@ export function LessonPlayer({
         )}
 
         {/* STAGE 0: CONCEPT (REAL WEB LESSONS, VIDEO, ARTICLES, TRANSCRIPTS) */}
-        {section === 'lesson' && stage === 0 && (
+        {view === 'lesson' && stage === 0 && (
           <section className="flex flex-col gap-4 animate-card-rise">
             {isKidsCourse && (!isKidsOnly || (lessonIndex === 0 && shownCard === 0)) && (
               <KidsDialogueStage course={course} module={activeModule} lang={lang} />
@@ -1190,7 +1214,7 @@ export function LessonPlayer({
         )}
 
         {/* STAGE 1: INTERACTIVE LAB */}
-        {section === 'lesson' && stage === 1 && (
+        {view === 'lesson' && stage === 1 && (
           <section className="flex flex-col gap-4 animate-card-rise">
             {!isKidsOnly && labKind !== 'capm' && <div className="bg-[var(--bg-subtle)] rounded-2xl p-4 flex items-start gap-3">
               <TerminalWindow size={20} weight="duotone" className="text-[var(--accent-text)] shrink-0 mt-0.5" aria-hidden="true" />
@@ -1495,7 +1519,7 @@ print("Total =", total)`}
         )}
 
         {/* STAGE 2: NOTES & PAPER-SCAN (HIDDEN for Tahun 1-3 kids) */}
-        {section === 'lesson' && stage === 2 && !isKidsOnly && (
+        {view === 'lesson' && stage === 2 && !isKidsOnly && (
           <section className="flex flex-col gap-4 animate-card-rise">
             {takeawayItems.length > 0 && (
             <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
@@ -1627,7 +1651,7 @@ print("Total =", total)`}
         )}
 
         {/* STAGE 3: REAL MULTI-QUESTION QUIZ FROM WEB DATABASE */}
-        {section === 'lesson' && stage === 3 && (
+        {view === 'lesson' && stage === 3 && (
           <section className="flex flex-col gap-4 animate-card-rise">
             {finalAssessmentLocked ? (
               <article className="bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-4">
@@ -2004,7 +2028,27 @@ print("Total =", total)`}
         className="fixed bottom-0 inset-x-0 z-40 max-w-[430px] mx-auto footer-translucent px-4 pt-3 border-t border-[var(--border-hairline)]/60"
         style={{ paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom, 0.875rem))' }}
       >
-        {section !== 'lesson' ? (
+        {isLocked ? (
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setModuleDrawerOpen(true)}
+              className={`pressable h-11 px-4 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] font-display text-[13px] font-medium ${comingSoon ? 'flex-1' : ''}`}
+            >
+              {t('trial.allChapters')}
+            </button>
+            {!comingSoon && (
+              <button
+                type="button"
+                data-testid="locked-enroll"
+                onClick={handleEnrollClick}
+                className="pressable flex-1 h-11 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[13.5px] font-semibold"
+              >
+                {t('detail.enrollCta')}
+              </button>
+            )}
+          </div>
+        ) : section !== 'lesson' ? (
           <button
             type="button"
             onClick={() => setSection('lesson')}
@@ -2132,12 +2176,15 @@ print("Total =", total)`}
                     <span className="px-2 py-0.5 rounded-full bg-[var(--bg-surface)] text-[var(--accent-text)] text-[10.5px] font-display font-semibold shrink-0">
                       {t('lesson.chapterStatusCurrent')}
                     </span>
+                  ) : !canOpenModule(course, idx, hasFullAccess) ? (
+                    <Lock size={16} weight="fill" className="text-[var(--text-muted)] shrink-0" aria-label={t('trial.locked')} />
                   ) : null}
                 </button>
               );
             })}
           </div>
 
+          {!comingSoon && (
           <div
             className={`rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-[12px] border ${
               remainingCount === 0
@@ -2165,6 +2212,7 @@ print("Total =", total)`}
                   })}
             </span>
           </div>
+          )}
         </div>
       </BottomSheet>
 
@@ -2215,13 +2263,13 @@ print("Total =", total)`}
       )}
 
       {/* Compact Animated Pulse & Owie Buddy on Lab & Notes in School Mode */}
-      {isKidsCourse && section === 'lesson' && ((stage === 1 && !isKidsOnly) || stage === 2) && (
+      {isKidsCourse && view === 'lesson' && ((stage === 1 && !isKidsOnly) || stage === 2) && (
         <KidsMiniBuddy course={course} mood={kidsMascotMood} lang={lang} />
       )}
 
       {isKidsCourse && stage === 3 && quizSubmitted && isQuizPassed && isScoredQuiz && <Confetti />}
 
-      <SpotlightTutorial active={ftueActive} kids={isKidsOnly} onNext={onFtueNext} onSkip={onFtueSkip} />
+      <SpotlightTutorial active={ftueActive && !isLocked} kids={isKidsOnly} onNext={onFtueNext} onSkip={onFtueSkip} />
     </div>
   );
 }

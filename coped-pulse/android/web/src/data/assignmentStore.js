@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { getCourseLevel } from '../config/learningConfig.js';
 
 /**
  * Moodle-style assignments and learner submissions, kept on this device
@@ -183,11 +184,12 @@ export function canRetry(assignment, submission, at = new Date()) {
 
 /**
  * Required-for-completion status for one learner in one course.
- * Only visible assignments with requiredForCompletion count.
+ * Only visible assignments with requiredForCompletion count. Tahun 1-3 learners have no Tasks tab,
+ * so theirs are never pending. They stay in `total`, which gives a learner who was stuck the certificate.
  */
-export function getRequiredAssignmentStatus(courseId, email) {
-  const required = getAssignmentsForCourse(courseId).filter((a) => a.requiredForCompletion);
-  const pending = required.filter((a) => !hasPassed(a, getSubmission(a.id, email)));
+export function getRequiredAssignmentStatus(course, email) {
+  const required = getAssignmentsForCourse(course.id).filter((a) => a.requiredForCompletion);
+  const pending = getCourseLevel(course) === 'kids' ? [] : required.filter((a) => !hasPassed(a, getSubmission(a.id, email)));
   return { total: required.length, pending: pending.length, passed: pending.length === 0, pendingAssignments: pending };
 }
 

@@ -117,7 +117,7 @@ export function LearnTab({
   const activeCourses = useMemo(
     () =>
       enrolledCourses.filter(
-        (course) => !chaptersDone(course) || !getRequiredAssignmentStatus(course.id, learnerEmail).passed
+        (course) => !chaptersDone(course) || !getRequiredAssignmentStatus(course, learnerEmail).passed
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [enrolledCourses, completedNodeIds, learnerEmail, assignmentVersion]
@@ -126,7 +126,7 @@ export function LearnTab({
   const completedCourses = useMemo(
     () =>
       enrolledCourses.filter(
-        (course) => chaptersDone(course) && getRequiredAssignmentStatus(course.id, learnerEmail).passed
+        (course) => chaptersDone(course) && getRequiredAssignmentStatus(course, learnerEmail).passed
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [enrolledCourses, completedNodeIds, learnerEmail, assignmentVersion]
@@ -320,7 +320,7 @@ export function LearnTab({
                       {chaptersDone(heroCourse) && (
                         <PendingCertNote
                           course={heroCourse}
-                          status={getRequiredAssignmentStatus(heroCourse.id, learnerEmail)}
+                          status={getRequiredAssignmentStatus(heroCourse, learnerEmail)}
                           onOpenTask={(task) => openTask(heroCourse, task)}
                         />
                       )}
@@ -437,7 +437,7 @@ export function LearnTab({
                             {chaptersDone(course) && (
                               <PendingCertNote
                                 course={course}
-                                status={getRequiredAssignmentStatus(course.id, learnerEmail)}
+                                status={getRequiredAssignmentStatus(course, learnerEmail)}
                                 onOpenTask={(task) => openTask(course, task)}
                               />
                             )}

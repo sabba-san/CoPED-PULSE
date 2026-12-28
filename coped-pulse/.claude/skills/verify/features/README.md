@@ -11,6 +11,7 @@ Each file explains one feature from the user's point of view: how to reach it, h
 | Lesson player: Lesson / Tasks / Q&A | [lesson-player.md](lesson-player.md) | `t1`, `ai` | yes, 2026-12-20 |
 | Assignments: submit, grade, retry, best grade | [assignments.md](assignments.md) | `instructor` + `ai` | yes, 2026-12-20 (whole loop) |
 | Instructor "to grade" shortcut | [instructor-grading.md](instructor-grading.md) | `instructor` + `ai` | one-course auto-open: yes, 2026-12-20 |
+| Instructor course editing | [instructor-courses.md](instructor-courses.md) | `instructor` | yes, 2026-12-28 |
 | Certificates: celebration, preview, download | [certificates.md](certificates.md) | `t1` | list, preview, download button: yes, 2026-12-20. Celebration and gate: not yet. The PDF save needs the APK |
 
 When a journey fails because the seed data lacks something it needs, record that under the feature's Gotchas. Don't weaken the journey to make it pass.

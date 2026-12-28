@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { COURSES, SEARCHABLE_TOPICS } from './curriculum';
 import { CONTENT_VERSION, inferCategoryId, keepOwnLabel, refreshBundledContent } from './courseRefresh';
 import { localizeCourse } from './kssrEnglish';
+import { cleanQuestion } from './quizForm';
 import { replaceRetiredVideos } from './retiredVideos';
 import { LAB_KINDS } from '../config/learningConfig';
 
@@ -84,7 +85,7 @@ function withSyncedModules(course, modules) {
   };
 }
 
-function cleanModuleForm(form) {
+function cleanModuleForm(form, mod = null) {
   return {
     title: String(form.title || '').trim(),
     summary: String(form.summary || '').trim(),
@@ -96,12 +97,7 @@ function cleanModuleForm(form) {
       .split('\n')
       .map((line) => line.trim())
       .filter(Boolean),
-    quizzes: (form.quizzes || []).map((q) => ({
-      id: q.id,
-      question: String(q.question || '').trim(),
-      options: q.options.map((o) => ({ key: o.key, text: String(o.text || '').trim() })).filter((o) => o.text),
-      correctKey: q.correctKey,
-    })),
+    quizzes: (form.quizzes || []).map((q) => cleanQuestion(q, mod?.quizzes?.find((s) => s.id === q.id))),
   };
 }
 
@@ -139,7 +135,7 @@ function newModuleFromForm(form, interactiveKind) {
 
 /** Apply a module form onto an existing module, keeping extra lessons/quizzes intact. */
 function patchModuleFromForm(mod, form) {
-  const f = cleanModuleForm(form);
+  const f = cleanModuleForm(form, mod);
   const lessons = [...(mod.lessons || [])];
   const first = lessons[0] || { id: `il-${Date.now().toString(36)}`, bookRef: '' };
   lessons[0] = {

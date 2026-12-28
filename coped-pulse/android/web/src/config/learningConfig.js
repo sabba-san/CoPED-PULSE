@@ -18,6 +18,15 @@ export function coursePriceLabel(course, t) {
   return course.billingType !== 'free' && Number(course.price || 0) > 0 ? `RM ${course.price}` : t('common.free');
 }
 
+/** Chapters anyone can open before enrolling: 3 in school courses, 2 in the others. */
+export function trialModuleCount(course) {
+  return Math.min(isSchoolCourse(course) ? 3 : 2, course?.syllabusModules?.length || 0);
+}
+
+export function canOpenModule(course, index, hasFullAccess) {
+  return hasFullAccess || index < trialModuleCount(course);
+}
+
 const KIDS_COURSE_IDS = new Set(['web-19', 'web-20', 'web-21']);
 const TEEN_COURSE_IDS = new Set(['web-22', 'web-23', 'web-24']);
 const ADDMATH_COURSE_IDS = new Set(['web-24']);

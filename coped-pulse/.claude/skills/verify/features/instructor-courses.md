@@ -1,0 +1,19 @@
+# Instructor course editing
+
+The Courses tab lists the instructor's own courses. Edit opens the course editor with Details, Modules, Discussions and Assignments.
+
+## Sub-features
+
+- `module-save`: saving a module keeps every quiz hint and answer explanation. An explanation goes only when its option text or the right answer changes (`android/web/src/data/quizForm.js`).
+- `quiz-min-hint`: `[data-testid="quiz-min-hint"]` shows while a quiz has 1 to 4 questions and the course has no final assessment, because such a course can never give a certificate.
+- `publish-empty`: a course without modules cannot be published, from the list switch or from the editor.
+- `required-assignment`: Tahun 1-3 learners have no Tasks tab, so the "Required for certificate" switch is hidden there and an old required assignment does not block the certificate.
+- `trial-note`: the Modules view says how many modules are free to try. Deleting one of those says which module becomes free next.
+
+## Driving it with drive.mjs
+
+- Sign in as `instructor`, then `$D click-text '/^(Courses|Kursus)$/'` and `$D click '[data-course-id="web-16"] [data-action="edit-course"]'`.
+- **Module save:** open the Modules view, `$D click '[data-action="edit-module"]'`, then `$D click '[data-testid="module-form"] button[type=submit]'`. Proof: count `conceptHint` and `explanation` in `coped_pulse_courses_v3` before and after. Module 1 of `web-16` has 12 and 48.
+- **Empty course:** `[aria-label="Create Course"]`, `#course-title`, `#course-desc`, `#course-published`, submit. It must refuse.
+
+Proven on 2026-12-28 in Malay in `.verify-evidence/20261228-220909/` (30 to 37).

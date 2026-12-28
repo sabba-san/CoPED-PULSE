@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle, Circle, Plus, Trash } from '@phosphor-icons/react';
 import { BottomSheet } from '../../components/BottomSheet';
-import { LAB_KINDS } from '../../config/learningConfig';
+import { LAB_KINDS, MIN_SCORED_QUESTIONS } from '../../config/learningConfig';
 import { addModule, getCourseById, moduleToForm, updateModule } from '../../data/courseStore';
 import { useI18n } from '../../i18n/I18nContext';
 import { ChipGroup, FieldError, inputCls, labelCls, SegmentedTabs } from './instructorUi';
@@ -192,6 +192,13 @@ export function ModuleFormSheet({ open, courseId, module = null, onClose, onSave
               )
             )}
             <FieldError message={errors.quiz} />
+            {!getCourseById(courseId)?.finalAssessments?.length &&
+              form.quizzes.length > 0 &&
+              form.quizzes.length < MIN_SCORED_QUESTIONS && (
+                <p data-testid="quiz-min-hint" className="rounded-xl bg-[var(--warm-tint)] p-3 text-[12.5px] text-[var(--warm-text)]">
+                  {t('instructor.quizMinHint', { count: MIN_SCORED_QUESTIONS })}
+                </p>
+              )}
             <button
               type="button"
               onClick={addQuestion}

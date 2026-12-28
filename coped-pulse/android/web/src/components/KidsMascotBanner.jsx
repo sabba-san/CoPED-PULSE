@@ -3,13 +3,14 @@ import {
   CheckCircle,
   Info,
   Lightbulb,
+  Lock,
   Medal,
   SpeakerHigh,
   SpeakerSlash,
   Star,
   Trophy,
 } from '@phosphor-icons/react';
-import { getCourseLevel } from '../config/learningConfig';
+import { canOpenModule, getCourseLevel } from '../config/learningConfig';
 import { localizeLength } from '../i18n/I18nContext';
 import { useSpeechHelper } from '../utils/speech';
 import { PulseOwieAvatar } from './PulseOwieAvatar';
@@ -241,6 +242,7 @@ export function KidsConceptCourseHome({
   course,
   lang = 'en',
   completedNodeIds = [],
+  hasFullAccess = true,
   onSelectModule,
   onOpenCourseInfo,
 }) {
@@ -408,6 +410,7 @@ export function KidsConceptCourseHome({
           {visibleModuleEntries.map(({ mod, idx }) => {
             const done = completedSet.has(mod.id);
             const isCurrent = idx === firstUnfinishedIdx && !done;
+            const locked = !done && !canOpenModule(course, idx, hasFullAccess);
             return (
               <button
                 key={mod.id}
@@ -425,6 +428,11 @@ export function KidsConceptCourseHome({
                     <CheckCircle size={18} weight="fill" aria-hidden="true" />
                   </span>
                 )}
+                {locked && (
+                  <span className="absolute top-2.5 right-2.5 text-[var(--text-muted)]">
+                    <Lock size={16} weight="fill" aria-hidden="true" />
+                  </span>
+                )}
                 <TopicTileArt title={mod.title} />
                 <div className="space-y-0.5 min-w-0 w-full">
                   <p className="font-display text-[13px] font-bold text-[var(--text-primary)] line-clamp-2 leading-snug">
@@ -435,6 +443,10 @@ export function KidsConceptCourseHome({
                       ? lang === 'ms'
                         ? 'Selesai'
                         : 'Completed'
+                      : locked
+                      ? lang === 'ms'
+                        ? 'Daftar untuk buka'
+                        : 'Enroll to open'
                       : isCurrent
                       ? lang === 'ms'
                         ? 'Topik semasa'
