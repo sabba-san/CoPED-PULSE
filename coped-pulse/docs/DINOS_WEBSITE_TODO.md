@@ -1,6 +1,8 @@
 # Website to-do for Dinos
 
-Updated 2026-12-24. For the demo and pilot in January 2027.
+Updated 2026-12-28. For the demo and pilot in January 2027.
+
+**Start with [PLAN.md](PLAN.md).** It has the new free trial task and the order to work in.
 
 The CAPM course now has real content: 5 modules, 39 lessons and 62 questions, in English. The website and the Android app read the same file, [capm_curriculum.php](../database/seeders/capm_curriculum.php). This list covers what is left on the website, most important first.
 
@@ -56,17 +58,13 @@ Start with these six. The original questions had more than one possible answer, 
 
 ## 3. Fix the two certificate bugs
 
-**A hidden module blocks the certificate.** `hasCompletedAllModules()` in [Enrollment.php](../app/Models/Enrollment.php#L45) counts every module, but learners cannot open or complete a hidden one. Count only visible modules, on both sides of the comparison.
+**Fixed on 2026-12-28, not merged yet.** Hidden modules no longer count. The final assessment now stays locked until every visible module is done, so a pass always gives the certificate.
 
-**Passing the final assessment early is not saved.** If a learner passes before finishing all the modules, the page says "Certificate Unlocked", but the certificate page sends them back to the course. The pass is not stored ([AssessmentController.php](../app/Http/Controllers/Learner/AssessmentController.php)), so they have to take the final again after the last module. The page looks for `enrollment.passed_assessment` ([Learn.jsx](../resources/js/Pages/design_v1/Learner/Course/Learn.jsx#L706)), but the server never sends it.
+- [x] A course with one hidden module still gives a certificate.
+- [x] The page says "Certificate Unlocked" only when the certificate page opens.
+- [x] Both cases have a test.
 
-Choose one fix:
-- lock the final assessment until every visible module is done (simpler), or
-- save the pass, and complete the course when the last module is done.
-
-- [ ] A course with one hidden module still gives a certificate.
-- [ ] The page says "Certificate Unlocked" only when the certificate page opens.
-- [ ] Both cases have a test.
+A learner who passed the final early before this fix has to take it again, because that pass was never saved.
 
 ## 4. Show only the demo courses
 
@@ -108,7 +106,7 @@ Every CAPM question has a hint and an explanation for each option. The app shows
 These have not been ticked off in a real browser yet. Do them after tasks 1 to 4.
 
 - [ ] The register page has no staff or instructor option.
-- [ ] Passing the final before finishing the modules does not complete the course, and the page says to finish the modules. The "Certificate Unlocked" text in task 3 breaks this today.
+- [x] The final is locked until every visible module is done, and the page says to finish the chapters (checked 2026-12-28).
 - [ ] A course with no final assessment shows as completed once every lesson is ticked.
 - [ ] A learner cannot unenrol from a paid course.
 - [ ] The staff course chat does not show private messages between learners.

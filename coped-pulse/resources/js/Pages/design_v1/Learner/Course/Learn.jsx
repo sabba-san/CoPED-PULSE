@@ -178,6 +178,7 @@ const INLINE_ICON = 'inline-block h-3.5 w-3.5 align-[-2px] mr-1 shrink-0';
 export default function Learn({
     course,
     enrollment,
+    finalUnlocked = true,
     initialTab = 'course',
     completedModuleIds = [],
     completedLessonIds = [],
@@ -680,10 +681,10 @@ export default function Learn({
             preserveScroll: true,
             onSuccess: (page) => {
                 const res = page?.props?.flash?.assessment_results;
-                const passed = Boolean(page?.props?.flash?.assessment_passed || res?.passed);
-                if (res) {
-                    setQuizResult(res);
-                }
+                // Not graded: a module was added or shown again, so the final is locked.
+                if (!res) return;
+                const passed = Boolean(res.passed);
+                setQuizResult(res);
                 if (passed) {
                     setShowQuizModal(false);
                     showQuizToast('pass', '✓ Assessment Passed! All answers correct. Certificate unlocked.');
@@ -703,10 +704,20 @@ export default function Learn({
     const totalQuestions = assessments.length;
     const hasSubmittedQuiz = Boolean(quizResult && Array.isArray(quizResult.correct_ids));
     const correctCount = hasSubmittedQuiz ? (quizResult.correct ?? quizResult.correct_ids.length) : 0;
-    const isQuizPassed = Boolean(
-        isCompleted ||
-        enrollment?.passed_assessment ||
-        (hasSubmittedQuiz && (quizResult?.passed || (totalQuestions > 0 && correctCount === totalQuestions)))
+    const unfinishedCount = modules.filter((m) => !doneSet.has(m.id)).length;
+    const renderLockedFinalNotice = () => (
+        <div className="py-10 px-4 text-center border border-dashed border-[#CBD5E1] rounded-xl space-y-3">
+            <LockIcon className="w-10 h-10 text-[#64748B] mx-auto" />
+            <p className="text-sm text-[#0F172A] font-bold">Finish every chapter to open the Final Assessment.</p>
+            {unfinishedCount > 0 && (
+                <p className="text-xs text-[#64748B]">
+                    {unfinishedCount} {unfinishedCount === 1 ? 'chapter' : 'chapters'} left.
+                </p>
+            )}
+            <button type="button" onClick={() => setActiveTab('course')} className={BTN_PRIMARY}>
+                Back to chapters
+            </button>
+        </div>
     );
 
     const formatDate = (dateString) => {
@@ -1571,7 +1582,7 @@ export default function Learn({
                                 <span className="text-sm font-extrabold text-[#111827]">{progressPct}%</span>
                             </div>
 
-                            {assessments.length > 0 && !isCompleted && (
+                            {assessments.length > 0 && !isCompleted && finalUnlocked && (
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('assessment')}
@@ -1819,7 +1830,7 @@ export default function Learn({
                                                 className="w-full bg-[#0F172A] hover:bg-[#1E293B] text-white font-bold text-xs py-2.5 px-3 rounded-lg flex items-center justify-between transition-colors cursor-pointer"
                                             >
                                                 <span>Final Assessment ({assessments.length} Questions)</span>
-                                                <ArrowRightIcon className="w-3.5 h-3.5" />
+                                                {finalUnlocked ? <ArrowRightIcon className="w-3.5 h-3.5" /> : <LockIcon className="w-3.5 h-3.5" />}
                                             </button>
                                         </div>
                                     )}
@@ -1840,7 +1851,7 @@ export default function Learn({
                                         ) : (
                                             <div className="w-full p-2.5 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] text-[#64748B] font-semibold text-xs flex items-center gap-2">
                                                 <LockIcon className="h-4 w-4 shrink-0" />
-                                                <span className="text-[11px] leading-tight">Pass Final Exam (100%) to unlock certificate</span>
+                                                <span className="text-[11px] leading-tight">Finish every chapter and pass the Final Exam (100%) to unlock certificate</span>
                                             </div>
                                         )}
                                     </div>}
@@ -2628,9 +2639,11 @@ export default function Learn({
                                     <p className="text-xs text-[#64748B] mt-0.5">
                                         {isCompleted
                                             ? 'Passed with 100% score. Requirement fulfilled.'
-                                            : 'Pending completion. You may attempt the assessment at any time.'}
+                                            : finalUnlocked
+                                            ? 'Ready. You can take the assessment now.'
+                                            : 'Locked. Finish every chapter to open it.'}
                                     </p>
-                                    {!isCompleted && assessments.length > 0 && (
+                                    {!isCompleted && finalUnlocked && assessments.length > 0 && (
                                         <button
                                             type="button"
                                             onClick={() => setActiveTab('assessment')}
@@ -2689,13 +2702,17 @@ export default function Learn({
                                     </p>
                                 </div>
                                 <div className="shrink-0">
-                                    {isQuizPassed ? (
+                                    {isCompleted ? (
                                         <span className="px-3 py-1 rounded-lg text-xs font-black bg-[#ECFDF5] border border-[#10B981] text-[#047857]">
                                             ✓ Passed 100% · Certificate Unlocked
                                         </span>
                                     ) : hasSubmittedQuiz ? (
                                         <span className="px-3 py-1 rounded-lg text-xs font-black bg-[#FEF2F2] border border-[#EF4444] text-[#B91C1C]">
                                             Needs Review · {correctCount} / {totalQuestions} Correct
+                                        </span>
+                                    ) : !finalUnlocked ? (
+                                        <span className="px-3 py-1 rounded-lg text-xs font-black bg-[#F8FAFC] border border-[#CBD5E1] text-[#475569]">
+                                            <LockIcon className={INLINE_ICON} />Locked
                                         </span>
                                     ) : (
                                         <span className="px-3 py-1 rounded-lg text-xs font-black bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8]">
@@ -2721,7 +2738,7 @@ export default function Learn({
                                             {assessments.length} {assessments.length === 1 ? 'question' : 'questions'} · 1 question at a time
                                         </span>
                                     </div>
-                                    {assessments.length > 0 && (
+                                    {finalUnlocked && assessments.length > 0 && (
                                         <div className="flex flex-wrap items-center gap-1.5 pt-1" role="tablist" aria-label="Assessment question stepper">
                                             {assessments.map((item, idx) => {
                                                 const isActive = idx === qIndex;
@@ -2772,7 +2789,7 @@ export default function Learn({
                                         </div>
                                     )}
                                 </div>
-                                {(answeredCount > 0 || hasSubmittedQuiz) && (
+                                {finalUnlocked && (answeredCount > 0 || hasSubmittedQuiz) && (
                                     <button
                                         type="button"
                                         onClick={handleRestartQuiz}
@@ -2791,6 +2808,8 @@ export default function Learn({
                                             No assessment questions available for this course yet.
                                         </p>
                                     </div>
+                                ) : !finalUnlocked ? (
+                                    renderLockedFinalNotice()
                                 ) : (
                                     <form onSubmit={submitQuiz} className="space-y-5">
                                         {(() => {
@@ -2836,7 +2855,7 @@ export default function Learn({
                                                         {['a', 'b', 'c', 'd'].map((key) => {
                                                             const isChecked = activeAnswers[q.id] === key;
                                                             const isSubmittedChoice = results?.submitted && results.submitted[q.id] === key;
-                                                            const is100PctPassed = isQuizPassed || (results?.passed === true);
+                                                            const is100PctPassed = isCompleted || (results?.passed === true);
                                                             const isActualCorrectAnswer = is100PctPassed && results?.correct_options && results.correct_options[q.id] === key;
 
                                                             let optionClass = 'border border-[#E2E8F0] bg-white text-[#0F172A] hover:border-[#CBD5E1]';
@@ -2971,7 +2990,7 @@ export default function Learn({
                                                     </button>
                                                 )}
 
-                                                {isQuizPassed || isCompleted ? (
+                                                {isCompleted ? (
                                                     <Link
                                                         href={route('learner.course.certificate', course.id)}
                                                         className="w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-2 bg-[#0F172A] hover:bg-[#10B981] text-white font-extrabold text-xs sm:text-sm px-5 py-2 rounded-lg transition-colors"

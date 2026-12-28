@@ -205,7 +205,7 @@ class AssessmentTest extends TestCase
             ->assertOk();
     }
 
-    public function test_full_score_does_not_complete_course_while_modules_are_unfinished(): void
+    public function test_final_assessment_is_locked_while_a_visible_module_is_unfinished(): void
     {
         $course = $this->publishedCourseWithQuiz($this->staff());
         $course->modules()->create(['title' => 'Unit 1', 'order' => 1]);
@@ -216,11 +216,65 @@ class AssessmentTest extends TestCase
             ->post(route('learner.course.assess', $course), [
                 'answers' => $this->answersFor($course, 'b'),
             ])
-            ->assertSessionHas('assessment_passed', true);
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Finish every module first. The Final Assessment opens after that.')
+            ->assertSessionMissing('assessment_passed')
+            ->assertSessionMissing('assessment_results');
 
         $fresh = $enrollment->fresh();
         $this->assertNull($fresh->completed_at);
         $this->assertEquals(0.00, (float) $fresh->progress);
+    }
+
+    public function test_hidden_module_does_not_block_the_final_assessment_or_certificate(): void
+    {
+        $course = $this->publishedCourseWithQuiz($this->staff());
+        $visible = $course->modules()->create(['title' => 'Unit 1', 'order' => 1]);
+        $course->modules()->create(['title' => 'Unit 2', 'order' => 2, 'is_hidden' => true]);
+        $learner = $this->learner();
+        $enrollment = $learner->enrollments()->create(['course_id' => $course->id]);
+        $this->actingAs($learner)->post(route('learner.course.module.complete', [$course, $visible]));
+
+        $this->post(route('learner.course.assess', $course), [
+            'answers' => $this->answersFor($course, 'b'),
+        ])->assertSessionHas('assessment_passed', true);
+
+        $this->assertNotNull($enrollment->fresh()->completed_at);
+        $this->get(route('learner.course.certificate', $course))->assertOk();
+    }
+
+    public function test_module_hidden_after_completion_does_not_stand_in_for_an_unfinished_one(): void
+    {
+        $course = $this->publishedCourseWithQuiz($this->staff());
+        $done = $course->modules()->create(['title' => 'Unit 1', 'order' => 1]);
+        $course->modules()->create(['title' => 'Unit 2', 'order' => 2]);
+        $learner = $this->learner();
+        $enrollment = $learner->enrollments()->create(['course_id' => $course->id]);
+        $this->actingAs($learner)->post(route('learner.course.module.complete', [$course, $done]));
+        $done->update(['is_hidden' => true]);
+
+        $this->post(route('learner.course.assess', $course), [
+            'answers' => $this->answersFor($course, 'b'),
+        ])->assertSessionMissing('assessment_passed');
+
+        $this->assertNull($enrollment->fresh()->completed_at);
+    }
+
+    public function test_learn_page_opens_the_final_assessment_once_every_module_is_done(): void
+    {
+        $course = $this->publishedCourseWithQuiz($this->staff());
+        $module = $course->modules()->create(['title' => 'Unit 1', 'order' => 1]);
+        $learner = $this->learner();
+        $learner->enrollments()->create(['course_id' => $course->id]);
+
+        $this->actingAs($learner)
+            ->get(route('learner.course.learn', $course))
+            ->assertInertia(fn (Assert $page) => $page->where('finalUnlocked', false));
+
+        $this->post(route('learner.course.module.complete', [$course, $module]));
+
+        $this->get(route('learner.course.learn', $course))
+            ->assertInertia(fn (Assert $page) => $page->where('finalUnlocked', true));
     }
 
     public function test_learn_page_hides_final_answer_key_but_keeps_mini_quiz_key(): void

@@ -13,8 +13,9 @@ class AssessmentController extends Controller
      * Evaluate submitted quiz answers and update the learner's progress.
      *
      * Expects: answers = [ assessment_id => 'a'|'b'|'c'|'d' ]
-     * Passing = 100%. On pass with every module completed: progress = 100.00, completed_at = now().
-     * On fail: progress = score %, completed_at = null (retry allowed).
+     * Locked until every visible module is done, so a pass always completes the course.
+     * Passing = 100%. On pass: progress = 100.00, completed_at = now().
+     * On fail: progress and completed_at stay as they were (retry allowed).
      */
     public function assess(Request $request, Course $course)
     {
@@ -35,6 +36,10 @@ class AssessmentController extends Controller
             return back()->with('error', 'No final assessment available for this course yet.');
         }
 
+        if (! $enrollment->canTakeFinalAssessment()) {
+            return back()->with('error', 'Finish every module first. The Final Assessment opens after that.');
+        }
+
         $submitted = collect($validated['answers'])
             ->mapWithKeys(fn ($value, $key) => [(int) $key => strtolower($value)]);
 
@@ -47,11 +52,9 @@ class AssessmentController extends Controller
         $total = $assessments->count();
         $score = $total > 0 ? round(($correct / $total) * 100, 2) : 0;
         $passed = $correct === $total;
-        $courseCompleted = $passed && $enrollment->hasCompletedAllModules();
 
-        // Never drop or reset progress if quiz score < 100.
-        // Progress only reaches 100% when the quiz is passed and every module is done.
-        if ($courseCompleted) {
+        // Never drop or reset progress if quiz score < 100. A retake keeps the first completion date.
+        if ($passed && ! $enrollment->isCompleted()) {
             $enrollment->update([
                 'progress' => 100,
                 'completed_at' => now(),
@@ -75,15 +78,6 @@ class AssessmentController extends Controller
                 'correct' => $correct,
                 'total' => $total,
                 'passed' => $passed,
-                'assessment_results' => $assessmentResults,
-            ]);
-        }
-
-        if ($passed && ! $courseCompleted) {
-            return back()->with([
-                'success' => "Assessment passed! All {$total} questions correct. Complete every module to unlock your certificate.",
-                'assessment_score' => $score,
-                'assessment_passed' => true,
                 'assessment_results' => $assessmentResults,
             ]);
         }

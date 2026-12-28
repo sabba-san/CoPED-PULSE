@@ -40,15 +40,26 @@ class Enrollment extends Model
     }
 
     /**
-     * Whether the learner has completed every module of the enrolled course.
+     * Whether the learner has completed every visible module of the enrolled course.
+     * Hidden modules cannot be opened, so they never count.
      */
     public function hasCompletedAllModules(): bool
     {
+        $visibleModuleIds = Module::where('course_id', $this->course_id)->visible()->pluck('id');
+
         $doneModules = ModuleCompletion::where('user_id', $this->user_id)
-            ->where('course_id', $this->course_id)
+            ->whereIn('module_id', $visibleModuleIds)
             ->count();
 
-        return $doneModules >= $this->course->modules()->count();
+        return $doneModules >= $visibleModuleIds->count();
+    }
+
+    /**
+     * The final assessment opens once every visible module is done, and stays open after completion.
+     */
+    public function canTakeFinalAssessment(): bool
+    {
+        return $this->isCompleted() || $this->hasCompletedAllModules();
     }
 
     public function scopeCompleted($query)

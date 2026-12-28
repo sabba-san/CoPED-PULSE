@@ -145,6 +145,9 @@ class NewCourseAssessmentTest extends TestCase
         $course = Course::where('title', 'Kecerdasan Buatan Generatif & Kejuruteraan Prompt untuk Profesional')->firstOrFail();
         $learner = $this->learner();
         $enrollment = $learner->enrollments()->create(['course_id' => $course->id]);
+        foreach ($course->modules as $module) {
+            ModuleCompletion::create(['user_id' => $learner->id, 'course_id' => $course->id, 'module_id' => $module->id]);
+        }
 
         $finalAssessments = $course->assessments()->whereNull('module_id')->get();
         // Answer every question with wrong answer
