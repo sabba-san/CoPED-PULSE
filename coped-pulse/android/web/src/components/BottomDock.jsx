@@ -29,6 +29,7 @@ const INSTRUCTOR_TABS = [
 export function BottomDock({ activeTab, onChangeTab, variant = 'learner' }) {
   const { t } = useI18n();
   const tabs = variant === 'instructor' ? INSTRUCTOR_TABS : TABS;
+  const activeIndex = tabs.findIndex((tab) => tab.id === activeTab);
 
   return (
     <nav
@@ -36,7 +37,16 @@ export function BottomDock({ activeTab, onChangeTab, variant = 'learner' }) {
       className="fixed bottom-0 inset-x-0 z-30 max-w-[430px] mx-auto bg-[var(--bg-footer)] border-t border-[var(--border-hairline)]"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
-      <div className="flex justify-around items-center h-16 px-1.5">
+      <div className="relative grid items-center h-16 mx-1.5" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+        {activeIndex >= 0 && (
+          <span
+            aria-hidden="true"
+            className="absolute top-0 left-0 px-3 transition-transform duration-[var(--motion-enter)] ease-[var(--ease-screen)] motion-reduce:transition-none"
+            style={{ width: `${100 / tabs.length}%`, transform: `translateX(${activeIndex * 100}%)` }}
+          >
+            <span className="block h-[2.5px] rounded-b-full bg-[var(--accent-primary)]" />
+          </span>
+        )}
         {tabs.map(({ id, key, Icon }) => {
           const active = activeTab === id;
           return (
@@ -45,18 +55,12 @@ export function BottomDock({ activeTab, onChangeTab, variant = 'learner' }) {
               type="button"
               onClick={() => onChangeTab(id)}
               aria-current={active ? 'page' : undefined}
-              className={`pressable relative flex flex-col items-center justify-center ${variant === 'instructor' ? 'min-w-[72px]' : 'min-w-[60px]'} h-full px-2 transition-colors gap-1 ${
+              className={`pressable flex flex-col items-center justify-center min-w-0 h-full px-1 transition-colors gap-1 ${
                 active
                   ? 'text-[var(--accent-text)] font-semibold'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-0 left-3 right-3 h-[2.5px] rounded-b-full bg-[var(--accent-primary)]"
-                />
-              )}
               <Icon
                 size={21}
                 weight={active ? 'fill' : 'regular'}

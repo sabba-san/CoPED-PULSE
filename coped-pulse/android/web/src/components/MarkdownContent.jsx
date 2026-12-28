@@ -1,6 +1,6 @@
 import React from 'react';
 
-function renderInline(text) {
+export function renderInline(text) {
   if (!text) return null;
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
   return parts.map((part, idx) => {

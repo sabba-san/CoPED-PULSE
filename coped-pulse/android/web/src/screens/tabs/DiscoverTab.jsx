@@ -14,7 +14,9 @@ import {
   coursePriceLabel,
   isComingSoon,
 } from '../../config/learningConfig';
+import { TopicSheet } from '../../components/TopicPicker';
 import { COURSES } from '../../data/curriculum';
+import { getForYouModules } from '../../data/interestTopics';
 import { useI18n } from '../../i18n/I18nContext';
 
 export function getCourseRatingStats(course, userRating) {
@@ -65,6 +67,8 @@ export function DiscoverTab({
   enrolledIds = [],
   onOpenCourseIntro,
   onResumeCourse,
+  completedModules,
+  onOpenTopic,
 }) {
   const { t, lang, len } = useI18n();
   const isSchoolUser = Boolean(user?.email && /@moe-dl\.edu\.my$/i.test(user.email));
@@ -95,6 +99,8 @@ export function DiscoverTab({
   );
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
+  const [topicsOpen, setTopicsOpen] = useState(false);
+  const forYou = normalizedQuery ? [] : getForYouModules({ prefs: learnerPrefs, courses: COURSES, completed: completedModules });
 
   const filteredCourses = useMemo(() => {
     return COURSES.filter((course) => {
@@ -268,6 +274,46 @@ export function DiscoverTab({
           })}
         </div>
 
+        {/* Lessons that match the topics picked in the intro or Settings */}
+        {forYou.length > 0 && (
+          <section data-testid="for-you" className="flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-[18px] leading-6 font-bold tracking-tight text-[var(--text-primary)]">{t('intro.forYou')}</h3>
+              <button
+                type="button"
+                data-action="edit-topics"
+                onClick={() => setTopicsOpen(true)}
+                className="pressable h-11 px-3 -mr-3 rounded-xl font-display text-[13px] font-semibold text-[var(--accent-text)]"
+              >
+                {t('intro.editTopics')}
+              </button>
+            </div>
+            <div className="flex gap-3 overflow-x-auto -mx-4 px-4 pb-1 no-scrollbar snap-x scroll-px-4">
+              {forYou.map(({ course, module }) => {
+                const tok = getPlanarTokens(course.colorKey);
+                return (
+                  <button
+                    key={module.id}
+                    type="button"
+                    data-for-you={module.id}
+                    onClick={() => onOpenTopic({ courseId: course.id, nodeId: module.id, stage: 0, title: module.title })}
+                    className="pressable snap-start shrink-0 w-[212px] min-h-[132px] p-3.5 rounded-2xl text-left flex flex-col gap-2 bg-[var(--bg-surface)] border border-[var(--border-hairline)] card-elevated"
+                  >
+                    <span
+                      className="self-start max-w-full truncate px-2 py-0.5 rounded-full text-[11px] font-display font-semibold"
+                      style={{ backgroundColor: tok.pillBg, color: tok.text }}
+                    >
+                      {course.topic}
+                    </span>
+                    <span className="font-display text-[14.5px] leading-snug font-semibold text-[var(--text-primary)] line-clamp-3">{module.title}</span>
+                    <span className="mt-auto text-[12.5px] text-[var(--text-secondary)] tabular-nums">{len(module.duration)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         {/* Category Filter Chips */}
         {audienceTrack === 'professional' ? (
           <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 no-scrollbar select-none">
@@ -368,8 +414,7 @@ export function DiscoverTab({
                   onOpenCourseIntro(spotlightCourse.id);
                 }
               }}
-              className="pressable w-full h-11 rounded-xl text-white font-display text-[13.5px] font-semibold flex items-center justify-center gap-1.5"
-              style={{ backgroundColor: spotlightTokens.accent }}
+              className="pressable w-full h-11 rounded-xl text-white font-display text-[13.5px] font-semibold flex items-center justify-center gap-1.5 bg-[var(--accent-primary)]"
             >
               <span>
                 {spotlightEnrolled ? t('catalog.continueCourse') : t('catalog.viewCourse')}
@@ -482,6 +527,7 @@ export function DiscoverTab({
           )}
         </section>
       </div>
+      <TopicSheet open={topicsOpen} onClose={() => setTopicsOpen(false)} prefs={learnerPrefs} onSave={onChangeLearnerPrefs} />
     </div>
   );
 }

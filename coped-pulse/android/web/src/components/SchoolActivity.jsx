@@ -13,7 +13,7 @@ const OPTION_ON = 'bg-[var(--accent-primary)] border-[var(--accent-primary)] tex
 /** Keeps {1, 2, 3} and 3(x + 2) on one line. */
 const keepMath = (text) => text.replace(/\{[^}]*\}|\w*\([^)]{1,9}\)/g, (math) => math.replace(/ /g, '\u00A0'));
 
-const ringgit = (sen) => (sen < 100 ? `${sen} sen` : `RM${sen % 100 ? (sen / 100).toFixed(2) : sen / 100}`);
+export const ringgit = (sen) => (sen < 100 ? `${sen} sen` : `RM${sen % 100 ? (sen / 100).toFixed(2) : sen / 100}`);
 
 function Stepper({ label, value, min, max, step = 1, onChange }) {
   const { t } = useI18n();
@@ -32,7 +32,7 @@ function Stepper({ label, value, min, max, step = 1, onChange }) {
   );
 }
 
-const SHAPES = {
+export const SHAPES = {
   triangle: 'M24 5 44 42H4Z',
   circle: 'M24 4a20 20 0 1 1 0 40a20 20 0 1 1 0-40Z',
   rectangle: 'M3 12H45V36H3Z',
@@ -104,7 +104,7 @@ function Blocks({ problem, value, onChange }) {
   );
 }
 
-const RAINBOW = ['#F43F5E', '#F97316', '#EAB308', '#22C55E', '#0EA5E9', '#6366F1', '#A855F7'];
+export const RAINBOW = ['#F43F5E', '#F97316', '#EAB308', '#22C55E', '#0EA5E9', '#6366F1', '#A855F7'];
 
 function Fraction({ problem, value, onChange }) {
   const { t } = useI18n();
@@ -131,7 +131,7 @@ function Fraction({ problem, value, onChange }) {
 
 /** Each value has its own colour. Sen are round like coins. */
 const MONEY_COLORS = { 10000: '#7C3AED', 5000: '#0F766E', 2000: '#C2410C', 1000: '#DC2626', 500: '#15803D', 100: '#2563EB' };
-const moneyLook = (sen) => ({
+export const moneyLook = (sen) => ({
   style: { backgroundColor: MONEY_COLORS[sen] || '#A16207' },
   className: `pressable text-white font-extrabold tabular-nums border-2 border-white/60 shadow-sm ${sen < 100 ? 'w-14 h-14 rounded-full text-[12.5px]' : 'min-w-[72px] h-12 px-2 rounded-lg text-[16px]'}`,
 });
@@ -160,29 +160,35 @@ function Money({ problem, value, onChange }) {
   );
 }
 
-function Clock({ problem, value, onChange }) {
-  const { t } = useI18n();
+export function ClockFace({ hour, minute, label }) {
   const hand = (deg, length) => {
     const rad = ((deg - 90) * Math.PI) / 180;
     return { x1: 100, y1: 100, x2: 100 + length * Math.cos(rad), y2: 100 + length * Math.sin(rad) };
   };
+  return (
+    <svg viewBox="0 0 200 200" className="w-52 h-52 mx-auto" role="img" aria-label={label}>
+      <circle cx="100" cy="100" r="94" fill="var(--bg-surface)" stroke="var(--border-strong)" strokeWidth="4" />
+      {Array.from({ length: 12 }, (_, i) => {
+        const p = hand((i + 1) * 30, 76);
+        return (
+          <text key={i} x={p.x2} y={p.y2} textAnchor="middle" dominantBaseline="central" fontSize="17" fontWeight="700" fill="var(--text-primary)">
+            {i + 1}
+          </text>
+        );
+      })}
+      <line {...hand(hour * 30 + minute / 2, 42)} stroke="var(--text-primary)" strokeWidth="7" strokeLinecap="round" />
+      <line {...hand(minute * 6, 62)} stroke="var(--accent-primary)" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="100" cy="100" r="6" fill="var(--text-primary)" />
+    </svg>
+  );
+}
+
+function Clock({ problem, value, onChange }) {
+  const { t } = useI18n();
   const time = `${problem.hour}:${String(value).padStart(2, '0')}`;
   return (
     <>
-      <svg viewBox="0 0 200 200" className="w-52 h-52 mx-auto" role="img" aria-label={time}>
-        <circle cx="100" cy="100" r="94" fill="var(--bg-surface)" stroke="var(--border-strong)" strokeWidth="4" />
-        {Array.from({ length: 12 }, (_, i) => {
-          const p = hand((i + 1) * 30, 76);
-          return (
-            <text key={i} x={p.x2} y={p.y2} textAnchor="middle" dominantBaseline="central" fontSize="17" fontWeight="700" fill="var(--text-primary)">
-              {i + 1}
-            </text>
-          );
-        })}
-        <line {...hand(problem.hour * 30 + value / 2, 42)} stroke="var(--text-primary)" strokeWidth="7" strokeLinecap="round" />
-        <line {...hand(value * 6, 62)} stroke="var(--accent-primary)" strokeWidth="5" strokeLinecap="round" />
-        <circle cx="100" cy="100" r="6" fill="var(--text-primary)" />
-      </svg>
+      <ClockFace hour={problem.hour} minute={value} label={time} />
       <Stepper label={t('activity.minute')} value={value} min={0} max={55} step={5} onChange={onChange} />
       <Readout>{time}</Readout>
     </>

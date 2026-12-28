@@ -23,8 +23,11 @@ import {
   WarningCircle,
 } from '@phosphor-icons/react';
 import { BottomSheet } from '../components/BottomSheet';
+import { KidsLessonCards } from '../components/KidsLessonCards';
 import { MarkdownContent } from '../components/MarkdownContent';
+import { splitLessonCards } from '../data/lessonCards';
 import { SchoolActivity } from '../components/SchoolActivity';
+import { CapmLab } from '../components/labs/CapmLabs';
 import { SpotlightTutorial } from '../components/SpotlightTutorial';
 import { VideoLectureCard } from '../components/VideoLectureCard';
 import { useI18n } from '../i18n/I18nContext';
@@ -40,6 +43,7 @@ import {
   PASS_MARK,
   MIN_SCORED_QUESTIONS,
   getCourseLevel,
+  getLabForModule,
   getStagesForCourse,
   computeModuleProgressPct,
 } from '../config/learningConfig';
@@ -111,6 +115,7 @@ export function LessonPlayer({
 
   const [moduleIndex, setModuleIndex] = useState(initialModuleIndex);
   const [lessonIndex, setLessonIndex] = useState(0);
+  const [cardIndex, setCardIndex] = useState(0);
   const [stage, setStage] = useState(initialStage ?? node?.stage ?? 0);
   const [moduleDrawerOpen, setModuleDrawerOpen] = useState(false);
   const [discussionOpen, setDiscussionOpen] = useState(false);
@@ -211,7 +216,7 @@ export function LessonPlayer({
   const courseLevel = getCourseLevel(course);
   const isKidsOnly = courseLevel === 'kids';
   const isSchool = courseLevel === 'kids' || courseLevel === 'teen';
-  const stageTabs = useMemo(() => getStagesForCourse(course, lang, t), [course, lang, t]);
+  const stageTabs = useMemo(() => getStagesForCourse(course, lang, t, activeModule), [course, lang, t, activeModule]);
   const validStageKeys = useMemo(() => stageTabs.map((st) => st.key), [stageTabs]);
 
   const [worksheetMode, setWorksheetMode] = useState('idle');
@@ -230,22 +235,29 @@ export function LessonPlayer({
   );
 
   const fileInputRef = useRef(null);
+  const bodyRef = useRef(null);
+  const activeLessonPillRef = useRef(null);
   const draftHydratedModRef = useRef(null);
 
   useEffect(() => {
     setModuleIndex(initialModuleIndex);
     setLessonIndex(0);
+    setCardIndex(0);
     const rawStage = initialStage ?? node?.stage ?? 0;
-    const safeStage = validStageKeys.includes(rawStage) ? rawStage : validStageKeys[0];
-    setStage(safeStage);
+    // Stages depend on the module, so check the module being opened. Depending on the current module's
+    // stages here would send the learner back whenever they move to a module with other stages.
+    const openedKeys = getStagesForCourse(course, 'en', null, modules[initialModuleIndex]).map((st) => st.key);
+    setStage(openedKeys.includes(rawStage) ? rawStage : openedKeys[0]);
     setSection(isKidsOnly ? 'lesson' : initialSection || 'lesson');
     setShowTranscript(false);
     setShowCommercialConfirm(false);
-  }, [course?.id, initialModuleIndex, initialStage, node?.stage, initialSection, isKidsOnly, validStageKeys]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [course?.id, initialModuleIndex, initialStage, node?.stage, initialSection, isKidsOnly]);
 
   // Hydrate personal note + saved mid-quiz draft whenever active module changes
   useEffect(() => {
     setLessonIndex(0);
+    setCardIndex(0);
     setShowTranscript(false);
     setNoteSavedBadge(false);
     try {
@@ -338,7 +350,35 @@ export function LessonPlayer({
   const nextStageKey =
     currentStagePos < validStageKeys.length - 1 ? validStageKeys[currentStagePos + 1] : null;
 
-  // Android back steps to the previous stage; on the first stage it falls through so App closes the lesson.
+  // The Concept stage walks through every lesson before it offers the next stage.
+  const hasNextLesson = stage === 0 && lessonIndex < moduleLessons.length - 1;
+  const hasPreviousLesson = stage === 0 && lessonIndex > 0;
+  // Tahun 1-3 lessons are read one card at a time; Next and Back walk the cards before the lessons.
+  const cardsOf = (lesson) => splitLessonCards(lesson?.content || activeModule?.desc || course?.shortDesc);
+  const kidsCards = isKidsOnly && stage === 0 ? cardsOf(activeSubLesson) : [];
+  const shownCard = Math.min(cardIndex, Math.max(kidsCards.length - 1, 0));
+  const hasNextCard = shownCard < kidsCards.length - 1;
+  const hasPreviousCard = kidsCards.length > 0 && shownCard > 0;
+  const openLesson = (idx, card = 0) => {
+    setLessonIndex(idx);
+    setCardIndex(card);
+    setShowTranscript(false);
+  };
+  const goBack = () => {
+    if (hasPreviousCard) setCardIndex(shownCard - 1);
+    else if (hasPreviousLesson) openLesson(lessonIndex - 1, isKidsOnly ? cardsOf(moduleLessons[lessonIndex - 1]).length - 1 : 0);
+    else updateStage(prevStageKey);
+  };
+
+  // A new lesson, stage or quiz result starts at the top.
+  useEffect(() => {
+    bodyRef.current?.scrollTo(0, 0);
+    activeLessonPillRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    // On a small phone the newest step and the Listen button can be behind the footer.
+    bodyRef.current?.querySelector('[data-card-kind="example"]')?.scrollIntoView({ block: 'end' });
+  }, [activeModule?.id, lessonIndex, cardIndex, stage, section, quizSubmitted]);
+
+  // Android back steps to the previous lesson or stage; on the first stage it falls through so App closes the lesson.
   // Mid-quiz draft is already persisted in journeyStore so Back never loses quiz answers.
   const stageBackRef = useRef(() => false);
   stageBackRef.current = () => {
@@ -346,8 +386,8 @@ export function LessonPlayer({
       setSection('lesson');
       return true;
     }
-    if (prevStageKey === null) return false;
-    updateStage(prevStageKey);
+    if (prevStageKey === null && !hasPreviousLesson && !hasPreviousCard) return false;
+    goBack();
     return true;
   };
   useEffect(() => pushBackHandler(() => stageBackRef.current()), []);
@@ -377,7 +417,7 @@ export function LessonPlayer({
 
   // Interactive Lab computations
   const schoolActivities = SCHOOL_ACTIVITIES[activeModule?.id];
-  const labKind = schoolActivities ? 'school' : activeModule?.interactiveKind || course.interactiveKind || 'python';
+  const labKind = getLabForModule(course, activeModule);
 
   const pyTerms = useMemo(() => {
     const items = [];
@@ -444,6 +484,12 @@ export function LessonPlayer({
   const earnedExtraStar =
     isScoredQuiz && scorePct === 100 && attemptNumber === 1 && !usedRemoveWrong;
 
+  /** Opens the next wrong question after the current one, starting again from the first. */
+  const reviewNextWrong = () => {
+    const wrong = visibleQuizzes.flatMap((q, idx) => (answersByQId[q.id] === q.correctKey ? [] : [idx]));
+    setQuizIndex(wrong.find((idx) => idx > safeQuizIndex) ?? wrong[0]);
+  };
+
   const handleSelectOption = (qId, optKey) => {
     if (eliminatedByQId[qId] === optKey) return;
     setAnswersByQId((prev) => ({ ...prev, [qId]: optKey }));
@@ -474,6 +520,14 @@ export function LessonPlayer({
   };
 
   const handlePrimaryAction = () => {
+    if (hasNextCard) {
+      setCardIndex(shownCard + 1);
+      return;
+    }
+    if (hasNextLesson) {
+      openLesson(lessonIndex + 1);
+      return;
+    }
     if (nextStageKey !== null) {
       updateStage(nextStageKey, null, stage);
       return;
@@ -605,14 +659,14 @@ export function LessonPlayer({
 
   const nextStageObj = stageTabs.find((st) => st.key === nextStageKey);
   const primaryCtaLabel =
-    nextStageObj
+    hasNextCard
+      ? t('kidsCard.more')
+      : hasNextLesson
+      ? t('lesson.nextLesson')
+      : nextStageObj
       ? isKidsOnly
         ? `${lang === 'ms' ? 'Ke' : 'Go to'} ${nextStageObj.label}`
-        : stage === 0
-        ? t('lesson.toLab')
-        : stage === 1
-        ? t('lesson.toNotes')
-        : t('lesson.toQuiz')
+        : t({ lab: 'lesson.toLab', notes: 'lesson.toNotes', quiz: 'lesson.toQuiz' }[nextStageObj.id])
       : finalAssessmentLocked || activeQuizzes.length === 0
       ? !isEnrolled
         ? t('lesson.enrollToSave')
@@ -726,6 +780,75 @@ export function LessonPlayer({
     setTimeout(() => setDownloadStatus(''), 3200);
   };
 
+  /** Leaving the first card, the lesson or the stage unmounts the player, which stops the video. */
+  const videoCard = subLessonVideoUrl && shownCard === 0 && (
+    <VideoLectureCard
+      key={`${activeModule?.id}-${activeSubLesson?.id}`}
+      url={subLessonVideoUrl}
+      title={activeSubLesson?.title || activeModule?.title}
+      duration={activeSubLesson?.duration}
+    />
+  );
+
+  /** Transcript and handout: part of the lesson page, or the parents' section for Tahun 1-3. */
+  const lessonExtras = (
+    <>
+      {/* Expandable Lecture Transcript */}
+      {activeTranscript && (
+        <div className="pt-2 border-t border-[var(--border-hairline)]/70">
+          <button
+            type="button"
+            onClick={() => setShowTranscript((v) => !v)}
+            className="w-full py-2 flex items-center justify-between text-[13px] font-display font-semibold text-[var(--accent-text)]"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <FileText size={16} weight="duotone" aria-hidden="true" />
+              <span>{showTranscript ? t('lesson.transcriptHide') : t('lesson.transcriptShow')}</span>
+            </span>
+            <CaretDown
+              size={16}
+              weight="bold"
+              className={`transition-transform ${showTranscript ? 'rotate-180' : ''}`}
+            />
+          </button>
+          {showTranscript && (
+            <div className="mt-2 rounded-xl bg-[var(--bg-subtle)] p-3.5">
+              <MarkdownContent text={activeTranscript} />
+            </div>
+          )}
+        </div>
+      )}
+      {/* Downloadable Offline Study Guide */}
+      <div className="pt-3 border-t border-[var(--border-hairline)] flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[12.5px] font-semibold text-[var(--text-primary)]">
+              {lang === 'ms' ? 'Bahan Bacaan Luar Talian' : 'Offline Chapter Handout'}
+            </p>
+            <p className="text-[11.5px] text-[var(--text-muted)] truncate">
+              {lang === 'ms'
+                ? 'Simpan nota bab & transkrip ke peranti anda'
+                : 'Save module notes & transcript to your device'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleDownloadStudyGuide}
+            className="pressable shrink-0 h-9 px-3.5 rounded-lg bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] text-[var(--accent-text)] text-[12px] font-semibold inline-flex items-center gap-1.5"
+          >
+            <DownloadSimple size={15} weight="bold" aria-hidden="true" />
+            <span>{lang === 'ms' ? 'Muat Turun' : 'Download'}</span>
+          </button>
+        </div>
+        {downloadStatus && (
+          <p className="text-[11.5px] font-medium text-[var(--success-text)]">
+            {downloadStatus}
+          </p>
+        )}
+      </div>
+    </>
+  );
+
   const isKidsCourse = isSchoolFunCourse(course);
 
   return (
@@ -789,6 +912,7 @@ export function LessonPlayer({
 
       {/* Main Scrollable Lesson Body */}
       <div
+        ref={bodyRef}
         className="flex-1 overflow-y-auto scroll-contain no-scrollbar px-4 pt-4 flex flex-col gap-4"
         style={{ paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))' }}
       >
@@ -817,12 +941,14 @@ export function LessonPlayer({
             onClick={() => setModuleDrawerOpen(true)}
             className="pressable inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] text-[var(--accent-text)] text-[12px] font-display font-semibold transition-colors shrink-0"
           >
-            <CheckCircle
-              size={16}
-              weight="fill"
-              className="text-[var(--success)] shrink-0"
-              aria-hidden="true"
-            />
+            {completedCount > 0 && (
+              <CheckCircle
+                size={16}
+                weight="fill"
+                className="text-[var(--success)] shrink-0"
+                aria-hidden="true"
+              />
+            )}
             <span className="tabular-nums">
               {t('lesson.chaptersProgressPill', {
                 done: completedCount,
@@ -878,7 +1004,7 @@ export function LessonPlayer({
                   <span className="inline-flex items-center justify-center gap-1.5">
                     {t('lesson.sectionTasks')}
                     {pendingTaskCount > 0 && (
-                      <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--uum-gold)] text-white text-[10.5px] font-bold leading-[18px] tabular-nums">
+                      <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--accent-primary)] text-white text-[10.5px] font-bold leading-[18px] tabular-nums">
                         {pendingTaskCount}
                       </span>
                     )}
@@ -923,7 +1049,7 @@ export function LessonPlayer({
         {/* STAGE 0: CONCEPT (REAL WEB LESSONS, VIDEO, ARTICLES, TRANSCRIPTS) */}
         {section === 'lesson' && stage === 0 && (
           <section className="flex flex-col gap-4 animate-card-rise">
-            {isKidsCourse && (
+            {isKidsCourse && (!isKidsOnly || (lessonIndex === 0 && shownCard === 0)) && (
               <KidsDialogueStage course={course} module={activeModule} lang={lang} />
             )}
             {/* Sub-lesson switcher if module has multiple lessons */}
@@ -935,10 +1061,8 @@ export function LessonPlayer({
                     <button
                       key={les.id}
                       type="button"
-                      onClick={() => {
-                        setLessonIndex(idx);
-                        setShowTranscript(false);
-                      }}
+                      ref={active ? activeLessonPillRef : null}
+                      onClick={() => openLesson(idx)}
                       className={`pressable shrink-0 max-w-[230px] px-3.5 h-9 rounded-full font-display text-[12px] font-semibold truncate border ${
                         active
                           ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)]'
@@ -955,15 +1079,7 @@ export function LessonPlayer({
               </div>
             )}
 
-            {/* Video Lecture Card (unmounts cleanly when stage !== 0 or lesson changes) */}
-            {subLessonVideoUrl && (
-              <VideoLectureCard
-                key={`${activeModule?.id}-${activeSubLesson?.id}`}
-                url={subLessonVideoUrl}
-                title={activeSubLesson?.title || activeModule?.title}
-                duration={activeSubLesson?.duration}
-              />
-            )}
+            {!isKidsOnly && videoCard}
 
             {/* KPM Textbook Summary Card (No 702MB PDF bloat) */}
             {activeSubLesson?.contentType === 'textbook_summary' && (
@@ -1001,7 +1117,16 @@ export function LessonPlayer({
             )}
 
             {/* Main Lesson Article & Module Overview Card */}
-            <article className="bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
+            {isKidsOnly ? (
+            <>
+            <KidsLessonCards lessonId={activeSubLesson?.id} title={activeSubLesson?.title || activeModule?.title} cards={kidsCards} index={shownCard}>
+              {lessonExtras}
+            </KidsLessonCards>
+            {/* Under the card, so a small phone shows the first rule without scrolling. */}
+            {videoCard}
+            </>
+            ) : (
+            <article key={activeSubLesson?.id} className="fade-in bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
               <div className="space-y-1">
                 <p className="text-[11.5px] font-display font-semibold text-[var(--accent-text)]">
                   {course.title}
@@ -1027,67 +1152,16 @@ export function LessonPlayer({
                 </div>
               )}
 
-              {/* Expandable Lecture Transcript */}
-              {activeTranscript && (
-                <div className="pt-2 border-t border-[var(--border-hairline)]/70">
-                  <button
-                    type="button"
-                    onClick={() => setShowTranscript((v) => !v)}
-                    className="w-full py-2 flex items-center justify-between text-[13px] font-display font-semibold text-[var(--accent-text)]"
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <FileText size={16} weight="duotone" aria-hidden="true" />
-                      <span>{showTranscript ? t('lesson.transcriptHide') : t('lesson.transcriptShow')}</span>
-                    </span>
-                    <CaretDown
-                      size={16}
-                      weight="bold"
-                      className={`transition-transform ${showTranscript ? 'rotate-180' : ''}`}
-                    />
-                  </button>
-                  {showTranscript && (
-                    <div className="mt-2 rounded-xl bg-[var(--bg-subtle)] p-3.5">
-                      <MarkdownContent text={activeTranscript} />
-                    </div>
-                  )}
-                </div>
-              )}
-              {/* Downloadable Offline Study Guide */}
-              <div className="pt-3 border-t border-[var(--border-hairline)] flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[12.5px] font-semibold text-[var(--text-primary)]">
-                      {lang === 'ms' ? 'Bahan Bacaan Luar Talian' : 'Offline Chapter Handout'}
-                    </p>
-                    <p className="text-[11.5px] text-[var(--text-muted)] truncate">
-                      {lang === 'ms'
-                        ? 'Simpan nota bab & transkrip ke peranti anda'
-                        : 'Save chapter notes & transcript to your device'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleDownloadStudyGuide}
-                    className="pressable shrink-0 h-9 px-3.5 rounded-lg bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] text-[var(--accent-text)] text-[12px] font-semibold inline-flex items-center gap-1.5"
-                  >
-                    <DownloadSimple size={15} weight="bold" aria-hidden="true" />
-                    <span>{lang === 'ms' ? 'Muat Turun' : 'Download'}</span>
-                  </button>
-                </div>
-                {downloadStatus && (
-                  <p className="text-[11.5px] font-medium text-[var(--success-text)]">
-                    {downloadStatus}
-                  </p>
-                )}
-              </div>
+              {lessonExtras}
             </article>
+            )}
           </section>
         )}
 
         {/* STAGE 1: INTERACTIVE LAB */}
         {section === 'lesson' && stage === 1 && (
           <section className="flex flex-col gap-4 animate-card-rise">
-            {!isKidsOnly && <div className="bg-[var(--bg-subtle)] rounded-2xl p-4 flex items-start gap-3">
+            {!isKidsOnly && labKind !== 'capm' && <div className="bg-[var(--bg-subtle)] rounded-2xl p-4 flex items-start gap-3">
               <TerminalWindow size={20} weight="duotone" className="text-[var(--accent-text)] shrink-0 mt-0.5" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="font-display text-[13.5px] font-bold text-[var(--text-primary)]">
@@ -1107,6 +1181,8 @@ export function LessonPlayer({
                 onSolved={() => setSolvedActivityModuleId(activeModule.id)}
               />
             )}
+
+            {labKind === 'capm' && <CapmLab key={`${ownerEmail}-${activeModule.id}`} moduleId={activeModule.id} email={ownerEmail} />}
 
             {/* LAB A: PYTHON / AI BATCH RUNNER */}
             {labKind === 'python' && (
@@ -1585,6 +1661,94 @@ print("Total =", total)`}
                   </span>
                 </div>
 
+                {/* Result Summary Card after submit (Group 3 & Step 7 rules) */}
+                {quizSubmitted && (
+                  <div
+                    role="status"
+                    data-testid="quiz-result-card"
+                    data-quiz-mode={isLatihan ? 'latihan' : 'scored'}
+                    data-quiz-passed={isQuizPassed ? 'true' : 'false'}
+                    data-extra-star={earnedExtraStar ? 'true' : 'false'}
+                    className={`rounded-2xl p-4 flex flex-col gap-2 border ${
+                      isQuizPassed
+                        ? 'bg-[var(--success-tint)] border-[var(--success-border)] text-[var(--success-text)]'
+                        : 'bg-[var(--warm-tint)] border-[var(--warm-border)] text-[var(--warm-text)]'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      {isQuizPassed ? (
+                        <SealCheck size={20} weight="fill" className="shrink-0 mt-0.5" aria-hidden="true" />
+                      ) : (
+                        <WarningCircle size={20} weight="fill" className="shrink-0 mt-0.5" aria-hidden="true" />
+                      )}
+                      <div className="space-y-1 text-[13px] flex-1">
+                        {isLatihan ? (
+                          <>
+                            <p className="font-display font-bold">
+                              {lang === 'ms' ? 'Latihan Selesai' : 'Practice Completed'}
+                            </p>
+                            <p className="leading-relaxed opacity-90">
+                              {lang === 'ms'
+                                ? 'Latihan ringkas (< 5 soalan) selesai tanpa markah atau lencana lulus.'
+                                : 'Short practice (< 5 questions) completed without score, star, or pass badge.'}
+                            </p>
+                          </>
+                        ) : isQuizPassed ? (
+                          <>
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <p className="font-display font-bold">
+                                {lang === 'ms'
+                                  ? `Lulus · Skor ${scorePct}%`
+                                  : `Passed · Score ${scorePct}%`}
+                              </p>
+                              {earnedExtraStar && (
+                                <span
+                                  data-testid="quiz-extra-star-badge"
+                                  className="px-2 py-0.5 rounded-full bg-[#FEF08A] text-[#854D0E] text-[11px] font-display font-bold"
+                                >
+                                  ⭐ {lang === 'ms' ? 'Bintang Tambahan' : 'Extra Star'}
+                                </span>
+                              )}
+                            </div>
+                            <p className="leading-relaxed opacity-90">
+                              {lang === 'ms'
+                                ? `${correctCount}/${activeQuizzes.length} jawapan betul (markah lulus ${PASS_MARK}%).`
+                                : `${correctCount}/${activeQuizzes.length} correct (pass mark ${PASS_MARK}%).`}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="font-display font-bold">
+                              {lang === 'ms'
+                                ? `Skor ${scorePct}% · Belum Lulus (Perlu ${PASS_MARK}%)`
+                                : `Score ${scorePct}% · Not Passed Yet (Need ${PASS_MARK}%)`}
+                            </p>
+                            <p className="leading-relaxed opacity-90">
+                              {isSchool
+                                ? lang === 'ms'
+                                  ? 'Cuba semula tanpa had — hanya soalan yang salah akan kembali.'
+                                  : 'Unlimited retries — only the missed questions will return.'
+                                : lang === 'ms'
+                                ? 'Cuba semula tanpa had sebagai percubaan baharu.'
+                                : 'Unlimited retries as a fresh full attempt.'}
+                            </p>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    {!isQuizPassed && (
+                      <button
+                        type="button"
+                        data-action="review-wrong"
+                        onClick={reviewNextWrong}
+                        className="pressable min-h-[44px] rounded-xl bg-[var(--bg-surface)] border border-[var(--warm-border)] font-display text-[13px] font-semibold text-[var(--text-primary)]"
+                      >
+                        {t('lesson.reviewWrong')}
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 {/* Question Dots Switcher */}
                 {visibleQuizzes.length > 1 && (
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -1721,84 +1885,6 @@ print("Total =", total)`}
                   )
                 )}
 
-                {/* Result Summary Card after submit (Group 3 & Step 7 rules) */}
-                {quizSubmitted && (
-                  <div
-                    role="status"
-                    data-testid="quiz-result-card"
-                    data-quiz-mode={isLatihan ? 'latihan' : 'scored'}
-                    data-quiz-passed={isQuizPassed ? 'true' : 'false'}
-                    data-extra-star={earnedExtraStar ? 'true' : 'false'}
-                    className={`rounded-2xl p-4 flex flex-col gap-2 border ${
-                      isQuizPassed
-                        ? 'bg-[var(--success-tint)] border-[var(--success-border)] text-[var(--success-text)]'
-                        : 'bg-[var(--warm-tint)] border-[var(--warm-border)] text-[var(--warm-text)]'
-                    }`}
-                  >
-                    <div className="flex items-start gap-2.5">
-                      {isQuizPassed ? (
-                        <SealCheck size={20} weight="fill" className="shrink-0 mt-0.5" aria-hidden="true" />
-                      ) : (
-                        <WarningCircle size={20} weight="fill" className="shrink-0 mt-0.5" aria-hidden="true" />
-                      )}
-                      <div className="space-y-1 text-[13px] flex-1">
-                        {isLatihan ? (
-                          <>
-                            <p className="font-display font-bold">
-                              {lang === 'ms' ? 'Latihan Selesai' : 'Practice Completed'}
-                            </p>
-                            <p className="leading-relaxed opacity-90">
-                              {lang === 'ms'
-                                ? 'Latihan ringkas (< 5 soalan) selesai tanpa markah atau lencana lulus.'
-                                : 'Short practice (< 5 questions) completed without score, star, or pass badge.'}
-                            </p>
-                          </>
-                        ) : isQuizPassed ? (
-                          <>
-                            <div className="flex items-center justify-between gap-2 flex-wrap">
-                              <p className="font-display font-bold">
-                                {lang === 'ms'
-                                  ? `Lulus · Skor ${scorePct}%`
-                                  : `Passed · Score ${scorePct}%`}
-                              </p>
-                              {earnedExtraStar && (
-                                <span
-                                  data-testid="quiz-extra-star-badge"
-                                  className="px-2 py-0.5 rounded-full bg-[#FEF08A] text-[#854D0E] text-[11px] font-display font-bold"
-                                >
-                                  ⭐ {lang === 'ms' ? 'Bintang Tambahan' : 'Extra Star'}
-                                </span>
-                              )}
-                            </div>
-                            <p className="leading-relaxed opacity-90">
-                              {lang === 'ms'
-                                ? `${correctCount}/${activeQuizzes.length} jawapan betul (markah lulus ${PASS_MARK}%).`
-                                : `${correctCount}/${activeQuizzes.length} correct (pass mark ${PASS_MARK}%).`}
-                            </p>
-                          </>
-                        ) : (
-                          <>
-                            <p className="font-display font-bold">
-                              {lang === 'ms'
-                                ? `Skor ${scorePct}% · Belum Lulus (Perlu ${PASS_MARK}%)`
-                                : `Score ${scorePct}% · Not Passed Yet (Need ${PASS_MARK}%)`}
-                            </p>
-                            <p className="leading-relaxed opacity-90">
-                              {isSchool
-                                ? lang === 'ms'
-                                  ? 'Cuba semula tanpa had — hanya soalan yang salah akan kembali.'
-                                  : 'Unlimited retries — only the missed questions will return.'
-                                : lang === 'ms'
-                                ? 'Cuba semula tanpa had sebagai percubaan baharu.'
-                                : 'Unlimited retries as a fresh full attempt.'}
-                            </p>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
                 {quizSubmitted && isQuizPassed && isEnrolled && (
                   willCompleteCourse || remainingCount === 0 ? (
                     <button
@@ -1852,9 +1938,9 @@ print("Total =", total)`}
                   </div>
                 </div>
                 <ul className="rounded-xl bg-[var(--bg-subtle)] p-3 flex flex-col gap-2">
-                  {['lesson.stageConcept', 'lesson.stageLab', 'lesson.stageNotes'].map((key) => (
-                    <li key={key} className="flex items-center justify-between text-[12.5px]">
-                      <span className="font-display font-medium text-[var(--text-primary)]">{t(key)}</span>
+                  {stageTabs.filter((tab) => tab.id !== 'quiz').map((tab) => (
+                    <li key={tab.id} className="flex items-center justify-between text-[12.5px]">
+                      <span className="font-display font-medium text-[var(--text-primary)]">{tab.label}</span>
                       <span className="inline-flex items-center gap-1 font-semibold text-[var(--success-text)]">
                         <CheckCircle size={14} weight="fill" className="text-[var(--success)]" aria-hidden="true" />
                         {t('common.done')}
@@ -1885,8 +1971,8 @@ print("Total =", total)`}
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
-            disabled={prevStageKey === null}
-            onClick={() => prevStageKey !== null && updateStage(prevStageKey)}
+            disabled={prevStageKey === null && !hasPreviousLesson && !hasPreviousCard}
+            onClick={goBack}
             className="pressable h-11 px-4 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] font-display text-[13px] font-medium disabled:opacity-40"
           >
             {t('lesson.prevStage')}

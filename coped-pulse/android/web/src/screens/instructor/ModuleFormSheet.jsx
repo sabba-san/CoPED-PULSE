@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle, Circle, Plus, Trash } from '@phosphor-icons/react';
 import { BottomSheet } from '../../components/BottomSheet';
-import { addModule, getCourseById, LAB_KINDS, moduleToForm, updateModule } from '../../data/courseStore';
+import { LAB_KINDS } from '../../config/learningConfig';
+import { addModule, getCourseById, moduleToForm, updateModule } from '../../data/courseStore';
 import { useI18n } from '../../i18n/I18nContext';
 import { ChipGroup, FieldError, inputCls, labelCls, SegmentedTabs } from './instructorUi';
 
@@ -259,12 +260,15 @@ export function ModuleFormSheet({ open, courseId, module = null, onClose, onSave
                 placeholder={t('instructor.moduleNotesPh')}
               />
             </div>
-            <ChipGroup
-              legend={t('instructor.labKind')}
-              value={form.interactiveKind}
-              onChange={(interactiveKind) => update({ interactiveKind })}
-              options={LAB_KINDS.map((kind) => ({ value: kind, label: t(`lab.${kind}`) }))}
-            />
+            {/* CAPM modules never use these simulators (see getLabForModule). */}
+            {courseId !== 'web-16' && (
+              <ChipGroup
+                legend={t('instructor.labKind')}
+                value={form.interactiveKind}
+                onChange={(interactiveKind) => update({ interactiveKind })}
+                options={LAB_KINDS.map((kind) => ({ value: kind, label: t(`lab.${kind}`) }))}
+              />
+            )}
             <div>
               <label htmlFor="mod-takeaways" className={labelCls}>{t('instructor.takeaways')}</label>
               <textarea

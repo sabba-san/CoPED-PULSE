@@ -150,8 +150,7 @@ export function CatalogPlanarCard({
               onOpenCourseIntro(course.id);
             }
           }}
-          className="pressable min-h-[38px] px-4 rounded-xl text-xs font-display font-semibold text-white inline-flex items-center justify-center gap-1.5 shrink-0"
-          style={{ backgroundColor: t.accent }}
+          className="pressable min-h-[38px] px-4 rounded-xl text-xs font-display font-semibold text-white bg-[var(--accent-primary)] inline-flex items-center justify-center gap-1.5 shrink-0"
         >
           <span>{ctaLabel}</span>
           {isEnrolled ? (

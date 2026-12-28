@@ -351,8 +351,7 @@ export function LearnTab({
                             nextTitle
                           )
                         }
-                        className="pressable w-full h-11 text-white font-display text-[13.5px] font-semibold rounded-xl flex items-center justify-center gap-1.5"
-                        style={{ backgroundColor: tok.accent }}
+                        className="pressable w-full h-11 text-white font-display text-[13.5px] font-semibold rounded-xl flex items-center justify-center gap-1.5 bg-[var(--accent-primary)]"
                       >
                         <span>{t('myCourses.continueLearning')}</span>
                         <ArrowRight size={16} weight="bold" aria-hidden="true" />

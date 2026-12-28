@@ -1,5 +1,8 @@
 // Central learning rules & domain classification for CoPED PULSE v2.9.6
 
+import { CAPM_LABS } from '../data/capmLabs.js';
+import { SCHOOL_ACTIVITIES } from '../data/schoolActivities.js';
+
 export const PASS_MARK = 100;
 export const MIN_SCORED_QUESTIONS = 5;
 
@@ -57,12 +60,33 @@ export function getSchoolCatalogGroup(course) {
   return 'teen';
 }
 
+/** Lab simulators an instructor can choose for a module. 'none' means the module has no Lab stage. */
+export const LAB_KINDS = ['python', 'balance', 'quadratic', 'bits', 'data', 'none'];
+
+/**
+ * The lab a module shows: 'school', 'capm', a simulator from LAB_KINDS, or null for no Lab stage.
+ * There is no default simulator, so a learner never sees a lab from another subject.
+ */
+export function getLabForModule(course, module) {
+  if (SCHOOL_ACTIVITIES[module?.id]) return 'school';
+  if (CAPM_LABS[module?.id]) return 'capm';
+  if (course?.id === 'web-16') return null;
+  const kind = module?.interactiveKind || course?.interactiveKind;
+  return kind !== 'none' && LAB_KINDS.includes(kind) ? kind : null;
+}
+
 /**
  * Stage definitions by course level:
  * - kids (Tahun 1-3): Learn -> Play -> Quiz (3 stages; Notes & Paper-Scan hidden)
  * - teen & professional: Concept -> Lab -> Notes -> Quiz (4 stages)
+ * A module without a lab has no Lab stage.
  */
-export function getStagesForCourse(course, lang = 'en', t = null) {
+export function getStagesForCourse(course, lang = 'en', t = null, module = null) {
+  const hasLab = getLabForModule(course, module) !== null;
+  return getAllStages(course, lang, t).filter((stage) => stage.id !== 'lab' || hasLab);
+}
+
+function getAllStages(course, lang, t) {
   const level = getCourseLevel(course);
   if (level === 'kids') {
     return [

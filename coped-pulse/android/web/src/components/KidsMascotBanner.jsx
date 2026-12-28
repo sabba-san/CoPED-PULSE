@@ -11,6 +11,7 @@ import {
 } from '@phosphor-icons/react';
 import { getCourseLevel } from '../config/learningConfig';
 import { localizeLength } from '../i18n/I18nContext';
+import { useSpeechHelper } from '../utils/speech';
 import { PulseOwieAvatar } from './PulseOwieAvatar';
 
 const KSSR_COURSE_IDS = new Set(['web-19', 'web-20', 'web-21']);
@@ -142,56 +143,6 @@ const FUN_FACTS_BY_COURSE = {
 export function getCourseFunFacts(course, lang = 'en') {
   const pack = FUN_FACTS_BY_COURSE[course?.id] || FUN_FACTS_BY_COURSE['web-19'];
   return lang === 'ms' ? pack.ms : pack.en;
-}
-
-function useSpeechHelper(lang) {
-  const [speaking, setSpeaking] = useState(false);
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
-
-  useEffect(() => {
-    return () => {
-      if (canSpeak) {
-        try {
-          window.speechSynthesis.cancel();
-        } catch {
-          // ignore
-        }
-      }
-    };
-  }, [canSpeak]);
-
-  const speak = (text) => {
-    if (!canSpeak || !text) return;
-    try {
-      if (speaking) {
-        window.speechSynthesis.cancel();
-        setSpeaking(false);
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = lang === 'ms' ? 'ms-MY' : 'en-US';
-      utter.rate = 0.98;
-      utter.onend = () => setSpeaking(false);
-      utter.onerror = () => setSpeaking(false);
-      setSpeaking(true);
-      window.speechSynthesis.speak(utter);
-    } catch {
-      setSpeaking(false);
-    }
-  };
-
-  const stop = () => {
-    if (!canSpeak) return;
-    try {
-      window.speechSynthesis.cancel();
-    } catch {
-      // ignore
-    }
-    setSpeaking(false);
-  };
-
-  return { canSpeak, speaking, speak, stop };
 }
 
 function TopicGlyph({ label, fill, ink }) {

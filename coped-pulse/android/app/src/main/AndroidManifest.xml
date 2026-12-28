@@ -13,6 +13,13 @@
         android:name="android.hardware.camera"
         android:required="false" />
 
+    <!-- Android 11+ hides the phone's text-to-speech voice from apps that do not ask for it. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:hardwareAccelerated="true"

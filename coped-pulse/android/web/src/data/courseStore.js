@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { COURSES, SEARCHABLE_TOPICS } from './curriculum';
 import { CONTENT_VERSION, inferCategoryId, keepOwnLabel, refreshBundledContent } from './courseRefresh';
 import { replaceRetiredVideos } from './retiredVideos';
+import { LAB_KINDS } from '../config/learningConfig';
 
 /**
  * Unified course store (single source of truth for courses + modules).
@@ -23,20 +24,17 @@ const LEGACY_STORE_KEY = 'coped_pulse_course_store_v1';
 // Pristine copy of bundled courses, captured before any in-place mutation.
 const BASE_COURSES = COURSES.map((course) => ({ ...course }));
 
-/** Lab simulators LessonPlayer can render (Stage 2). */
-export const LAB_KINDS = ['python', 'balance', 'quadratic', 'bits', 'data'];
-
 export const COURSE_MODES = ['self-paced', 'hybrid', 'live'];
 
 export const COURSE_CATEGORIES = [
   { id: 'ai', labelKey: 'instructor.cat.ai', topic: 'AI & LLM', subjectKey: 'ai', colorKey: 'blue', audience: 'career', interactiveKind: 'python' },
-  { id: 'security', labelKey: 'instructor.cat.security', topic: 'Cyber Security', subjectKey: 'security', colorKey: 'teal', audience: 'career', interactiveKind: 'data' },
+  { id: 'security', labelKey: 'instructor.cat.security', topic: 'Cyber Security', subjectKey: 'security', colorKey: 'teal', audience: 'career', interactiveKind: 'none' },
   { id: 'business', labelKey: 'instructor.cat.business', topic: 'Leadership & Business', subjectKey: 'business', colorKey: 'amber', audience: 'career', interactiveKind: 'data' },
   { id: 'school', labelKey: 'instructor.cat.school', topic: 'KSSM Mathematics', subjectKey: 'linear', colorKey: 'emerald', audience: 'school', interactiveKind: 'balance' },
 ];
 
-/** Instructor-named category: a general look and lab; only the name (course.topic) is custom. */
-export const CUSTOM_CATEGORY = { id: 'custom', labelKey: 'instructor.cat.custom', topic: '', subjectKey: 'ai', colorKey: 'indigo', audience: 'career', interactiveKind: 'data' };
+/** Instructor-named category: a general look and no lab; only the name (course.topic) is custom. */
+export const CUSTOM_CATEGORY = { id: 'custom', labelKey: 'instructor.cat.custom', topic: '', subjectKey: 'ai', colorKey: 'indigo', audience: 'career', interactiveKind: 'none' };
 
 const withOwnLabel = (course) => keepOwnLabel(course, BASE_COURSES.find((c) => c.id === course.id));
 
@@ -167,7 +165,7 @@ function patchModuleFromForm(mod, form) {
 }
 
 /** Read a module back into the editor form shape (works for seeded modules too). */
-export function moduleToForm(mod, defaultKind = 'python') {
+export function moduleToForm(mod, defaultKind = 'none') {
   return {
     title: mod?.title || '',
     summary: mod?.desc || '',
@@ -391,7 +389,7 @@ export function deleteCourse(id) {
 export function addModule(courseId, form) {
   const course = getCourseById(courseId);
   if (!course || !String(form.title || '').trim()) return null;
-  const mod = newModuleFromForm(form, course.interactiveKind || 'python');
+  const mod = newModuleFromForm(form, course.interactiveKind || 'none');
   mapCourse(courseId, (c) => withSyncedModules(c, [...(c.syllabusModules || []), mod]));
   return mod.id;
 }

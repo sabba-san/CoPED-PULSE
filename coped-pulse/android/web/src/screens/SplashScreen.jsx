@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { GraduationCap } from '@phosphor-icons/react';
 import { useI18n } from '../i18n/I18nContext';
 
@@ -6,27 +6,31 @@ export function SplashScreen({ onComplete }) {
   const { t } = useI18n();
   const [fading, setFading] = useState(false);
 
+  // App passes a new callback on every render; the timers must start only once.
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
   useEffect(() => {
-    const fadeTimer = setTimeout(() => setFading(true), 300);
-    const doneTimer = setTimeout(() => onComplete(), 500);
+    const fadeTimer = setTimeout(() => setFading(true), 950);
+    const doneTimer = setTimeout(() => onCompleteRef.current(), 1200);
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(doneTimer);
     };
-  }, [onComplete]);
+  }, []);
 
   return (
     <button
       type="button"
       onClick={onComplete}
-      className={`w-full h-full bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col justify-between items-center px-6 py-12 text-center transition-opacity duration-200 ${
+      className={`w-full h-full bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col justify-between items-center px-6 py-12 text-center transition-opacity duration-[250ms] ${
         fading ? 'opacity-0' : 'opacity-100'
       }`}
       aria-label="CoPED PULSE Splash Screen"
     >
       <div className="h-8" />
 
-      <main className="flex flex-col items-center text-center gap-5 max-w-xs">
+      <main className="fade-in flex flex-col items-center text-center gap-5 max-w-xs" style={{ animationDuration: '450ms' }}>
         <div className="w-16 h-16 rounded-2xl bg-[var(--accent-primary)] text-white flex items-center justify-center shadow-[0_6px_20px_rgba(29,78,216,0.22)]">
           <GraduationCap size={34} weight="fill" aria-hidden="true" />
         </div>

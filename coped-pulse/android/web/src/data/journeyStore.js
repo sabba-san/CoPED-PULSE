@@ -14,6 +14,7 @@ const JOURNEY_KEY = 'coped_pulse_journey_v1';
 const DEFAULT_PREFS = {
   track: 'professional', // 'professional' | 'school'
   schoolLevel: 'kids',   // 'kids' (Tahun 1-3) | 'teen' (Tingkatan 1/4/5) | 'addmath'
+  interests: [],         // topic ids from interestTopics.js, for every group
   onboarded: false,
 };
 

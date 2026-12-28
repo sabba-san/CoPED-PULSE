@@ -23,6 +23,7 @@ import {
   isComingSoon,
   isSchoolCourse,
 } from './config/learningConfig';
+import { mergeGuestCapmLabs } from './data/capmLabStore';
 import {
   getCourseJourney,
   getLearnerPrefs,
@@ -59,6 +60,7 @@ import { EnrollmentSuccessScreen } from './screens/EnrollmentSuccessScreen';
 import { LaunchOnboardingScreen } from './screens/LaunchOnboardingScreen';
 import { LessonPlayer } from './screens/LessonPlayer';
 import { SplashScreen } from './screens/SplashScreen';
+import { ScreenTransition } from './components/ScreenTransition';
 import { WelcomeLoginScreen } from './screens/WelcomeLoginScreen';
 import { InstructorCoursesTab } from './screens/instructor/InstructorCoursesTab';
 import {
@@ -780,6 +782,8 @@ function AppShell() {
       allCourses: COURSES,
       accountCompletedNodeIds: baseState.completedNodeIds || {},
     });
+
+    mergeGuestCapmLabs(loggedUser.email);
 
     const pendingEnrollTarget =
       action?.type === 'enroll-course' || action?.type === 'enroll-topic'
@@ -1627,7 +1631,7 @@ function AppShell() {
         (saved?.moduleId && course.syllabusModules?.find((m) => m.id === saved.moduleId)) ||
         course.syllabusModules?.find((m) => !doneNodes.includes(m.id)) ||
         course.syllabusModules?.[0];
-      const stages = getStagesForCourse(course, lang, t);
+      const stages = getStagesForCourse(course, lang, t, mod);
       const stageObj = stages.find((s) => s.key === (saved?.stage ?? 0)) || stages[0];
       const modPct = computeModuleProgressPct({
         completedStageKeys: saved?.completedStagesByModule?.[mod?.id] || [],
@@ -1706,7 +1710,6 @@ function AppShell() {
 
         {phase === 'launch' && (
           <LaunchOnboardingScreen
-            initialPrefs={learnerPrefs}
             onExploreGuest={(prefs) => {
               updateLearnerPrefs(prefs);
               setPhase('shell');
@@ -1763,7 +1766,7 @@ function AppShell() {
               </div>
             )}
 
-            <main className="w-full h-full overflow-hidden">
+            <main key={activeTab} className="fade-in w-full h-full overflow-hidden">
               {instructorMode && activeTab === 'ins-overview' && (
                 <InstructorDashboardTab
                   user={user}
@@ -1819,6 +1822,8 @@ function AppShell() {
                   enrolledIds={visibleEnrolledIds}
                   onOpenCourseIntro={(courseId) => setIntroCourseId(courseId)}
                   onResumeCourse={handleResumeCourseDirect}
+                  completedModules={isAuthenticated ? completedNodeIds : getOwnerJourney(null).completedModules}
+                  onOpenTopic={handleOpenTopicFromSearch}
                 />
               )}
 
@@ -1963,160 +1968,168 @@ function AppShell() {
             </BottomSheet>
 
             {/* Course Detail Screen */}
-            {introCourse && (
-              <CourseIntroductionScreen
-                course={introCourse}
-                isAuthenticated={isAuthenticated}
-                isEnrolled={visibleEnrolledIds.includes(introCourse.id)}
-                isSaved={savedIds.includes(introCourse.id)}
-                progressPct={introProgressPct}
-                completedNodeIds={
-                  isAuthenticated
-                    ? visibleCompletedNodeIds[introCourse.id] || []
-                    : getOwnerJourney(null).completedModules?.[introCourse.id] || []
-                }
-                userRating={courseRatings[introCourse.id]}
-                initialOpenEnrollConfirm={autoOpenEnrollConfirm}
-                onConsumeInitialEnrollConfirm={consumeAutoOpenEnrollConfirm}
-                onRegisterBackHandler={registerIntroBackHandler}
-                onBack={() => setIntroCourseId(null)}
-                onToggleSave={handleToggleSaveCourse}
-                onEnroll={handleEnrollCourse}
-                onEnterCourse={handleEnterCourseFromIntro}
-                onOpenModule={(courseObj, modIdx) => {
-                  const targetNode = courseObj.nodes[modIdx] || courseObj.nodes[0];
-                  setIntroCourseId(null);
-                  openLessonWithOptionalFtue(courseObj, targetNode, false, 0, targetNode?.label);
-                }}
-                onOpenModuleAtStage={(courseObj, modIdx, stageKey) => {
-                  const targetNode = courseObj.nodes[modIdx] || courseObj.nodes[0];
-                  setIntroCourseId(null);
-                  openLessonWithOptionalFtue(courseObj, targetNode, false, stageKey, targetNode?.label);
-                }}
-                onSubmitRating={handleSaveCourseRating}
-                user={user}
-                onRequireSignIn={() => openSignIn(null)}
-              />
-            )}
+            <ScreenTransition covered={Boolean(activeLesson || enrollmentReceipt || authModalOpen)}>
+              {introCourse && (
+                <CourseIntroductionScreen
+                  course={introCourse}
+                  isAuthenticated={isAuthenticated}
+                  isEnrolled={visibleEnrolledIds.includes(introCourse.id)}
+                  isSaved={savedIds.includes(introCourse.id)}
+                  progressPct={introProgressPct}
+                  completedNodeIds={
+                    isAuthenticated
+                      ? visibleCompletedNodeIds[introCourse.id] || []
+                      : getOwnerJourney(null).completedModules?.[introCourse.id] || []
+                  }
+                  userRating={courseRatings[introCourse.id]}
+                  initialOpenEnrollConfirm={autoOpenEnrollConfirm}
+                  onConsumeInitialEnrollConfirm={consumeAutoOpenEnrollConfirm}
+                  onRegisterBackHandler={registerIntroBackHandler}
+                  onBack={() => setIntroCourseId(null)}
+                  onToggleSave={handleToggleSaveCourse}
+                  onEnroll={handleEnrollCourse}
+                  onEnterCourse={handleEnterCourseFromIntro}
+                  onOpenModule={(courseObj, modIdx) => {
+                    const targetNode = courseObj.nodes[modIdx] || courseObj.nodes[0];
+                    setIntroCourseId(null);
+                    openLessonWithOptionalFtue(courseObj, targetNode, false, 0, targetNode?.label);
+                  }}
+                  onOpenModuleAtStage={(courseObj, modIdx, stageKey) => {
+                    const targetNode = courseObj.nodes[modIdx] || courseObj.nodes[0];
+                    setIntroCourseId(null);
+                    openLessonWithOptionalFtue(courseObj, targetNode, false, stageKey, targetNode?.label);
+                  }}
+                  onSubmitRating={handleSaveCourseRating}
+                  user={user}
+                  onRequireSignIn={() => openSignIn(null)}
+                />
+              )}
+            </ScreenTransition>
 
             {/* Enrollment Success Receipt Screen */}
-            {enrollmentReceipt && (
-              <EnrollmentSuccessScreen
-                course={enrollmentReceipt.course}
-                refCode={enrollmentReceipt.refCode}
-                paymentInfo={enrollmentReceipt.paymentInfo}
-                inLesson={Boolean(activeLesson)}
-                onStartLearning={() => {
-                  const target = enrollmentReceipt.course;
-                  setEnrollmentReceipt(null);
-                  if (activeLesson) return;
-                  openLessonWithOptionalFtue(target, target.nodes[0], false, 0, target.nodes[0]?.label);
-                }}
-                onViewMyCourses={() => {
-                  setEnrollmentReceipt(null);
-                  setActiveLesson(null);
-                  setActiveTab('courses');
-                }}
-                onClose={() => {
-                  setEnrollmentReceipt(null);
-                  if (!activeLesson) setActiveTab('courses');
-                }}
-              />
-            )}
+            <ScreenTransition layer="z-[55]">
+              {enrollmentReceipt && (
+                <EnrollmentSuccessScreen
+                  course={enrollmentReceipt.course}
+                  refCode={enrollmentReceipt.refCode}
+                  paymentInfo={enrollmentReceipt.paymentInfo}
+                  inLesson={Boolean(activeLesson)}
+                  onStartLearning={() => {
+                    const target = enrollmentReceipt.course;
+                    setEnrollmentReceipt(null);
+                    if (activeLesson) return;
+                    openLessonWithOptionalFtue(target, target.nodes[0], false, 0, target.nodes[0]?.label);
+                  }}
+                  onViewMyCourses={() => {
+                    setEnrollmentReceipt(null);
+                    setActiveLesson(null);
+                    setActiveTab('courses');
+                  }}
+                  onClose={() => {
+                    setEnrollmentReceipt(null);
+                    if (!activeLesson) setActiveTab('courses');
+                  }}
+                />
+              )}
+            </ScreenTransition>
 
             {/* 4-Stage Lesson Player */}
-            {activeLesson && (
-              <LessonPlayer
-                course={activeLesson.course}
-                node={activeLesson.node}
-                initialStage={activeLesson.initialStage}
-                initialSection={activeLesson.initialSection}
-                completedNodeIds={visibleCompletedNodeIds[activeLesson.course.id] || []}
-                isAuthenticated={isAuthenticated}
-                isEnrolled={visibleEnrolledIds.includes(activeLesson.course.id)}
-                ftueActive={ftueActive}
-                onFtueNext={closeFtue}
-                onFtueSkip={closeFtue}
-                onReplayTutorial={() => setFtueActive(true)}
-                onStageChange={handleLessonStageChange}
-                onEnrollFromTopic={handleEnrollFromTopic}
-                onOpenCourseIntro={(courseId) => {
-                  setActiveLesson(null);
-                  setFtueActive(false);
-                  setIntroCourseId(courseId);
-                }}
-                onClose={() => {
-                  setActiveLesson(null);
-                  setFtueActive(false);
-                }}
-                onCompleteNode={handleCompleteNode}
-                onOpenProfileCerts={() => setActiveTab('profile')}
-                user={user}
-              />
-            )}
+            <ScreenTransition covered={Boolean(enrollmentReceipt || authModalOpen)}>
+              {activeLesson && (
+                <LessonPlayer
+                  course={activeLesson.course}
+                  node={activeLesson.node}
+                  initialStage={activeLesson.initialStage}
+                  initialSection={activeLesson.initialSection}
+                  completedNodeIds={visibleCompletedNodeIds[activeLesson.course.id] || []}
+                  isAuthenticated={isAuthenticated}
+                  isEnrolled={visibleEnrolledIds.includes(activeLesson.course.id)}
+                  ftueActive={ftueActive}
+                  onFtueNext={closeFtue}
+                  onFtueSkip={closeFtue}
+                  onReplayTutorial={() => setFtueActive(true)}
+                  onStageChange={handleLessonStageChange}
+                  onEnrollFromTopic={handleEnrollFromTopic}
+                  onOpenCourseIntro={(courseId) => {
+                    setActiveLesson(null);
+                    setFtueActive(false);
+                    setIntroCourseId(courseId);
+                  }}
+                  onClose={() => {
+                    setActiveLesson(null);
+                    setFtueActive(false);
+                  }}
+                  onCompleteNode={handleCompleteNode}
+                  onOpenProfileCerts={() => setActiveTab('profile')}
+                  user={user}
+                />
+              )}
+            </ScreenTransition>
 
             {/* Account Settings Modal */}
-            {settingsOpen && (
-              <SettingsModal
-                isAuthenticated={isAuthenticated}
-                user={user}
-                verifyCurrentPassword={async (currentPass) => {
-                  const normalizedEmail = user.email.toLowerCase();
-                  const account =
-                    registeredAccounts.find((acc) => acc.email.toLowerCase() === normalizedEmail) ||
-                    (DEMO_MODE && DEMO_ACCOUNTS.find((acc) => acc.email.toLowerCase() === normalizedEmail));
-                  // Google-only accounts have no password yet, so any current value is accepted.
-                  if (!account || (!account.password && !account.passwordHash)) return true;
-                  return verifyAccountPassword(account, currentPass);
-                }}
-                activeOrgId={activeOrgId}
-                onOpenSignIn={() => openSignIn(null)}
-                onUpdateProfile={(patch) =>
-                  setUser((prev) => ({ ...prev, ...patch }))
-                }
-                onUpdatePassword={async (newPass) => {
-                  const passwordHash = await hashPassword(user.email, newPass);
-                  setRegisteredAccounts((prev) =>
-                    prev.map((acc) =>
-                      acc.email.toLowerCase() === user.email.toLowerCase()
-                        ? withoutPassword({ ...acc, passwordHash })
-                        : acc
-                    )
-                  );
-                }}
-                onCycleOrganization={handleCycleOrganization}
-                appearance={appearance}
-                onChangeAppearance={setAppearance}
-                colorTheme={colorTheme}
-                onChangeColorTheme={setColorTheme}
-                playful={playful}
-                onChangePlayful={setPlayful}
-                onReplayTutorial={() => {
-                  try {
-                    localStorage.removeItem(FTUE_STORAGE_KEY);
-                  } catch {
-                    // ignore
+            <ScreenTransition layer="z-50" covered={authModalOpen}>
+              {settingsOpen && (
+                <SettingsModal
+                  isAuthenticated={isAuthenticated}
+                  user={user}
+                  verifyCurrentPassword={async (currentPass) => {
+                    const normalizedEmail = user.email.toLowerCase();
+                    const account =
+                      registeredAccounts.find((acc) => acc.email.toLowerCase() === normalizedEmail) ||
+                      (DEMO_MODE && DEMO_ACCOUNTS.find((acc) => acc.email.toLowerCase() === normalizedEmail));
+                    // Google-only accounts have no password yet, so any current value is accepted.
+                    if (!account || (!account.password && !account.passwordHash)) return true;
+                    return verifyAccountPassword(account, currentPass);
+                  }}
+                  activeOrgId={activeOrgId}
+                  onOpenSignIn={() => openSignIn(null)}
+                  onUpdateProfile={(patch) =>
+                    setUser((prev) => ({ ...prev, ...patch }))
                   }
-                  const targetCourse =
-                    COURSES.find((c) => c.id === visibleEnrolledIds[0]) || COURSES.find((c) => !isComingSoon(c.id));
-                  openLessonWithOptionalFtue(targetCourse, targetCourse.nodes[0], true);
-                }}
-                onClearEnrollments={() => {
-                  setLearnerState((prev) => ({
-                    ...prev,
-                    enrolledIds: [],
-                    lastSession: null,
-                  }));
-                  setActiveTab(instructorMode ? 'ins-overview' : 'courses');
-                }}
-                onSignOut={handleSignOut}
-                isInstructor={isInstructor}
-                onSwitchRole={handleSwitchRole}
-                learnerPrefs={learnerPrefs}
-                onChangeLearnerPrefs={updateLearnerPrefs}
-                onClose={() => setSettingsOpen(false)}
-              />
-            )}
+                  onUpdatePassword={async (newPass) => {
+                    const passwordHash = await hashPassword(user.email, newPass);
+                    setRegisteredAccounts((prev) =>
+                      prev.map((acc) =>
+                        acc.email.toLowerCase() === user.email.toLowerCase()
+                          ? withoutPassword({ ...acc, passwordHash })
+                          : acc
+                      )
+                    );
+                  }}
+                  onCycleOrganization={handleCycleOrganization}
+                  appearance={appearance}
+                  onChangeAppearance={setAppearance}
+                  colorTheme={colorTheme}
+                  onChangeColorTheme={setColorTheme}
+                  playful={playful}
+                  onChangePlayful={setPlayful}
+                  onReplayTutorial={() => {
+                    try {
+                      localStorage.removeItem(FTUE_STORAGE_KEY);
+                    } catch {
+                      // ignore
+                    }
+                    const targetCourse =
+                      COURSES.find((c) => c.id === visibleEnrolledIds[0]) || COURSES.find((c) => !isComingSoon(c.id));
+                    openLessonWithOptionalFtue(targetCourse, targetCourse.nodes[0], true);
+                  }}
+                  onClearEnrollments={() => {
+                    setLearnerState((prev) => ({
+                      ...prev,
+                      enrolledIds: [],
+                      lastSession: null,
+                    }));
+                    setActiveTab(instructorMode ? 'ins-overview' : 'courses');
+                  }}
+                  onSignOut={handleSignOut}
+                  isInstructor={isInstructor}
+                  onSwitchRole={handleSwitchRole}
+                  learnerPrefs={learnerPrefs}
+                  onChangeLearnerPrefs={updateLearnerPrefs}
+                  onClose={() => setSettingsOpen(false)}
+                />
+              )}
+            </ScreenTransition>
 
             {/* Course Focus Onboarding */}
             {isFocusOnboardingOpen && (
@@ -2129,22 +2142,24 @@ function AppShell() {
             )}
 
             {/* Sign In / Create Account Overlay */}
-            {authModalOpen && (
-              <div className="fixed inset-0 z-[60] bg-[var(--bg-canvas)]">
-                <WelcomeLoginScreen
-                  initialTab={authModalInitialTab}
-                  learnerPrefs={learnerPrefs}
-                  onChangeLearnerPrefs={updateLearnerPrefs}
-                  onAuthenticate={handleAuthenticate}
-                  onRegister={handleRegister}
-                  onGoogleSignIn={handleGoogleSignIn}
-                  onClose={() => {
-                    setAuthModalOpen(false);
-                    setPendingAuthAction(null);
-                  }}
-                />
-              </div>
-            )}
+            <ScreenTransition layer="z-[60]">
+              {authModalOpen && (
+                <div className="h-full bg-[var(--bg-canvas)]">
+                  <WelcomeLoginScreen
+                    initialTab={authModalInitialTab}
+                    learnerPrefs={learnerPrefs}
+                    onChangeLearnerPrefs={updateLearnerPrefs}
+                    onAuthenticate={handleAuthenticate}
+                    onRegister={handleRegister}
+                    onGoogleSignIn={handleGoogleSignIn}
+                    onClose={() => {
+                      setAuthModalOpen(false);
+                      setPendingAuthAction(null);
+                    }}
+                  />
+                </div>
+              )}
+            </ScreenTransition>
 
             {/* Shared Course Actions Modals */}
             <RateCourseModal

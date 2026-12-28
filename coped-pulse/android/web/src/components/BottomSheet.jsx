@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X } from '@phosphor-icons/react';
 import { pushBackHandler } from '../utils/backStack';
 import { useI18n } from '../i18n/I18nContext';
+import { EXIT_MS } from './ScreenTransition';
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -41,7 +42,7 @@ export function BottomSheet({
         prev.focus();
       }
       previousFocusRef.current = null;
-    }, 200);
+    }, EXIT_MS);
     return () => clearTimeout(timer);
   }, [open]);
 
@@ -101,8 +102,8 @@ export function BottomSheet({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className={`fixed inset-0 bg-[#283044]/45 transition-opacity duration-200 motion-reduce:transition-none ${
-          visible ? 'opacity-100' : 'opacity-0'
+        className={`fixed inset-0 bg-[#283044]/45 transition-opacity motion-reduce:transition-none ${
+          visible ? 'opacity-100 duration-[var(--motion-enter)]' : 'opacity-0 duration-[var(--motion-exit)]'
         }`}
       />
 
@@ -111,8 +112,8 @@ export function BottomSheet({
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel || title}
-        className={`relative z-10 w-full rounded-t-3xl bg-[var(--bg-surface)] px-5 pt-3 transition-transform duration-200 ease-out motion-reduce:transition-none ${
-          visible ? 'translate-y-0' : 'translate-y-full'
+        className={`relative z-10 w-full rounded-t-3xl bg-[var(--bg-surface)] px-5 pt-3 transition-[translate] ease-[var(--ease-screen)] motion-reduce:transition-none ${
+          visible ? 'translate-y-0 duration-[var(--motion-enter)]' : 'translate-y-full duration-[var(--motion-exit)]'
         }`}
         style={{
           paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom, 1.25rem))',

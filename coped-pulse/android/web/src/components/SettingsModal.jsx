@@ -11,7 +11,9 @@ import {
 } from '@phosphor-icons/react';
 import { UserAvatar } from './AppTopBar';
 import { LanguageToggle } from './LanguageToggle';
+import { TopicSheet } from './TopicPicker';
 import { ORGANIZATIONS } from '../data/curriculum';
+import { getChosenTopics, getInterestGroup } from '../data/interestTopics';
 import { useI18n } from '../i18n/I18nContext';
 
 export function SettingsModal({
@@ -39,6 +41,8 @@ export function SettingsModal({
   onChangeLearnerPrefs,
 }) {
   const { t, lang } = useI18n();
+  const [topicsOpen, setTopicsOpen] = useState(false);
+  const topicCount = getChosenTopics(getInterestGroup(learnerPrefs), learnerPrefs?.interests).length;
 
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
@@ -655,6 +659,22 @@ export function SettingsModal({
                   })}
                 </div>
               )}
+
+              <button
+                type="button"
+                data-testid="settings-topics"
+                onClick={() => setTopicsOpen(true)}
+                className="pressable w-full min-h-[48px] pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between gap-3 text-left"
+              >
+                <span>
+                  <span className="block font-display text-[14px] font-semibold text-[var(--text-primary)]">{t('intro.myTopics')}</span>
+                  <span className="block text-[12.5px] text-[var(--text-secondary)]">
+                    {topicCount ? t('intro.myTopicsCount', { count: topicCount }) : t('intro.myTopicsNone')}
+                  </span>
+                </span>
+                <CaretRight size={17} weight="bold" className="shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+              </button>
+              <TopicSheet open={topicsOpen} onClose={() => setTopicsOpen(false)} prefs={learnerPrefs} onSave={onChangeLearnerPrefs} />
             </div>
           </section>
         )}

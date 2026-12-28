@@ -20,6 +20,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
@@ -69,6 +71,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Main Android WebView host for CoPED PULSE with:
@@ -95,6 +98,9 @@ public class MainActivity extends AppCompatActivity {
 
     private FrameLayout rootContainer;
     private WebView webView;
+    private TextToSpeech textToSpeech;
+    /** Set on the main thread, read by the bridge thread. */
+    private volatile boolean isVoiceReady;
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
     private ValueCallback<Uri[]> filePathCallback;
@@ -171,6 +177,7 @@ public class MainActivity extends AppCompatActivity {
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(webView, true);
 
+        setUpVoice();
         webView.addJavascriptInterface(new CertificateBridge(), "CopedNative");
 
         final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
@@ -519,6 +526,30 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> applySystemBarTheme(dark));
         }
 
+        /** Whether the phone has a voice for this language, such as ms-MY. */
+        @JavascriptInterface
+        public boolean canSpeak(String languageTag) {
+            return isAppOrigin() && isVoiceReady && languageTag != null
+                && textToSpeech.isLanguageAvailable(Locale.forLanguageTag(languageTag)) >= TextToSpeech.LANG_AVAILABLE;
+        }
+
+        /** Reads lesson text aloud, then calls window.__onSpeechDone. Replaces whatever is being read. */
+        @JavascriptInterface
+        public boolean speak(String text, String languageTag) {
+            if (!canSpeak(languageTag) || text == null || text.length() > TextToSpeech.getMaxSpeechInputLength()) {
+                return false;
+            }
+            textToSpeech.setLanguage(Locale.forLanguageTag(languageTag));
+            return textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null, "lesson") == TextToSpeech.SUCCESS;
+        }
+
+        @JavascriptInterface
+        public void stopSpeaking() {
+            if (isAppOrigin() && isVoiceReady) {
+                textToSpeech.stop();
+            }
+        }
+
         /** Puts the certificate image (drawn by the web app) on one A4 landscape PDF page and saves it. */
         @JavascriptInterface
         public boolean saveCertificatePdf(String base64Png, String rawFileName) {
@@ -772,9 +803,40 @@ public class MainActivity extends AppCompatActivity {
         runOnUiThread(() -> webView.evaluateJavascript(script, null));
     }
 
+    private void setUpVoice() {
+        textToSpeech = new TextToSpeech(this, status -> isVoiceReady = status == TextToSpeech.SUCCESS);
+        textToSpeech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override
+            public void onStart(String utteranceId) {
+            }
+
+            @Override
+            public void onDone(String utteranceId) {
+                emitSpeechDone();
+            }
+
+            @Override
+            public void onError(String utteranceId) {
+                emitSpeechDone();
+            }
+        });
+    }
+
+    private void emitSpeechDone() {
+        runOnUiThread(() -> {
+            if (webView != null && !isDestroyed()) {
+                webView.evaluateJavascript("window.__onSpeechDone && window.__onSpeechDone();", null);
+            }
+        });
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
+        if (isVoiceReady && textToSpeech.isSpeaking()) {
+            textToSpeech.stop();
+            emitSpeechDone();
+        }
         if (webView != null) {
             webView.onPause();
         }
@@ -792,6 +854,10 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         exitFullscreenVideo();
+        isVoiceReady = false;
+        if (textToSpeech != null) {
+            textToSpeech.shutdown();
+        }
         if (webView != null) {
             webView.destroy();
         }

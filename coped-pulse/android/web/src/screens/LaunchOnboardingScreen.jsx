@@ -1,240 +1,267 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   Backpack,
   Briefcase,
   CheckCircle,
+  Function as FunctionIcon,
   GraduationCap,
+  PencilSimple,
   SignIn,
+  Student,
   UserPlus,
 } from '@phosphor-icons/react';
 import { LanguageToggle } from '../components/LanguageToggle';
+import { TopicBar, TopicPicker } from '../components/TopicPicker';
+import { getChosenTopics, getInterestGroup, MIN_INTERESTS } from '../data/interestTopics';
 import { useI18n } from '../i18n/I18nContext';
+import { pushBackHandler } from '../utils/backStack';
 
-const SCHOOL_LEVEL_OPTIONS = [
-  {
-    id: 'kids',
-    labelMs: 'Tahun 1 – 3',
-    labelEn: 'Tahun 1 – 3 (Primary)',
-    subMs: 'Matematik KSSR · Akaun ibu bapa/penjaga',
-    subEn: 'KSSR Primary Math · Parent/guardian email',
-  },
-  {
-    id: 'teen',
-    labelMs: 'Tingkatan 1 / 4 / 5',
-    labelEn: 'Tingkatan 1 / 4 / 5 (Secondary)',
-    subMs: 'Matematik Teras KSSM',
-    subEn: 'KSSM Core Mathematics',
-  },
-  {
-    id: 'addmath',
-    labelMs: 'Add Math',
-    labelEn: 'Add Math (Tingkatan 4 / 5)',
-    subMs: 'Matematik Tambahan KSSM',
-    subEn: 'KSSM Additional Mathematics',
-  },
+const TRACK_OPTIONS = [
+  { id: 'professional', Icon: Briefcase, testId: 'launch-track-professional' },
+  { id: 'school', Icon: Backpack, testId: 'launch-track-school' },
 ];
 
-/**
- * Step 1 Launch Gate:
- * Asks ONE clear question ("Untuk kerja/universiti" or "Untuk sekolah" + school level),
- * then lets the user Explore as Guest, Sign In, or Register — landing on the matching Catalog tab.
- */
-export function LaunchOnboardingScreen({
-  initialPrefs,
-  onExploreGuest,
-  onOpenSignIn,
-  onOpenRegister,
-}) {
-  const { lang } = useI18n();
-  const [track, setTrack] = useState(initialPrefs?.track || 'professional');
-  const [schoolLevel, setSchoolLevel] = useState(initialPrefs?.schoolLevel || 'kids');
+const LEVEL_OPTIONS = [
+  { id: 'kids', Icon: PencilSimple, testId: 'launch-level-kids' },
+  { id: 'teen', Icon: Student, testId: 'launch-level-teen' },
+  { id: 'addmath', Icon: FunctionIcon, testId: 'launch-level-addmath' },
+];
 
-  const buildChoice = () => ({
+const PRIMARY =
+  'pressable w-full h-12 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[14.5px] font-semibold flex items-center justify-center gap-2 disabled:opacity-45';
+const SECONDARY =
+  'pressable h-12 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-display text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5';
+
+function ChoiceCards({ options, value, onChange, labelKey, ariaLabel }) {
+  const { t } = useI18n();
+  return (
+    <div role="radiogroup" aria-label={ariaLabel} className="flex flex-col gap-3">
+      {options.map(({ id, Icon, testId }) => {
+        const active = value === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            data-testid={testId}
+            onClick={() => onChange(id)}
+            className={`pressable w-full min-h-[80px] p-4 rounded-2xl text-left flex items-center gap-3.5 border-2 ${
+              active
+                ? 'bg-[var(--accent-tint)] border-[var(--accent-primary)]'
+                : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
+            }`}
+          >
+            <Icon size={26} weight={active ? 'fill' : 'duotone'} className="shrink-0 text-[var(--accent-text)]" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-[15.5px] font-bold text-[var(--text-primary)]">{t(`${labelKey}.${id}`)}</span>
+              <span className="block text-[13px] text-[var(--text-secondary)]">{t(`${labelKey}.${id}.sub`)}</span>
+            </span>
+            <span aria-hidden="true" className="topic-check shrink-0 text-[var(--accent-primary)]">
+              <CheckCircle size={24} weight="fill" />
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * First-launch intro, one question per step: purpose, school level (school only), topics, then how to enter.
+ * Nothing is saved until the learner enters, so closing the app midway starts the intro again.
+ */
+export function LaunchOnboardingScreen({ onExploreGuest, onOpenSignIn, onOpenRegister }) {
+  const { t, lang } = useI18n();
+  const [step, setStep] = useState('track');
+  const [goingBack, setGoingBack] = useState(false);
+  const [track, setTrack] = useState(null);
+  const [schoolLevel, setSchoolLevel] = useState(null);
+  const [topicsByGroup, setTopicsByGroup] = useState({});
+  const [skipped, setSkipped] = useState(false);
+  const titleRef = useRef(null);
+  const bodyRef = useRef(null);
+
+  // Until "work" is chosen the longer school path is assumed, so the bar never moves backwards.
+  const steps = track === 'professional' ? ['track', 'topics', 'ready'] : ['track', 'level', 'topics', 'ready'];
+  const position = steps.indexOf(step);
+  const group = getInterestGroup({ track, schoolLevel });
+  const topicIds = topicsByGroup[group] || [];
+  const chosen = skipped ? [] : getChosenTopics(group, topicIds);
+
+  const goTo = (nextStep, back = false) => {
+    setGoingBack(back);
+    setStep(nextStep);
+  };
+  const goNext = () => goTo(steps[position + 1]);
+  const goBack = () => goTo(steps[position - 1], true);
+  const finishTopics = (skip) => {
+    setSkipped(skip);
+    goNext();
+  };
+
+  const backRef = useRef(() => false);
+  backRef.current = () => {
+    if (position === 0) return false;
+    goBack();
+    return true;
+  };
+  useEffect(() => pushBackHandler(() => backRef.current()), []);
+
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    bodyRef.current.scrollTo(0, 0);
+    titleRef.current.focus({ preventScroll: true });
+  }, [step]);
+
+  const choice = () => ({
     track,
-    schoolLevel: track === 'school' ? schoolLevel : initialPrefs?.schoolLevel || 'kids',
+    ...(track === 'school' ? { schoolLevel } : {}),
+    interests: chosen.map((topic) => topic.id),
     onboarded: true,
   });
 
   return (
     <div
       data-testid="launch-onboarding-screen"
-      className="h-[100dvh] max-w-[430px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col justify-between overflow-y-auto scroll-contain no-scrollbar px-5"
-      style={{
-        paddingTop: 'max(1rem, env(safe-area-inset-top, 1rem))',
-        paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom, 1.25rem))',
-      }}
+      data-step={step}
+      className="fade-in h-[100dvh] max-w-[430px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col overflow-hidden"
     >
-      {/* Top Row: Brand + EN/BM Switcher */}
-      <header className="flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2">
-          <span className="w-9 h-9 rounded-xl bg-[var(--accent-primary)] text-white flex items-center justify-center">
-            <GraduationCap size={20} weight="fill" aria-hidden="true" />
-          </span>
-          <div className="flex items-center gap-1">
-            <span className="font-display text-[18px] font-bold tracking-tight text-[var(--accent-text)]">
-              CoPED
-            </span>
-            <span className="font-display text-[18px] font-bold tracking-tight text-[var(--text-primary)]">
-              PULSE
-            </span>
-          </div>
+      <header className="shrink-0 px-5 pb-3 flex flex-col gap-3" style={{ paddingTop: 'max(1rem, env(safe-area-inset-top, 1rem))' }}>
+        <div className="h-11 flex items-center justify-between gap-2">
+          {position === 0 ? (
+            <div className="flex items-center gap-2">
+              <span className="w-9 h-9 rounded-xl bg-[var(--accent-primary)] text-white flex items-center justify-center">
+                <GraduationCap size={20} weight="fill" aria-hidden="true" />
+              </span>
+              <span className="font-display text-[18px] font-bold tracking-tight text-[var(--text-primary)]">
+                <span className="text-[var(--accent-text)]">CoPED</span> PULSE
+              </span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              data-testid="launch-back"
+              onClick={goBack}
+              aria-label={t('common.back')}
+              className="pressable w-11 h-11 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-primary)] flex items-center justify-center"
+            >
+              <ArrowLeft size={19} weight="bold" aria-hidden="true" />
+            </button>
+          )}
+          {step === 'topics' ? (
+            <button
+              type="button"
+              data-testid="launch-skip-topics"
+              onClick={() => finishTopics(true)}
+              className="pressable h-11 px-3 -mr-3 rounded-xl font-display text-[13.5px] font-semibold text-[var(--accent-text)]"
+            >
+              {t('intro.skip')}
+            </button>
+          ) : (
+            <LanguageToggle compact />
+          )}
         </div>
-        <LanguageToggle compact />
+
+        <div className="flex items-center gap-3">
+          <div
+            role="progressbar"
+            aria-label={t('intro.progress')}
+            aria-valuemin={1}
+            aria-valuemax={steps.length}
+            aria-valuenow={position + 1}
+            className="flex-1 h-1.5 rounded-full bg-[var(--bg-container)] overflow-hidden"
+          >
+            <div
+              data-testid="launch-progress"
+              className="w-full h-full rounded-full bg-[var(--accent-primary)] transition-transform duration-[450ms] ease-[var(--ease-screen)] motion-reduce:transition-none"
+              style={{ transform: `translateX(${((position + 1) / steps.length) * 100 - 100}%)` }}
+            />
+          </div>
+          <span className="shrink-0 text-[12.5px] tabular-nums text-[var(--text-secondary)]">
+            {t('intro.step', { current: position + 1, total: steps.length })}
+          </span>
+        </div>
       </header>
 
-      {/* Center: Single Question + Level Picker */}
-      <main className="my-auto py-5 flex flex-col gap-5">
-        <div className="space-y-1.5">
-          <h1 className="font-display text-[23px] leading-8 font-bold tracking-tight text-[var(--text-primary)]">
-            {lang === 'ms'
-              ? 'Anda belajar untuk apa hari ini?'
-              : 'What are you learning for today?'}
-          </h1>
-          <p className="text-[13px] leading-5 text-[var(--text-secondary)]">
-            {lang === 'ms'
-              ? 'Pilihan ini membuka katalog yang sesuai dan boleh ditukar bila-bila masa dalam Tetapan.'
-              : 'This opens the matching catalog tab and can be changed anytime in Settings.'}
-          </p>
-        </div>
-
-        {/* 2 Primary Track Cards */}
-        <div className="flex flex-col gap-3" role="radiogroup" aria-label={lang === 'ms' ? 'Tujuan belajar' : 'Learning purpose'}>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={track === 'professional'}
-            data-testid="launch-track-professional"
-            onClick={() => setTrack('professional')}
-            className={`pressable w-full p-4 rounded-2xl text-left flex items-center justify-between gap-3 ${
-              track === 'professional'
-                ? 'bg-[var(--bg-surface)] ring-2 ring-[var(--accent-primary)] card-elevated'
-                : 'bg-[var(--bg-surface)] border border-[var(--border-hairline)]'
-            }`}
-          >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <span className="w-11 h-11 rounded-xl bg-[var(--accent-tint)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
-                <Briefcase size={22} weight="duotone" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <span className="block font-display text-[15px] font-bold text-[var(--text-primary)]">
-                  {lang === 'ms' ? 'Untuk kerja / universiti' : 'For work / university'}
-                </span>
-                <span className="block text-[12.5px] text-[var(--text-secondary)] truncate">
-                  {lang === 'ms'
-                    ? 'CAPM® & Vibe Coding · Profesional UUM'
-                    : 'CAPM® & Vibe Coding · UUM professional'}
-                </span>
-              </div>
-            </div>
-            {track === 'professional' && (
-              <CheckCircle size={22} weight="fill" className="text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            role="radio"
-            aria-checked={track === 'school'}
-            data-testid="launch-track-school"
-            onClick={() => setTrack('school')}
-            className={`pressable w-full p-4 rounded-2xl text-left flex items-center justify-between gap-3 ${
-              track === 'school'
-                ? 'bg-[var(--bg-surface)] ring-2 ring-[var(--accent-primary)] card-elevated'
-                : 'bg-[var(--bg-surface)] border border-[var(--border-hairline)]'
-            }`}
-          >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <span className="w-11 h-11 rounded-xl bg-[var(--accent-tint)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
-                <Backpack size={22} weight="duotone" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <span className="block font-display text-[15px] font-bold text-[var(--text-primary)]">
-                  {lang === 'ms' ? 'Untuk sekolah' : 'For school'}
-                </span>
-                <span className="block text-[12.5px] text-[var(--text-secondary)] truncate">
-                  {lang === 'ms'
-                    ? 'Matematik KSSR & KSSM · Percuma'
-                    : 'KSSR & KSSM Mathematics · Free'}
-                </span>
-              </div>
-            </div>
-            {track === 'school' && (
-              <CheckCircle size={22} weight="fill" className="text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
-            )}
-          </button>
-        </div>
-
-        {/* Inline School Level Selector */}
-        {track === 'school' && (
-          <section className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-3.5 space-y-2.5 animate-card-rise">
-            <p className="text-[12.5px] font-display font-semibold text-[var(--text-secondary)]">
-              {lang === 'ms' ? 'Pilih tahap sekolah:' : 'Choose school level:'}
+      <main ref={bodyRef} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scroll-contain no-scrollbar px-5">
+        <div key={step} className={`step-in ${goingBack ? 'step-in-back' : ''} pt-6 pb-8 flex flex-col gap-6`}>
+          <div className="flex flex-col gap-2">
+            <h1 ref={titleRef} tabIndex={-1} className="font-display text-[25px] leading-[1.25] font-bold tracking-[-0.01em] text-balance outline-none">
+              {t(`intro.${step}Title`)}
+            </h1>
+            <p className="text-[14.5px] leading-relaxed text-pretty text-[var(--text-secondary)]">
+              {step === 'ready' && chosen.length === 0 ? t('intro.readyBodySkipped') : t(`intro.${step}Body`, { min: MIN_INTERESTS })}
             </p>
-            <div className="flex flex-col gap-2">
-              {SCHOOL_LEVEL_OPTIONS.map((opt) => {
-                const active = schoolLevel === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    data-testid={`launch-level-${opt.id}`}
-                    onClick={() => setSchoolLevel(opt.id)}
-                    className={`pressable w-full min-h-[46px] px-3.5 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 ${
-                      active
-                        ? 'bg-[var(--accent-tint)] border border-[var(--accent-primary)] text-[var(--accent-text)]'
-                        : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <span className="block font-display text-[13.5px] font-bold">
-                        {lang === 'ms' ? opt.labelMs : opt.labelEn}
-                      </span>
-                      <span className="block text-[11.5px] text-[var(--text-secondary)]">
-                        {lang === 'ms' ? opt.subMs : opt.subEn}
-                      </span>
-                    </div>
-                    {active && <CheckCircle size={19} weight="fill" className="text-[var(--accent-primary)] shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        )}
+          </div>
+
+          {step === 'track' && (
+            <ChoiceCards options={TRACK_OPTIONS} value={track} onChange={setTrack} labelKey="intro.track" ariaLabel={t('intro.trackTitle')} />
+          )}
+          {step === 'level' && (
+            <ChoiceCards options={LEVEL_OPTIONS} value={schoolLevel} onChange={setSchoolLevel} labelKey="intro.level" ariaLabel={t('intro.levelTitle')} />
+          )}
+          {step === 'topics' && (
+            <TopicPicker group={group} selected={topicIds} onChange={(ids) => setTopicsByGroup((prev) => ({ ...prev, [group]: ids }))} />
+          )}
+          {step === 'ready' && chosen.length > 0 && (
+            <ul data-testid="launch-chosen" className="flex flex-wrap gap-2">
+              {chosen.map((topic) => (
+                <li key={topic.id} className="h-9 px-3.5 rounded-full bg-[var(--accent-tint)] border border-[var(--accent-tint-border)] text-[13px] font-semibold text-[var(--accent-text)] inline-flex items-center">
+                  {topic[lang]}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </main>
 
-      {/* Bottom Entry CTAs: Explore as Guest, Sign In, Register */}
-      <footer className="flex flex-col gap-2.5 shrink-0 pt-2">
-        <button
-          type="button"
-          data-testid="launch-explore-guest"
-          onClick={() => onExploreGuest(buildChoice())}
-          className="pressable w-full h-12 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[14.5px] font-semibold flex items-center justify-center gap-2"
-        >
-          <span>{lang === 'ms' ? 'Teroka sebagai Tetamu' : 'Explore as guest'}</span>
-          <ArrowRight size={17} weight="bold" aria-hidden="true" />
-        </button>
+      <footer
+        className="shrink-0 px-5 pt-3 flex flex-col gap-2.5 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
+        style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom, 1.25rem))' }}
+      >
+        {step === 'topics' && <TopicBar count={topicIds.length} label={t('common.continue')} onSubmit={() => finishTopics(false)} />}
 
-        <div className="grid grid-cols-2 gap-2.5">
+        {(step === 'track' || step === 'level') && (
+          <button type="button" data-testid="launch-continue" disabled={step === 'track' ? !track : !schoolLevel} onClick={goNext} className={PRIMARY}>
+            {t('common.continue')}
+          </button>
+        )}
+        {step === 'track' && (
           <button
             type="button"
-            data-testid="launch-sign-in"
-            onClick={() => onOpenSignIn(buildChoice())}
-            className="pressable h-11 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-display text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5"
+            data-testid="launch-have-account"
+            onClick={() => onOpenSignIn({})}
+            className="pressable h-11 rounded-xl text-[13.5px] text-[var(--text-secondary)]"
           >
-            <SignIn size={16} weight="bold" aria-hidden="true" />
-            <span>{lang === 'ms' ? 'Log Masuk' : 'Sign In'}</span>
+            {t('intro.haveAccount')} <span className="font-semibold text-[var(--accent-text)]">{t('intro.signIn')}</span>
           </button>
-          <button
-            type="button"
-            data-testid="launch-register"
-            onClick={() => onOpenRegister(buildChoice())}
-            className="pressable h-11 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--accent-text)] font-display text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5"
-          >
-            <UserPlus size={16} weight="bold" aria-hidden="true" />
-            <span>{lang === 'ms' ? 'Daftar Akaun' : 'Register'}</span>
-          </button>
-        </div>
+        )}
+
+        {step === 'ready' && (
+          <>
+            <button type="button" data-testid="launch-explore-guest" onClick={() => onExploreGuest(choice())} className={PRIMARY}>
+              <span>{t('intro.guest')}</span>
+              <ArrowRight size={17} weight="bold" aria-hidden="true" />
+            </button>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button type="button" data-testid="launch-sign-in" onClick={() => onOpenSignIn(choice())} className={SECONDARY}>
+                <SignIn size={16} weight="bold" aria-hidden="true" />
+                <span>{t('intro.signIn')}</span>
+              </button>
+              <button type="button" data-testid="launch-register" onClick={() => onOpenRegister(choice())} className={SECONDARY}>
+                <UserPlus size={16} weight="bold" aria-hidden="true" />
+                <span>{t('intro.register')}</span>
+              </button>
+            </div>
+          </>
+        )}
       </footer>
     </div>
   );
