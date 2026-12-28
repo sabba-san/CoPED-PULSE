@@ -8,7 +8,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { LESSON_PICTURES, keepNumbers, solveColumn, splitLessonCards, spokenCard, toSpokenMalay } from '../src/data/lessonCards.js';
+import { LESSON_PICTURES, RULE_PICTURES, keepNumbers, sentencesOf, solveColumn, splitLessonCards, spokenCard, toSpoken } from '../src/data/lessonCards.js';
+import { toEnglish } from '../src/data/kssrEnglish.js';
 
 const raw = JSON.parse(fs.readFileSync(new URL('../src/data/webCourses.json', import.meta.url), 'utf8'));
 const courses = Array.isArray(raw) ? raw : raw.courses;
@@ -41,19 +42,23 @@ test('text in another shape stays on one card', () => {
 });
 
 test('a big number stays on one line, and a sign stays with the number after it', () => {
-  assert.equal(keepNumbers('5 048 - 3 = 5 045'), '5\u00A0048 -\u2060\u00A03 =\u2060\u00A05\u00A0045');
-  assert.equal(keepNumbers('Ada 9 pasu'), 'Ada 9 pasu');
+  assert.equal(keepNumbers('5 048 - 3 = 5 045'), '5\u00A0048\u00A0-\u2060\u00A03 =\u2060\u00A05\u00A0045');
+  assert.equal(keepNumbers('Ada 9 pasu'), 'Ada 9\u00A0pasu');
 });
 
 test('the voice text has no symbols left', () => {
   for (const { id, content } of lessons) {
-    for (const card of splitLessonCards(content)) assert.doesNotMatch(spokenCard(card), /[*`#+×÷=%/]|\s[-−]\s|\bRM\d|\d\.\d|\d:\d/, id);
+    for (const [lang, text] of [['ms', content], ['en', toEnglish(content)]]) {
+      for (const card of splitLessonCards(text)) assert.doesNotMatch(spokenCard(card, lang), /[*`#+×÷=%/]|\s[-−]\s|\bRM\d|\d\.\d|\d:\d/, id);
+    }
   }
-  assert.equal(toSpokenMalay('- 8'), '- 8');
-  assert.equal(toSpokenMalay('41 + 26 = ?'), '41 tambah 26 sama dengan berapa?');
-  assert.equal(toSpokenMalay('RM50 - RM48.70 = **RM1.30**.'), '50 ringgit tolak 48 ringgit 70 sen sama dengan 1 ringgit 30 sen.');
-  assert.equal(toSpokenMalay('5 048 = **5 000 + 40 + 8**.'), '5048 sama dengan 5000 tambah 40 tambah 8.');
-  assert.equal(toSpokenMalay('1/100 = **0.01**.'), '1 per 100 sama dengan 0 perpuluhan 0 1.');
+  assert.equal(toSpoken('- 8', 'ms'), '- 8');
+  assert.equal(toSpoken('41 + 26 = ?', 'ms'), '41 tambah 26 sama dengan berapa?');
+  assert.equal(toSpoken('RM50 - RM48.70 = **RM1.30**.', 'ms'), '50 ringgit tolak 48 ringgit 70 sen sama dengan 1 ringgit 30 sen.');
+  assert.equal(toSpoken('5 048 = **5 000 + 40 + 8**.', 'ms'), '5048 sama dengan 5000 tambah 40 tambah 8.');
+  assert.equal(toSpoken('1/100 = **0.01**.', 'ms'), '1 per 100 sama dengan 0 perpuluhan 0 1.');
+  assert.equal(toSpoken('64 - 28 = ?', 'en'), '64 take away 28 equals what?');
+  assert.equal(toSpoken('1/2 of 5 cm', 'en'), '1 over 2 of 5 centimetres');
 });
 
 test('column sums carry and borrow the way the lessons say', () => {
@@ -109,4 +114,43 @@ test('every picture belongs to a lesson and shows only numbers from it', () => {
       assert.ok(found, `${id}: ${written} is not in the example`);
     }
   }
+});
+
+test('a rule is written one sentence per line, with no words lost', () => {
+  assert.deepEqual(sentencesOf('**1 minit = 60 saat**. **1 jam = 60 minit**.'), ['**1 minit = 60 saat**.', '**1 jam = 60 minit**.']);
+  assert.deepEqual(sentencesOf('7/10 = 0.7.'), ['7/10 = 0.7.']);
+});
+
+const valueOf = (thing) => {
+  const [type, a] = thing.split(':');
+  const text = (type === 'digits' || type === 'frac' ? a : type === 'sen' ? String(a / 100) : thing).replace(/^RM| /g, '');
+  if (/^\d+\/\d+$/.test(text)) return text.split('/').reduce((top, bottom) => top / bottom);
+  if (/^\d+%$/.test(text)) return parseFloat(text) / 100;
+  return /^\d+(\.\d+)?$/.test(text) ? Number(text) : null;
+};
+const DO = { '+': (a, b) => a + b, '−': (a, b) => a - b, '×': (a, b) => a * b, '÷': (a, b) => a / b };
+
+test('every rule has its own picture, and every sum in the pictures is right', () => {
+  assert.deepEqual(Object.keys(RULE_PICTURES).sort(), teaching.map(({ id }) => id).sort());
+  let sums = 0;
+  for (const { id, content } of teaching) {
+    assert.equal(RULE_PICTURES[id].length, splitLessonCards(content).filter((card) => card.kind === 'rule').length, id);
+    for (const picture of RULE_PICTURES[id]) {
+      if (picture.kind === 'numberline') assert.equal(Math.round(picture.marks[0] / 10) * 10, picture.answer, id);
+      if (picture.kind === 'column') assert.ok(solveColumn(picture).answer.every((digit) => digit >= 0), id);
+      if (picture.kind === 'money') assert.equal(picture.notes.reduce((a, b) => a + b), picture.answer.reduce((a, b) => a + b), id);
+      for (const row of picture.kind === 'tiles' ? picture.rows : []) {
+        const items = row.map((item) => (typeof item === 'string' ? item : valueOf(item[0])));
+        const at = items.findIndex((item) => item === '=' || item === '>');
+        if (at < 0 || items.includes(null)) continue;
+        // Children read a sum from left to right.
+        const left = items.slice(1, at).reduce((total, item, i, rest) => (i % 2 ? DO[rest[i - 1]](total, item) : total), items[0]);
+        sums += 1;
+        if (items[at] === '>') assert.ok(left > items[at + 1], `${id}: ${items.join(' ')}`);
+        else if (`${row[at + 1][1]}`.startsWith('baki')) assert.equal(Math.floor(left), items[at + 1], id);
+        else for (const right of items.slice(at + 1).filter((item) => item !== '=')) assert.ok(Math.abs(left - right) < 1e-9, `${id}: ${items.join(' ')}`);
+      }
+    }
+  }
+  assert.ok(sums > 25, `only ${sums} sums were checked`);
 });

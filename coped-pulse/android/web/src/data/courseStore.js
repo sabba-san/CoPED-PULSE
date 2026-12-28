@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { COURSES, SEARCHABLE_TOPICS } from './curriculum';
 import { CONTENT_VERSION, inferCategoryId, keepOwnLabel, refreshBundledContent } from './courseRefresh';
+import { localizeCourse } from './kssrEnglish';
 import { replaceRetiredVideos } from './retiredVideos';
 import { LAB_KINDS } from '../config/learningConfig';
 
@@ -234,11 +235,20 @@ function persist(courses) {
 let allCourses = [];
 let version = 0;
 const listeners = new Set();
+let contentLang = 'ms';
 
+/** Only the learner's copy is translated; the saved courses, which instructors edit, stay in Malay. */
 function syncLearnerArrays() {
-  const published = allCourses.filter((c) => c.published !== false);
+  const original = allCourses.filter((c) => c.published !== false);
+  const english = original.map((course) => localizeCourse(course, 'en'));
+  // Search finds a course in both languages, whichever one is shown.
+  const published = original.map((course, i) =>
+    english[i] === course
+      ? course
+      : { ...(contentLang === 'ms' ? course : english[i]), keywords: `${course.keywords} ${course.title} ${english[i].title} ${english[i].shortDesc} ${english[i].topic}`.toLowerCase() }
+  );
   COURSES.splice(0, COURSES.length, ...published);
-  const topics = published.flatMap((course) =>
+  const topics = published.flatMap((course, i) =>
     (course.syllabusModules || []).map((mod, idx) => ({
       id: `${course.id}-${mod.id}`,
       courseId: course.id,
@@ -250,7 +260,7 @@ function syncLearnerArrays() {
       duration: mod.duration,
       colorKey: course.colorKey,
       mediaKind: mod.videoUrl ? 'video' : 'notes',
-      keywords: `${mod.title} ${mod.desc} ${course.title} ${course.topic}`.toLowerCase(),
+      keywords: [original[i], english[i]].map((c) => `${c.syllabusModules[idx].title} ${c.syllabusModules[idx].desc} ${c.title} ${c.topic}`).join(' ').toLowerCase(),
     }))
   );
   SEARCHABLE_TOPICS.splice(0, SEARCHABLE_TOPICS.length, ...topics);
@@ -266,6 +276,15 @@ function commit(nextCourses) {
 
 allCourses = loadCourses();
 syncLearnerArrays();
+
+/** The language learners read course text in. Tahun 1-3 courses have both; the others have one. */
+export function setContentLanguage(lang) {
+  if (lang === contentLang) return;
+  contentLang = lang;
+  syncLearnerArrays();
+  version += 1;
+  listeners.forEach((fn) => fn());
+}
 
 function subscribe(fn) {
   listeners.add(fn);

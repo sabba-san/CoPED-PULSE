@@ -5,13 +5,13 @@ import { useI18n } from '../i18n/I18nContext';
 
 /** Shown once when a course certificate is issued; built on BottomSheet for back-button and focus handling. */
 export function CertificateCelebration({ courseTitle, isSchool = false, onViewCertificate, onClose }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
 
   return (
     <BottomSheet
       open={Boolean(courseTitle)}
       onClose={onClose}
-      title={isSchool ? 'Sijil Tamat Kursus' : t('cert.congratsTitle')}
+      title={isSchool ? t('cert.schoolTitle') : t('cert.congratsTitle')}
     >
       <div className="flex flex-col items-center text-center gap-4 pb-1" data-testid="cert-celebration">
         <span className="w-16 h-16 rounded-2xl bg-[var(--uum-gold-tint)] border border-[var(--uum-gold-border)] text-[var(--uum-gold)] flex items-center justify-center">
@@ -19,9 +19,7 @@ export function CertificateCelebration({ courseTitle, isSchool = false, onViewCe
         </span>
         <p className="text-[14px] leading-relaxed text-[var(--text-secondary)]">
           {isSchool
-            ? lang === 'ms'
-              ? `Tahniah! Sijil Tamat Kursus untuk "${courseTitle || ''}" sudah sedia.`
-              : `Well done! Your Sijil Tamat Kursus for "${courseTitle || ''}" is ready.`
+            ? t('cert.schoolBody', { title: courseTitle || '' })
             : t('cert.congratsBody', { title: courseTitle || '' })}
         </p>
         <div className="flex gap-2 w-full">

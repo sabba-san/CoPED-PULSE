@@ -94,7 +94,7 @@ export function LearnTab({
   onReplayTutorial,
   user = null,
 }) {
-  const { t, len } = useI18n();
+  const { t, lang, len } = useI18n();
   const assignmentVersion = useAssignmentVersion();
   const learnerEmail = user?.email || readStoredEmail();
   const chaptersDone = (course) =>
@@ -110,7 +110,8 @@ export function LearnTab({
       enrolledIds
         .map((id) => COURSES.find((c) => c.id === id))
         .filter(Boolean),
-    [enrolledIds]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- COURSES changes with the language
+    [enrolledIds, lang]
   );
 
   const activeCourses = useMemo(
@@ -136,7 +137,8 @@ export function LearnTab({
       savedIds
         .map((id) => COURSES.find((c) => c.id === id))
         .filter(Boolean),
-    [savedIds]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [savedIds, lang]
   );
 
   const toggleExpanded = (courseId) => {
@@ -262,10 +264,7 @@ export function LearnTab({
                       heroCourse.nodes.find((n) => n.id === lastSession.nodeId)) ||
                     heroCourse.nodes.find((n) => !doneNodes.includes(n.id)) ||
                     heroCourse.nodes[0];
-                  const nextTitle =
-                    lastSession?.courseId === heroCourse.id && lastSession.topicTitle
-                      ? lastSession.topicTitle
-                      : nextNode.label;
+                  const nextTitle = nextNode.label;
 
                   return (
                     <article

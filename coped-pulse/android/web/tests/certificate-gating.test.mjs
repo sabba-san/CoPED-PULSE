@@ -227,6 +227,8 @@ const EMAIL = 'test.learner@example.test';
       };
       await evalJs(`((p) => {
         localStorage.clear();
+        // The seeded courses are in Malay, and the steps below look for their Malay titles.
+        localStorage.setItem('coped_pulse_lang_v2', 'ms');
         if (p.customCoursesList) {
           localStorage.setItem('coped_pulse_courses_v3', JSON.stringify({ courses: p.customCoursesList }));
         }

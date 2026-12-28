@@ -34,6 +34,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { CourseQnaPanel } from '../components/CourseQnaPanel';
 import { CourseForumsPanel } from '../components/CourseForumsPanel';
 import { SCHOOL_ACTIVITIES } from '../data/schoolActivities';
+import { localizeKssr } from '../data/kssrEnglish';
 import { getDiscussionForums, useForumVersion } from '../data/forumStore';
 import { AssignmentCard } from '../components/AssignmentCard';
 import { getAssignmentsForCourse, getRequiredAssignmentStatus, getSubmission, useAssignmentVersion } from '../data/assignmentStore';
@@ -416,7 +417,7 @@ export function LessonPlayer({
   };
 
   // Interactive Lab computations
-  const schoolActivities = SCHOOL_ACTIVITIES[activeModule?.id];
+  const schoolActivities = useMemo(() => localizeKssr(SCHOOL_ACTIVITIES[activeModule?.id], isKidsOnly ? lang : 'ms'), [activeModule?.id, isKidsOnly, lang]);
   const labKind = getLabForModule(course, activeModule);
 
   const pyTerms = useMemo(() => {
@@ -1119,7 +1120,17 @@ export function LessonPlayer({
             {/* Main Lesson Article & Module Overview Card */}
             {isKidsOnly ? (
             <>
-            <KidsLessonCards lessonId={activeSubLesson?.id} title={activeSubLesson?.title || activeModule?.title} cards={kidsCards} index={shownCard}>
+            <KidsLessonCards
+              lesson={activeSubLesson}
+              title={activeSubLesson?.title || activeModule?.title}
+              cards={kidsCards}
+              index={shownCard}
+              position={lessonIndex * 100 + shownCard}
+              fill={!videoCard}
+              // Sliding stays inside the lessons; going on to the next stage takes a tap.
+              onNext={hasNextCard || hasNextLesson ? handlePrimaryAction : null}
+              onBack={hasPreviousCard || hasPreviousLesson ? goBack : null}
+            >
               {lessonExtras}
             </KidsLessonCards>
             {/* Under the card, so a small phone shows the first rule without scrolling. */}
@@ -1175,7 +1186,7 @@ export function LessonPlayer({
 
             {labKind === 'school' && (
               <SchoolActivity
-                key={activeModule.id}
+                key={`${activeModule.id}-${lang}`}
                 problems={schoolActivities}
                 kids={isKidsOnly}
                 onSolved={() => setSolvedActivityModuleId(activeModule.id)}
