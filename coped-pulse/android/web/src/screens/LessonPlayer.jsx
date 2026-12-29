@@ -792,6 +792,7 @@ export function LessonPlayer({
       url={subLessonVideoUrl}
       title={activeSubLesson?.title || activeModule?.title}
       duration={activeSubLesson?.duration}
+      onNext={handlePrimaryAction}
     />
   );
 

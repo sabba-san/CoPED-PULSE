@@ -73,8 +73,39 @@ export function buildYouTubeEmbedUrl(videoId, { autoplay = false, start, end } =
     params.set('autoplay', '1');
   }
   if (start) params.set('start', start);
-  if (end) params.set('end', end);
+  // Not YouTube's own `end`: after it, Play restarts the whole video at 0:00. VideoLectureCard pauses the clip instead.
+  if (end) {
+    params.set('enablejsapi', '1');
+    params.set('origin', window.location.origin);
+  }
   return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
+}
+
+/**
+ * Whether the clip has ended at this playback `time`. Turning true is the moment to pause.
+ * Stays true while the learner watches on, until they go back into the clip. Resuming can start a little
+ * before the pause, so going back means at least a second.
+ */
+export function isClipEnded(wasEnded, time, end) {
+  return wasEnded ? time > end - 1 : time >= end;
+}
+
+let playerApi = null;
+
+/** Loads YouTube's IFrame Player API once. A failed load is tried again on the next call. */
+export function loadYouTubePlayerApi() {
+  playerApi ??= new Promise((resolve, reject) => {
+    window.onYouTubeIframeAPIReady = () => resolve(window.YT);
+    const script = document.createElement('script');
+    script.src = 'https://www.youtube.com/iframe_api';
+    script.onerror = () => {
+      script.remove();
+      playerApi = null;
+      reject(new Error('YouTube player API did not load'));
+    };
+    document.head.append(script);
+  });
+  return playerApi;
 }
 
 export function buildYouTubeThumbUrl(videoId) {

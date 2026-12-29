@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowCounterClockwise,
+  ArrowRight,
   ArrowSquareOut,
   ArrowsOutSimple,
   CircleNotch,
@@ -12,6 +14,8 @@ import {
   buildYouTubeWatchUrl,
   extractYouTubeClip,
   extractYouTubeVideoId,
+  isClipEnded,
+  loadYouTubePlayerApi,
 } from '../utils/youtube';
 import { useI18n } from '../i18n/I18nContext';
 
@@ -20,9 +24,10 @@ import { useI18n } from '../i18n/I18nContext';
  * - Uses click-to-play facade to avoid eager network load and autoplay noise.
  * - Unmounts cleanly when the parent lesson stage or sub-lesson changes, stopping audio immediately.
  * - Detects offline state and shows a themed fallback card instead of a broken WebView error page.
+ * - A link with an `end` time pauses once there, however the learner reached it, and offers Replay and Next under the player.
  * - Keeps a secondary "Open in YouTube" link for videos with third-party embedding disabled (Error 150).
  */
-export function VideoLectureCard({ url, title, duration }) {
+export function VideoLectureCard({ url, title, duration, onNext }) {
   const { t } = useI18n();
   const videoId = extractYouTubeVideoId(url);
   const clip = extractYouTubeClip(url);
@@ -36,7 +41,10 @@ export function VideoLectureCard({ url, title, duration }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [thumbFailed, setThumbFailed] = useState(false);
+  const [clipEnded, setClipEnded] = useState(false);
   const playerFrameRef = useRef(null);
+  const iframeRef = useRef(null);
+  const playerRef = useRef(null);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -58,6 +66,46 @@ export function VideoLectureCard({ url, title, duration }) {
     setIsLoaded(false);
     setThumbFailed(false);
   }, [videoId]);
+
+  useEffect(() => {
+    if (!isPlaying || !clip.end) return undefined;
+    let cancelled = false;
+    let timer = null;
+    let ended = false;
+    loadYouTubePlayerApi()
+      .then((YT) => {
+        if (cancelled) return;
+        const player = new YT.Player(iframeRef.current, {
+          events: {
+            onReady: () => {
+              if (cancelled) return;
+              playerRef.current = player;
+              // The API has no event for playback time or for dragging, so the time is read four times a second.
+              timer = setInterval(() => {
+                const nowEnded = isClipEnded(ended, player.getCurrentTime(), Number(clip.end));
+                if (nowEnded === ended) return;
+                ended = nowEnded;
+                setClipEnded(nowEnded);
+                if (nowEnded) player.pauseVideo();
+              }, 250);
+            },
+          },
+        });
+      })
+      .catch(() => {}); // Without the API the video still plays, only without the pause.
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      playerRef.current?.destroy();
+      playerRef.current = null;
+      setClipEnded(false);
+    };
+  }, [isPlaying, videoId, clip.end]);
+
+  const replayClip = () => {
+    playerRef.current?.seekTo(Number(clip.start || 0), true);
+    playerRef.current?.playVideo();
+  };
 
   const requestPlayerFullscreen = () => {
     const el = playerFrameRef.current;
@@ -194,6 +242,7 @@ export function VideoLectureCard({ url, title, duration }) {
               </div>
             )}
             <iframe
+              ref={iframeRef}
               src={embedUrl}
               title={title || t('lesson.videoLecture')}
               className="w-full h-full border-0"
@@ -205,6 +254,34 @@ export function VideoLectureCard({ url, title, duration }) {
           </div>
         )}
       </div>
+
+      {clipEnded && (
+        <div data-testid="clip-ended" className="px-4 pt-3 flex flex-col gap-2.5">
+          <p role="status" className="font-display text-[14px] font-semibold text-[var(--text-primary)]">
+            {t('lesson.clipEnded')}
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              data-action="replay-clip"
+              onClick={replayClip}
+              className="pressable flex-1 h-11 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-primary)] font-display text-[13.5px] font-semibold flex items-center justify-center gap-2"
+            >
+              <ArrowCounterClockwise size={16} weight="bold" aria-hidden="true" />
+              <span>{t('lesson.replayClip')}</span>
+            </button>
+            <button
+              type="button"
+              data-action="clip-next"
+              onClick={onNext}
+              className="pressable flex-1 h-11 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white font-display text-[13.5px] font-semibold flex items-center justify-center gap-2"
+            >
+              <span>{t('lesson.clipNext')}</span>
+              <ArrowRight size={16} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Footer action bar: real landscape fullscreen button + YouTube fallback */}
       <div className="px-4 py-2.5 flex items-center justify-between gap-2 text-[11.5px] border-t border-[var(--border-hairline)]/60 mt-2.5">
