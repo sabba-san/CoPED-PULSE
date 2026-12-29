@@ -5,6 +5,7 @@ The Courses tab lists the instructor's own courses. Edit opens the course editor
 ## Sub-features
 
 - `module-save`: saving a module keeps every quiz hint and answer explanation. An explanation goes only when its option text or the right answer changes (`android/web/src/data/quizForm.js`).
+- `quiz-hint`: the open question has a "Hint (optional)" box (`[id^="quiz-hint-"]`). Learners open it from "Concept Hint" in the quiz. An empty box removes the hint and its button.
 - `quiz-min-hint`: `[data-testid="quiz-min-hint"]` shows while a quiz has 1 to 4 questions and the course has no final assessment, because such a course can never give a certificate.
 - `publish-empty`: a course without modules cannot be published, from the list switch or from the editor.
 - `required-assignment`: Tahun 1-3 learners have no Tasks tab, so the "Required for certificate" switch is hidden there and an old required assignment does not block the certificate.
@@ -14,6 +15,7 @@ The Courses tab lists the instructor's own courses. Edit opens the course editor
 
 - Sign in as `instructor`, then `$D click-text '/^(Courses|Kursus)$/'` and `$D click '[data-course-id="web-16"] [data-action="edit-course"]'`.
 - **Module save:** open the Modules view, `$D click '[data-action="edit-module"]'`, then `$D click '[data-testid="module-form"] button[type=submit]'`. Proof: count `conceptHint` and `explanation` in `coped_pulse_courses_v3` before and after. Module 1 of `web-16` has 12 and 48.
+- **Hint:** in the module form open "Quiz", then `$D click-text '/^Q1\s/'` (without `\s` it can match Q10 to Q12) and `$D type '[id^=quiz-hint-]' 'text'`. Save, sign out, and tap `[data-testid="quiz-concept-hint-btn"]` in the same quiz. Proven on 2026-12-29 in `.verify-evidence/20261229-091316/` (h02 to h04).
 - **Empty course:** `[aria-label="Create Course"]`, `#course-title`, `#course-desc`, `#course-published`, submit. It must refuse.
 
 Proven on 2026-12-28 in Malay in `.verify-evidence/20261228-220909/` (30 to 37).

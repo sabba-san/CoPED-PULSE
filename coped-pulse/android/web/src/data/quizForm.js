@@ -1,5 +1,5 @@
 /**
- * One edited question, ready to save. The form shows only the question and its options, so everything
+ * One edited question, ready to save. The form shows the question, its options and its hint, so everything
  * else on the saved question is kept. An explanation goes when its option or the right answer changes.
  */
 export function cleanQuestion(q, saved) {
@@ -11,6 +11,9 @@ export function cleanQuestion(q, saved) {
     })
     .filter((o) => o.text);
   const question = { ...saved, id: q.id, question: String(q.question || '').trim(), options, correctKey: q.correctKey };
+  const conceptHint = String(q.conceptHint || '').trim();
+  if (conceptHint) question.conceptHint = conceptHint;
+  else delete question.conceptHint;
   if (question.correctText) question.correctText = options.find((o) => o.key === q.correctKey)?.text;
   return question;
 }

@@ -176,6 +176,17 @@ export function ModuleFormSheet({ open, courseId, module = null, onClose, onSave
                       </div>
                     );
                   })}
+                  <div>
+                    <label htmlFor={`quiz-hint-${q.id}`} className={labelCls}>{t('instructor.quizHint')}</label>
+                    <textarea
+                      id={`quiz-hint-${q.id}`}
+                      rows={2}
+                      className={`${inputCls} h-auto py-2.5 resize-none bg-[var(--bg-surface)]`}
+                      value={q.conceptHint || ''}
+                      onChange={(e) => updateQuestion(q.id, { conceptHint: e.target.value })}
+                      placeholder={t('instructor.quizHintPh')}
+                    />
+                  </div>
                 </div>
               ) : (
                 <button

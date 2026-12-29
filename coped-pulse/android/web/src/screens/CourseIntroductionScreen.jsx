@@ -12,11 +12,14 @@ import {
   TerminalWindow,
 } from '@phosphor-icons/react';
 import { BottomSheet } from '../components/BottomSheet';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { CheckoutScreen } from '../components/CheckoutScreen';
 import { AnnouncementsBanner } from '../components/AnnouncementsBanner';
 import { CourseForumsPanel } from '../components/CourseForumsPanel';
 import { CourseQnaPanel } from '../components/CourseQnaPanel';
 import { getAnnouncementsForum } from '../data/forumStore';
+import { clearGuestCapmLabs } from '../data/capmLabStore';
+import { hasGuestProgress, resetGuestCourse } from '../data/journeyStore';
 import { readReplies } from '../data/instructorData';
 import { formatShortDate } from './instructor/instructorUi';
 import { getPlanarTokens } from '../components/PlanarCourseCard';
@@ -55,6 +58,7 @@ export function CourseIntroductionScreen({
   const [expandedModuleIdx, setExpandedModuleIdx] = useState(0);
   const [showEnrollConfirm, setShowEnrollConfirm] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [confirmStartOver, setConfirmStartOver] = useState(false);
   const [inlineRating, setInlineRating] = useState(userRating?.rating || 0);
   const [inlineReview, setInlineReview] = useState(userRating?.review || '');
   const [reviewSavedNotice, setReviewSavedNotice] = useState(false);
@@ -231,6 +235,16 @@ export function CourseIntroductionScreen({
           className="pressable h-11 rounded-xl bg-[var(--bg-surface)] border border-[var(--accent-primary)] text-[var(--accent-text)] font-display text-[14px] font-semibold"
         >
           {t(trialDone > 0 ? 'trial.resume' : 'trial.start')}
+        </button>
+      )}
+      {!isAuthenticated && hasGuestProgress(course.id) && (
+        <button
+          type="button"
+          data-testid="trial-start-over"
+          onClick={() => setConfirmStartOver(true)}
+          className="pressable h-11 rounded-xl text-[var(--text-secondary)] font-display text-[13px] font-semibold"
+        >
+          {t('trial.startOver')}
         </button>
       )}
     </section>
@@ -1063,6 +1077,18 @@ export function CourseIntroductionScreen({
             </div>
           </div>
       </BottomSheet>
+
+      <ConfirmDialog
+        open={confirmStartOver}
+        title={t('trial.startOverTitle')}
+        message={t('trial.startOverMsg')}
+        confirmLabel={t('trial.startOver')}
+        onConfirm={() => {
+          resetGuestCourse(course.id);
+          clearGuestCapmLabs(modules.map((m) => m.id));
+        }}
+        onClose={() => setConfirmStartOver(false)}
+      />
 
       {/* Full-Screen Payment Checkout Overlay (Paid Courses) */}
       {isCheckoutOpen && (

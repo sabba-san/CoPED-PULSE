@@ -264,6 +264,44 @@ export function LessonPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [course?.id, initialModuleIndex, initialStage, node?.stage, initialSection, isKidsOnly]);
 
+  // Persist mid-quiz draft on every change so Android Back & app close never lose answers.
+  // Stays above the effect that loads the draft: when the module changes, this one still holds the previous module's
+  // answers and must not save them under the new module.
+  useEffect(() => {
+    const modId = activeModule?.id;
+    if (!modId || draftHydratedModRef.current !== modId) return;
+    const hasActivity =
+      quizIndex > 0 ||
+      Object.keys(answersByQId).length > 0 ||
+      Object.keys(eliminatedByQId).length > 0 ||
+      Object.keys(hintRevealedByQId).length > 0 ||
+      attemptNumber > 1 ||
+      quizSubmitted;
+    if (!hasActivity) return;
+    saveQuizDraft(ownerEmail, course?.id, modId, {
+      queueIds,
+      quizIndex,
+      answersByQId,
+      eliminatedByQId,
+      hintRevealedByQId,
+      attemptNumber,
+      usedRemoveWrong,
+      quizSubmitted,
+    });
+  }, [
+    ownerEmail,
+    course?.id,
+    activeModule?.id,
+    queueIds,
+    quizIndex,
+    answersByQId,
+    eliminatedByQId,
+    hintRevealedByQId,
+    attemptNumber,
+    usedRemoveWrong,
+    quizSubmitted,
+  ]);
+
   // Hydrate personal note + saved mid-quiz draft whenever active module changes
   useEffect(() => {
     setLessonIndex(0);
@@ -300,42 +338,6 @@ export function LessonPlayer({
     }
     draftHydratedModRef.current = modId || null;
   }, [noteStorageKey, activeModule?.id, course?.id, ownerEmail]);
-
-  // Persist mid-quiz draft on every change so Android Back & app close never lose answers
-  useEffect(() => {
-    const modId = activeModule?.id;
-    if (!modId || draftHydratedModRef.current !== modId) return;
-    const hasActivity =
-      quizIndex > 0 ||
-      Object.keys(answersByQId).length > 0 ||
-      Object.keys(eliminatedByQId).length > 0 ||
-      Object.keys(hintRevealedByQId).length > 0 ||
-      attemptNumber > 1 ||
-      quizSubmitted;
-    if (!hasActivity) return;
-    saveQuizDraft(ownerEmail, course?.id, modId, {
-      queueIds,
-      quizIndex,
-      answersByQId,
-      eliminatedByQId,
-      hintRevealedByQId,
-      attemptNumber,
-      usedRemoveWrong,
-      quizSubmitted,
-    });
-  }, [
-    ownerEmail,
-    course?.id,
-    activeModule?.id,
-    queueIds,
-    quizIndex,
-    answersByQId,
-    eliminatedByQId,
-    hintRevealedByQId,
-    attemptNumber,
-    usedRemoveWrong,
-    quizSubmitted,
-  ]);
 
   const handleNoteChange = (val) => {
     setPersonalNote(val);

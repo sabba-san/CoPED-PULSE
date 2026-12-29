@@ -549,7 +549,8 @@ const EMAIL = 'test.learner@example.test';
     });
     record('T15_LEGACY_NO_FIELD_HOST_PASS', r15.length === 1, `certs=${r15.length}`);
 
-    // 16. Signed-in learner finishes a module that is not the last one = the next module opens on its lesson, not its quiz
+    // 16. Signed-in learner finishes a module that is not the last one = the next module opens on its lesson, not its quiz,
+    // and does not inherit the finished module's answers
     const web19 = COURSES.find((c) => c.id === 'web-19');
     const [unit1, unit2] = web19.syllabusModules;
     await seedAndBoot({ course: web19, completedNodeIds: [], moduleScores: {}, resumeModId: unit1.id, hasAssignment: false });
@@ -567,10 +568,10 @@ const EMAIL = 'test.learner@example.test';
     await clickButton(`(el) => el.dataset.testid === 'lesson-primary-cta'`);
     const r16 = await evalJs(`(() => {
       const done = JSON.parse(localStorage.getItem('coped_pulse_learner_state_v2')).completedNodeIds['web-19'] || [];
-      const at = JSON.parse(localStorage.getItem('coped_pulse_journey_v1'))['user:${EMAIL}'].courses['web-19'].moduleId;
-      return { done, at, titleShown: document.body.innerText.includes(${JSON.stringify(unit2.title)}), onQuiz: Boolean(document.querySelector('[data-option-key]')) };
+      const { moduleId: at, quizDraftByModule } = JSON.parse(localStorage.getItem('coped_pulse_journey_v1'))['user:${EMAIL}'].courses['web-19'];
+      return { done, at, drafts: Object.keys(quizDraftByModule), titleShown: document.body.innerText.includes(${JSON.stringify(unit2.title)}), onQuiz: Boolean(document.querySelector('[data-option-key]')) };
     })()`);
-    record('T16_NEXT_MODULE_OPENS', r16.done.includes(unit1.id) && r16.at === unit2.id && r16.titleShown && !r16.onQuiz, JSON.stringify(r16));
+    record('T16_NEXT_MODULE_OPENS', r16.done.includes(unit1.id) && r16.at === unit2.id && r16.titleShown && !r16.onQuiz && r16.drafts.length === 0, JSON.stringify(r16));
 
     // 17. Last module passed while a required assignment is pending = lesson closes, no certificate yet
     await seedAndBoot({ course: web23, completedNodeIds: web23All.slice(0, -1), moduleScores: {}, hasAssignment: true, assignmentPassed: false });

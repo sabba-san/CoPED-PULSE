@@ -45,6 +45,12 @@ test('a new question saves only what the instructor typed', () => {
   });
 });
 
+test('a typed hint is saved, and an emptied one is removed', () => {
+  const edited = { ...form(), conceptHint: '  Think of the work.  ' };
+  assert.equal(cleanQuestion(edited, saved).conceptHint, 'Think of the work.');
+  assert.equal('conceptHint' in cleanQuestion({ ...form(), conceptHint: ' ' }, saved), false);
+});
+
 test('a required assignment blocks the certificate, except in Tahun 1-3', () => {
   const task = { title: 'Task', instructions: 'Do the task', moduleId: 'm', requiredForCompletion: true };
   createAssignment('web-19', task);
