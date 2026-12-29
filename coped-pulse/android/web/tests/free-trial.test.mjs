@@ -6,8 +6,16 @@ import { canOpenModule, trialModuleCount } from '../src/config/learningConfig.js
 const courses = JSON.parse(fs.readFileSync(new URL('../src/data/webCourses.json', import.meta.url), 'utf8'));
 const course = (id) => courses.find((c) => c.id === id);
 
-test('every school course opens 3 modules, CAPM and Vibe Coding open 2', () => {
-  for (const c of courses) assert.equal(trialModuleCount(c), c.audience === 'school' ? 3 : 2, c.id);
+test('every school course opens 3 modules and CAPM opens 2', () => {
+  for (const c of courses.filter((entry) => entry.id !== 'web-25')) {
+    assert.equal(trialModuleCount(c), c.audience === 'school' ? 3 : 2, c.id);
+  }
+});
+
+test('Vibe Coding opens nothing to visitors until its lessons are approved', () => {
+  assert.equal(trialModuleCount(course('web-25')), 0);
+  assert.equal(canOpenModule(course('web-25'), 0, false), false);
+  assert.equal(canOpenModule(course('web-25'), 0, true), true);
 });
 
 test('the module after the trial is locked until the learner enrols', () => {

@@ -1,7 +1,7 @@
 import { ADDED_COURSE_IDS, RETIRED_CONTENT } from './retiredContent.js';
 
 /** Raise this and regenerate retiredContent.js whenever bundled lessons change. */
-export const CONTENT_VERSION = 2;
+export const CONTENT_VERSION = 3;
 
 /** Short stable hash (FNV-1a), only used to tell "still as shipped" from "edited". */
 export function fingerprint(value) {

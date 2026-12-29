@@ -6,6 +6,11 @@ export const ADDED_COURSE_IDS = ['web-26', 'web-27'];
  * `version` is the CONTENT_VERSION that brought the rewrite (1 when left out).
  */
 export const RETIRED_CONTENT = {
+  'web-25': {
+    version: 3,
+    fields: { duration: '1mkgttc', unitTitle: 'esqiii', interactiveKind: 'c7vr9r' },
+    modules: { 'm-vibe-1': 'e17at7', 'm-vibe-2': '15hyerp', 'm-vibe-3': '1rhvmz9', 'm-vibe-4': '19x43f0' },
+  },
   'web-16': {
     version: 2,
     fields: { title: 'tj7g6u', certTitle: '1huo3n', shortDesc: '1yjd9y4', outcomes: '6hpw2v', keywords: '1y5vhbx', finalAssessments: 'q3sh95', totalQuizzes: 'ezvv42' },

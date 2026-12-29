@@ -72,6 +72,32 @@ test('a device on version 1 gets the CAPM content, and maths it already refreshe
   }
 });
 
+test('a device with the Vibe Coding placeholders gets Module 1 and loses the Python lab', () => {
+  const placeholder = { ...shipped, id: 'm-vibe-1', interactiveKind: 'python' };
+  const { modules } = RETIRED_CONTENT['web-25'];
+  const real = modules['m-vibe-1'];
+  modules['m-vibe-1'] = fingerprint(moduleContent(placeholder));
+  try {
+    const [course] = refreshBundledContent([{ id: 'web-25', interactiveKind: 'python', syllabusModules: [placeholder] }], bundled, 2);
+    assert.deepEqual(course.syllabusModules[0], find(bundled, 'web-25').syllabusModules[0]);
+    assert.equal(course.interactiveKind, 'none');
+  } finally {
+    modules['m-vibe-1'] = real;
+  }
+});
+
+test('every written Vibe Coding quiz has 5 complete questions, and the final assessment waits for approval', () => {
+  const course = find(bundled, 'web-25');
+  const written = course.syllabusModules.filter((m) => m.quizzes.length > 0);
+  assert.deepEqual(written.map((m) => [m.id, m.quizzes.length]), [['m-vibe-1', 5], ['m-vibe-2', 5], ['m-vibe-3', 5], ['m-vibe-4', 5]]);
+  for (const q of written.flatMap((m) => m.quizzes)) {
+    assert.ok(q.conceptHint, q.question);
+    assert.equal(q.options.find((o) => o.key === q.correctKey).text, q.correctText);
+    for (const o of q.options) assert.equal(o.explanation.startsWith('Correct.'), o.key === q.correctKey, q.question);
+  }
+  assert.equal(course.finalAssessments.length, 2);
+});
+
 test('every CAPM question is complete and its explanation matches the marked answer', () => {
   const course = find(bundled, 'web-16');
   const questions = [...course.syllabusModules.flatMap((m) => m.quizzes), ...course.finalAssessments];
@@ -84,7 +110,7 @@ test('every CAPM question is complete and its explanation matches the marked ans
 });
 
 test('courses with no retired content are untouched', () => {
-  const saved = [{ id: 'ins-1', syllabusModules: [] }, find(bundled, 'web-25')];
+  const saved = [{ id: 'ins-1', syllabusModules: [] }, find(bundled, 'web-22')];
   assert.deepEqual(refreshBundledContent(saved, bundled).slice(0, 2), saved);
 });
 

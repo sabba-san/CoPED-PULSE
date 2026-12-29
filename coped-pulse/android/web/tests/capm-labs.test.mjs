@@ -48,8 +48,20 @@ test('other courses keep a matching lab or hide the Lab stage', () => {
   assert.deepEqual(stageKeys(course, { id: 'im-1' }), [0, 2, 3]);
 });
 
+test('Vibe Coding never shows the Python simulator, and every written module has 2 scenarios and a project task', () => {
+  const vibe = courses.find((course) => course.id === 'web-25');
+  for (const module of vibe.syllabusModules) assert.notEqual(getLabForModule(vibe, module), 'python', module.id);
+  const written = vibe.syllabusModules.filter((module) => module.quizzes.length > 0);
+  for (const module of written) {
+    assert.equal(getLabForModule(vibe, module), 'capm', module.id);
+    const { parts } = CAPM_LABS[module.id];
+    assert.equal(parts[0].items.length, 2, module.id);
+    assert.ok(parts.some((part) => part.kind === 'task' && part.prompt && part.done.length), module.id);
+  }
+});
+
 test('every bundled module of every other course still has its lab', () => {
-  for (const course of courses.filter((entry) => entry.id !== 'web-16')) {
+  for (const course of courses.filter((entry) => !['web-16', 'web-25'].includes(entry.id))) {
     for (const module of course.syllabusModules) {
       assert.ok(stageKeys(course, module).includes(1), `${course.id} ${module.id}`);
     }

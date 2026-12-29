@@ -181,7 +181,6 @@ export function CourseIntroductionScreen({
   const isKidsCourse = courseLevel === 'kids' || courseLevel === 'teen';
   const hideQnaAndForum = courseLevel === 'kids';
   const isClosed = isComingSoon(course.id) && !isEnrolled;
-  const showAccreditation = course.id !== 'web-16'; // CAPM: UUM Senate & MQA accreditation is not confirmed.
 
   const tabItems = [
     { id: 'about', label: t('detail.tabAbout') },
@@ -437,7 +436,7 @@ export function CourseIntroductionScreen({
                   {t(modules.length === 1 ? 'common.moduleSingle' : 'common.modules', { count: modules.length })} · {len(course.duration)}
                 </span>
               </div>
-              <div className={`bg-[var(--bg-surface)] rounded-2xl p-3.5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-0.5 ${showAccreditation ? '' : 'col-span-2'}`}>
+              <div className="bg-[var(--bg-surface)] rounded-2xl p-3.5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-0.5 col-span-2">
                 <span className="text-[12px] text-[var(--text-secondary)]">
                   {t('detail.certificate')}
                 </span>
@@ -445,16 +444,6 @@ export function CourseIntroductionScreen({
                   {t('detail.certificateValue')}
                 </span>
               </div>
-              {showAccreditation && (
-                <div className="bg-[var(--bg-surface)] rounded-2xl p-3.5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-0.5">
-                  <span className="text-[12px] text-[var(--text-secondary)]">
-                    {t('detail.accreditation')}
-                  </span>
-                  <span className="text-[13.5px] font-display font-semibold text-[var(--text-primary)]">
-                    {t('detail.accreditationValue')}
-                  </span>
-                </div>
-              )}
             </section>
 
             {/* Instructor Card */}
@@ -541,21 +530,6 @@ export function CourseIntroductionScreen({
                 ))}
               </div>
             </section>
-
-            {/* Accreditation Note */}
-            {showAccreditation && (
-              <div className="bg-[var(--bg-subtle)] rounded-2xl p-4 flex items-center gap-3">
-                <SealCheck size={22} weight="fill" className="text-[var(--accent-text)] shrink-0" aria-hidden="true" />
-                <div className="flex flex-col">
-                  <span className="text-[13px] font-display font-semibold text-[var(--text-primary)]">
-                    {t('detail.accreditationNoteTitle')}
-                  </span>
-                  <span className="text-[12px] text-[var(--text-secondary)]">
-                    {t('detail.accreditationNoteSub')}
-                  </span>
-                </div>
-              </div>
-            )}
           </div>
         )}
 
@@ -617,7 +591,7 @@ export function CourseIntroductionScreen({
                     {expanded && (
                       <div className="px-4 pb-4 space-y-2">
                         {mod.desc && <p className="text-xs text-[var(--text-secondary)] pb-1">{mod.desc}</p>}
-                        {modLessons.map((les) => {
+                        {(hasFullAccess || trialCount > 0) && modLessons.map((les) => {
                           const isVideo = les.contentType === 'video';
                           return (
                             <button

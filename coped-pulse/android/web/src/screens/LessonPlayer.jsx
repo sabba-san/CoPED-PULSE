@@ -973,7 +973,9 @@ export function LessonPlayer({
               {t(comingSoon ? 'trial.soonTitle' : 'trial.lockedTitle')}
             </h3>
             <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
-              {t('trial.lockedBody', { count: trialModuleCount(course) })}
+              {trialModuleCount(course) > 0
+                ? t('trial.lockedBody', { count: trialModuleCount(course) })
+                : t('detail.comingSoonNote')}
               {!comingSoon &&
                 ` ${t(isCommercial ? 'trial.enrollPaid' : 'trial.enrollFree', { price: course.price, total: modules.length })}`}
             </p>

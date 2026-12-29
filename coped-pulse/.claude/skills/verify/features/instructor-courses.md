@@ -9,7 +9,7 @@ The Courses tab lists the instructor's own courses. Edit opens the course editor
 - `quiz-min-hint`: `[data-testid="quiz-min-hint"]` shows while a quiz has 1 to 4 questions and the course has no final assessment, because such a course can never give a certificate.
 - `publish-empty`: a course without modules cannot be published, from the list switch or from the editor.
 - `required-assignment`: Tahun 1-3 learners have no Tasks tab, so the "Required for certificate" switch is hidden there and an old required assignment does not block the certificate.
-- `trial-note`: the Modules view says how many modules are free to try. Deleting one of those says which module becomes free next.
+- `trial-note`: the Modules view says how many modules are free to try (no note for `web-25` while its lessons are unapproved). Deleting one of those says which module becomes free next.
 
 ## Driving it with drive.mjs
 

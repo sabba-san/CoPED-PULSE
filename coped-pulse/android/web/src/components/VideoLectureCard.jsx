@@ -10,6 +10,7 @@ import {
   buildYouTubeEmbedUrl,
   buildYouTubeThumbUrl,
   buildYouTubeWatchUrl,
+  extractYouTubeClip,
   extractYouTubeVideoId,
 } from '../utils/youtube';
 import { useI18n } from '../i18n/I18nContext';
@@ -24,8 +25,9 @@ import { useI18n } from '../i18n/I18nContext';
 export function VideoLectureCard({ url, title, duration }) {
   const { t } = useI18n();
   const videoId = extractYouTubeVideoId(url);
-  const watchUrl = videoId ? buildYouTubeWatchUrl(videoId) : url;
-  const embedUrl = videoId ? buildYouTubeEmbedUrl(videoId, { autoplay: true }) : '';
+  const clip = extractYouTubeClip(url);
+  const watchUrl = videoId ? buildYouTubeWatchUrl(videoId, clip) : url;
+  const embedUrl = videoId ? buildYouTubeEmbedUrl(videoId, { autoplay: true, ...clip }) : '';
   const thumbUrl = videoId ? buildYouTubeThumbUrl(videoId) : '';
 
   const [isOnline, setIsOnline] = useState(() =>

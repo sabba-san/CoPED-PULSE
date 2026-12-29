@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowCounterClockwise, ArrowRight, CheckCircle, SealCheck, XCircle } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, ArrowRight, CheckCircle, Circle, Copy, SealCheck, XCircle } from '@phosphor-icons/react';
 import { useI18n } from '../../i18n/I18nContext';
 import { BURNDOWN, CAPM_LABS, computeEvm, computeNetwork, EVM_PRESETS, isLabSolved, NETWORK, scoreLab } from '../../data/capmLabs';
 import { answerCapmLab, resetCapmLab, useCapmLab } from '../../data/capmLabStore';
@@ -376,9 +376,46 @@ function Sandbox({ part, next }) {
   );
 }
 
-const PARTS = { choices: Choices, match: Match, path: CriticalPath, sandbox: Sandbox };
+/** A step of the learner's own project: a prompt to copy and what to check afterwards. */
+function Task({ part }) {
+  const { t } = useI18n();
+  const [status, setStatus] = useState('');
 
-/** The practice lab of one CAPM module. Mount with key={moduleId}. Never blocks the quiz or the certificate. */
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(part.prompt);
+      setStatus('capmLab.copied');
+    } catch {
+      setStatus('capmLab.copyFailed');
+    }
+  };
+
+  return (
+    <article data-testid="capm-part" data-part={part.id} className={CARD}>
+      <p data-testid="task-prompt" className="rounded-xl bg-[var(--bg-subtle)] p-3 text-[14px] leading-relaxed whitespace-pre-line select-text text-[var(--text-primary)]">
+        {part.prompt}
+      </p>
+      <button type="button" data-action="copy-prompt" onClick={copy} className={`${OPTION} ${OPTION_ON} flex items-center justify-center gap-1.5`}>
+        <Copy size={16} weight="bold" aria-hidden="true" />
+        {t('capmLab.copyPrompt')}
+      </button>
+      <p role="status" className="empty:hidden text-[13.5px] text-[var(--text-secondary)]">{status && t(status)}</p>
+      <h3 className={PROMPT}>{t('capmLab.doneWhen')}</h3>
+      <ul className="flex flex-col gap-2 text-[14px] leading-relaxed text-[var(--text-primary)]">
+        {part.done.map((line) => (
+          <li key={line} className="flex items-start gap-2">
+            <Circle size={18} weight="bold" className="shrink-0 mt-0.5 text-[var(--accent-text)]" aria-hidden="true" />
+            {line}
+          </li>
+        ))}
+      </ul>
+    </article>
+  );
+}
+
+const PARTS = { choices: Choices, match: Match, path: CriticalPath, sandbox: Sandbox, task: Task };
+
+/** The practice lab of one CAPM or Vibe Coding module. Mount with key={moduleId}. Never blocks the quiz or the certificate. */
 export function CapmLab({ moduleId, email }) {
   const { t } = useI18n();
   const lab = CAPM_LABS[moduleId];

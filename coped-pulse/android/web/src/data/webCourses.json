@@ -2420,7 +2420,7 @@
     "audience": "career",
     "academicYear": "2026 / 2027 · Open Access",
     "level": "Beginner",
-    "duration": "2 hrs",
+    "duration": "3 hrs",
     "badgeCode": "Vibe Coding",
     "accreditationBadge": "Verified",
     "billingType": "free",
@@ -2437,114 +2437,880 @@
       "Write concise specifications and context prompts that produce reliable code.",
       "Prototype, debug, and verify small applications safely before shipping."
     ],
-    "interactiveKind": "python",
+    "interactiveKind": "none",
     "unitCode": "Module 1 · UUM-VIBE101",
-    "unitTitle": "Module 1: Introduction to Vibe Coding & AI-Assisted Workflows",
+    "unitTitle": "Module 1: Meet AI Coding and Make Your First Page",
     "keywords": "vibe coding ai build apps faster prompting prototyping debugging testing uum-vibe101 irdina athielia free coding",
     "syllabusModules": [
       {
         "id": "m-vibe-1",
         "dbId": 201,
         "order": 1,
-        "title": "Module 1: Introduction to Vibe Coding & AI-Assisted Workflows",
-        "desc": "Understand how modern AI coding assistants turn plain-language intent into working software prototypes.",
-        "duration": "30 min",
-        "lessonsCount": 1,
+        "title": "Module 1: Meet AI Coding and Make Your First Page",
+        "desc": "What AI can and cannot do, and the first version of your club event page.",
+        "duration": "40 min",
+        "lessonsCount": 5,
         "videoUrl": "",
         "mediaUrl": "",
         "transcript": "",
-        "interactiveKind": "python",
+        "interactiveKind": "none",
         "lessons": [
           {
             "id": "l-vibe-1",
-            "title": "1.1 What Is Vibe Coding? (Placeholder)",
+            "title": "What Is Vibe Coding?",
+            "contentType": "video",
+            "contentUrl": "https://www.youtube.com/embed/KFNfQwmLnS8?start=67&end=205",
+            "bookRef": "",
+            "content": "**Vibe coding** means you describe what you want in plain words, and AI writes the code. You look at the result, then ask for changes.\n\nThe name started in 2025. At first, it meant accepting the AI's code without really reading it. In this course, we add one rule: **you check the work before you share it.**\n\n### While you watch\nWhich example could help a student club?\n\nNo internet? You can continue without the video.\n\n### Video credit\n\"Vibe Coding Course 1 – What Is Vibe Coding (And Who Cares?)\" by **Code Playbook** on YouTube. This lesson plays 2 min 18 s of it.",
+            "transcript": "",
+            "duration": "5 min"
+          },
+          {
+            "id": "l-vibe-1-2",
+            "title": "What AI Can and Cannot Do",
             "contentType": "article",
             "contentUrl": "",
-            "bookRef": "Vibe Coding — Module 1",
-            "content": "# Module 1: Introduction to Vibe Coding\n\nThis placeholder module introduces AI-assisted software building workflows.\n\n- Shifting from syntax-first coding to intent-driven building\n- Picking the right scope for rapid prototypes\n- Understanding where human review remains essential\n\n*Full course materials and hands-on labs will be added in the next content release.*",
+            "bookRef": "",
+            "content": "### AI is good at\n- Making a first version quickly\n- Changing colours, text and layout\n- Explaining code in simple words\n\n### AI cannot\n- Know facts you did not give it, such as your real event date\n- Know if your room is booked\n- Promise that its work is correct\n- Take responsibility for a mistake. That is still your job.\n\nAI can also **make things up**. It may add a phone number or a price that looks real.\n\n### Example\nYou ask for an event page but forget to give the time. The AI writes \"7.30 pm\". It looks fine, but nobody chose that time. Students could arrive at the wrong hour.",
             "transcript": "",
-            "duration": "30 min"
+            "duration": "4 min"
+          },
+          {
+            "id": "l-vibe-1-3",
+            "title": "Your Project: A Club Event Page",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "",
+            "content": "You will build **one page** and improve it in every module.\n\n- **Module 1:** make the first version\n- **Module 2:** plan it and improve it\n- **Module 3:** fix problems and save your work\n- **Module 4:** test it and put it online\n\nOur example is **Games Night** by the **Board Games Club**. The club and event are made up. You can invent your own.\n\n### Safety rule\nUse made-up details. Do not give AI real names, matric numbers, phone numbers or passwords. Do not use the UUM logo without permission.",
+            "transcript": "",
+            "duration": "3 min"
+          },
+          {
+            "id": "l-vibe-1-4",
+            "title": "How to Make Your First Page",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "",
+            "content": "A simple web page has two main parts:\n- **HTML** is the content, such as headings and text.\n- **CSS** is the look, such as colours and spacing.\n\nYou do not need to write them today. You only need to know the names.\n\n### Phone option: Gemini app [CHECK]\nIt is free. Sign in with a Google account.\n\n1. Start a new chat.\n2. Tap **Add** below the text box, then **Canvas**.\n3. Paste the prompt from the **Lab** and send it.\n4. Tap **Preview** to see your page.\n5. Keep this chat. You need it in Module 2.\n\nIs **Canvas** or **Preview** missing? Use the laptop steps below.\n\n### Easier on a laptop: save your page as a file\n1. Open `gemini.google.com` and start a new chat.\n2. Paste the prompt from the **Lab** and send it.\n3. Copy all the code from the answer. If you see a **Code** button, click it first.\n4. Paste the code into Notepad (Windows) or another plain text editor.\n5. Choose **Save as**. Set **Save as type** to **All files**, then name it `index.html`.\n6. Double-click the file. It opens in your browser.\n\nButtons may move when the app is updated. A **preview** is a draft. Your page is not a live website yet.",
+            "transcript": "",
+            "duration": "4 min"
+          },
+          {
+            "id": "l-vibe-1-5",
+            "title": "Check What AI Made",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "",
+            "content": "A page can look good and still be wrong. Do these four checks:\n\n- **Facts:** are the date, time and place the same as yours?\n- **Extras:** did AI add anything you did not give it?\n- **Phone:** can you read it without zooming or moving sideways?\n- **Missing:** is anything from your prompt not there?\n\n### Example\nYou wrote \"Free\". The page says \"Free for members\". That small change could stop people from coming.\n\nAsk: \"Change the cost to Free. Do not change anything else.\"",
+            "transcript": "",
+            "duration": "4 min"
           }
         ],
-        "quizzes": []
+        "quizzes": [
+          {
+            "id": "q-vibe-m1-1",
+            "question": "How do we use vibe coding in this course?",
+            "options": [
+              {
+                "key": "a",
+                "text": "You learn all of HTML before using AI.",
+                "explanation": "You can start with plain words."
+              },
+              {
+                "key": "b",
+                "text": "You describe the page, AI writes it, and you check it.",
+                "explanation": "Correct. You stay responsible for the result."
+              },
+              {
+                "key": "c",
+                "text": "AI chooses the idea and publishes it for you.",
+                "explanation": "You choose the idea and decide when to share."
+              },
+              {
+                "key": "d",
+                "text": "You copy another club's website.",
+                "explanation": "That is copying, not building."
+              }
+            ],
+            "correctKey": "b",
+            "correctText": "You describe the page, AI writes it, and you check it.",
+            "conceptHint": "Who describes, who writes and who checks?"
+          },
+          {
+            "id": "q-vibe-m1-2",
+            "question": "Which question can AI not answer unless you give it the facts?",
+            "options": [
+              {
+                "key": "a",
+                "text": "What does HTML mean?",
+                "explanation": "This is general knowledge."
+              },
+              {
+                "key": "b",
+                "text": "Which colours are easy to read together?",
+                "explanation": "AI can suggest some, and you can check them."
+              },
+              {
+                "key": "c",
+                "text": "How can I make a heading bigger?",
+                "explanation": "AI can do this well."
+              },
+              {
+                "key": "d",
+                "text": "Is our room booked for Friday?",
+                "explanation": "Correct. Only your club or the room office knows."
+              }
+            ],
+            "correctKey": "d",
+            "correctText": "Is our room booked for Friday?",
+            "conceptHint": "Which answer exists only in your club?"
+          },
+          {
+            "id": "q-vibe-m1-3",
+            "question": "Your page looks beautiful in the preview. What does this prove?",
+            "options": [
+              {
+                "key": "a",
+                "text": "Only that the design looks good.",
+                "explanation": "Correct. You still need to check the facts."
+              },
+              {
+                "key": "b",
+                "text": "All the details are correct.",
+                "explanation": "A wrong date can still look good."
+              },
+              {
+                "key": "c",
+                "text": "It works on every phone.",
+                "explanation": "You have seen it on one screen only."
+              },
+              {
+                "key": "d",
+                "text": "It is safe to share.",
+                "explanation": "Check it first."
+              }
+            ],
+            "correctKey": "a",
+            "correctText": "Only that the design looks good.",
+            "conceptHint": "Can a wrong date look beautiful?"
+          },
+          {
+            "id": "q-vibe-m1-4",
+            "question": "What should you not paste into an AI chat?",
+            "options": [
+              {
+                "key": "a",
+                "text": "A made-up event name.",
+                "explanation": "Made-up details are safe for practice."
+              },
+              {
+                "key": "b",
+                "text": "The colours you want.",
+                "explanation": "This is not private."
+              },
+              {
+                "key": "c",
+                "text": "A list of members with matric and phone numbers.",
+                "explanation": "Correct. This is personal data. Do not share it."
+              },
+              {
+                "key": "d",
+                "text": "A request for bigger text.",
+                "explanation": "This is a normal design request."
+              }
+            ],
+            "correctKey": "c",
+            "correctText": "A list of members with matric and phone numbers.",
+            "conceptHint": "Which one is about real people?"
+          },
+          {
+            "id": "q-vibe-m1-5",
+            "question": "You can see your page in Preview. What is true?",
+            "options": [
+              {
+                "key": "a",
+                "text": "It is now on the UUM website.",
+                "explanation": "Nothing was sent to UUM."
+              },
+              {
+                "key": "b",
+                "text": "It is a draft that you can still change.",
+                "explanation": "Correct. You will put it online in Module 4."
+              },
+              {
+                "key": "c",
+                "text": "You cannot edit it any more.",
+                "explanation": "You can ask for changes at any time."
+              },
+              {
+                "key": "d",
+                "text": "Everyone can find it on Google.",
+                "explanation": "A preview is not a published website."
+              }
+            ],
+            "correctKey": "b",
+            "correctText": "It is a draft that you can still change.",
+            "conceptHint": "Is a draft the same as a published page?"
+          }
+        ],
+        "takeaways": [
+          "Vibe coding: you describe, AI writes the code, you check.",
+          "AI can make things up. Give it the facts.",
+          "HTML is the content. CSS is the look.",
+          "Check four things: facts, extras, phone, missing.",
+          "Use made-up details while you learn.",
+          "A preview is not a live website."
+        ]
       },
       {
         "id": "m-vibe-2",
         "dbId": 202,
         "order": 2,
-        "title": "Module 2: Prompting, Context & Specification Design",
-        "desc": "Write clear specs, constraints, and examples so AI tools generate clean, maintainable code on the first pass.",
-        "duration": "30 min",
-        "lessonsCount": 1,
+        "title": "Module 2: Plan Your Page and Write Clear Prompts",
+        "desc": "A one-page plan, clear prompts and one small change at a time.",
+        "duration": "40 min",
+        "lessonsCount": 4,
         "videoUrl": "",
         "mediaUrl": "",
         "transcript": "",
-        "interactiveKind": "python",
+        "interactiveKind": "none",
         "lessons": [
           {
             "id": "l-vibe-2",
-            "title": "2.1 Writing Clear Specs & Context (Placeholder)",
+            "title": "Plan Before You Ask",
+            "contentType": "video",
+            "contentUrl": "https://www.youtube.com/embed/Nj0tn2qlT0s?start=593&end=745",
+            "bookRef": "",
+            "content": "A short plan saves time. Without one, AI guesses what you want.\n\nAnswer five questions:\n- **Who** is the page for?\n- **What** should they know or do?\n- **Must have:** what must be on the page?\n- **Must not have:** what should AI leave out?\n- **Check:** how will you know it is right?\n\n### Example: Games Night\n- **Who:** UUM students who like games\n- **What:** know when and where to come\n- **Must have:** event name, date, time, place, cost, what to bring, contact\n- **Must not have:** a form, a login, photos, made-up details\n- **Check:** you or a friend can find the time and place in 10 seconds\n\n### While you watch\nWhy plan before asking for code? The video may show tools you do not have. You do not need them.\n\n### Video credit\n\"Vibe Coding Course 9 – Prompts That Work (Context Engineering)\" by **Code Playbook** on YouTube. This lesson plays 2 min 32 s of it.",
+            "transcript": "",
+            "duration": "7 min"
+          },
+          {
+            "id": "l-vibe-2-2",
+            "title": "Write a Clear Prompt",
+            "contentType": "video",
+            "contentUrl": "https://www.youtube.com/embed/Nj0tn2qlT0s?start=78&end=217",
+            "bookRef": "",
+            "content": "A clear prompt has four parts:\n- **Task:** what you want\n- **Facts:** the details AI must use\n- **Limits:** what AI must not do\n- **Result:** what you want to get back\n\n### Example\n**Not clear:** \"Make the page better.\"\n\n**Clear:** \"Make the date and time bigger. Keep them as Friday, 12 March 2027, 8.00 pm to 10.00 pm. Do not change anything else. Give me the full page.\"\n\n### While you watch\nWhich detail makes a prompt clearer?\n\n### Video credit\n\"Vibe Coding Course 9 – Prompts That Work (Context Engineering)\" by **Code Playbook** on YouTube. This lesson plays 2 min 19 s of it.",
+            "transcript": "",
+            "duration": "6 min"
+          },
+          {
+            "id": "l-vibe-2-3",
+            "title": "Make Small Changes",
             "contentType": "article",
             "contentUrl": "",
-            "bookRef": "Vibe Coding — Module 2",
-            "content": "# Module 2: Prompting, Context & Specification Design\n\nLearn how to structure prompts and project context clearly.\n\n- Defining inputs, outputs, and edge cases before generating code\n- Breaking large features into small, verifiable steps\n- Avoiding vague instructions that cause rework\n\n*Full course materials and hands-on labs will be added in the next content release.*",
+            "bookRef": "",
+            "content": "Ask for **one change at a time**. If something breaks, you know which change caused it.\n\n1. Ask for one change.\n2. Say what must stay the same.\n3. Look at the page.\n4. Check the facts again.\n5. Then ask for the next change.\n\n### Example\nYou ask for a new colour, a bigger title and a new layout together. Now the place is missing. Which change removed it? It is hard to tell.",
             "transcript": "",
-            "duration": "30 min"
+            "duration": "4 min"
+          },
+          {
+            "id": "l-vibe-2-4",
+            "title": "Improve Your Page",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "",
+            "content": "### Phone option: Gemini app [CHECK]\n1. Open your chat from Module 1.\n2. Copy the plan template from the **Lab** and paste it. Fill in each line, then send it.\n3. Answer the AI's questions. Use made-up details.\n4. Send: \"Now update my page to match the plan. Keep all event details the same.\"\n5. Tap **Preview** and check the page.\n6. Send: \"Make the date and time bigger. Do not change anything else.\"\n\nIs the chat or **Preview** missing? Use the laptop steps below.\n\n### Easier on a laptop\n1. Open your chat from Module 1. If you start a new chat, paste your page code first.\n2. Follow steps 2 to 4 above.\n3. Copy the new code into a new Notepad file. Set **Save as type** to **All files**, then name it `index-v2.html`. Keep your old `index.html`.\n4. Open `index-v2.html` and check it.\n5. Send the prompt in step 6 above. Save this page as `index-v3.html` and check it again.\n\nIf a new page goes wrong, you still have the old one.",
+            "transcript": "",
+            "duration": "4 min"
           }
         ],
-        "quizzes": []
+        "quizzes": [
+          {
+            "id": "q-vibe-m2-1",
+            "question": "Why should you write a plan first?",
+            "options": [
+              {
+                "key": "a",
+                "text": "AI cannot work without one.",
+                "explanation": "It can, but it will guess more."
+              },
+              {
+                "key": "b",
+                "text": "A plan makes the page free.",
+                "explanation": "A plan does not change the cost."
+              },
+              {
+                "key": "c",
+                "text": "It tells AI what you want, so it guesses less.",
+                "explanation": "Correct. It also gives you a list to check."
+              },
+              {
+                "key": "d",
+                "text": "You do not need to check the page after that.",
+                "explanation": "You always need to check."
+              }
+            ],
+            "correctKey": "c",
+            "correctText": "It tells AI what you want, so it guesses less.",
+            "conceptHint": "What does AI do when you leave something out?"
+          },
+          {
+            "id": "q-vibe-m2-2",
+            "question": "Which prompt is the clearest?",
+            "options": [
+              {
+                "key": "a",
+                "text": "“Change the title to Games Night. Keep everything else the same.”",
+                "explanation": "Correct. It has one task and one limit."
+              },
+              {
+                "key": "b",
+                "text": "“Make it look more professional.”",
+                "explanation": "AI must guess what this means."
+              },
+              {
+                "key": "c",
+                "text": "“You know what I want.”",
+                "explanation": "AI knows only what you tell it."
+              },
+              {
+                "key": "d",
+                "text": "“Change some things.”",
+                "explanation": "It does not say which things."
+              }
+            ],
+            "correctKey": "a",
+            "correctText": "“Change the title to Games Night. Keep everything else the same.”",
+            "conceptHint": "Which one gives a task and a limit?"
+          },
+          {
+            "id": "q-vibe-m2-3",
+            "question": "Why ask for one change at a time?",
+            "options": [
+              {
+                "key": "a",
+                "text": "AI can do only one change a day.",
+                "explanation": "There is no such rule."
+              },
+              {
+                "key": "b",
+                "text": "It makes the page load faster.",
+                "explanation": "It does not affect speed."
+              },
+              {
+                "key": "c",
+                "text": "It means you can skip checking.",
+                "explanation": "Check after every change."
+              },
+              {
+                "key": "d",
+                "text": "You can see which change caused a problem.",
+                "explanation": "Correct. Then it is easier to fix."
+              }
+            ],
+            "correctKey": "d",
+            "correctText": "You can see which change caused a problem.",
+            "conceptHint": "Think about finding a mistake."
+          },
+          {
+            "id": "q-vibe-m2-4",
+            "question": "Which line is a limit?",
+            "options": [
+              {
+                "key": "a",
+                "text": "“The event is on Friday.”",
+                "explanation": "This is a fact."
+              },
+              {
+                "key": "b",
+                "text": "“Do not add a form.”",
+                "explanation": "Correct. It tells AI what to leave out."
+              },
+              {
+                "key": "c",
+                "text": "“Make an event page.”",
+                "explanation": "This is the task."
+              },
+              {
+                "key": "d",
+                "text": "“Give me the full page.”",
+                "explanation": "This is the result you want."
+              }
+            ],
+            "correctKey": "b",
+            "correctText": "“Do not add a form.”",
+            "conceptHint": "Which one tells AI what not to do?"
+          },
+          {
+            "id": "q-vibe-m2-5",
+            "question": "AI made the change you asked for. What should you do next?",
+            "options": [
+              {
+                "key": "a",
+                "text": "Share the page now.",
+                "explanation": "Check it first."
+              },
+              {
+                "key": "b",
+                "text": "Ask for five more changes.",
+                "explanation": "Check this one first."
+              },
+              {
+                "key": "c",
+                "text": "Check the change and all the event details.",
+                "explanation": "Correct. AI may change other parts too."
+              },
+              {
+                "key": "d",
+                "text": "Delete your plan.",
+                "explanation": "You still need it to check the page."
+              }
+            ],
+            "correctKey": "c",
+            "correctText": "Check the change and all the event details.",
+            "conceptHint": "Could something else have changed too?"
+          }
+        ],
+        "takeaways": [
+          "Plan first: who, what, must have, must not have, check.",
+          "A clear prompt has a task, facts, limits and a result.",
+          "Ask for one change at a time.",
+          "Say what must stay the same.",
+          "Check the facts after every change."
+        ]
       },
       {
         "id": "m-vibe-3",
         "dbId": 203,
         "order": 3,
-        "title": "Module 3: Rapid Prototyping & Iterative Debugging",
-        "desc": "Build interactive UI and backend prototypes quickly, inspect errors, and guide iterative fixes effectively.",
-        "duration": "30 min",
-        "lessonsCount": 1,
+        "title": "Module 3: Fix Problems and Save Your Work",
+        "desc": "Save points, finding problems and asking AI for one small fix.",
+        "duration": "50 min",
+        "lessonsCount": 4,
         "videoUrl": "",
         "mediaUrl": "",
         "transcript": "",
-        "interactiveKind": "python",
+        "interactiveKind": "none",
         "lessons": [
           {
             "id": "l-vibe-3",
-            "title": "3.1 Iterating & Debugging with AI (Placeholder)",
+            "title": "Save Points",
+            "contentType": "video",
+            "contentUrl": "https://www.youtube.com/embed/qUE-nVUrpq4?start=399&end=527",
+            "bookRef": "",
+            "content": "A **save point** is a version of your page that you can go back to.\n\nSave at two times:\n- **Before** you ask for a change\n- **After** a change works\n\nGive each one a clear name, such as \"Bigger date, all facts correct\".\n\n**Git** is a free tool that keeps save points for you. In Git, a save point is called a **commit**. You keep one `index.html`, and Git remembers the older versions.\n\n### While you watch\nWhen would you make a save point? You do not need to remember the commands.\n\n### Video credit\n\"Vibe Coding Course 7 – Version Control Basics (Git)\" by **Code Playbook** on YouTube. This lesson plays 2 min 8 s of it.",
+            "transcript": "",
+            "duration": "6 min"
+          },
+          {
+            "id": "l-vibe-3-2",
+            "title": "Save and Restore Your Page",
             "contentType": "article",
             "contentUrl": "",
-            "bookRef": "Vibe Coding — Module 3",
-            "content": "# Module 3: Rapid Prototyping & Iterative Debugging\n\nTurn feedback and error logs into fast, targeted iterations.\n\n- Reading stack traces and sharing exact reproduction steps\n- Keeping diffs small and easy to roll back\n- Knowing when to reset versus refine a prompt\n\n*Full course materials and hands-on labs will be added in the next content release.*",
+            "bookRef": "",
+            "content": "### Phone option: a notes app [CHECK]\n1. Open `gemini.google.com` in your phone browser and open your chat.\n2. Tap **Share & export**, then **Copy**.\n3. Paste it into a new note named \"v1 works\".\n4. Ask AI for one change, then check the page.\n5. If it is good, save the new code in a new note, such as \"v2 bigger date\".\n6. If it is bad, copy the code from \"v1 works\" into the chat and add: \"Go back to this version. Do not change it.\"\n7. Tap **Preview** and check the page.\n\nCan't copy the code? Do the **Versions** activity in the **Lab**, then use the laptop steps when you can.\n\n### Easier on a laptop: real Git [CHECK]\nUse **GitHub Desktop**, free for Windows and Mac. It may ask you to sign in.\n\n1. Choose **File**, then **New repository**. Name it `club-event-page` and create it.\n2. Copy your best page into the new folder and name it `index.html`.\n3. In the Git settings, choose the GitHub \"noreply\" email if it is offered. It keeps your own email private. [CHECK]\n4. In **Changes**, tick the file.\n5. In **Summary**, type \"First good page\". Click the **Commit** button.\n6. Practise: delete the place from `index.html` and save the file. Commit it as \"Test: remove place\".\n7. Open **History**, right-click that commit and choose **Revert Changes in Commit**.\n8. Open the page again. The place is back.\n\nDo not publish it yet. You will do that in Module 4.",
             "transcript": "",
-            "duration": "30 min"
+            "duration": "6 min"
+          },
+          {
+            "id": "l-vibe-3-3",
+            "title": "Find the Problem",
+            "contentType": "video",
+            "contentUrl": "https://www.youtube.com/embed/kYW7UVnyhcM?start=220&end=420",
+            "bookRef": "",
+            "content": "A **bug** is something on your page that does not work the way you want. Everyone gets bugs.\n\nBefore you ask for help, write three things:\n- **What I did**\n- **What I expected**\n- **What happened**\n\nIf you see an **error message**, copy its exact words. It is a clue. Remove any private details first.\n\n### Example\n- **What I did:** opened the page on my phone\n- **What I expected:** to see the full date\n- **What happened:** the date is cut off at the right side\n\n### While you watch\nWhat can you check before you ask AI?\n\n### Video credit\n\"Vibe Coding Course 10 – Fix Bugs With AI\" by **Code Playbook** on YouTube. This lesson plays 3 min 20 s of it.",
+            "transcript": "",
+            "duration": "8 min"
+          },
+          {
+            "id": "l-vibe-3-4",
+            "title": "Ask AI for a Fix",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "",
+            "content": "1. Save your page first. Lesson 2 shows you how.\n2. Tell AI the three things from lesson 3.\n3. Ask it to fix **only this problem**.\n4. Test the same thing again.\n5. Check all the event details.\n\nAI may say \"Fixed!\" when the problem is still there. **Test it yourself.**\n\nIf two fixes do not work, stop. Go back to your last good version and try again.\n\n### Example prompt\n\"On my phone, the date is cut off at the right side. I expected to see the full date. Explain the cause in simple words. Fix only this problem. Give me the full page.\"",
+            "transcript": "",
+            "duration": "5 min"
           }
         ],
-        "quizzes": []
+        "quizzes": [
+          {
+            "id": "q-vibe-m3-1",
+            "question": "When should you save a version?",
+            "options": [
+              {
+                "key": "a",
+                "text": "Before a change, and after it works.",
+                "explanation": "Correct. You always have a good version to return to."
+              },
+              {
+                "key": "b",
+                "text": "Only when the project is finished.",
+                "explanation": "You could lose good work before then."
+              },
+              {
+                "key": "c",
+                "text": "Only when something is broken.",
+                "explanation": "Then you save the broken page."
+              },
+              {
+                "key": "d",
+                "text": "Never, because AI remembers it.",
+                "explanation": "Do not depend on the chat to keep your work."
+              }
+            ],
+            "correctKey": "a",
+            "correctText": "Before a change, and after it works.",
+            "conceptHint": "There are two good times."
+          },
+          {
+            "id": "q-vibe-m3-2",
+            "question": "What is a commit in Git?",
+            "options": [
+              {
+                "key": "a",
+                "text": "A message to your lecturer.",
+                "explanation": "A commit is not a message to a person."
+              },
+              {
+                "key": "b",
+                "text": "A type of bug.",
+                "explanation": "It helps you recover from bugs."
+              },
+              {
+                "key": "c",
+                "text": "A save point you can go back to.",
+                "explanation": "Correct. Give it a clear name so you can find it."
+              },
+              {
+                "key": "d",
+                "text": "A public website.",
+                "explanation": "A commit does not put your page online by itself."
+              }
+            ],
+            "correctKey": "c",
+            "correctText": "A save point you can go back to.",
+            "conceptHint": "Think about going back."
+          },
+          {
+            "id": "q-vibe-m3-3",
+            "question": "What makes a good bug report?",
+            "options": [
+              {
+                "key": "a",
+                "text": "“It does not work.”",
+                "explanation": "This does not say what is wrong."
+              },
+              {
+                "key": "b",
+                "text": "Only a guess about the cause.",
+                "explanation": "Your guess may be wrong. Say what you saw."
+              },
+              {
+                "key": "c",
+                "text": "A list of every change you want.",
+                "explanation": "Report one problem at a time."
+              },
+              {
+                "key": "d",
+                "text": "What you did, what you expected and what happened.",
+                "explanation": "Correct. This helps AI find the cause."
+              }
+            ],
+            "correctKey": "d",
+            "correctText": "What you did, what you expected and what happened.",
+            "conceptHint": "Think of the three things in lesson 3."
+          },
+          {
+            "id": "q-vibe-m3-4",
+            "question": "You see an error message. What should you do?",
+            "options": [
+              {
+                "key": "a",
+                "text": "Close it and forget it.",
+                "explanation": "You lose a useful clue."
+              },
+              {
+                "key": "b",
+                "text": "Copy its exact words to AI, without private details.",
+                "explanation": "Correct. The exact words help to find the cause."
+              },
+              {
+                "key": "c",
+                "text": "Delete your page.",
+                "explanation": "Most errors can be fixed."
+              },
+              {
+                "key": "d",
+                "text": "Share the page anyway.",
+                "explanation": "Fix and test it first."
+              }
+            ],
+            "correctKey": "b",
+            "correctText": "Copy its exact words to AI, without private details.",
+            "conceptHint": "Is the message useful?"
+          },
+          {
+            "id": "q-vibe-m3-5",
+            "question": "Two fixes did not work. What is the best next step?",
+            "options": [
+              {
+                "key": "a",
+                "text": "Ask for ten more changes.",
+                "explanation": "More changes can hide the cause."
+              },
+              {
+                "key": "b",
+                "text": "Go back to the last good version and try again.",
+                "explanation": "Correct. You start from a page that works."
+              },
+              {
+                "key": "c",
+                "text": "Hide the problem.",
+                "explanation": "Your readers will still find it."
+              },
+              {
+                "key": "d",
+                "text": "Start a new club.",
+                "explanation": "The club is not the problem."
+              }
+            ],
+            "correctKey": "b",
+            "correctText": "Go back to the last good version and try again.",
+            "conceptHint": "Where was the page last correct?"
+          }
+        ],
+        "takeaways": [
+          "Save before a change and after it works.",
+          "In Git, a save point is called a commit.",
+          "A good report says what you did, what you expected and what happened.",
+          "Fix one problem at a time.",
+          "Test every fix yourself.",
+          "After two failed fixes, go back to the last good version."
+        ]
       },
       {
         "id": "m-vibe-4",
         "dbId": 204,
         "order": 4,
-        "title": "Module 4: Testing, Review & Shipping Safely",
-        "desc": "Verify AI-generated code with automated checks, security sanity reviews, and clean deployment habits.",
-        "duration": "30 min",
-        "lessonsCount": 1,
+        "title": "Module 4: Test, Stay Safe and Share",
+        "desc": "A final test, safe habits, and sharing your page with a link.",
+        "duration": "48 min",
+        "lessonsCount": 6,
         "videoUrl": "",
         "mediaUrl": "",
         "transcript": "",
-        "interactiveKind": "python",
+        "interactiveKind": "none",
         "lessons": [
           {
             "id": "l-vibe-4",
-            "title": "4.1 Verification & Safe Delivery (Placeholder)",
+            "title": "Final Test",
             "contentType": "article",
             "contentUrl": "",
-            "bookRef": "Vibe Coding — Module 4",
-            "content": "# Module 4: Testing, Review & Shipping Safely\n\nBefore sharing or deploying any AI-built app, verify behavior end-to-end.\n\n- Checking security basics (secrets, input validation, auth)\n- Running smoke tests and UI walkthroughs\n- Documenting how your app runs and how to maintain it\n\n*Full course materials and hands-on labs will be added in the next content release.*",
+            "bookRef": "",
+            "content": "Test your page before you share it.\n\n1. Open it on a phone. Can you read everything without zooming?\n2. Check all eight event details against your plan.\n3. Tap every button and link.\n4. Look for anything AI made up.\n5. You or a friend can find the time and place in 10 seconds.\n\nFound a problem? Fix it with the steps from Module 3, then test again.",
             "transcript": "",
-            "duration": "30 min"
+            "duration": "8 min"
+          },
+          {
+            "id": "l-vibe-4-2",
+            "title": "Keep Secrets Safe",
+            "contentType": "video",
+            "contentUrl": "https://www.youtube.com/embed/Fwb0mjIdYvU?start=20&end=90",
+            "bookRef": "",
+            "content": "A **secret** is a password or an **API key**. An API key is a code that lets an app use a service.\n\n- `.env` is a file that keeps secrets separate from the main code.\n- `.gitignore` is a list that tells Git which files to leave out. Add `.env` to it before your first commit.\n\nYour event page has no secrets, so it does not need these files. You may see them in bigger projects.\n\n### Remember\n- Never put a secret in a web page. People who open the page can find it.\n- Never paste a secret into an AI chat.\n- If a secret gets out, cancel or change it first. Deleting the file is not enough.\n\n### While you watch\nWhy does safety matter, even for a small page?\n\n### Video credit\n\"Vibe Coding Course 13 – Keep Your App Safe\" by **Code Playbook** on YouTube. This lesson plays 1 min 10 s of it.",
+            "transcript": "",
+            "duration": "3 min"
+          },
+          {
+            "id": "l-vibe-4-3",
+            "title": "Protect People's Data",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "",
+            "content": "**Personal data** is information that can identify a living person, such as a name, IC number, email address or photo.\n\nUse **fake data** when you build and test:\n- **Name:** Student A\n- **Email:** `student@example.com`\n\n### The PDPA\nThe **PDPA** (Personal Data Protection Act 2010) is Malaysia's law on personal data. In general, it covers people and organisations that handle personal data in commercial transactions.\n\nEven if it does not cover your club page, these habits are good:\n- Collect only what you need. Your page needs nothing.\n- Tell people why you need their data.\n- Ask before you share someone's name, number or photo.\n- Take extra care with sensitive data, such as health or religion.\n\nThis is basic awareness, not legal advice. Not sure? Ask your lecturer or club adviser.",
+            "transcript": "",
+            "duration": "6 min"
+          },
+          {
+            "id": "l-vibe-4-4",
+            "title": "What Going Live Means",
+            "contentType": "video",
+            "contentUrl": "https://www.youtube.com/embed/ByQ0IYURnB8?start=19&end=216",
+            "bookRef": "",
+            "content": "**Going live** means putting your page online so other people can open it. It is also called **deploying**.\n\nA **server** is a computer that sends your page to visitors.\n\n### While you watch\nWhat changes when a page goes live? The video may show tools you do not need.\n\n### Video credit\n\"Vibe Coding Course 8 – Deploying (Vercel)\" by **Code Playbook** on YouTube. This lesson plays 3 min 17 s of it.",
+            "transcript": "",
+            "duration": "5 min"
+          },
+          {
+            "id": "l-vibe-4-5",
+            "title": "Share Your Page",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "",
+            "content": "### Before you share\n1. Check that the page has no private details.\n2. Send this to AI: \"Add the line 'Practice page - not a real event' at the top of the page. Do not change anything else.\"\n3. Check the page again and save it.\n\nNow choose **one** way to share.\n\n### Phone option 1: Gemini [CHECK]\n1. Open `gemini.google.com` in your phone browser and open your chat.\n2. Tap **Share & export**, then **Share**.\n3. Read the message, then tap **Copy link**.\n4. Open the link in a private browser window and test the page.\n\nAnyone with the link can open it. Google says they can also view and edit data linked to the app, so never add real personal data.\n\n### Phone option 2: Tiiny Host [CHECK]\n1. Copy your page code.\n2. Open `tiiny.host` in your browser and choose **Paste HTML**.\n3. Paste the code and publish it. You may need a free account.\n4. Open the link and test the page.\n\nThe free plan has limits and may show the company's banner.\n\n### Easier on a laptop: GitHub Pages [CHECK]\n1. In GitHub Desktop, commit your latest `index.html`.\n2. Click **Publish repository**. Untick **Keep this code private**, then publish.\n3. On the GitHub website, open the project. Choose **Settings**, then **Pages**.\n4. Under **Source**, choose **Deploy from a branch**. Choose **main** and **/(root)**, then click **Save**.\n5. Wait up to 10 minutes. Then open the link and test the page.\n\nEveryone can see your GitHub username, your page and its older versions.",
+            "transcript": "",
+            "duration": "8 min"
+          },
+          {
+            "id": "l-vibe-4-6",
+            "title": "Remove Your Page and Keep Building",
+            "contentType": "article",
+            "contentUrl": "",
+            "bookRef": "",
+            "content": "You can take your page down at any time.\n\n### Gemini [CHECK]\n1. On a computer, open `gemini.google.com`.\n2. Click **Settings**, then **Your public links**.\n3. Next to your link, click **Delete public link**.\n\n### Tiiny Host [CHECK]\n1. Sign in and open `tiiny.host/manage`.\n2. Open the three-dot menu for your page.\n3. Choose the option to delete it.\n\n### GitHub Pages [CHECK]\n1. On the GitHub website, open the project. Choose **Settings**, then **Pages**.\n2. Next to **Your site is live at**, open the three-dot menu.\n3. Choose **Unpublish site**.\n\nYour code is still public. To remove it too, open **Settings** and choose **Delete this repository**. Keep a copy first, because you may not get it back.\n\nOpen the old link to check that the page is gone. Other people may still have copies or screenshots.\n\n### What you can do now\n- **Plan** a page before you ask AI.\n- **Build** it with a clear prompt.\n- **Check** every detail yourself.\n- **Fix** one problem at a time.\n- **Share** it safely.\n\n### Your next project\nMake a one-page study guide for one of your subjects. Use your own notes and the same five steps.",
+            "transcript": "",
+            "duration": "3 min"
           }
         ],
-        "quizzes": []
+        "quizzes": [
+          {
+            "id": "q-vibe-m4-1",
+            "question": "What should you do just before sharing?",
+            "options": [
+              {
+                "key": "a",
+                "text": "Add more colours.",
+                "explanation": "This does not find mistakes."
+              },
+              {
+                "key": "b",
+                "text": "Test it on a phone and check every detail.",
+                "explanation": "Correct. You find problems before your readers do."
+              },
+              {
+                "key": "c",
+                "text": "Ask AI if it is perfect, then stop.",
+                "explanation": "AI can miss mistakes."
+              },
+              {
+                "key": "d",
+                "text": "Delete your plan.",
+                "explanation": "You need it to check the facts."
+              }
+            ],
+            "correctKey": "b",
+            "correctText": "Test it on a phone and check every detail.",
+            "conceptHint": "How will most readers open it?"
+          },
+          {
+            "id": "q-vibe-m4-2",
+            "question": "What is .gitignore for?",
+            "options": [
+              {
+                "key": "a",
+                "text": "It hides your page from visitors.",
+                "explanation": "It only affects Git."
+              },
+              {
+                "key": "b",
+                "text": "It fixes bugs.",
+                "explanation": "It does not change your code."
+              },
+              {
+                "key": "c",
+                "text": "It makes passwords stronger.",
+                "explanation": "It does not change passwords."
+              },
+              {
+                "key": "d",
+                "text": "It tells Git which files to leave out.",
+                "explanation": "Correct. Add .env before your first commit."
+              }
+            ],
+            "correctKey": "d",
+            "correctText": "It tells Git which files to leave out.",
+            "conceptHint": "Think about the word “ignore”."
+          },
+          {
+            "id": "q-vibe-m4-3",
+            "question": "Where is it safe to put an API key?",
+            "options": [
+              {
+                "key": "a",
+                "text": "In a .env file that is not shared.",
+                "explanation": "Correct. It stays separate from the code you share."
+              },
+              {
+                "key": "b",
+                "text": "In the web page.",
+                "explanation": "Visitors can find it."
+              },
+              {
+                "key": "c",
+                "text": "In an AI chat.",
+                "explanation": "Do not share secrets there."
+              },
+              {
+                "key": "d",
+                "text": "In a public GitHub project.",
+                "explanation": "Anyone can read it."
+              }
+            ],
+            "correctKey": "a",
+            "correctText": "In a .env file that is not shared.",
+            "conceptHint": "Who can see each place?"
+          },
+          {
+            "id": "q-vibe-m4-4",
+            "question": "Which is the best test data?",
+            "options": [
+              {
+                "key": "a",
+                "text": "Your friend’s IC number.",
+                "explanation": "This is private."
+              },
+              {
+                "key": "b",
+                "text": "A real class list.",
+                "explanation": "It identifies real people."
+              },
+              {
+                "key": "c",
+                "text": "“Student A” and student@example.com.",
+                "explanation": "Correct. It is made up."
+              },
+              {
+                "key": "d",
+                "text": "Your lecturer’s phone number.",
+                "explanation": "You need permission to share it."
+              }
+            ],
+            "correctKey": "c",
+            "correctText": "“Student A” and student@example.com.",
+            "conceptHint": "Could it identify a real person?"
+          },
+          {
+            "id": "q-vibe-m4-5",
+            "question": "Your page is live. What should you do next?",
+            "options": [
+              {
+                "key": "a",
+                "text": "Nothing.",
+                "explanation": "Something may look different online."
+              },
+              {
+                "key": "b",
+                "text": "Open the link and test it again.",
+                "explanation": "Correct. You see what your readers will see."
+              },
+              {
+                "key": "c",
+                "text": "Add your password so you remember it.",
+                "explanation": "Everyone could see it."
+              },
+              {
+                "key": "d",
+                "text": "Delete your saved versions.",
+                "explanation": "You may need them for a fix."
+              }
+            ],
+            "correctKey": "b",
+            "correctText": "Open the link and test it again.",
+            "conceptHint": "See what your readers see."
+          }
+        ],
+        "takeaways": [
+          "Test on a phone before you share.",
+          "Never put secrets in a web page or an AI chat.",
+          ".env holds secrets. .gitignore tells Git what to leave out.",
+          "Use fake data when you test.",
+          "Collect only the data you need.",
+          "Mark a practice page clearly before you share it.",
+          "After sharing, open the link and test again."
+        ]
       }
     ],
     "finalAssessments": [
@@ -2597,13 +3363,13 @@
         "correctText": "Verify the real app behavior, review diffs, and check basic security"
       }
     ],
-    "totalQuizzes": 2,
+    "totalQuizzes": 22,
     "nodes": [
       {
         "id": "m-vibe-1",
         "moduleIndex": 0,
-        "label": "Module 1: Introduction to Vibe Coding & AI-Assisted Workflows",
-        "duration": "30 min",
+        "label": "Module 1: Meet AI Coding and Make Your First Page",
+        "duration": "40 min",
         "stage": 0,
         "xp": 40,
         "kind": "concept"
@@ -2611,8 +3377,8 @@
       {
         "id": "m-vibe-2",
         "moduleIndex": 1,
-        "label": "Module 2: Prompting, Context & Specification Design",
-        "duration": "30 min",
+        "label": "Module 2: Plan Your Page and Write Clear Prompts",
+        "duration": "40 min",
         "stage": 0,
         "xp": 40,
         "kind": "concept"
@@ -2620,8 +3386,8 @@
       {
         "id": "m-vibe-3",
         "moduleIndex": 2,
-        "label": "Module 3: Rapid Prototyping & Iterative Debugging",
-        "duration": "30 min",
+        "label": "Module 3: Fix Problems and Save Your Work",
+        "duration": "50 min",
         "stage": 0,
         "xp": 40,
         "kind": "sandbox"
@@ -2629,8 +3395,8 @@
       {
         "id": "m-vibe-4",
         "moduleIndex": 3,
-        "label": "Module 4: Testing, Review & Shipping Safely",
-        "duration": "30 min",
+        "label": "Module 4: Test, Stay Safe and Share",
+        "duration": "48 min",
         "stage": 0,
         "xp": 40,
         "kind": "quiz"

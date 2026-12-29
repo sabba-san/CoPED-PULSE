@@ -15,39 +15,39 @@
 *(Existing Q1 & Q2 questions and marked answers are unchanged; only `conceptHint`s and per-option explanations are proposed below, alongside DRAFT Q3–Q5.)*
 
 - **EXISTING Q1 — DRAFT hint & explanations:** *What is the most effective way to get reliable output from an AI coding assistant?*
-  - `conceptHint`: What does the assistant need from you so that it doesn't have to guess, and so that you can catch mistakes early?
-  - **A.** Provide a vague one-word instruction and hope for the best *(Explanation: Vague prompts force the AI to guess your intent, which usually produces buggy or off-target code.)*
-  - **B (Correct).** Give clear requirements, constraints, and small verifiable steps *(Explanation: Correct — explicit boundaries and bite-sized chunks let you catch mistakes early and guide the AI accurately.)*
-  - **C.** Skip testing completely because generated code is always bug-free *(Explanation: AI-generated code can contain logic errors or edge-case bugs, so skipping tests leaves defects undetected.)*
-  - **D.** Avoid reading any error messages during iteration *(Explanation: Ignoring error messages hides the exact clues needed to diagnose and fix failing code.)*
+  - `conceptHint`: AI cannot read your mind. What does it need from you?
+  - **A.** Provide a vague one-word instruction and hope for the best *(Explanation: AI has to guess, so the result may not be what you want.)*
+  - **B (Correct).** Give clear requirements, constraints, and small verifiable steps *(Explanation: Correct. AI knows what you want, and you can check each small step.)*
+  - **C.** Skip testing completely because generated code is always bug-free *(Explanation: AI makes mistakes. You find them by testing.)*
+  - **D.** Avoid reading any error messages during iteration *(Explanation: An error message helps you and AI find the problem.)*
 
 - **EXISTING Q2 — DRAFT hint & explanations:** *Before shipping an AI-assisted prototype, what should a builder always do?*
-  - `conceptHint`: Ask yourself what safeguards confirm that generated code actually works safely for users before release.
-  - **A (Correct).** Verify the real app behavior, review diffs, and check basic security *(Explanation: Correct — testing the live app, inspecting code changes, and screening for safety issues prevents broken or unsafe releases.)*
-  - **B.** Hardcode secret API keys directly in public files *(Explanation: Hardcoding credentials in public files exposes them to anyone who inspects the codebase or client bundle.)*
-  - **C.** Delete all tests to make the folder smaller *(Explanation: Removing tests strips away your safety net without solving any real shipping risk.)*
-  - **D.** Deploy without opening the app once *(Explanation: Shipping without running the app leaves obvious crashes and broken flows for users to discover.)*
+  - `conceptHint`: "Shipping" means sharing your page or app with other people. What should you check first?
+  - **A (Correct).** Verify the real app behavior, review diffs, and check basic security *(Explanation: Correct. Open and test it, look at what changed (a "diff" is a list of changes), and check for secrets.)*
+  - **B.** Hardcode secret API keys directly in public files *(Explanation: Anyone who opens the files can take the key.)*
+  - **C.** Delete all tests to make the folder smaller *(Explanation: Tests help you find problems. Deleting them hides the problems.)*
+  - **D.** Deploy without opening the app once *(Explanation: Other people would find the problems before you do.)*
 
-- **DRAFT Q3:** *Why should you write a clear specification or checklist before asking an AI coding assistant to edit multiple files?*
-  - `conceptHint`: Think about how ambiguity leads to unintended edits across files.
-  - **A (Correct).** It sets the scope and how to check the result. *(Explanation: Correct — explicit specs prevent scope creep and make testing straightforward.)*
-  - **B.** It makes the AI respond slower. *(Explanation: Clear specs actually reduce back-and-forth rework.)*
-  - **C.** It lets the AI skip reading the existing code. *(Explanation: The AI still needs to read the code; a spec only guides the change.)*
-  - **D.** It replaces the need for running tests. *(Explanation: Specs define what to test, they never replace running tests.)*
+- **DRAFT Q3:** *You want AI to build a page for a club trip. What should you do first?*
+  - `conceptHint`: Think about the plan you wrote in Module 2.
+  - **A.** Ask for a page and see what AI guesses. *(Explanation: AI may make up details or miss what you need.)*
+  - **B (Correct).** Write who it is for, what it needs and what to leave out. *(Explanation: Correct. A clear plan tells AI what to build.)*
+  - **C.** Choose the colours. *(Explanation: Colours can wait. Decide what the page needs first.)*
+  - **D.** Share the link so others can help. *(Explanation: There is no page to share yet.)*
 
-- **DRAFT Q4:** *After an AI generates a bug fix, what is the safest step before committing the code?*
-  - `conceptHint`: Consider how you prove a fix actually works in the real app.
-  - **A.** Trust the summary and push immediately. *(Explanation: Summaries can miss runtime or edge-case regressions.)*
-  - **B.** Ask the AI to confirm that its fix is correct. *(Explanation: The AI can repeat its own mistake; only real checks prove the fix.)*
-  - **C (Correct).** Review the diff and run the relevant checks. *(Explanation: Correct — inspecting the diff and running real checks proves the fix works without regressions.)*
-  - **D.** Copy the code into a separate unused folder. *(Explanation: Unused copies do not verify the active codebase.)*
+- **DRAFT Q4:** *AI says it fixed the wrong date on your page. What should you do before saving this version?*
+  - `conceptHint`: AI can say "fixed" and still be wrong. How can you be sure?
+  - **A.** Save it now, because AI said it is fixed. *(Explanation: AI can be wrong. Check the page yourself first.)*
+  - **B.** Ask for three more changes. *(Explanation: Check one change at a time, so you know what caused a problem.)*
+  - **C.** Delete your older versions. *(Explanation: You may need an older version if something goes wrong.)*
+  - **D (Correct).** Open the page and check the date and other details. *(Explanation: Correct. You can see if the date is right and nothing else changed.)*
 
-- **DRAFT Q5:** *Which practice best prevents leaking secrets when prototyping apps with AI?*
-  - `conceptHint`: Recall where API keys and passwords should live versus source code.
-  - **A.** Paste production API keys directly into frontend components. *(Explanation: Frontend code is visible to every user and leaks keys immediately.)*
-  - **B.** Rename the secret variable to `tempKey`. *(Explanation: Renaming a hardcoded secret still exposes it in source control.)*
-  - **C.** Share `.env` files in public chat threads. *(Explanation: Sharing `.env` files exposes credentials.)*
-  - **D (Correct).** Keep secrets in server-side environment variables, and gitignore the `.env` file. *(Explanation: Correct — the server uses the key, so it never reaches the browser or version control. Variables exposed to frontend code, such as `VITE_*`, are still public.)*
+- **DRAFT Q5:** *Your app uses an API key. How do you keep it safe?*
+  - `conceptHint`: Which file tells Git what to leave out?
+  - **A (Correct).** Put .env in .gitignore before the first commit, and keep the key in .env. *(Explanation: Correct. Git leaves the .env file out, so the key is not saved or shared with your code.)*
+  - **B.** Put it in the web page. *(Explanation: People who open the page can find it.)*
+  - **C.** Paste it into an AI chat. *(Explanation: You would be sharing the key with another service.)*
+  - **D.** Upload it to a public project, then delete it later. *(Explanation: Older versions can still show the key. Someone may already have copied it.)*
 
 ---
 

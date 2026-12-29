@@ -1,9 +1,11 @@
+import { VIBE_LABS } from './vibeLabs.js';
+
 /**
  * Practice labs for the CAPM course (web-16), keyed by module id like schoolActivities.js.
  * Scenarios stay in English, like the CAPM lessons and the exam. Labels around them are translated.
  *
  * lab  = { id, parts }
- * part = { id, kind: 'choices' | 'match' | 'path' | 'sandbox', figure?, items }
+ * part = { id, kind: 'choices' | 'match' | 'path' | 'sandbox' | 'task', figure?, items }
  * item = { id, text, options, answer, why, notes: { [wrong option]: why it is wrong }, tap? }
  *   tap: the options are points on the part's figure, not buttons.
  */
@@ -277,6 +279,7 @@ const RISK_RESPONSES = group(
 );
 
 export const CAPM_LABS = {
+  ...VIBE_LABS,
   'm-capm-1': { id: 'triage', parts: [{ id: 'sort', kind: 'choices', items: TRIAGE }] },
   'm-capm-2': {
     id: 'schedule',

@@ -9,6 +9,9 @@ export const MIN_SCORED_QUESTIONS = 5;
 // Listed in the catalogue but closed to new learners until the real content arrives.
 const COMING_SOON_COURSE_IDS = new Set(['web-25']);
 
+// Lessons still being written or approved: visitors cannot open or list them. Remove the id to bring back the free trial.
+const UNAPPROVED_COURSE_IDS = new Set(['web-25']);
+
 export function isComingSoon(courseId) {
   return COMING_SOON_COURSE_IDS.has(courseId);
 }
@@ -18,8 +21,9 @@ export function coursePriceLabel(course, t) {
   return course.billingType !== 'free' && Number(course.price || 0) > 0 ? `RM ${course.price}` : t('common.free');
 }
 
-/** Chapters anyone can open before enrolling: 3 in school courses, 2 in the others. */
+/** Chapters anyone can open before enrolling: 3 in school courses, 2 in the others, none while lessons are unapproved. */
 export function trialModuleCount(course) {
+  if (UNAPPROVED_COURSE_IDS.has(course?.id)) return 0;
   return Math.min(isSchoolCourse(course) ? 3 : 2, course?.syllabusModules?.length || 0);
 }
 

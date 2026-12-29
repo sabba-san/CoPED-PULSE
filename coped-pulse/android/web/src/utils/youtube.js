@@ -50,12 +50,19 @@ export function extractYouTubeVideoId(rawUrl) {
   return null;
 }
 
-export function buildYouTubeWatchUrl(videoId) {
-  if (!videoId || !YT_ID_REGEX.test(videoId)) return '';
-  return `https://www.youtube.com/watch?v=${videoId}`;
+/** The `start` and `end` seconds of a link to one part of a video. A missing or invalid one is left out. */
+export function extractYouTubeClip(rawUrl) {
+  const query = String(rawUrl || '').split('?')[1] || '';
+  const params = new URLSearchParams(query.split('#')[0]);
+  return Object.fromEntries(['start', 'end'].map((key) => [key, params.get(key)]).filter(([, value]) => /^\d+$/.test(value ?? '')));
 }
 
-export function buildYouTubeEmbedUrl(videoId, { autoplay = false } = {}) {
+export function buildYouTubeWatchUrl(videoId, { start } = {}) {
+  if (!videoId || !YT_ID_REGEX.test(videoId)) return '';
+  return `https://www.youtube.com/watch?v=${videoId}${start ? `&t=${start}s` : ''}`;
+}
+
+export function buildYouTubeEmbedUrl(videoId, { autoplay = false, start, end } = {}) {
   if (!videoId || !YT_ID_REGEX.test(videoId)) return '';
   const params = new URLSearchParams({
     rel: '0',
@@ -65,6 +72,8 @@ export function buildYouTubeEmbedUrl(videoId, { autoplay = false } = {}) {
   if (autoplay) {
     params.set('autoplay', '1');
   }
+  if (start) params.set('start', start);
+  if (end) params.set('end', end);
   return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
 }
 

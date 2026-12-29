@@ -65,7 +65,9 @@ function ModuleManager({ course, onAddModule, onEditModule, onDeleteModule, onAd
         </div>
       ) : (
         <>
-        <p className="text-[12px] text-[var(--text-secondary)]">{t('trial.instructorNote', { count: trialModuleCount(course) })}</p>
+        {trialModuleCount(course) > 0 && (
+          <p className="text-[12px] text-[var(--text-secondary)]">{t('trial.instructorNote', { count: trialModuleCount(course) })}</p>
+        )}
         <ol className="space-y-2" aria-label={t('instructor.modulesHeading')} data-testid="module-list">
           {modules.map((mod, idx) => (
             <li key={mod.id} data-module-id={mod.id} className="p-3 rounded-xl bg-[var(--bg-subtle)] space-y-2">
