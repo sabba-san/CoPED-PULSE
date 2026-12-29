@@ -23,7 +23,7 @@ import { hasGuestProgress, resetGuestCourse } from '../data/journeyStore';
 import { readReplies } from '../data/instructorData';
 import { formatShortDate } from './instructor/instructorUi';
 import { getPlanarTokens } from '../components/PlanarCourseCard';
-import { canOpenModule, getCourseLevel, isComingSoon, trialModuleCount } from '../config/learningConfig';
+import { canOpenModule, getCourseLevel, isComingSoon, passMarkFor, trialModuleCount } from '../config/learningConfig';
 import { PATHWAY_ROLES, localizeRole } from '../data/curriculum';
 import { useI18n } from '../i18n/I18nContext';
 import { getCourseRatingStats } from './tabs/DiscoverTab';
@@ -425,7 +425,7 @@ export function CourseIntroductionScreen({
                   {t('detail.passingStandard')}
                 </span>
                 <span className="text-[13.5px] font-display font-semibold text-[var(--text-primary)]">
-                  {t('detail.passingValue')}
+                  {t('detail.passingValue', { pass: passMarkFor(course) })}
                 </span>
               </div>
               <div className="bg-[var(--bg-surface)] rounded-2xl p-3.5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-0.5">

@@ -7,7 +7,7 @@ When a learner completes a course, the "Congratulations!" sheet appears. The cer
 - `celebration`: the completion sheet with "Later" and "View certificate".
 - `list`: Profile → "Official Certificates (N)", each with "View Certificate" and Share.
 - `download`: the preview → download button. The APK saves a PDF to Downloads/CoPED-PULSE and opens it. In Chrome it falls back to a PNG download.
-- `pass-mark`: the final quiz needs 5 questions and a 100% score. 4 out of 5 shows "Not Passed Yet (Need 100%)" and "Retry Quiz".
+- `pass-mark`: the final quiz needs 5 questions and a 100% score. 4 out of 5 shows "Not Passed Yet (Need 100%)" and "Retry Quiz". Only Vibe Coding (`web-25`) passes at 80% (`passMarkFor` in `learningConfig.js`).
 - `gate`: required assignments must be passed (by best grade) before the certificate is issued.
 
 ## How to get to it (user POV)

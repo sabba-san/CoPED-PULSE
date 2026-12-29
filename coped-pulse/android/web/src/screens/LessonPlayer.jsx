@@ -44,7 +44,7 @@ import { getAssignmentsForCourse, getRequiredAssignmentStatus, getSubmission, us
 import { SegmentedTabs } from './instructor/instructorUi';
 import { Confetti } from '../components/Confetti';
 import {
-  PASS_MARK,
+  passMarkFor,
   MIN_SCORED_QUESTIONS,
   canOpenModule,
   isComingSoon,
@@ -506,7 +506,8 @@ export function LessonPlayer({
     activeQuizzes.length > 0 ? Math.round((correctCount / activeQuizzes.length) * 100) : 0;
   const allVisibleAnswered =
     visibleQuizzes.length > 0 && visibleQuizzes.every((q) => Boolean(answersByQId[q.id]));
-  const isQuizPassed = isLatihan ? true : scorePct >= PASS_MARK;
+  const passMark = passMarkFor(course);
+  const isQuizPassed = isLatihan ? true : scorePct >= passMark;
   const earnedExtraStar =
     isScoredQuiz && scorePct === 100 && attemptNumber === 1 && !usedRemoveWrong;
 
@@ -1771,16 +1772,16 @@ print("Total =", total)`}
                             </div>
                             <p className="leading-relaxed opacity-90">
                               {lang === 'ms'
-                                ? `${correctCount}/${activeQuizzes.length} jawapan betul (markah lulus ${PASS_MARK}%).`
-                                : `${correctCount}/${activeQuizzes.length} correct (pass mark ${PASS_MARK}%).`}
+                                ? `${correctCount}/${activeQuizzes.length} jawapan betul (markah lulus ${passMark}%).`
+                                : `${correctCount}/${activeQuizzes.length} correct (pass mark ${passMark}%).`}
                             </p>
                           </>
                         ) : (
                           <>
                             <p className="font-display font-bold">
                               {lang === 'ms'
-                                ? `Skor ${scorePct}% · Belum Lulus (Perlu ${PASS_MARK}%)`
-                                : `Score ${scorePct}% · Not Passed Yet (Need ${PASS_MARK}%)`}
+                                ? `Skor ${scorePct}% · Belum Lulus (Perlu ${passMark}%)`
+                                : `Score ${scorePct}% · Not Passed Yet (Need ${passMark}%)`}
                             </p>
                             <p className="leading-relaxed opacity-90">
                               {isSchool

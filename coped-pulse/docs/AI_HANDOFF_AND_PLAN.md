@@ -25,7 +25,8 @@
    - **1b. `BLOCKED` (waiting for School subject teachers — does NOT block `v2.9.6`)** — Subject-teacher content reviews for School courses (`web-19`–`web-24`) go into a later release.
 2. **`READY` (test build on real Android phone)** — Run the **Journey E** force-close test on a real Android phone using a test build (and upgrade check **Journey F** over `v2.9.4`). **Must be repeated on the final `v2.9.6` APK.**
 3. **`BLOCKED` (waiting for Step 1a)** — Merge approved `web-25` and `web-16` questions, `conceptHint`s, and per-option explanations into `android/web/src/data/webCourses.json`, keeping each explanation attached to its option, add an in-app notice for learners who finished all modules without a certificate, and re-verify Journey D (`web-25` certificate issuance).
-4. **`BLOCKED` (waiting for Steps 1a, 2, 3)** — `android/app/build.gradle` is set to `versionCode 44` / `versionName "2.9.6"` (43 is taken by the 2.9.5 hotfix). Build the signed release APK, repeat Journey E on the final APK, publish to `android/releases/CoPED-PULSE-latest.apk`, and archive `copedpulse44.apk`.
+4. **`READY` (blocks `v2.9.6`)** — Keep certificates earned before `v2.9.6` exactly as they are (owner decision, 2026-12-29). Today `ProfileTab.jsx` redraws them with the new Malay headings and labels. Certificates from `v2.9.4` and earlier must keep their old text, and those from `v2.9.5` must keep their saved `heading` and `footerLabel`. Prove it with an upgrade test that compares the downloaded image before and after.
+5. **`BLOCKED` (waiting for Steps 1a, 2, 3, 4)** — `android/app/build.gradle` is set to `versionCode 44` / `versionName "2.9.6"` (43 is taken by the 2.9.5 hotfix). Build the signed release APK, repeat Journey E on the final APK, publish to `android/releases/CoPED-PULSE-latest.apk`, and archive `copedpulse44.apk`.
 
 ### Essential Commands (run from `coped-pulse/`)
 ```bash
@@ -73,7 +74,7 @@ git -C .. status -s coped-pulse/
 
 - **Journey E (real device):** Force-close the app mid-quiz on a real Android phone (headless Chrome reload passed, but does not prove Android OS process death).
 - **Release build version:** `android/app/build.gradle` is `versionCode 44` / `versionName "2.9.6"`. `versionCode 43` belongs to the 2.9.5 hotfix, so every other build must use 44 or higher.
-- **Release hold:** APK `v2.9.6` (`versionCode 44`) stays on hold until the quiz content is approved and the real-device Journey E check passes.
+- **Release hold:** APK `v2.9.6` (`versionCode 44`) stays on hold until the quiz content is approved, old certificates download unchanged (Step 4), and the real-device Journey E check passes.
 
 ---
 

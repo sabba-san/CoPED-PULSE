@@ -4,6 +4,10 @@ import { CAPM_LABS } from '../data/capmLabs.js';
 import { SCHOOL_ACTIVITIES } from '../data/schoolActivities.js';
 
 export const PASS_MARK = 100;
+
+/** Vibe Coding is for beginners, so 4 out of 5 passes. Every other course keeps PASS_MARK. */
+export const passMarkFor = (course) => (course?.id === 'web-25' ? 80 : PASS_MARK);
+
 export const MIN_SCORED_QUESTIONS = 5;
 
 // Listed in the catalogue but closed to new learners until the real content arrives.
