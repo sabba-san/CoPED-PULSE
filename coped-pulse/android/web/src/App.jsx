@@ -1128,6 +1128,7 @@ function AppShell() {
   };
 
   const handleEnrollCourse = (courseId, paymentInfo = null) => {
+    if (isComingSoon(courseId)) return;
     if (!isAuthenticated) {
       openSignIn({ type: 'enroll-course', courseId });
       return;
@@ -1146,6 +1147,15 @@ function AppShell() {
   };
 
   const handleEnrollTrack = (courseIds) => {
+    // A paid course opens its own page, so a pathway never skips the payment.
+    const paidCourse = COURSES.find(
+      (c) => courseIds.includes(c.id) && !visibleEnrolledIds.includes(c.id) && c.billingType !== 'free' && Number(c.price || 0) > 0
+    );
+    if (paidCourse) {
+      setIntroCourseId(paidCourse.id);
+      setAutoOpenEnrollConfirm(isAuthenticated);
+      return;
+    }
     if (!isAuthenticated) {
       openSignIn({ type: 'enroll-track', courseIds });
       return;
@@ -1212,10 +1222,6 @@ function AppShell() {
   ) => {
     if (!course?.nodes?.length) {
       showNotice(t('toast.noModulesYet'));
-      return;
-    }
-    if (isComingSoon(course.id) && !visibleEnrolledIds.includes(course.id)) {
-      setIntroCourseId(course.id);
       return;
     }
     const resolvedStage = initialStage ?? node?.stage ?? 0;
@@ -1305,6 +1311,7 @@ function AppShell() {
   };
 
   const handleEnrollFromTopic = (course, node, currentStage, paymentInfo = null) => {
+    if (isComingSoon(course.id)) return;
     const resolvedNodeId = node?.id || course.nodes[0].id;
     const topicTitle =
       activeLesson?.topicTitle || node?.label || course.unitTitle;
@@ -1352,7 +1359,7 @@ function AppShell() {
     const earned = learnerState.certificates || [];
     const newlyEarned = COURSES.filter((course) => {
       const done = learnerState.completedNodeIds?.[course.id] || [];
-      const status = getRequiredAssignmentStatus(course.id, user.email);
+      const status = getRequiredAssignmentStatus(course, user.email);
       return (
         status.total > 0 &&
         canIssueCourseCertificate({
@@ -1404,7 +1411,7 @@ function AppShell() {
     const nextNodes = Array.from(new Set([...prevNodes, nodeId]));
     const courseJourney = getCourseJourney(user?.email, course.id);
     // Assignments marked "Required for completion" must be graded at or above their pass mark.
-    const requiredStatus = getRequiredAssignmentStatus(course.id, user?.email);
+    const requiredStatus = getRequiredAssignmentStatus(course, user?.email);
     const shouldIssueCert = canIssueCourseCertificate({
       course,
       completedNodeIds: nextNodes,
@@ -1974,6 +1981,7 @@ function AppShell() {
                   course={introCourse}
                   isAuthenticated={isAuthenticated}
                   isEnrolled={visibleEnrolledIds.includes(introCourse.id)}
+                  hasFullAccess={isInstructor || visibleEnrolledIds.includes(introCourse.id)}
                   isSaved={savedIds.includes(introCourse.id)}
                   progressPct={introProgressPct}
                   completedNodeIds={
@@ -2042,9 +2050,14 @@ function AppShell() {
                   node={activeLesson.node}
                   initialStage={activeLesson.initialStage}
                   initialSection={activeLesson.initialSection}
-                  completedNodeIds={visibleCompletedNodeIds[activeLesson.course.id] || []}
+                  completedNodeIds={
+                    isAuthenticated
+                      ? visibleCompletedNodeIds[activeLesson.course.id] || []
+                      : getOwnerJourney(null).completedModules?.[activeLesson.course.id] || []
+                  }
                   isAuthenticated={isAuthenticated}
                   isEnrolled={visibleEnrolledIds.includes(activeLesson.course.id)}
+                  hasFullAccess={isInstructor || visibleEnrolledIds.includes(activeLesson.course.id)}
                   ftueActive={ftueActive}
                   onFtueNext={closeFtue}
                   onFtueSkip={closeFtue}

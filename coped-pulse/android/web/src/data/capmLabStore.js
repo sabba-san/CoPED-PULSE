@@ -51,6 +51,12 @@ export function resetCapmLab(email, moduleId) {
   save(email, moduleId, {});
 }
 
+/** "Start over" for a guest: forgets their labs in these modules, finished ones too. */
+export function clearGuestCapmLabs(moduleIds) {
+  if (!state.guest) return;
+  commit({ ...state, guest: Object.fromEntries(Object.entries(state.guest).filter(([id]) => !moduleIds.includes(id))) });
+}
+
 /** Moves a guest's labs to their new account. The account's own result wins, but "completed" is never lost. */
 export function mergeGuestCapmLabs(email) {
   const owner = ownerKey(email);

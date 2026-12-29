@@ -58,6 +58,7 @@ const MIME = {
 
 const COURSES = JSON.parse(fs.readFileSync(COURSES_PATH, 'utf8'));
 const web20 = COURSES.find((c) => c.id === 'web-20'); // 5 Final Assessment questions (>= 5)
+const web23 = COURSES.find((c) => c.id === 'web-23'); // Tingkatan 4: a required assignment blocks the certificate here
 
 // Synthetic <5-question fixture course so T01 stays independent of live web-25 content
 const testLt5Course = {
@@ -285,7 +286,8 @@ const EMAIL = 'test.learner@example.test';
       })()`);
     }
 
-    async function takeWeb20FinalQuiz({ shouldPass, clickTileText = null, fromCompletedTab = false }) {
+    async function takeFinalQuiz({ course = web20, shouldPass, clickTileText = null, fromCompletedTab = false }) {
+      const title = JSON.stringify(course.title.split(':')[0]);
       if (fromCompletedTab) {
         await evalJs(`(() => {
           Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === 'Courses' || b.textContent.trim() === 'Kursus')?.click();
@@ -296,12 +298,12 @@ const EMAIL = 'test.learner@example.test';
         })()`);
         await new Promise((r) => setTimeout(r, 350));
         await evalJs(`(() => {
-          Array.from(document.querySelectorAll('h4')).find(el => el.textContent.includes('Matematik Tahun 2 KSSR'))?.click();
+          Array.from(document.querySelectorAll('h4')).find(el => el.textContent.includes(${title}))?.click();
         })()`);
       } else {
         await evalJs(`(() => {
           Array.from(document.querySelectorAll('article[role="button"], div[role="button"], button')).find(
-            el => el.textContent && el.textContent.includes('Matematik Tahun 2 KSSR') && el.textContent.length < 240
+            el => el.textContent && el.textContent.includes(${title}) && el.textContent.length < 240
           )?.click();
         })()`);
       }
@@ -323,12 +325,12 @@ const EMAIL = 'test.learner@example.test';
       await new Promise((r) => setTimeout(r, 450));
 
       await evalJs(`(() => {
-        Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === 'Uji' || b.textContent.trim() === 'Quiz')?.click();
+        Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === 'Uji' || b.textContent.trim() === 'Kuiz' || b.textContent.trim() === 'Quiz')?.click();
       })()`);
       await new Promise((r) => setTimeout(r, 300));
 
-      for (let i = 0; i < web20.finalAssessments.length; i += 1) {
-        const q = web20.finalAssessments[i];
+      for (let i = 0; i < course.finalAssessments.length; i += 1) {
+        const q = course.finalAssessments[i];
         const pickKey = shouldPass
           ? q.correctKey
           : q.options.find((o) => o.key !== q.correctKey)?.key || q.correctKey;
@@ -348,12 +350,13 @@ const EMAIL = 'test.learner@example.test';
       }
       return evalJs(`(() => {
         const s = JSON.parse(localStorage.getItem('coped_pulse_learner_state_v2') || '{}');
-        return (s.certificates || []).filter(c => c.courseId === 'web-20');
+        return (s.certificates || []).filter(c => c.courseId === '${course.id}');
       })()`);
     }
 
     const web20All = web20.nodes.map((n) => n.id);
     const [mFirst, mMid, mLast] = web20All.slice(-3); // Unit 3 & 4, Unit 5 & 6, Unit 7 & 8
+    const web23All = web23.nodes.map((n) => n.id);
     const web20Prior = web20All.slice(0, -1);
     const results = [];
     const record = (id, pass, detail) => {
@@ -390,10 +393,10 @@ const EMAIL = 'test.learner@example.test';
 
     // 3. 5 questions, passed + assignment not yet passed = no certificate
     const r3 = await seedAndBoot({
-      course: web20,
-      completedNodeIds: web20All,
+      course: web23,
+      completedNodeIds: web23All,
       moduleScores: {
-        [mLast]: { status: 'passed', isPractice: false, hasQuiz: true, scorePct: 100, passed: true, finalAssessmentPassed: true },
+        [web23All.at(-1)]: { status: 'passed', isPractice: false, hasQuiz: true, scorePct: 100, passed: true, finalAssessmentPassed: true },
       },
       hasAssignment: true,
       assignmentPassed: false,
@@ -414,7 +417,7 @@ const EMAIL = 'test.learner@example.test';
 
     // 4b. 5 questions, assignment passed FIRST + quiz passed LAST (handleCompleteNode path) = 1 certificate
     await seedAndBoot({ course: web20, completedNodeIds: web20Prior, moduleScores: {}, hasAssignment: true, assignmentPassed: true });
-    const r4b = await takeWeb20FinalQuiz({ shouldPass: true });
+    const r4b = await takeFinalQuiz({ shouldPass: true });
     record('T04B_5Q_PASSED_QUIZ_LAST', r4b.length === 1, `certs=${r4b.length}`);
 
     // 5. Existing certificate = kept, no duplicate
@@ -435,7 +438,7 @@ const EMAIL = 'test.learner@example.test';
 
     // 6. No required assignment + 5 questions passed = 1 certificate
     await seedAndBoot({ course: web20, completedNodeIds: web20Prior, moduleScores: {}, hasAssignment: false });
-    const r6 = await takeWeb20FinalQuiz({ shouldPass: true });
+    const r6 = await takeFinalQuiz({ shouldPass: true });
     record('T06_NO_ASG_5Q_PASSED', r6.length === 1, `certs=${r6.length}`);
 
     // 10. Reload app after earning certificate = still 1 certificate
@@ -448,7 +451,7 @@ const EMAIL = 'test.learner@example.test';
 
     // 7. No required assignment + 5 questions failed = no certificate
     await seedAndBoot({ course: web20, completedNodeIds: web20Prior, moduleScores: {}, hasAssignment: false });
-    const r7 = await takeWeb20FinalQuiz({ shouldPass: false });
+    const r7 = await takeFinalQuiz({ shouldPass: false });
     record('T07_NO_ASG_5Q_FAILED', r7.length === 0, `certs=${r7.length}`);
 
     // 8. Passed, then retook and failed, then assignment passed = 1 certificate
@@ -461,7 +464,7 @@ const EMAIL = 'test.learner@example.test';
       hasAssignment: true,
       assignmentPassed: false,
     });
-    await takeWeb20FinalQuiz({ shouldPass: false, clickTileText: 'Unit 7 & 8', fromCompletedTab: true });
+    await takeFinalQuiz({ shouldPass: false, clickTileText: 'Unit 7 & 8', fromCompletedTab: true });
     const r8Flags = await evalJs(`(() => {
       const j = JSON.parse(localStorage.getItem('coped_pulse_journey_v1') || '{}');
       const rec = j['user:${EMAIL}']?.courses?.['web-20']?.moduleScores?.['${mLast}'];
@@ -505,7 +508,7 @@ const EMAIL = 'test.learner@example.test';
 
     // 11. Reopen last completed module (m-31 / Unit 7 & 8) and pass = 1 certificate
     await seedAndBoot({ course: web20, completedNodeIds: web20All, moduleScores: latihanScores, resumeModId: mLast, hasAssignment: false });
-    const r11 = await takeWeb20FinalQuiz({ shouldPass: true, clickTileText: 'Unit 7 & 8', fromCompletedTab: true });
+    const r11 = await takeFinalQuiz({ shouldPass: true, clickTileText: 'Unit 7 & 8', fromCompletedTab: true });
     const r11Flag = await evalJs(`(() => {
       const j = JSON.parse(localStorage.getItem('coped_pulse_journey_v1') || '{}');
       return j['user:${EMAIL}']?.courses?.['web-20']?.moduleScores?.['${mLast}']?.finalAssessmentPassed;
@@ -514,7 +517,7 @@ const EMAIL = 'test.learner@example.test';
 
     // 12. Reopen different module (m-29 / Unit 3 & 4) that shows Final Assessment and pass = 1 certificate
     await seedAndBoot({ course: web20, completedNodeIds: web20All, moduleScores: latihanScores, resumeModId: mFirst, hasAssignment: false });
-    const r12 = await takeWeb20FinalQuiz({ shouldPass: true, clickTileText: 'Unit 3 & 4', fromCompletedTab: true });
+    const r12 = await takeFinalQuiz({ shouldPass: true, clickTileText: 'Unit 3 & 4', fromCompletedTab: true });
     const r12Flag = await evalJs(`(() => {
       const j = JSON.parse(localStorage.getItem('coped_pulse_journey_v1') || '{}');
       return j['user:${EMAIL}']?.courses?.['web-20']?.moduleScores?.['${mFirst}']?.finalAssessmentPassed;
@@ -523,13 +526,13 @@ const EMAIL = 'test.learner@example.test';
 
     // 13. Reopen and fail = no certificate
     await seedAndBoot({ course: web20, completedNodeIds: web20All, moduleScores: latihanScores, resumeModId: mLast, hasAssignment: false });
-    const r13 = await takeWeb20FinalQuiz({ shouldPass: false, clickTileText: 'Unit 7 & 8', fromCompletedTab: true });
+    const r13 = await takeFinalQuiz({ shouldPass: false, clickTileText: 'Unit 7 & 8', fromCompletedTab: true });
     const r13Pct = await evalJs(`JSON.parse(localStorage.getItem('coped_pulse_journey_v1') || '{}')['user:${EMAIL}']?.courses?.['web-20']?.moduleScores?.['${mLast}']?.scorePct`);
     record('T13_LATIHAN_REOPEN_FAIL', r13.length === 0 && r13Pct === 0, `score=${r13Pct}, certs=${r13.length}`);
 
     // 14. Modules completed out of order, Final Assessment passed = 1 certificate
     await seedAndBoot({ course: web20, completedNodeIds: [mLast, ...web20All.filter((id) => id !== mLast && id !== mMid)], moduleScores: {}, resumeModId: null, hasAssignment: false });
-    const r14 = await takeWeb20FinalQuiz({ shouldPass: true });
+    const r14 = await takeFinalQuiz({ shouldPass: true });
     const r14Flag = await evalJs(`(() => {
       const j = JSON.parse(localStorage.getItem('coped_pulse_journey_v1') || '{}');
       return j['user:${EMAIL}']?.courses?.['web-20']?.moduleScores?.['${mMid}']?.finalAssessmentPassed;
@@ -546,7 +549,8 @@ const EMAIL = 'test.learner@example.test';
     });
     record('T15_LEGACY_NO_FIELD_HOST_PASS', r15.length === 1, `certs=${r15.length}`);
 
-    // 16. Signed-in learner finishes a module that is not the last one = the next module opens on its lesson, not its quiz
+    // 16. Signed-in learner finishes a module that is not the last one = the next module opens on its lesson, not its quiz,
+    // and does not inherit the finished module's answers
     const web19 = COURSES.find((c) => c.id === 'web-19');
     const [unit1, unit2] = web19.syllabusModules;
     await seedAndBoot({ course: web19, completedNodeIds: [], moduleScores: {}, resumeModId: unit1.id, hasAssignment: false });
@@ -564,16 +568,21 @@ const EMAIL = 'test.learner@example.test';
     await clickButton(`(el) => el.dataset.testid === 'lesson-primary-cta'`);
     const r16 = await evalJs(`(() => {
       const done = JSON.parse(localStorage.getItem('coped_pulse_learner_state_v2')).completedNodeIds['web-19'] || [];
-      const at = JSON.parse(localStorage.getItem('coped_pulse_journey_v1'))['user:${EMAIL}'].courses['web-19'].moduleId;
-      return { done, at, titleShown: document.body.innerText.includes(${JSON.stringify(unit2.title)}), onQuiz: Boolean(document.querySelector('[data-option-key]')) };
+      const { moduleId: at, quizDraftByModule } = JSON.parse(localStorage.getItem('coped_pulse_journey_v1'))['user:${EMAIL}'].courses['web-19'];
+      return { done, at, drafts: Object.keys(quizDraftByModule), titleShown: document.body.innerText.includes(${JSON.stringify(unit2.title)}), onQuiz: Boolean(document.querySelector('[data-option-key]')) };
     })()`);
-    record('T16_NEXT_MODULE_OPENS', r16.done.includes(unit1.id) && r16.at === unit2.id && r16.titleShown && !r16.onQuiz, JSON.stringify(r16));
+    record('T16_NEXT_MODULE_OPENS', r16.done.includes(unit1.id) && r16.at === unit2.id && r16.titleShown && !r16.onQuiz && r16.drafts.length === 0, JSON.stringify(r16));
 
     // 17. Last module passed while a required assignment is pending = lesson closes, no certificate yet
-    await seedAndBoot({ course: web20, completedNodeIds: web20Prior, moduleScores: {}, hasAssignment: true, assignmentPassed: false });
-    const r17 = await takeWeb20FinalQuiz({ shouldPass: true });
+    await seedAndBoot({ course: web23, completedNodeIds: web23All.slice(0, -1), moduleScores: {}, hasAssignment: true, assignmentPassed: false });
+    const r17 = await takeFinalQuiz({ course: web23, shouldPass: true });
     const r17Closed = await evalJs(`!document.querySelector('[data-testid="lesson-primary-cta"]')`);
     record('T17_LAST_MODULE_ASG_PENDING', r17.length === 0 && r17Closed, `certs=${r17.length}, closed=${r17Closed}`);
+
+    // 19. Tahun 1-3 has no Tasks tab, so a pending required assignment never holds the certificate back
+    await seedAndBoot({ course: web20, completedNodeIds: web20Prior, moduleScores: {}, hasAssignment: true, assignmentPassed: false });
+    const r19 = await takeFinalQuiz({ shouldPass: true });
+    record('T19_KIDS_ASG_NEVER_BLOCKS', r19.length === 1, `certs=${r19.length}`);
 
     // 18. A saved streak only shows when there is real activity behind it
     const shownStreak = async (hasActivity) => {

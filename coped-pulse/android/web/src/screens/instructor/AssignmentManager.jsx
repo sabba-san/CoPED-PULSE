@@ -11,6 +11,7 @@ import {
   Trash,
 } from '@phosphor-icons/react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { getCourseLevel } from '../../config/learningConfig';
 import { BackButton, formatForumStamp } from '../../components/ForumThreadView';
 import {
   attemptNumber,
@@ -211,7 +212,9 @@ function AssignmentForm({ course, assignment, onDone, onCancel }) {
 
       {[
         { key: 'allowLate', label: t('assign.fieldAllowLate'), hint: t('assign.allowLateHint') },
-        { key: 'requiredForCompletion', label: t('assign.fieldRequired'), hint: t('assign.requiredHint') },
+        ...(getCourseLevel(course) !== 'kids'
+          ? [{ key: 'requiredForCompletion', label: t('assign.fieldRequired'), hint: t('assign.requiredHint') }]
+          : []),
         { key: 'visible', label: t('forum.fieldVisible'), hint: t('assign.visibleHint') },
       ].map((row) => (
         <div key={row.key} className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--bg-subtle)]">

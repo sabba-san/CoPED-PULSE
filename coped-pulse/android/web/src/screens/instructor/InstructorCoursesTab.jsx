@@ -91,6 +91,10 @@ export function InstructorCoursesTab({
   const openEditor = (courseId, view = 'details') => setEditor({ open: true, courseId, view });
 
   const handleTogglePublished = (course, next) => {
+    if (next && !course.syllabusModules?.length) {
+      onNotify?.(t('instructor.errPublishEmpty'));
+      return;
+    }
     setCoursePublished(course.id, next);
     onNotify?.(next ? t('instructor.toastPublished') : t('instructor.toastUnpublished'));
   };

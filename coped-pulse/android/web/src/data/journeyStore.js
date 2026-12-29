@@ -230,11 +230,20 @@ export function saveQuizDraft(email, courseId, moduleId, draft) {
   emit();
 }
 
-export function clearGuestJourney() {
-  if (!journeyMap.guest) return;
-  const next = { ...journeyMap };
-  delete next.guest;
-  journeyMap = next;
+/** True once a guest has opened a lesson, or finished a module, in this course. */
+export function hasGuestProgress(courseId) {
+  const { courses, completedModules } = getOwnerJourney(null);
+  return Boolean(courses?.[courseId] || completedModules?.[courseId]);
+}
+
+/** "Start over": forgets one course for the guest. Accounts and the guest's other courses are not touched. */
+export function resetGuestCourse(courseId) {
+  const { guest } = journeyMap;
+  if (!guest) return;
+  const { [courseId]: _modules, ...completedModules } = guest.completedModules || {};
+  const { [courseId]: _course, ...courses } = guest.courses || {};
+  const lastActiveCourseId = guest.lastActiveCourseId === courseId ? null : guest.lastActiveCourseId;
+  journeyMap = { ...journeyMap, guest: { ...guest, lastActiveCourseId, completedModules, courses } };
   writeStorage(JOURNEY_KEY, journeyMap);
   emit();
 }

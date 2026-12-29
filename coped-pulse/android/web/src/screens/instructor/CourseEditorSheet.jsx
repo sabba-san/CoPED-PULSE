@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Article, BookOpenText, PencilSimple, Plus, Stack, Trash, VideoCamera } from '@phosphor-icons/react';
 import { BottomSheet } from '../../components/BottomSheet';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { trialModuleCount } from '../../config/learningConfig';
 import {
   COURSE_CATEGORIES,
   CUSTOM_CATEGORY,
@@ -63,6 +64,8 @@ function ModuleManager({ course, onAddModule, onEditModule, onDeleteModule, onAd
           <p className="text-[12px] text-[var(--text-secondary)]">{t('instructor.noModulesDesc')}</p>
         </div>
       ) : (
+        <>
+        <p className="text-[12px] text-[var(--text-secondary)]">{t('trial.instructorNote', { count: trialModuleCount(course) })}</p>
         <ol className="space-y-2" aria-label={t('instructor.modulesHeading')} data-testid="module-list">
           {modules.map((mod, idx) => (
             <li key={mod.id} data-module-id={mod.id} className="p-3 rounded-xl bg-[var(--bg-subtle)] space-y-2">
@@ -144,6 +147,7 @@ function ModuleManager({ course, onAddModule, onEditModule, onDeleteModule, onAd
             </li>
           ))}
         </ol>
+        </>
       )}
 
       <button
@@ -185,6 +189,9 @@ export function CourseEditorSheet({
   useForumVersion();
   useAssignmentVersion();
   const modules = course?.syllabusModules || [];
+  // Deleting a chapter inside the trial moves the first locked one into it.
+  const trialCount = trialModuleCount(course);
+  const freedModule = pendingDelete && modules.indexOf(pendingDelete) < trialCount ? modules[trialCount] : null;
   const editingModule = moduleForm.moduleId ? modules.find((m) => m.id === moduleForm.moduleId) || null : null;
   const editingPage = pageForm.pageId
     ? getReadingPages(modules.find((m) => m.id === pageForm.moduleId)).find((p) => p.id === pageForm.pageId) || null
@@ -224,6 +231,9 @@ export function CourseEditorSheet({
     }
     const feeNum = Number(form.fee);
     if (form.fee === '' || Number.isNaN(feeNum) || feeNum < 0) next.fee = t('instructor.errFee');
+    if (form.published && !modules.length && !(isEdit && course.published !== false)) {
+      next.published = t('instructor.errPublishEmpty');
+    }
     setErrors(next);
     if (Object.keys(next).length) return;
     if (isEdit) {
@@ -369,6 +379,7 @@ export function CourseEditorSheet({
                 label={t('instructor.fieldPublished')}
               />
             </div>
+            <FieldError message={errors.published} />
 
             <div className="flex gap-2 pt-1">
               <button
@@ -416,7 +427,12 @@ export function CourseEditorSheet({
     <ConfirmDialog
       open={Boolean(pendingDelete)}
       title={t('instructor.deleteModuleTitle')}
-      message={t('instructor.deleteModuleMsg', { title: pendingDelete?.title || '' })}
+      message={[
+        t('instructor.deleteModuleMsg', { title: pendingDelete?.title || '' }),
+        freedModule && t('trial.deleteNote', { title: freedModule.title }),
+      ]
+        .filter(Boolean)
+        .join(' ')}
       confirmLabel={t('common.delete')}
       onClose={() => setPendingDelete(null)}
       onConfirm={() => {
