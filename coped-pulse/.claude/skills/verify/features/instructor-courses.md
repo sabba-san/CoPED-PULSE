@@ -9,7 +9,8 @@ The Courses tab lists the instructor's own courses. Edit opens the course editor
 - `quiz-min-hint`: `[data-testid="quiz-min-hint"]` shows while a quiz has 1 to 4 questions and the course has no final assessment, because such a course can never give a certificate.
 - `publish-empty`: a course without modules cannot be published, from the list switch or from the editor.
 - `required-assignment`: Tahun 1-3 learners have no Tasks tab, so the "Required for certificate" switch is hidden there and an old required assignment does not block the certificate.
-- `trial-note`: the Modules view says how many modules are free to try (no note for `web-25` while its lessons are unapproved). Deleting one of those says which module becomes free next.
+- `course-settings`: Details has "Free modules" (`#course-free-modules`, 0 = no free trial) and a "Mod Ceria" switch (`#course-mod-ceria`). Until the instructor changes them they show the starting value: 3 free modules and Mod Ceria on for school, 2 and off for the others. Saved as `freeModules` and `modCeria` on the course in `coped_pulse_courses_v3`. Proven on 2026-12-30 in `.verify-evidence/20261230-191019/` (b1-*).
+- `trial-note`: the Modules view says how many modules are free to try. Deleting one of those says which module becomes free next.
 
 ## Driving it with drive.mjs
 

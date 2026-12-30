@@ -23,11 +23,12 @@ import { hasGuestProgress, resetGuestCourse } from '../data/journeyStore';
 import { readReplies } from '../data/instructorData';
 import { formatShortDate } from './instructor/instructorUi';
 import { getPlanarTokens } from '../components/PlanarCourseCard';
-import { canOpenModule, getCourseLevel, isComingSoon, passMarkFor, trialModuleCount } from '../config/learningConfig';
+import { canOpenModule, getCourseLevel, isComingSoon, isModCeria, passMarkFor, trialModuleCount } from '../config/learningConfig';
 import { PATHWAY_ROLES, localizeRole } from '../data/curriculum';
 import { useI18n } from '../i18n/I18nContext';
 import { getCourseRatingStats } from './tabs/DiscoverTab';
 import { KidsConceptCourseHome } from '../components/KidsMascotBanner';
+import { ModCeriaBadge } from '../components/ModCeriaBadge';
 
 
 export function CourseIntroductionScreen({
@@ -253,7 +254,7 @@ export function CourseIntroductionScreen({
   return (
     <div
       className={`fixed inset-0 z-40 max-w-[430px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col overflow-hidden ${
-        isKidsCourse ? 'theme-kids' : ''
+        isModCeria(course) ? 'mod-ceria' : ''
       }`}
     >
       {/* Minimal Contextual Top Bar */}
@@ -323,6 +324,7 @@ export function CourseIntroductionScreen({
               >
                 {course.topic || course.badgeCode}
               </span>
+              <ModCeriaBadge course={course} />
               {isEnrolled && (
                 <span className="px-2.5 py-0.5 rounded-full bg-[var(--success-tint)] text-[var(--success-text)] text-[11px] font-display font-semibold">
                   {t('common.enrolled')}

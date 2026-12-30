@@ -125,12 +125,6 @@
   --mqf-icon-color: #003087;
 }
 
-/* School Mode — inherits 100% of the user's chosen theme color; adds rounder corners and animated Pulse & Owie motion */
-.theme-kids {
-  --radius-xl: 1.125rem;
-  --radius-2xl: 1.5rem;
-}
-
 .kids-card {
   border: 1px solid var(--border-hairline);
   border-radius: 1.5rem;
@@ -583,39 +577,22 @@ a,
 .theme-dark.theme-jungle { --accent-tint: #052e16; --accent-tint-border: #166534; --accent-text: #86efac; --streak-bg: #052e16; --streak-border: #166534; --streak-text: #86efac; }
 .theme-dark.theme-sunset { --accent-tint: #431407; --accent-tint-border: #9a3412; --accent-text: #fdba74; --streak-bg: #431407; --streak-border: #9a3412; --streak-text: #fdba74; }
 
-/* Playful mode: rounder cards (Tailwind v4 rounded-* reads these vars), bouncier presses, emoji, confetti. */
-.playful-only {
-  display: none;
-}
-
-.theme-playful {
+/* Mod Ceria, set by the instructor: rounder cards (Tailwind v4 rounded-* reads these vars), bouncier presses. */
+.mod-ceria {
   --radius-lg: 0.875rem;
   --radius-xl: 1.125rem;
   --radius-2xl: 1.5rem;
 }
 
-.theme-playful .playful-only {
-  display: inline;
-}
-
-.theme-playful .pressable {
+.mod-ceria .pressable {
   transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
     background-color 150ms ease,
     border-color 150ms ease,
     opacity 150ms ease;
 }
 
-.theme-playful .pressable:active {
+.mod-ceria .pressable:active {
   transform: scale(0.95);
-}
-
-.confetti {
-  display: none;
-}
-
-.theme-playful .confetti,
-.theme-kids .confetti {
-  display: block;
 }
 
 .confetti span {
@@ -655,12 +632,11 @@ a,
   .animate-owie-tassel {
     animation: none;
   }
-  .theme-playful .confetti,
-  .theme-kids .confetti {
+  .confetti {
     display: none;
   }
   .pressable,
-  .theme-playful .pressable,
+  .mod-ceria .pressable,
   .topic-check {
     transition: none;
   }

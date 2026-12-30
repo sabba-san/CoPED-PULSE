@@ -20,7 +20,7 @@ const stored = JSON.parse(readFileSync(new URL('../src/data/webCourses.json', im
 const courses = Array.isArray(stored) ? stored : Object.values(stored);
 const capm = courses.find((course) => course.id === 'web-16');
 const item = (id) => Object.values(CAPM_LABS).flatMap(getLabItems).find((entry) => entry.id === id);
-const stageKeys = (course, module) => getStagesForCourse(course, 'en', null, module).map((stage) => stage.key);
+const stageKeys = (course, module) => getStagesForCourse(course, 'en', module).map((stage) => stage.key);
 
 test('every CAPM module has its own lab, and none is the profit calculator', () => {
   const labs = capm.syllabusModules.map((module) => {

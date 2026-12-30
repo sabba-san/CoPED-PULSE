@@ -10,9 +10,10 @@ import {
   Star,
   Trophy,
 } from '@phosphor-icons/react';
-import { canOpenModule, getCourseLevel } from '../config/learningConfig';
+import { canOpenModule, getCourseLevel, isModCeria } from '../config/learningConfig';
 import { localizeLength } from '../i18n/I18nContext';
 import { useSpeechHelper } from '../utils/speech';
+import { ModCeriaBadge } from './ModCeriaBadge';
 import { PulseOwieAvatar } from './PulseOwieAvatar';
 
 const KSSR_COURSE_IDS = new Set(['web-19', 'web-20', 'web-21']);
@@ -344,7 +345,7 @@ export function KidsConceptCourseHome({
       className="flex flex-col gap-4"
     >
       {/* 1. Top Animated Pulse & Owie Banner + Speech Bubble */}
-      <section data-testid="kids-mission-card" className="kids-card">
+      {isModCeria(course) && <section data-testid="kids-mission-card" className="kids-card">
         <div
           role="button"
           tabIndex={0}
@@ -384,14 +385,17 @@ export function KidsConceptCourseHome({
             </button>
           )}
         </div>
-      </section>
+      </section>}
 
       {/* 2. Course Title & Subtitle */}
       <div className="space-y-1 px-0.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent-text)] text-[12px] font-display font-semibold">
-            {course.badgeCode || course.level}
-          </span>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent-text)] text-[12px] font-display font-semibold">
+              {course.badgeCode || course.level}
+            </span>
+            <ModCeriaBadge course={course} />
+          </div>
           <span className="text-[12px] font-display font-semibold text-[var(--text-secondary)] tabular-nums">
             {completedCount}/{totalChapters} {lang === 'ms' ? 'topik' : 'topics'}
           </span>
@@ -616,7 +620,7 @@ export function KidsDialogueStage({ course, module, lang = 'en' }) {
       },
       {
         speaker: 'Owie',
-        text: shortDesc || 'Watch the video or read the notes below, then try the lab and quiz.',
+        text: shortDesc || 'Watch the video or read the notes below, then try the activity and quiz.',
       },
       {
         speaker: 'Pulse & Owie',
@@ -723,6 +727,7 @@ export function KidsDialogueStage({ course, module, lang = 'en' }) {
  */
 export function KidsQuizHelperBar({
   mood = 'quiz',
+  mascot = true,
   lang = 'en',
   conceptHint = '',
   hintRevealed = false,
@@ -754,8 +759,8 @@ export function KidsQuizHelperBar({
     mood === 'correct'
       ? isLatihan
         ? lang === 'ms'
-          ? 'Latihan selesai! Pulse & Owie bangga dengan usaha kamu.'
-          : 'Practice complete! Pulse & Owie are proud of your effort.'
+          ? `Latihan selesai! ${mascot ? 'Pulse & Owie bangga dengan usaha kamu.' : 'Syabas atas usaha kamu.'}`
+          : `Practice complete! ${mascot ? 'Pulse & Owie are proud of your effort.' : 'Well done for trying.'}`
         : extraStar
         ? lang === 'ms'
           ? '100% cubaan pertama! Kamu dapat Bintang Tambahan!'
@@ -774,8 +779,8 @@ export function KidsQuizHelperBar({
         ? '1 jawapan salah telah dibuang. Pilih jawapan terbaik!'
         : '1 wrong answer removed. Pick your best choice!'
       : lang === 'ms'
-      ? 'Perlukan bantuan? Pulse & Owie sedia membantu.'
-      : 'Need a hand? Pulse & Owie are here to help.';
+      ? `Perlukan bantuan?${mascot ? ' Pulse & Owie sedia membantu.' : ''}`
+      : `Need a hand?${mascot ? ' Pulse & Owie are here to help.' : ''}`;
 
   const handleTapAvatar = () => {
     setTapPulse(true);
@@ -798,7 +803,7 @@ export function KidsQuizHelperBar({
           }}
           className="flex items-center gap-3 cursor-pointer select-none"
         >
-          <PulseOwieAvatar mood={avatarMood} size="sm" />
+          {mascot && <PulseOwieAvatar mood={avatarMood} size="sm" />}
           <p
             data-testid="kids-quiz-helper-msg"
             className="text-[12.5px] leading-snug text-[var(--text-primary)] flex-1"

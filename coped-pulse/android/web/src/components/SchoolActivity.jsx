@@ -419,7 +419,7 @@ function Readout({ children }) {
 const WIDGETS = { blocks: Blocks, fraction: Fraction, money: Money, clock: Clock, choices: Choices, sequence: Sequence, adjust: Adjust };
 
 /** Runs one module's activities in order. Mount with key={module.id} so progress resets per module. */
-export function SchoolActivity({ problems, onSolved, kids = false }) {
+export function SchoolActivity({ problems, onSolved, kids = false, modCeria = false }) {
   const { t } = useI18n();
   const [index, setIndex] = useState(0);
   const [value, setValue] = useState(() => initActivity(problems[0]));
@@ -447,7 +447,7 @@ export function SchoolActivity({ problems, onSolved, kids = false }) {
 
   return (
     <article data-testid="school-activity" data-kind={problem.kind} className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
-      {kids && status === 'correct' && <Confetti key={index} />}
+      {kids && modCeria && status === 'correct' && <Confetti key={index} />}
       <div className="flex items-center justify-between gap-2">
         <p className="text-[12.5px] font-semibold tabular-nums text-[var(--accent-text)]">
           {t('activity.count', { n: index + 1, total: problems.length })}
@@ -460,7 +460,7 @@ export function SchoolActivity({ problems, onSolved, kids = false }) {
           </p>
         )}
       </div>
-      {kids ? (
+      {kids && modCeria ? (
         <div className="flex items-end gap-2">
           <PulseMascot key={status} mood={status === 'correct' ? 'celebrate' : status === 'wrong' ? 'encourage' : 'idle'} className="w-16 h-[74px]" />
           <div className="flex-1 min-w-0 rounded-2xl rounded-bl-sm bg-[var(--accent-tint)] px-3.5 py-3">{prompt}</div>

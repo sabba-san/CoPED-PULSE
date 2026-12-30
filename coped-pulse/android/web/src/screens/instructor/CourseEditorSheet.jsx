@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Article, BookOpenText, PencilSimple, Plus, Stack, Trash, VideoCamera } from '@phosphor-icons/react';
 import { BottomSheet } from '../../components/BottomSheet';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { trialModuleCount } from '../../config/learningConfig';
+import { freeModuleSetting, isModCeria, trialModuleCount } from '../../config/learningConfig';
 import {
   COURSE_CATEGORIES,
   CUSTOM_CATEGORY,
@@ -48,6 +48,9 @@ function formFromCourse(course) {
     fee: String(course.billingType === 'free' ? 0 : Number(course.price || 0)),
     description: course.shortDesc || '',
     published: course.published !== false,
+    // Undefined until the instructor chooses, so the starting value can still follow the category.
+    modCeria: course.modCeria,
+    freeModules: course.freeModules,
   };
 }
 
@@ -65,9 +68,7 @@ function ModuleManager({ course, onAddModule, onEditModule, onDeleteModule, onAd
         </div>
       ) : (
         <>
-        {trialModuleCount(course) > 0 && (
-          <p className="text-[12px] text-[var(--text-secondary)]">{t('trial.instructorNote', { count: trialModuleCount(course) })}</p>
-        )}
+        <p className="text-[12px] text-[var(--text-secondary)]">{t('trial.instructorNote', { count: trialModuleCount(course) })}</p>
         <ol className="space-y-2" aria-label={t('instructor.modulesHeading')} data-testid="module-list">
           {modules.map((mod, idx) => (
             <li key={mod.id} data-module-id={mod.id} className="p-3 rounded-xl bg-[var(--bg-subtle)] space-y-2">
@@ -221,6 +222,8 @@ export function CourseEditorSheet({
   }, [open, course?.id, initialView]);
 
   const update = (patch) => setForm((prev) => ({ ...prev, ...patch }));
+  // The course as it would be saved now, to show the starting values of settings nobody has chosen yet.
+  const draft = { ...course, title: form.title, audience: form.categoryId === 'school' ? 'school' : 'career', modCeria: form.modCeria, freeModules: form.freeModules };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -233,6 +236,7 @@ export function CourseEditorSheet({
     }
     const feeNum = Number(form.fee);
     if (form.fee === '' || Number.isNaN(feeNum) || feeNum < 0) next.fee = t('instructor.errFee');
+    if (form.freeModules === '') next.freeModules = t('instructor.errFreeModules');
     if (form.published && !modules.length && !(isEdit && course.published !== false)) {
       next.published = t('instructor.errPublishEmpty');
     }
@@ -329,6 +333,23 @@ export function CourseEditorSheet({
               <p className="self-end pb-2.5 text-[11.5px] leading-snug text-[var(--text-muted)]">{t('instructor.feeHint')}</p>
             </div>
 
+            <div className="grid grid-cols-[7.5rem_1fr] gap-3">
+              <div>
+                <label htmlFor="course-free-modules" className={labelCls}>{t('instructor.fieldFreeModules')}</label>
+                <input
+                  id="course-free-modules"
+                  inputMode="numeric"
+                  maxLength={2}
+                  className={inputCls}
+                  value={freeModuleSetting(draft)}
+                  onChange={(e) => update({ freeModules: e.target.value.replace(/[^\d]/g, '') })}
+                  aria-describedby="course-free-modules-hint"
+                />
+                <FieldError message={errors.freeModules} />
+              </div>
+              <p id="course-free-modules-hint" className="self-end pb-1 text-[11.5px] leading-snug text-[var(--text-muted)]">{t('instructor.freeModulesHint')}</p>
+            </div>
+
             <fieldset>
               <legend className={labelCls}>{t('instructor.fieldMode')}</legend>
               <div className="flex gap-2" role="radiogroup">
@@ -365,6 +386,21 @@ export function CourseEditorSheet({
                 placeholder={t('instructor.fieldDescriptionPh')}
               />
               <FieldError message={errors.description} />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--bg-subtle)]">
+              <div className="min-w-0">
+                <label htmlFor="course-mod-ceria" className="font-display text-[13.5px] font-semibold text-[var(--text-primary)]">
+                  {t('instructor.fieldModCeria')}
+                </label>
+                <p className="text-[11.5px] text-[var(--text-muted)]">{t('instructor.modCeriaHint')}</p>
+              </div>
+              <ToggleSwitch
+                id="course-mod-ceria"
+                checked={isModCeria(draft)}
+                onChange={(modCeria) => update({ modCeria })}
+                label={t('instructor.fieldModCeria')}
+              />
             </div>
 
             <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--bg-subtle)]">

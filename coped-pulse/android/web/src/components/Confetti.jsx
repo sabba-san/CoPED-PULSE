@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 
 const COLORS = ['#f43f5e', '#f59e0b', '#22c55e', '#0ea5e9', '#a855f7', '#facc15'];
 
-/** One-shot confetti burst. Hidden by CSS unless .theme-playful is on and motion is allowed. */
+/** One-shot confetti burst for Mod Ceria courses. CSS hides it when the device asks for less motion. */
 export function Confetti() {
   const [visible, setVisible] = useState(true);
   const pieces = useMemo(

@@ -331,6 +331,8 @@ function courseFieldsFromForm(form) {
       audience: category.audience,
       price,
       billingType: price > 0 ? 'subscription' : 'free',
+      modCeria: form.modCeria,
+      freeModules: form.freeModules === undefined ? undefined : Math.max(0, Math.round(Number(form.freeModules) || 0)),
     },
   };
 }

@@ -12,7 +12,7 @@ import {
 import { useI18n } from '../../i18n/I18nContext';
 import { SCREEN_PADDING_STYLE } from './instructorUi';
 
-function StatCard({ value, label, sub, emoji, accent = false, testId, onClick }) {
+function StatCard({ value, label, sub, accent = false, testId, onClick }) {
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag
@@ -27,7 +27,6 @@ function StatCard({ value, label, sub, emoji, accent = false, testId, onClick })
           accent ? 'text-[var(--accent-text)]' : 'text-[var(--text-primary)]'
         }`}
       >
-        {emoji && <span className="playful-only mr-1.5" aria-hidden="true">{emoji}</span>}
         {value}
       </span>
       <span className="text-[12.5px] font-medium text-[var(--text-secondary)] truncate">{label}</span>
@@ -82,7 +81,6 @@ export function InstructorDashboardTab({
         <section aria-label={t('instructor.kpiAria')} className="grid grid-cols-2 gap-3">
           <StatCard
             testId="kpi-published"
-            emoji="📚"
             value={stats.published}
             label={t('instructor.kpiPublished')}
             accent
@@ -90,7 +88,6 @@ export function InstructorDashboardTab({
           />
           <StatCard
             testId="kpi-learners"
-            emoji="👥"
             value={stats.uniqueLearners}
             label={t('instructor.kpiLearners')}
             sub={
@@ -102,12 +99,11 @@ export function InstructorDashboardTab({
           />
           <StatCard
             testId="kpi-rating"
-            emoji="⭐"
             value={stats.ratingCount ? stats.avgRating.toFixed(1) : '–'}
             label={t('instructor.kpiRating')}
             sub={t(stats.ratingCount === 1 ? 'instructor.kpiRatingSingle' : 'instructor.kpiRatingCount', { count: stats.ratingCount })}
           />
-          <StatCard testId="kpi-completion" emoji="🎯" value={`${stats.completionRate}%`} label={t('instructor.kpiCompletion')} />
+          <StatCard testId="kpi-completion" value={`${stats.completionRate}%`} label={t('instructor.kpiCompletion')} />
         </section>
 
         {/* Needs attention */}

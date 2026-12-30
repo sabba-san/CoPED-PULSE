@@ -231,7 +231,7 @@ export function VideoLectureCard({ url, title, duration, onNext }) {
         ) : (
           <div
             ref={playerFrameRef}
-            className="relative aspect-video w-full rounded-xl overflow-hidden bg-black border border-[var(--border-hairline)]"
+            className="relative aspect-video w-full rounded-[0.75rem] overflow-hidden bg-black border border-[var(--border-hairline)]"
           >
             {!isLoaded && (
               <div className="absolute inset-0 z-10 bg-[#0F172A] flex flex-col items-center justify-center gap-2 text-white/90">

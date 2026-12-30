@@ -29,8 +29,6 @@ export function SettingsModal({
   onChangeAppearance,
   colorTheme = 'uum',
   onChangeColorTheme,
-  playful = false,
-  onChangePlayful,
   onReplayTutorial,
   onClearEnrollments,
   onSignOut,
@@ -572,33 +570,6 @@ export function SettingsModal({
                 })}
               </div>
             </div>
-
-            <button
-              type="button"
-              role="switch"
-              aria-checked={playful}
-              onClick={() => onChangePlayful?.(!playful)}
-              className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-[var(--bg-subtle)]/50 transition-colors"
-            >
-              <div className="min-w-0">
-                <span className="block font-display text-[14px] font-semibold text-[var(--text-primary)]">
-                  {t('settings.playful')}
-                </span>
-                <span className="block text-[12px] text-[var(--text-secondary)]">{t('settings.playfulDesc')}</span>
-              </div>
-              <span
-                aria-hidden="true"
-                className={`relative w-11 h-6 rounded-full shrink-0 transition-colors ${
-                  playful ? 'bg-[var(--accent-primary)]' : 'bg-[var(--border-strong)]'
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                    playful ? 'translate-x-5' : ''
-                  }`}
-                />
-              </span>
-            </button>
           </div>
         </section>
 

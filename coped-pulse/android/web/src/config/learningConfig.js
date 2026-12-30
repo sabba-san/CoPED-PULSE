@@ -25,11 +25,17 @@ export function coursePriceLabel(course, t) {
   return course.billingType !== 'free' && Number(course.price || 0) > 0 ? `RM ${course.price}` : t('common.free');
 }
 
-/** Chapters anyone can open before enrolling: 3 in school courses, 2 in the others, none while lessons are unapproved. */
+/** Free modules the instructor chose, or 3 in school courses and 2 in the others if they never chose. */
+export const freeModuleSetting = (course) => course?.freeModules ?? (isSchoolCourse(course) ? 3 : 2);
+
+/** Modules anyone can open before enrolling. None while the lessons are unapproved. */
 export function trialModuleCount(course) {
   if (UNAPPROVED_COURSE_IDS.has(course?.id)) return 0;
-  return Math.min(isSchoolCourse(course) ? 3 : 2, course?.syllabusModules?.length || 0);
+  return Math.min(freeModuleSetting(course), course?.syllabusModules?.length || 0);
 }
+
+/** Mod Ceria, the fun look: the instructor's choice, or on in school courses if they never chose. */
+export const isModCeria = (course) => course?.modCeria ?? isSchoolCourse(course);
 
 export function canOpenModule(course, index, hasFullAccess) {
   return hasFullAccess || index < trialModuleCount(course);
@@ -77,11 +83,11 @@ export function getSchoolCatalogGroup(course) {
   return 'teen';
 }
 
-/** Lab simulators an instructor can choose for a module. 'none' means the module has no Lab stage. */
+/** Lab simulators an instructor can choose for a module. 'none' means the module has no Activity step. */
 export const LAB_KINDS = ['python', 'balance', 'quadratic', 'bits', 'data', 'none'];
 
 /**
- * The lab a module shows: 'school', 'capm', a simulator from LAB_KINDS, or null for no Lab stage.
+ * The lab a module shows: 'school', 'capm', a simulator from LAB_KINDS, or null for no Activity step.
  * There is no default simulator, so a learner never sees a lab from another subject.
  */
 export function getLabForModule(course, module) {
@@ -92,32 +98,24 @@ export function getLabForModule(course, module) {
   return kind !== 'none' && LAB_KINDS.includes(kind) ? kind : null;
 }
 
-/**
- * Stage definitions by course level:
- * - kids (Tahun 1-3): Learn -> Play -> Quiz (3 stages; Notes & Paper-Scan hidden)
- * - teen & professional: Concept -> Lab -> Notes -> Quiz (4 stages)
- * A module without a lab has no Lab stage.
- */
-export function getStagesForCourse(course, lang = 'en', t = null, module = null) {
-  const hasLab = getLabForModule(course, module) !== null;
-  return getAllStages(course, lang, t).filter((stage) => stage.id !== 'lab' || hasLab);
-}
+const STAGE_LABELS = {
+  en: { video: 'Video', guide: 'Guide', activity: 'Activity', notes: 'Notes', quiz: 'Quiz' },
+  ms: { video: 'Video', guide: 'Panduan', activity: 'Aktiviti', notes: 'Nota', quiz: 'Kuiz' },
+};
 
-function getAllStages(course, lang, t) {
-  const level = getCourseLevel(course);
-  if (level === 'kids') {
-    return [
-      { key: 0, id: 'concept', label: lang === 'ms' ? 'Belajar' : 'Learn' },
-      { key: 1, id: 'lab', label: lang === 'ms' ? 'Main' : 'Play' },
-      { key: 3, id: 'quiz', label: lang === 'ms' ? 'Uji' : 'Quiz' },
-    ];
-  }
+/**
+ * The steps of a module, named like the website: Video (or Guide) -> Activity -> Notes -> Quiz.
+ * Tahun 1-3 has no Notes step, and a module without a lab has no Activity step.
+ */
+export function getStagesForCourse(course, lang = 'en', module = null) {
+  const labels = STAGE_LABELS[lang] || STAGE_LABELS.en;
+  const hasVideo = Boolean(module?.videoUrl || module?.lessons?.some((lesson) => lesson.contentType === 'video'));
   return [
-    { key: 0, id: 'concept', label: t ? t('lesson.stageConcept') : lang === 'ms' ? 'Konsep' : 'Concept' },
-    { key: 1, id: 'lab', label: t ? t('lesson.stageLab') : lang === 'ms' ? 'Makmal' : 'Lab' },
-    { key: 2, id: 'notes', label: t ? t('lesson.stageNotes') : lang === 'ms' ? 'Nota' : 'Notes' },
-    { key: 3, id: 'quiz', label: t ? t('lesson.stageQuiz') : lang === 'ms' ? 'Kuiz' : 'Quiz' },
-  ];
+    { key: 0, id: 'concept', label: hasVideo ? labels.video : labels.guide },
+    getLabForModule(course, module) !== null && { key: 1, id: 'lab', label: labels.activity },
+    getCourseLevel(course) !== 'kids' && { key: 2, id: 'notes', label: labels.notes },
+    { key: 3, id: 'quiz', label: labels.quiz },
+  ].filter(Boolean);
 }
 
 /**

@@ -22,6 +22,7 @@ import {
   filterOutSeededCerts,
   getStagesForCourse,
   isComingSoon,
+  isModCeria,
   isSchoolCourse,
 } from './config/learningConfig';
 import { mergeGuestCapmLabs } from './data/capmLabStore';
@@ -82,7 +83,6 @@ const ACTIVITY_SEEN_KEY = 'coped_pulse_ins_activity_seen_v1';
 const FTUE_STORAGE_KEY = 'coped_pulse_guide_v2_done';
 const THEME_STORAGE_KEY = 'coped_pulse_appearance_v2';
 const COLOR_THEME_STORAGE_KEY = 'coped_pulse_color_theme_v1';
-const PLAYFUL_STORAGE_KEY = 'coped_pulse_playful_v1';
 const PROFILE_STORAGE_KEY = 'coped_pulse_profile_v2';
 const SESSION_STORAGE_KEY = 'coped_pulse_session_v2';
 const ACCOUNTS_STORAGE_KEY = 'coped_pulse_accounts_v2';
@@ -227,14 +227,6 @@ function AppShell() {
       return 'uum';
     }
   });
-  const [playful, setPlayful] = useState(() => {
-    try {
-      return localStorage.getItem(PLAYFUL_STORAGE_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
-
   const [confettiBurst, setConfettiBurst] = useState(0);
   // { courseId, title } of a just-issued certificate; drives the congrats sheet.
   const [certCelebration, setCertCelebration] = useState(null);
@@ -243,11 +235,10 @@ function AppShell() {
   useEffect(() => {
     try {
       localStorage.setItem(COLOR_THEME_STORAGE_KEY, colorTheme);
-      localStorage.setItem(PLAYFUL_STORAGE_KEY, String(playful));
     } catch {
       // ignore
     }
-  }, [colorTheme, playful]);
+  }, [colorTheme]);
 
   const [systemDark, setSystemDark] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -1357,7 +1348,7 @@ function AppShell() {
         certificates: [...toAdd.map(buildCourseCertificate), ...prevCerts],
       };
     });
-    setConfettiBurst((n) => n + 1);
+    if (newlyEarned.some(isModCeria)) setConfettiBurst((n) => n + 1);
     setCertCelebration({
       courseId: newlyEarned[0].id,
       title: newlyEarned[0].title,
@@ -1379,8 +1370,6 @@ function AppShell() {
       return;
     }
 
-    setConfettiBurst((n) => n + 1);
-
     const prevNodes = learnerState.completedNodeIds[courseId] || [];
     const nextNodes = Array.from(new Set([...prevNodes, nodeId]));
     const courseJourney = getCourseJourney(user?.email, course.id);
@@ -1393,6 +1382,7 @@ function AppShell() {
       requiredAssignmentPassed: requiredStatus.passed,
       existingCertificates: learnerState.certificates || [],
     });
+    if (shouldIssueCert && isModCeria(course)) setConfettiBurst((n) => n + 1);
 
     const allCompleted = course.nodes.every((n) => nextNodes.includes(n.id));
     const alreadyHasCert = (learnerState.certificates || []).some(
@@ -1612,7 +1602,7 @@ function AppShell() {
         (saved?.moduleId && course.syllabusModules?.find((m) => m.id === saved.moduleId)) ||
         course.syllabusModules?.find((m) => !doneNodes.includes(m.id)) ||
         course.syllabusModules?.[0];
-      const stages = getStagesForCourse(course, lang, t, mod);
+      const stages = getStagesForCourse(course, lang, mod);
       const stageObj = stages.find((s) => s.key === (saved?.stage ?? 0)) || stages[0];
       const modPct = computeModuleProgressPct({
         completedStageKeys: saved?.completedStagesByModule?.[mod?.id] || [],
@@ -1658,9 +1648,7 @@ function AppShell() {
     <div
       className={`${
         isDarkTheme ? 'theme-dark' : ''
-      } ${colorTheme !== 'uum' ? `theme-${colorTheme}` : ''} ${
-        playful ? 'theme-playful' : ''
-      } w-full h-[100dvh] bg-[var(--bg-canvas)] text-[var(--text-primary)] flex justify-center overflow-hidden`}
+      } ${colorTheme !== 'uum' ? `theme-${colorTheme}` : ''} w-full h-[100dvh] bg-[var(--bg-canvas)] text-[var(--text-primary)] flex justify-center overflow-hidden`}
     >
       {confettiBurst > 0 && <Confetti key={confettiBurst} />}
       <OfflineBanner />
@@ -2091,8 +2079,6 @@ function AppShell() {
                   onChangeAppearance={setAppearance}
                   colorTheme={colorTheme}
                   onChangeColorTheme={setColorTheme}
-                  playful={playful}
-                  onChangePlayful={setPlayful}
                   onReplayTutorial={() => {
                     try {
                       localStorage.removeItem(FTUE_STORAGE_KEY);

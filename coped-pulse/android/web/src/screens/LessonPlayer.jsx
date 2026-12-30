@@ -48,6 +48,7 @@ import {
   MIN_SCORED_QUESTIONS,
   canOpenModule,
   isComingSoon,
+  isModCeria,
   trialModuleCount,
   getCourseLevel,
   getLabForModule,
@@ -227,7 +228,7 @@ export function LessonPlayer({
   const courseLevel = getCourseLevel(course);
   const isKidsOnly = courseLevel === 'kids';
   const isSchool = courseLevel === 'kids' || courseLevel === 'teen';
-  const stageTabs = useMemo(() => getStagesForCourse(course, lang, t, activeModule), [course, lang, t, activeModule]);
+  const stageTabs = useMemo(() => getStagesForCourse(course, lang, activeModule), [course, lang, activeModule]);
   const validStageKeys = useMemo(() => stageTabs.map((st) => st.key), [stageTabs]);
 
   const [worksheetMode, setWorksheetMode] = useState('idle');
@@ -257,7 +258,7 @@ export function LessonPlayer({
     const rawStage = initialStage ?? node?.stage ?? 0;
     // Stages depend on the module, so check the module being opened. Depending on the current module's
     // stages here would send the learner back whenever they move to a module with other stages.
-    const openedKeys = getStagesForCourse(course, 'en', null, modules[initialModuleIndex]).map((st) => st.key);
+    const openedKeys = getStagesForCourse(course, 'en', modules[initialModuleIndex]).map((st) => st.key);
     setStage(openedKeys.includes(rawStage) ? rawStage : openedKeys[0]);
     setSection(isKidsOnly ? 'lesson' : initialSection || 'lesson');
     setShowTranscript(false);
@@ -670,9 +671,7 @@ export function LessonPlayer({
       : hasNextLesson
       ? t('lesson.nextLesson')
       : nextStageObj
-      ? isKidsOnly
-        ? `${lang === 'ms' ? 'Ke' : 'Go to'} ${nextStageObj.label}`
-        : t({ lab: 'lesson.toLab', notes: 'lesson.toNotes', quiz: 'lesson.toQuiz' }[nextStageObj.id])
+      ? `${lang === 'ms' ? 'Ke' : 'Go to'} ${nextStageObj.label}`
       : finalAssessmentLocked || activeQuizzes.length === 0
       ? mustEnrollNext
         ? t('trial.enrollToContinue')
@@ -897,12 +896,15 @@ export function LessonPlayer({
   );
 
   const isKidsCourse = isSchoolFunCourse(course);
+  const modCeria = isModCeria(course);
+  // Pulse & Owie only talk about maths, so they stay out of other courses.
+  const mascot = modCeria && isKidsCourse;
   const view = isLocked ? 'locked' : section;
 
   return (
     <div
       className={`fixed inset-0 z-40 max-w-[430px] mx-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col overflow-hidden ${
-        isKidsCourse ? 'theme-kids' : ''
+        modCeria ? 'mod-ceria' : ''
       }`}
     >
       {/* Contextual Top Bar */}
@@ -977,12 +979,12 @@ export function LessonPlayer({
             </h3>
             <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
               {trialModuleCount(course) > 0
-                ? t('trial.lockedBody', { count: trialModuleCount(course) })
-                : t('detail.comingSoonNote')}
+                ? t('trial.lockedBody', { count: trialModuleCount(course), total: modules.length })
+                : comingSoon && t('detail.comingSoonNote')}
               {!comingSoon &&
                 ` ${t(hasPaid ? 'trial.rejoin' : isCommercial ? 'trial.enrollPaid' : 'trial.enrollFree', { price: course.price, total: modules.length })}`}
             </p>
-            {!comingSoon && <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">{t('trial.kept')}</p>}
+            {!comingSoon && trialModuleCount(course) > 0 && <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">{t('trial.kept')}</p>}
           </section>
         )}
 
@@ -1107,7 +1109,7 @@ export function LessonPlayer({
                 type="button"
                 aria-selected={active}
                 onClick={() => updateStage(tab.key)}
-                className={`py-2 rounded-lg text-[12.5px] font-display text-center transition-colors ${
+                className={`py-2 rounded-lg text-[12.5px] leading-tight font-display text-center text-balance transition-colors ${
                   active
                     ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
                     : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
@@ -1123,7 +1125,7 @@ export function LessonPlayer({
         {/* STAGE 0: CONCEPT (REAL WEB LESSONS, VIDEO, ARTICLES, TRANSCRIPTS) */}
         {view === 'lesson' && stage === 0 && (
           <section className="flex flex-col gap-4 animate-card-rise">
-            {isKidsCourse && (!isKidsOnly || (lessonIndex === 0 && shownCard === 0)) && (
+            {mascot && (!isKidsOnly || (lessonIndex === 0 && shownCard === 0)) && (
               <KidsDialogueStage course={course} module={activeModule} lang={lang} />
             )}
             {/* Sub-lesson switcher if module has multiple lessons */}
@@ -1240,6 +1242,7 @@ export function LessonPlayer({
                 key={`${activeModule.id}-${lang}`}
                 problems={schoolActivities}
                 kids={isKidsOnly}
+                modCeria={modCeria}
                 onSolved={() => setSolvedActivityModuleId(activeModule.id)}
               />
             )}
@@ -1922,6 +1925,7 @@ print("Total =", total)`}
                 {isKidsCourse && (
                   <KidsQuizHelperBar
                     mood={kidsMascotMood}
+                    mascot={mascot}
                     lang={lang}
                     conceptHint={currentQuiz.conceptHint || ''}
                     hintRevealed={hintRevealedForCurrent}
@@ -2270,11 +2274,11 @@ print("Total =", total)`}
       )}
 
       {/* Compact Animated Pulse & Owie Buddy on Lab & Notes in School Mode */}
-      {isKidsCourse && view === 'lesson' && ((stage === 1 && !isKidsOnly) || stage === 2) && (
+      {mascot && view === 'lesson' && ((stage === 1 && !isKidsOnly) || stage === 2) && (
         <KidsMiniBuddy course={course} mood={kidsMascotMood} lang={lang} />
       )}
 
-      {isKidsCourse && stage === 3 && quizSubmitted && isQuizPassed && isScoredQuiz && <Confetti />}
+      {modCeria && stage === 3 && quizSubmitted && isQuizPassed && (isScoredQuiz || scorePct === 100) && <Confetti />}
 
       <SpotlightTutorial active={ftueActive && !isLocked} kids={isKidsOnly} onNext={onFtueNext} onSkip={onFtueSkip} />
     </div>

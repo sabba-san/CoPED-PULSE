@@ -23,9 +23,13 @@ A simulated payment step shown for priced **Courses** (such as CAPM) during the 
 _Avoid_: Live payment, billing integration
 
 **School Mode**:
-The playful visual theme and interactive learning layer activated automatically for KSSR and KSSM Math **Courses**, while professional **Courses** and general app screens keep standard executive styling.
+The interactive learning layer of KSSR and KSSM Math **Courses** (picture cards, activities, topic tiles). It always comes with the **Course**; the fun look on top of it is **Mod Ceria**.
 _Avoid_: Kids mode, child theme (when referring to both primary and secondary school **Courses**)
 
+**Mod Ceria**:
+The fun look of a **Course** (badge, rounder cards, confetti). The instructor switches it on or off for each **Course** and every learner in it gets it automatically. It starts on for school **Courses** and off for the others.
+_Avoid_: Playful mode, fun mode, learner setting
+
 **Learning Companion**:
-Pulse & Owie — the interactive duo inside **School Mode** that introduces **Lessons**, offers quiz hints, reads aloud, and celebrates **Module** milestones.
+Pulse & Owie — the interactive duo in school **Courses** with **Mod Ceria** on that introduces **Lessons**, offers quiz hints, reads aloud, and celebrates **Module** milestones.
 _Avoid_: Mascot banner, static bot
