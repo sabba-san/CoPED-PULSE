@@ -315,6 +315,7 @@ export default function Edit({
             course.course_mode ||
             (course.title?.includes('KSSR') || course.academic_year?.includes('KSSR') ? 'school' : 'certification'),
         mod_ceria: course.mod_ceria ?? null,
+        free_modules: course.free_modules ?? null,
         academic_year: course.academic_year || '2026 / 2027',
         category_logo: course.category_logo || 'general',
         billing_type: course.billing_type || 'free',
@@ -338,6 +339,11 @@ export default function Edit({
         e.preventDefault();
         put(route('staff.courses.update', course), {
             preserveScroll: true,
+            // Open the tab with the problem, so a failed save is never silent.
+            onError: (failed) =>
+                setSettingsTab(
+                    failed.cert_title || failed.cert_url ? 'cert' : failed.billing_type || failed.price || failed.free_modules ? 'pricing' : 'identity'
+                ),
         });
     };
 
@@ -906,7 +912,7 @@ export default function Edit({
 
                     {/* TAB 2: COURSE SETTINGS */}
                     {courseTab === 'settings' && (
-                        <form onSubmit={submitCourse} className="flex flex-col gap-6">
+                        <form onSubmit={submitCourse} noValidate className="flex flex-col gap-6">
                             {/* Settings Sub-Tabs */}
                             <div className="flex flex-wrap gap-1 border-b border-[#D1D5DB]">
                                 {[
@@ -1385,6 +1391,9 @@ export default function Edit({
                                                 className="block w-full px-4 py-2.5 bg-white border-2 border-[#E5E7EB] rounded-md text-sm text-[#111827] font-bold focus:border-[#10B981] focus:outline-none"
                                             />
                                         </div>
+                                        {errors.price && (
+                                            <p className="text-red-600 text-sm font-medium">{errors.price}</p>
+                                        )}
                                         <div className="text-xs text-gray-600 flex items-center gap-2">
                                             <span className="text-[#10B981] font-bold">✓ Catalog Display:</span>
                                             <span>
@@ -1392,6 +1401,31 @@ export default function Edit({
                                             </span>
                                         </div>
                                     </div>
+                                )}
+                            </div>
+
+                            {/* Free modules sit in the Enrollment & Access tab, under the price. */}
+                            <div className={`bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-2 ${settingsTab === 'pricing' ? '' : 'hidden'}`}>
+                                <label htmlFor="free_modules" className="block text-sm font-bold text-[#111827]">
+                                    Free modules (learners can open the first N modules without paying)
+                                </label>
+                                <input
+                                    id="free_modules"
+                                    name="free_modules"
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    step="1"
+                                    value={data.free_modules ?? (data.course_mode === 'school' ? 3 : 2)}
+                                    onChange={(e) => setData('free_modules', e.target.value)}
+                                    aria-describedby="free_modules_help"
+                                    className="block w-28 px-4 py-2.5 bg-white border-2 border-[#E5E7EB] rounded-md text-sm text-[#111827] font-bold focus:border-[#10B981] focus:outline-none"
+                                />
+                                <p id="free_modules_help" className="text-xs text-gray-600">
+                                    This course has {modules.length} {modules.length === 1 ? 'module' : 'modules'}. Set 0 for no free preview. Progress is saved only after a learner enrolls.
+                                </p>
+                                {errors.free_modules && (
+                                    <p className="text-red-600 text-sm font-medium">{errors.free_modules}</p>
                                 )}
                             </div>
 
@@ -1451,6 +1485,9 @@ export default function Edit({
                                             placeholder="https://www.pmi.org/certifications/certified-associate-capm"
                                             className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none transition-colors"
                                         />
+                                        {errors.cert_url && (
+                                            <p className="mt-2 text-red-600 text-sm font-medium">{errors.cert_url}</p>
+                                        )}
                                     </div>
                                 </div>
                             </div>

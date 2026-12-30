@@ -187,10 +187,12 @@ class CourseController extends Controller
             'billing_type' => ['nullable', 'string', 'in:free,one_time,subscription'],
             'price' => ['nullable', 'numeric', 'min:0'],
             'cert_title' => ['nullable', 'string', 'max:255'],
-            'cert_url' => ['nullable', 'url', 'max:500'],
+            // School courses link to a textbook on this site, such as /books/tahun-1.pdf.
+            'cert_url' => ['nullable', Str::startsWith($request->input('cert_url'), '/') ? 'string' : 'url', 'max:500'],
             'bundle_title' => ['nullable', 'string', 'max:255'],
             'bundle_url' => ['nullable', 'url', 'max:500'],
             'mod_ceria' => ['nullable', 'boolean'],
+            'free_modules' => ['nullable', 'integer', 'min:0', 'max:100'],
             'instructor_id' => ['nullable', 'exists:users,id'],
         ]);
 

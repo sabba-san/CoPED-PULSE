@@ -12,11 +12,12 @@ import {
     BookOpenIcon,
     CircleCheckIcon,
     GraduationCapIcon,
+    LockIcon,
     XMarkIcon,
 } from '@/Components/flat/icons';
 import { isModCeria } from '@/Utils/courseGroups';
 
-export default function Introduction({ course, isEnrolled, hasPaid = false, hasLeft = false, ratingSummary, reviews = [], myRating = null }) {
+export default function Introduction({ course, isEnrolled, hasPaid = false, hasLeft = false, freeModules = 0, ratingSummary, reviews = [], myRating = null }) {
     const [showConfirmation, setShowConfirmation] = useState(false);
     const [activeSection, setActiveSection] = useState('about');
     const reviewForm = useForm({
@@ -26,6 +27,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
     const price = Number(course.price || 0);
     const isCommercial = course.billing_type !== 'free' && price > 0;
     const mustPay = isCommercial && !hasPaid;
+    const canTry = !isEnrolled && freeModules > 0;
     const courseRatingSummary = ratingSummary || { count: 0, average: null, distribution: {} };
     const sections = [
         { id: 'about', label: 'About' },
@@ -275,6 +277,16 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                             </p>
                                                         )}
                                                     </div>
+                                                    {canTry && (index < freeModules ? (
+                                                        <span className="shrink-0 rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800">
+                                                            FREE
+                                                        </span>
+                                                    ) : (
+                                                        <span className="shrink-0 text-[#64748B]">
+                                                            <LockIcon className="h-4 w-4" />
+                                                            <span className="sr-only">Opens after you enroll</span>
+                                                        </span>
+                                                    ))}
                                                 </li>
                                             ))}
                                         </ol>
@@ -478,14 +490,24 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                 <ArrowRightIcon className="w-4 h-4" />
                             </Link>
                         ) : (
-                            <button
-                                type="button"
-                                onClick={handleEnroll}
-                                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 bg-[#111827] hover:bg-gray-800 text-white font-bold text-sm rounded transition-colors"
-                            >
-                                {!mustPay && (hasPaid || hasLeft) ? 'Rejoin Course' : 'Enroll in Course'}
-                                <ArrowRightIcon className="w-4 h-4" />
-                            </button>
+                            <div className="flex flex-col gap-3 sm:flex-row">
+                                {canTry && (
+                                    <Link
+                                        href={route('learner.course.trial', course.id)}
+                                        className="inline-flex items-center justify-center min-h-[48px] px-6 border-2 border-[#111827] bg-white hover:bg-[#F3F4F6] text-[#111827] font-bold text-sm rounded transition-colors"
+                                    >
+                                        Try {freeModules} of {course.modules_count} modules free
+                                    </Link>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={handleEnroll}
+                                    className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 bg-[#111827] hover:bg-gray-800 text-white font-bold text-sm rounded transition-colors"
+                                >
+                                    {!mustPay && (hasPaid || hasLeft) ? 'Rejoin Course' : 'Enroll in Course'}
+                                    <ArrowRightIcon className="w-4 h-4" />
+                                </button>
+                            </div>
                         )}
                     </footer>
                 </article>

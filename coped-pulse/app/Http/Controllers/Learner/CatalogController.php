@@ -70,6 +70,7 @@ class CatalogController extends Controller
             'isEnrolled' => $request->user()->enrollments()
                 ->where('course_id', $course->id)
                 ->exists(),
+            'freeModules' => $course->freeModuleCount(),
             'hasPaid' => $request->user()->hasPaidFor($course),
             'hasLeft' => $request->user()->enrollments()->onlyTrashed()->where('course_id', $course->id)->exists(),
             'ratingSummary' => [

@@ -12,6 +12,7 @@ use App\Models\ModuleCompletion;
 use App\Models\ModuleFeedback;
 use App\Models\Note;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -52,6 +53,48 @@ class CourseLearnController extends Controller
                 ->with('course')
                 ->latest('completed_at')
                 ->get(),
+        ]);
+    }
+
+    /**
+     * Free modules for a learner who has not enrolled. Nothing is saved, and only the free
+     * modules leave the server: locked ones are sent as titles, and the final is never sent.
+     */
+    public function trial(Request $request, Course $course): Response|RedirectResponse
+    {
+        abort_if($course->status !== 'published', 404);
+
+        if ($request->user()->enrollments()->where('course_id', $course->id)->exists()) {
+            return redirect()->route('learner.course.learn', $course);
+        }
+
+        $freeCount = $course->freeModuleCount();
+
+        if ($freeCount === 0) {
+            return redirect()->route('learner.catalog.show', $course)
+                ->with('error', 'This course has no free modules. Enroll to start learning.');
+        }
+
+        $this->loadVisibleCurriculum($course);
+        $course->load('instructor:id,name');
+
+        $freeModules = $course->modules->take($freeCount)->values();
+        $lockedModules = $course->modules->skip($freeCount);
+
+        $course->setRelation('modules', $freeModules);
+        $course->setRelation('assessments', $course->assessments->whereIn('module_id', $freeModules->modelKeys())->values());
+        $this->revealMiniQuizAnswers($course);
+
+        // A list of what may be sent, so a new course column (like the textbook link) stays private by default.
+        $course->setVisible([
+            'id', 'title', 'description', 'course_mode', 'academic_year', 'category_logo', 'cover_image_url', 'cover_zoom',
+            'cover_x', 'cover_y', 'is_test_version', 'mod_ceria', 'instructor', 'modules', 'assessments',
+        ]);
+
+        return Inertia::render('design_v1/Learner/Course/Learn', [
+            'course' => $course,
+            'preview' => true,
+            'trial' => ['lockedModules' => $lockedModules->pluck('title')->values()],
         ]);
     }
 

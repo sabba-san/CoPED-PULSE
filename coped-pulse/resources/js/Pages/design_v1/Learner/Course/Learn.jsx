@@ -196,13 +196,14 @@ export default function Learn({
     completedEnrollments = [],
     preview = false,
     previewModuleId = null,
+    trial = null,
 }) {
     const modules = course.modules || [];
     const allAssessments = course.assessments || [];
     const assessments = allAssessments.filter((q) => !q.module_id);
     const { auth, flash } = usePage().props;
     // Instructor preview shown inside a modal iframe: only the learning stage, no page chrome.
-    const embedParam = preview && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('embed') : null;
+    const embedParam = preview && !trial && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('embed') : null;
     const embed = embedParam === '1';
     const coursePreview = embedParam === 'course';
     const [ask, confirmDialog] = useConfirmDialog();
@@ -263,6 +264,8 @@ export default function Learn({
 
     // Read ?tab=... from URL query on load
     useEffect(() => {
+        // Previews and free trials only have the course tab: the others need an enrolment.
+        if (preview) return;
         const params = new URLSearchParams(window.location.search);
         const tabParam = params.get('tab');
         if (tabParam === 'progress') {
@@ -904,6 +907,8 @@ export default function Learn({
         ? 'Continue to Next Subtopic →'
         : nextModule
         ? 'Continue to Next Chapter →'
+        : trial
+        ? 'Enroll to continue →'
         : 'Proceed to Final Assessment →';
     const nextStepLabel = (key) => (stepAfter(key) ? `Next: ${stepName(stepAfter(key))} →` : continueLabel);
 
@@ -1095,6 +1100,8 @@ export default function Learn({
             selectSubtopic(activeModule.id, nextLesson);
         } else if (nextModule) {
             goToModule(nextModule.id);
+        } else if (trial) {
+            router.visit(route('learner.catalog.show', course.id));
         } else if (!preview) {
             proceedToFinalAssessment();
         }
@@ -1514,7 +1521,7 @@ export default function Learn({
             )}
 
             <div className={`${modCeria ? 'mod-ceria ' : ''}${embed || coursePreview ? 'space-y-4 fixed inset-0 z-[100] bg-white overflow-auto p-4' : 'space-y-4'}`}>
-                {!embed && !coursePreview && <CourseBackLink />}
+                {!embed && !coursePreview && (trial ? <CourseBackLink href={route('learner.catalog.show', course.id)} label="Back to course page" /> : <CourseBackLink />)}
 
                 {/* Compact Khan-Academy Style Top Header Bar */}
                 <div className={`${embed || coursePreview ? 'hidden ' : ''}py-2.5 px-4 sm:px-5 bg-white border border-[#E2E8F0] rounded-xl space-y-3 w-full min-w-0 overflow-hidden`}>
@@ -1591,6 +1598,19 @@ export default function Learn({
                         </div>
 
                         {/* Right Column: Progress + Assessment / Certificate CTA */}
+                        {trial ? (
+                            <div className="flex flex-wrap items-center gap-3 shrink-0">
+                                <div>
+                                    <p className="text-sm font-extrabold text-[#111827]">
+                                        Free modules: {modules.length} of {modules.length + trial.lockedModules.length}
+                                    </p>
+                                    <p className="text-xs font-semibold text-[#64748B]">Progress is saved after you enroll.</p>
+                                </div>
+                                <Link href={route('learner.catalog.show', course.id)} className={BTN_PRIMARY}>
+                                    Enroll to continue
+                                </Link>
+                            </div>
+                        ) : (
                         <div className="flex items-center gap-3 sm:gap-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 py-2.5 shrink-0">
                             <div className="flex items-center gap-2">
                                 <div
@@ -1626,6 +1646,7 @@ export default function Learn({
                                 </Link>
                             )}
                         </div>
+                        )}
                     </div>
 
                     {/* Celebration Banner */}
@@ -1664,7 +1685,7 @@ export default function Learn({
                                 <div id="course-curriculum-content" className="ml-4 border-l-2 border-[#E2E8F0] pl-2 py-1 space-y-2">
                                     <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[#E2E8F0]">
                                         <h3 className="min-w-0 flex-1 truncate font-display font-extrabold text-xs text-[#0F172A] uppercase tracking-wider">
-                                            Curriculum ({modules.length} {isKssrCourse ? 'Bab' : 'Modules'})
+                                            Curriculum ({modules.length + (trial?.lockedModules.length ?? 0)} {isKssrCourse ? 'Bab' : 'Modules'})
                                         </h3>
                                     </div>
 
@@ -1843,6 +1864,16 @@ export default function Learn({
                                                     </div>
                                                 );
                                             })}
+                                            {trial?.lockedModules.map((title, index) => (
+                                                <div
+                                                    key={index}
+                                                    className="flex w-full items-center gap-2 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-2 text-xs font-semibold text-[#64748B]"
+                                                >
+                                                    <LockIcon className="h-3.5 w-3.5 shrink-0" />
+                                                    <span className="min-w-0 flex-1 truncate" title={title}>{title}</span>
+                                                    <span className="sr-only">Locked. Enroll to open.</span>
+                                                </div>
+                                            ))}
                                         </div>
                                     )}
 
@@ -1985,6 +2016,11 @@ export default function Learn({
 )}
                                             </div>
                                             {activeLessons.length > 0 && renderSubtopicPills()}
+                                            {trial ? (
+                                                <p className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center text-sm font-semibold text-[#64748B]">
+                                                    Enroll to read and join this discussion.
+                                                </p>
+                                            ) : (
                                             <ForumPanel
                                                 courseId={course.id}
                                                 coverImage={course.cover_image_url}
@@ -1996,6 +2032,7 @@ export default function Learn({
                                                 description={forumView.description}
                                                 title={isKssrCourse ? 'Forum Perbincangan' : 'Discussion Forum'}
                                             />
+                                            )}
                                         </div>
                                     ) : (
                                     <div
@@ -2257,6 +2294,7 @@ export default function Learn({
                                                                     </span>
                                                                 )}
                                                             </div>
+                                                            {!trial && (
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setShowNotesDrawer((v) => !v)}
@@ -2269,6 +2307,7 @@ export default function Learn({
                                                                 <PenLineIcon className="h-4 w-4" />
                                                                 <span>{showNotesDrawer ? 'Hide Quick Notes' : 'Quick Study Notes'}</span>
                                                             </button>
+                                                            )}
                                                         </div>
 
                                                         {/* Collapsible Quick Study Notes Drawer */}

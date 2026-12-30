@@ -120,6 +120,7 @@ Route::middleware('auth')->group(function () {
         Route::post('courses/{course}/rating', [CourseRatingController::class, 'store'])->name('course.ratings.store');
 
         Route::get('courses/{course}/learn', [CourseLearnController::class, 'show'])->name('course.learn');
+        Route::get('courses/{course}/trial', [CourseLearnController::class, 'trial'])->name('course.trial');
 
         Route::get('courses/{course}/certificate', [CertificateController::class, 'show'])->name('course.certificate');
 

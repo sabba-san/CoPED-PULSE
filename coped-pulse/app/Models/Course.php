@@ -34,6 +34,7 @@ class Course extends Model
         'cover_y',
         'is_test_version',
         'mod_ceria',
+        'free_modules',
     ];
 
     protected $casts = [
@@ -41,11 +42,22 @@ class Course extends Model
         'price' => 'decimal:2',
         'is_test_version' => 'boolean',
         'mod_ceria' => 'boolean',
+        'free_modules' => 'integer',
     ];
 
     public function isCommercial(): bool
     {
         return $this->billing_type !== 'free' && (float) $this->price > 0;
+    }
+
+    /**
+     * How many visible modules a learner can open before enrolling. 0 = none.
+     */
+    public function freeModuleCount(): int
+    {
+        $chosen = $this->free_modules ?? ($this->course_mode === 'school' ? 3 : 2);
+
+        return min($chosen, $this->modules()->visible()->count());
     }
 
     public function hasBulkMaterial(): bool

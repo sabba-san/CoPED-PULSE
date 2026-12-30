@@ -314,6 +314,22 @@ class StaffCourseTest extends TestCase
         $this->assertFalse($course->fresh()->mod_ceria);
     }
 
+    public function test_school_course_with_a_textbook_path_can_be_saved(): void
+    {
+        $staff = $this->staff();
+        $course = Course::factory()->published()->forInstructor($staff)->create();
+        $form = ['title' => 'Matematik Tahun 1', 'status' => 'published'];
+
+        $this->actingAs($staff)
+            ->put(route('staff.courses.update', $course), [...$form, 'cert_url' => '/books/BUKU TEKS TAHUN 1.pdf'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('/books/BUKU TEKS TAHUN 1.pdf', $course->fresh()->cert_url);
+
+        $this->actingAs($staff)
+            ->put(route('staff.courses.update', $course), [...$form, 'cert_url' => 'javascript:alert(1)'])
+            ->assertSessionHasErrors('cert_url');
+    }
+
     public function test_course_update_validates_required_fields(): void
     {
         $staff = $this->staff();
