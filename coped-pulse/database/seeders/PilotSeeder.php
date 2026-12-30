@@ -16,16 +16,14 @@ class PilotSeeder extends Seeder
     public function run(): void
     {
         $classes = [
-            'f1' => ['title' => CourseSeeder::KSSM_F1_TITLE, 'label' => 'Tingkatan 1'],
             'f4' => ['title' => CourseSeeder::KSSM_F4_TITLE, 'label' => 'Tingkatan 4'],
-            // Form 4 pupils take Additional Mathematics too, so they are enrolled here as well.
-            'addmath' => ['title' => CourseSeeder::KSSM_ADD_TITLE, 'label' => 'Matematik Tambahan Tingkatan 4', 'also' => ['f4']],
         ];
 
         foreach ($classes as $code => $class) {
             $course = Course::where('title', $class['title'])->first();
             if (! $course) {
                 $this->command?->warn("PilotSeeder: course '{$class['title']}' not found. Run CourseSeeder first.");
+
                 continue;
             }
 
@@ -54,4 +52,3 @@ class PilotSeeder extends Seeder
         );
     }
 }
-

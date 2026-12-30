@@ -21,9 +21,11 @@ class Course extends Model
         'status',
         'course_mode',
         'academic_year',
+        'badge',
         'category_logo',
         'billing_type',
         'price',
+        'free_modules',
         'cert_title',
         'cert_url',
         'bundle_title',
@@ -45,6 +47,33 @@ class Course extends Model
         return $this->billing_type !== 'free' && (float) $this->price > 0;
     }
 
+    public function hasFreePreview(): bool
+    {
+        return $this->isCommercial() && (int) $this->free_modules > 0;
+    }
+
+    /**
+     * Visible module ids that need full access (everything after the free modules).
+     *
+     * @return array<int, int>
+     */
+    public function paywalledModuleIds(): array
+    {
+        if (! $this->hasFreePreview()) {
+            return [];
+        }
+
+        return $this->modules()->visible()->orderBy('order')->orderBy('id')
+            ->pluck('id')->slice((int) $this->free_modules)->values()->all();
+    }
+
+    public function isModulePaywalledFor(?Enrollment $enrollment, Module $module): bool
+    {
+        return $enrollment !== null
+            && ! $enrollment->has_full_access
+            && in_array($module->id, $this->paywalledModuleIds(), true);
+    }
+
     public function hasBulkMaterial(): bool
     {
         return ! empty($this->bundle_url);
@@ -63,6 +92,11 @@ class Course extends Model
     public function modules(): HasMany
     {
         return $this->hasMany(Module::class)->orderBy('order');
+    }
+
+    public function dates(): HasMany
+    {
+        return $this->hasMany(CourseDate::class)->orderBy('due_on')->orderBy('id');
     }
 
     public function enrollments(): HasMany

@@ -59,7 +59,7 @@ class CoursePaymentController extends Controller
     {
         abort_if($course->status !== 'published' || ! $course->isCommercial(), 404);
 
-        if ($request->user()->enrollments()->where('course_id', $course->id)->exists()) {
+        if ($request->user()->enrollments()->where('course_id', $course->id)->where('has_full_access', true)->exists()) {
             return redirect()->route('learner.course.learn', $course);
         }
 
@@ -101,7 +101,9 @@ class CoursePaymentController extends Controller
 
             abort_if($lockedCourse->status !== 'published' || ! $lockedCourse->isCommercial(), 404);
 
-            if ($user->enrollments()->where('course_id', $lockedCourse->id)->exists()) {
+            $existing = $user->enrollments()->where('course_id', $lockedCourse->id)->first();
+
+            if ($existing?->has_full_access) {
                 return null;
             }
 
@@ -115,9 +117,11 @@ class CoursePaymentController extends Controller
                 'confirmed_at' => now(),
             ]);
 
-            $user->enrollments()->create([
-                'course_id' => $lockedCourse->id,
-            ]);
+            if ($existing) {
+                $existing->update(['has_full_access' => true]);
+            } else {
+                $user->enrollments()->create(['course_id' => $lockedCourse->id]);
+            }
 
             return $payment;
         });

@@ -98,6 +98,11 @@ class ProgressController extends Controller
             ->where('course_id', $course->id)
             ->firstOrFail();
 
+        if ($course->isModulePaywalledFor($enrollment, $module)) {
+            return redirect()->route('learner.payment.create', $course)
+                ->with('error', 'Subscribe to continue learning this course.');
+        }
+
         if (! Schema::hasTable('lesson_completions')) {
             return back()->with('error', 'Progress tracking is unavailable right now. Please ask an administrator to run migrations.');
         }

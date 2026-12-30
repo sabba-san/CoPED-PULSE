@@ -88,7 +88,7 @@ class CatalogController extends Controller
     {
         abort_if($course->status !== 'published', 404);
 
-        if ($course->isCommercial()) {
+        if ($course->isCommercial() && ! $course->hasFreePreview()) {
             return redirect()->route('learner.payment.create', $course);
         }
 
@@ -97,6 +97,7 @@ class CatalogController extends Controller
         if (! $alreadyEnrolled) {
             $request->user()->enrollments()->create([
                 'course_id' => $course->id,
+                'has_full_access' => ! $course->hasFreePreview(),
             ]);
         }
 

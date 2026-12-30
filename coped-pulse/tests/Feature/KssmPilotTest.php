@@ -22,9 +22,7 @@ class KssmPilotTest extends TestCase
 
         // [title, bundle PDF, chapter count, enrollments]
         $expected = [
-            'f1' => [CourseSeeder::KSSM_F1_TITLE, '/books/matematik-tingkatan-1.pdf', 13, 5],
             'f4' => [CourseSeeder::KSSM_F4_TITLE, '/books/matematik-tingkatan-4.pdf', 10, 5],
-            'addmath' => [CourseSeeder::KSSM_ADD_TITLE, '/books/matematik-tambahan-tingkatan-4.pdf', 10, 10],
         ];
 
         foreach ($expected as $code => [$title, $bundle, $chapters, $enrolled]) {
@@ -50,7 +48,7 @@ class KssmPilotTest extends TestCase
             $this->assertSame($enrolled, $course->enrollments()->count());
         }
 
-        foreach (['f1', 'f4', 'addmath'] as $code) {
+        foreach (['f4'] as $code) {
             $this->assertSame(5, User::where('email', 'like', "{$code}_murid%@coped.uum.edu.my")->where('role', User::ROLE_LEARNER)->count());
         }
     }

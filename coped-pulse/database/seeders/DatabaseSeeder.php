@@ -128,11 +128,11 @@ class DatabaseSeeder extends Seeder
         );
         $testUser->update(['phone' => $testUser->phone ?? '+60116789012']);
 
-        // Call course and enrollment seeders
+        // Call course seeders
         $this->call([
             CourseSeeder::class,
-            ExampleCourseSeeder::class,
-            EnrollmentSeeder::class,
+            CapmContentSeeder::class,
+            VibeCodingSeeder::class,
             PilotSeeder::class,
         ]);
     }

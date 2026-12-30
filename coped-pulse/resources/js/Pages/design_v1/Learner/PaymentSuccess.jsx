@@ -1,15 +1,17 @@
 import { Head, Link } from '@inertiajs/react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
 import { ArrowRightIcon, CircleCheckIcon } from '@/Components/flat/icons';
+import { useT } from '@/i18n/Preferences';
 
 function formatCurrency(amount) {
     return `RM ${Number(amount).toFixed(2)}`;
 }
 
 export default function PaymentSuccess({ payment }) {
+    const t = useT();
     return (
         <LearnerLayout>
-            <Head title="Sandbox Payment Complete · CoPED PULSE" />
+            <Head title={t('learner.ps.head')} />
 
             <div className="mx-auto flex min-h-[65vh] max-w-2xl flex-col justify-center gap-8 py-8">
                 <header className="space-y-4 text-center">
@@ -17,12 +19,12 @@ export default function PaymentSuccess({ payment }) {
                         <CircleCheckIcon className="h-8 w-8" />
                     </span>
                     <div className="space-y-2">
-                        <p className="text-xs font-bold uppercase tracking-wider text-[#92400E]">Sandbox receipt</p>
+                        <p className="text-xs font-bold uppercase tracking-wider text-[#92400E]">{t('learner.ps.receipt')}</p>
                         <h1 className="font-display text-2xl font-extrabold text-[#0F172A] sm:text-3xl">
-                            Demo enrollment complete
+                            {t('learner.ps.title')}
                         </h1>
                         <p className="mx-auto max-w-lg text-sm leading-relaxed text-[#475569]">
-                            Your course access is ready. This was a simulated payment; no money was charged.
+                            {t('learner.ps.subtitle')}
                         </p>
                     </div>
                 </header>
@@ -38,30 +40,30 @@ export default function PaymentSuccess({ payment }) {
                             </h2>
                             {payment.course.instructor && (
                                 <p className="mt-1 text-sm text-[#475569]">
-                                    {payment.course.instructor} · {payment.course.modulesCount} modules
+                                    {payment.course.instructor} · {t('learner.modulesCount', { count: payment.course.modulesCount })}
                                 </p>
                             )}
                         </div>
                         <span className="shrink-0 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
-                            Active
+                            {t('learner.ps.active')}
                         </span>
                     </div>
 
                     <dl className="space-y-3 border-t border-[#E2E8F0] pt-4 text-sm">
                         <div className="flex items-start justify-between gap-4">
-                            <dt className="text-[#64748B]">Demo reference</dt>
+                            <dt className="text-[#64748B]">{t('learner.ps.reference')}</dt>
                             <dd className="break-all text-right font-mono font-semibold text-[#0F172A]">
                                 {payment.reference}
                             </dd>
                         </div>
                         <div className="flex items-start justify-between gap-4">
-                            <dt className="text-[#64748B]">Payment method</dt>
+                            <dt className="text-[#64748B]">{t('learner.ps.method')}</dt>
                             <dd className="text-right font-semibold text-[#0F172A]">
                                 {payment.method} · {payment.provider}
                             </dd>
                         </div>
                         <div className="flex items-start justify-between gap-4">
-                            <dt className="text-[#64748B]">Simulated total</dt>
+                            <dt className="text-[#64748B]">{t('learner.ps.total')}</dt>
                             <dd className="font-display font-extrabold text-[#0F172A]">
                                 {formatCurrency(payment.amount)}
                             </dd>
@@ -74,14 +76,14 @@ export default function PaymentSuccess({ payment }) {
                         href={route('learner.course.learn', payment.course.id)}
                         className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#1E40AF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2"
                     >
-                        Start Learning Now
+                        {t('learner.ps.start')}
                         <ArrowRightIcon className="h-4 w-4" />
                     </Link>
                     <Link
                         href={route('portal')}
                         className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#EFF6FF] px-5 py-3 text-sm font-bold text-[#1E40AF] transition-colors hover:bg-[#DBEAFE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2"
                     >
-                        View My Courses
+                        {t('learner.ps.viewCourses')}
                     </Link>
                 </div>
             </div>

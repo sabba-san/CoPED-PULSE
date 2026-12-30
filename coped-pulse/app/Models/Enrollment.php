@@ -16,12 +16,14 @@ class Enrollment extends Model
         'progress',
         'enrolled_at',
         'completed_at',
+        'has_full_access',
     ];
 
     protected $casts = [
         'progress' => 'decimal:2',
         'enrolled_at' => 'datetime',
         'completed_at' => 'datetime',
+        'has_full_access' => 'boolean',
     ];
 
     public function user(): BelongsTo

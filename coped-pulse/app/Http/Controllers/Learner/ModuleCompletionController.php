@@ -27,6 +27,11 @@ class ModuleCompletionController extends Controller
             ->where('course_id', $course->id)
             ->firstOrFail();
 
+        if ($course->isModulePaywalledFor($enrollment, $module)) {
+            return redirect()->route('learner.payment.create', $course)
+                ->with('error', 'Subscribe to continue learning this course.');
+        }
+
         $user = auth()->user();
 
         // 1. Sync into module_user pivot table
