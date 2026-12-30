@@ -325,7 +325,7 @@ const EMAIL = 'test.learner@example.test';
       await new Promise((r) => setTimeout(r, 450));
 
       await evalJs(`(() => {
-        Array.from(document.querySelectorAll('button')).find(b => b.textContent.trim() === 'Uji' || b.textContent.trim() === 'Kuiz' || b.textContent.trim() === 'Quiz')?.click();
+        Array.from(document.querySelectorAll('button')).find(b => /^(Uji|(Latihan & )?Kuiz|(Worksheet & )?Quiz)$/.test(b.textContent.trim()))?.click();
       })()`);
       await new Promise((r) => setTimeout(r, 300));
 
