@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
+import Confetti from '@/Components/flat/Confetti';
+import OfficePreview from '@/Components/flat/OfficePreview';
+import { useT } from '@/i18n/Preferences';
 import {
     safeUrl,
     getYouTubeId,
     getVimeoId,
     isVideoFile,
     isPdfFile,
+    getOfficeFileKind,
     formatEmbedUrl,
 } from '@/Utils/mediaUtils';
 
@@ -12,7 +16,7 @@ import {
  * Universal In-App Video & Media Player for CoPED PULSE.
  * Guarantees inline YouTube / Vimeo / MP4 playback inside the website.
  * Emits onEnded() when a video completes for automated progress tracking.
- * Includes an Interactive In-Video Pop-Up Quiz Checkpoint overlay.
+ * Optional instructor-defined quiz checkpoints pause the video at a set time until answered.
  */
 export default function VideoPlayer({
     module,
@@ -20,9 +24,10 @@ export default function VideoPlayer({
     activeTitle = null,
     contentType = null,
     onEnded = null,
-    popupQuiz = null,
+    checkpoints = [],
     isKidTheme = false,
 }) {
+    const t = useT();
     const safe = safeUrl(mediaUrl);
     if (!safe) return null;
 
@@ -30,37 +35,39 @@ export default function VideoPlayer({
     const vimeoId = getVimeoId(safe);
     const isVideo = isVideoFile(safe);
     const isPdf = isPdfFile(safe, contentType);
-    const titleText = activeTitle || module?.title || 'Lesson Unit';
+    const officeKind = getOfficeFileKind(safe);
+    const titleText = activeTitle || module?.title || t('lp.vp.lessonUnit');
     const iframeRef = useRef(null);
     const videoRef = useRef(null);
 
-    // Interactive In-Video Pop-Up Quiz Checkpoint state
-    const [showPopupQuiz, setShowPopupQuiz] = useState(false);
+    // Instructor-defined quiz checkpoints, ordered by the second they appear at.
+    const checkpointList = [...(checkpoints || [])].sort((x, y) => x.time - y.time);
+    const checkpointKey = JSON.stringify(checkpointList);
+    const checkpointListRef = useRef(checkpointList);
+    checkpointListRef.current = checkpointList;
+
+    const [activeIndex, setActiveIndex] = useState(null);
     const [selectedOpt, setSelectedOpt] = useState(null);
-    const [checkpointDone, setCheckpointDone] = useState(false);
+    const [answeredCount, setAnsweredCount] = useState(0);
+    const [confettiBurst, setConfettiBurst] = useState(0);
 
-    const hasAutoTriggeredRef = useRef(false);
-    const checkpointDoneRef = useRef(false);
+    // Checkpoints already shown this session, so seeking back never re-asks one.
+    const shownRef = useRef(new Set());
+    const activeIndexRef = useRef(null);
 
-    const activeCheckpointQuiz = popupQuiz || {
-        question: `Semakan Pantas Video: Apakah fokus utama dalam topik "${titleText}" ini?`,
-        option_a: module?.title || 'Memahami konsep asas dan langkah penyelesaian mengikut topik',
-        option_b: 'Menukar tetapan skrin komputer sahaja',
-        option_c: 'Memadam nota pembelajaran',
-        option_d: 'Melangkau latihan tanpa membaca panduan',
-        correct_option: 'a',
-    };
+    const activeCheckpointQuiz = activeIndex !== null ? checkpointList[activeIndex] : null;
 
     useEffect(() => {
-        setShowPopupQuiz(false);
+        setActiveIndex(null);
         setSelectedOpt(null);
-        setCheckpointDone(false);
-        hasAutoTriggeredRef.current = false;
-        checkpointDoneRef.current = false;
-    }, [safe, module?.id, popupQuiz?.id]);
+        setAnsweredCount(0);
+        shownRef.current = new Set();
+        activeIndexRef.current = null;
+    }, [safe, module?.id, checkpointKey]);
 
     const isAnswerCorrect =
         selectedOpt &&
+        activeCheckpointQuiz &&
         String(selectedOpt).toLowerCase() === String(activeCheckpointQuiz.correct_option || 'a').toLowerCase();
 
     // Helper functions to pause and resume playback across platforms
@@ -108,28 +115,28 @@ export default function VideoPlayer({
         }
     };
 
-    const triggerCheckpoint = () => {
-        if (!isKidTheme || hasAutoTriggeredRef.current || checkpointDoneRef.current) return;
-        hasAutoTriggeredRef.current = true;
+    /** Pause and ask the first unanswered checkpoint whose time the video has reached. */
+    const checkCheckpoints = (seconds) => {
+        if (typeof seconds !== 'number' || activeIndexRef.current !== null) return;
+        const index = checkpointListRef.current.findIndex((cp, i) => cp.time <= seconds && !shownRef.current.has(i));
+        if (index === -1) return;
+        shownRef.current.add(index);
+        activeIndexRef.current = index;
         pauseMedia();
-        setShowPopupQuiz(true);
+        setSelectedOpt(null);
+        setActiveIndex(index);
     };
 
     const handleResume = () => {
-        setShowPopupQuiz(false);
+        activeIndexRef.current = null;
+        setActiveIndex(null);
+        setSelectedOpt(null);
         resumeMedia();
     };
 
-    const handleCloseOverlay = () => {
-        setShowPopupQuiz(false);
-    };
-
-    // YouTube IFrame API & postMessage listener for automated completion and in-video checkpoint
+    // YouTube IFrame API & postMessage listener for automated completion and quiz checkpoints
     useEffect(() => {
         if (!ytId) return;
-
-        let playTimer = null;
-        let elapsedPlaySeconds = 0;
 
         const handleMessage = (event) => {
             if (!event.origin || (!event.origin.includes('youtube.com') && !event.origin.includes('youtube-nocookie.com'))) return;
@@ -140,7 +147,7 @@ export default function VideoPlayer({
                     data = JSON.parse(data);
                 }
 
-                // YouTube postMessage: playerState 0 represents ENDED, 1 represents PLAYING, 2 represents PAUSED
+                // YouTube postMessage: playerState 0 represents ENDED, 1 PLAYING, 2 PAUSED
                 const pState =
                     data?.event === 'infoDelivery' && data?.info?.playerState !== undefined
                         ? data.info.playerState
@@ -148,40 +155,9 @@ export default function VideoPlayer({
                         ? data.info
                         : null;
 
-                const curTime = data?.info?.currentTime;
+                if (pState === 0 && onEnded) onEnded();
 
-                if (pState === 0) {
-                    if (playTimer) clearInterval(playTimer);
-                    playTimer = null;
-                    if (onEnded) onEnded();
-                } else if (pState === 1) {
-                    // Video is playing: track playback duration to trigger checkpoint at 15s
-                    if (!playTimer && !hasAutoTriggeredRef.current && !checkpointDoneRef.current) {
-                        playTimer = setInterval(() => {
-                            elapsedPlaySeconds += 1;
-                            if (elapsedPlaySeconds >= 15) {
-                                clearInterval(playTimer);
-                                playTimer = null;
-                                triggerCheckpoint();
-                            }
-                        }, 1000);
-                    }
-                } else if (pState === 2) {
-                    if (playTimer) {
-                        clearInterval(playTimer);
-                        playTimer = null;
-                    }
-                }
-
-                if (typeof curTime === 'number' && curTime >= 15) {
-                    if (!hasAutoTriggeredRef.current && !checkpointDoneRef.current) {
-                        if (playTimer) {
-                            clearInterval(playTimer);
-                            playTimer = null;
-                        }
-                        triggerCheckpoint();
-                    }
-                }
+                checkCheckpoints(data?.info?.currentTime);
             } catch {}
         };
 
@@ -200,7 +176,6 @@ export default function VideoPlayer({
         return () => {
             window.removeEventListener('message', handleMessage);
             clearTimeout(timer);
-            if (playTimer) clearInterval(playTimer);
         };
     }, [ytId, onEnded]);
 
@@ -216,19 +191,33 @@ export default function VideoPlayer({
                 if (data?.event === 'finish' || data?.event === 'ended') {
                     if (onEnded) onEnded();
                 }
-                if (data?.event === 'timeupdate' && typeof data?.data?.seconds === 'number') {
-                    if (data.data.seconds >= 15 && !hasAutoTriggeredRef.current && !checkpointDoneRef.current) {
-                        triggerCheckpoint();
-                    }
+                if (data?.event === 'timeupdate') {
+                    checkCheckpoints(data?.data?.seconds);
                 }
             } catch {}
         };
 
         window.addEventListener('message', handleVimeoMessage);
-        return () => window.removeEventListener('message', handleVimeoMessage);
+
+        // Vimeo only reports playback events after they are subscribed to.
+        const subscribeTimer = setTimeout(() => {
+            ['timeupdate', 'finish'].forEach((name) => {
+                iframeRef.current?.contentWindow?.postMessage(
+                    JSON.stringify({ method: 'addEventListener', value: name }),
+                    '*'
+                );
+            });
+        }, 1200);
+
+        return () => {
+            window.removeEventListener('message', handleVimeoMessage);
+            clearTimeout(subscribeTimer);
+        };
     }, [vimeoId, onEnded]);
 
-    const isMedia = Boolean(ytId || vimeoId || isVideo || isPdf);
+    const formatTime = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
+
+    const isMedia = Boolean(ytId || vimeoId || isVideo || isPdf || officeKind);
     const domain = (() => {
         try {
             return new URL(safe).hostname.replace(/^www\./, '');
@@ -241,6 +230,14 @@ export default function VideoPlayer({
         ? formatEmbedUrl(safe, typeof window !== 'undefined' ? window.location.origin : '')
         : null;
 
+    if (officeKind) {
+        return (
+            <div key={safe} className="mt-2 animate-fade-in">
+                <OfficePreview url={safe} title={titleText} kind={officeKind} heightClass="h-[52vh] sm:h-[58vh]" />
+            </div>
+        );
+    }
+
     if (isPdf) {
         return (
             <div key={safe} className="mt-2 animate-fade-in">
@@ -248,7 +245,7 @@ export default function VideoPlayer({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between px-4 py-2.5 bg-[#0F172A] text-white rounded-t-xl text-xs font-bold border border-b-0 border-[#E2E8F0] gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                         <span className="text-[10px] font-black uppercase tracking-wider bg-rose-600 text-white px-2 py-0.5 rounded shrink-0">
-                            PDF DOCUMENT
+                            {t('lp.vp.pdfDocument')}
                         </span>
                         <span className="text-gray-200 truncate max-w-xs sm:max-w-md">
                             {titleText}
@@ -262,7 +259,7 @@ export default function VideoPlayer({
                         className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-extrabold rounded-lg transition-colors shrink-0"
                     >
                         <span>⬇</span>
-                        <span>Download PDF Document</span>
+                        <span>{t('lp.vp.downloadPdf')}</span>
                     </a>
                 </div>
 
@@ -285,14 +282,14 @@ export default function VideoPlayer({
                 <div className="flex items-center justify-between px-4 py-2.5 bg-[#F8FAFC] text-[#0F172A] rounded-t-xl text-xs font-bold border border-b-0 border-[#E2E8F0]">
                     <div className="flex items-center gap-2">
                         <span className="text-[10px] font-black uppercase tracking-wider text-[#2563EB] bg-[#EFF6FF] px-2.5 py-0.5 rounded border border-[#BFDBFE]">
-                            OFFICIAL RESOURCE
+                            {t('lp.vp.officialResource')}
                         </span>
                         <span className="text-[11px] font-mono font-bold text-gray-600 bg-white px-2 py-0.5 rounded border border-[#E2E8F0]">
                             {domain}
                         </span>
                     </div>
                     <span className="text-gray-500 text-[11px] font-semibold hidden sm:inline-block">
-                        Verified Curriculum Reference
+                        {t('lp.vp.verified')}
                     </span>
                 </div>
 
@@ -304,7 +301,7 @@ export default function VideoPlayer({
                                 {titleText}
                             </h3>
                             <p className="text-xs sm:text-sm text-gray-600 leading-relaxed max-w-2xl">
-                                {module?.description || 'Official curriculum reference documentation, standards, or study materials for this unit.'}
+                                {module?.description || t('lp.vp.officialDesc')}
                             </p>
                             <div className="pt-1">
                                 <span className="text-[11px] font-mono text-[#2563EB] bg-blue-50 border border-blue-100 px-2.5 py-1 rounded inline-block truncate max-w-md">
@@ -320,7 +317,7 @@ export default function VideoPlayer({
                                 rel="noopener noreferrer"
                                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-extrabold text-xs transition-colors border border-[#1D4ED8] min-h-[42px]"
                             >
-                                <span>Open Official Resource</span>
+                                <span>{t('lp.vp.openOfficial')}</span>
                                 <span className="text-sm font-bold">↗</span>
                             </a>
                         </div>
@@ -337,7 +334,7 @@ export default function VideoPlayer({
                 <div className="flex items-center gap-2 min-w-0">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] animate-pulse-dot inline-block shrink-0" />
                     <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#10B981] shrink-0">
-                        INLINE PLAYBACK
+                        {t('lp.vp.inline')}
                     </span>
                     <span className="text-gray-300 truncate max-w-xs sm:max-w-md hidden md:inline-block">
                         {titleText}
@@ -345,23 +342,19 @@ export default function VideoPlayer({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                    {isKidTheme && (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                pauseMedia();
-                                setShowPopupQuiz(true);
-                            }}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-extrabold border transition-colors ${
-                                checkpointDone
-                                    ? 'bg-[#10B981] hover:bg-[#059669] text-white border-[#059669]'
-                                    : 'bg-[#F59E0B] hover:bg-[#D97706] text-[#111827] border-[#D97706]'
+                    {checkpointList.length > 0 && (
+                        <span
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-extrabold border ${
+                                answeredCount >= checkpointList.length
+                                    ? 'bg-[#10B981] text-white border-[#059669]'
+                                    : 'bg-[#F59E0B] text-[#111827] border-[#D97706]'
                             }`}
-                            title={checkpointDone ? 'Checkpoint kuiz selesai' : 'Pop-up kuiz video (muncul automatik pada 0:15)'}
+                            title={t('lp.vp.popupHint')}
                         >
-                            <span>{checkpointDone ? '✓' : '⚡'}</span>
-                            <span>{checkpointDone ? 'Checkpoint Kuiz Selesai' : 'Checkpoint Kuiz (Auto 0:15)'}</span>
-                        </button>
+                            <span>
+                                {t('lp.vp.checkpointQuiz', { done: answeredCount, total: checkpointList.length })}
+                            </span>
+                        </span>
                     )}
 
                     {ytId && (
@@ -371,7 +364,7 @@ export default function VideoPlayer({
                             rel="noopener noreferrer"
                             className="text-[11px] font-semibold text-gray-300 hover:text-white underline hidden sm:inline-block"
                         >
-                            Open on YouTube ↗
+                            {t('lp.vp.openYoutube')} ↗
                         </a>
                     )}
                 </div>
@@ -411,19 +404,11 @@ export default function VideoPlayer({
                             controls
                             playsInline
                             preload="metadata"
-                            onTimeUpdate={(e) => {
-                                if (
-                                    e.currentTarget.currentTime >= 15 &&
-                                    !hasAutoTriggeredRef.current &&
-                                    !checkpointDoneRef.current
-                                ) {
-                                    triggerCheckpoint();
-                                }
-                            }}
+                            onTimeUpdate={(e) => checkCheckpoints(e.currentTarget.currentTime)}
                             onEnded={() => onEnded && onEnded()}
                             className="h-full w-full"
                         >
-                            Your browser does not support HTML5 video playback.
+                            {t('lp.vp.noHtml5')}
                         </video>
                     </div>
                 ) : (
@@ -437,25 +422,20 @@ export default function VideoPlayer({
                 )}
 
                 {/* In-Video Interactive Pop-Up Quiz Overlay Card */}
-                {showPopupQuiz && (
+                {activeCheckpointQuiz && confettiBurst > 0 && isAnswerCorrect && <Confetti key={confettiBurst} burst={confettiBurst} />}
+
+                {activeCheckpointQuiz && (
                     <div className="absolute inset-0 z-20 bg-[#0F172A]/85 p-3 sm:p-6 flex items-center justify-center overflow-y-auto">
                         <div className="w-full max-w-2xl bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-6 space-y-4">
                             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
                                 <div className="flex items-center gap-2">
                                     <span className="px-2.5 py-1 rounded-lg bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E] text-xs font-black uppercase tracking-wider">
-                                        ⚡ Pop-Up Kuiz Video
+                                        {t('lp.vp.popupTitle')}
                                     </span>
                                     <span className="text-xs sm:text-sm font-extrabold text-[#0F172A]">
-                                        Checkpoint Semasa Menonton (0:15)
+                                        {t('lp.vp.checkpointWhile', { time: formatTime(activeCheckpointQuiz.time) })}
                                     </span>
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={handleCloseOverlay}
-                                    className="px-2.5 py-1 rounded-lg bg-[#F8FAFC] border border-[#CBD5E1] text-[#334155] hover:bg-gray-100 text-xs font-black"
-                                >
-                                    ✕ Tutup Sementara
-                                </button>
                             </div>
 
                             <p className="font-display font-extrabold text-base sm:text-lg text-[#0F172A] leading-snug">
@@ -482,10 +462,11 @@ export default function VideoPlayer({
                                             key={optKey}
                                             type="button"
                                             onClick={() => {
+                                                if (isAnswerCorrect) return;
                                                 setSelectedOpt(optKey);
-                                                if (isRightChoice && !checkpointDoneRef.current) {
-                                                    setCheckpointDone(true);
-                                                    checkpointDoneRef.current = true;
+                                                if (isRightChoice) {
+                                                    setAnsweredCount((count) => count + 1);
+                                                    setConfettiBurst((burst) => burst + 1);
                                                 }
                                             }}
                                             className={`w-full text-left p-3 sm:p-3.5 rounded-xl transition-colors flex items-center gap-3 ${btnStyle} ${
@@ -504,21 +485,21 @@ export default function VideoPlayer({
                             {selectedOpt && isAnswerCorrect && (
                                 <div className="p-3.5 sm:p-4 rounded-xl bg-[#ECFDF5] border border-[#10B981] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                     <span className="text-sm sm:text-base font-extrabold text-[#065F46]">
-                                        🌟 Tahniah! Jawapan Tepat! Teruskan menonton video.
+                                        {t('lp.vp.wellDone')}
                                     </span>
                                     <button
                                         type="button"
                                         onClick={handleResume}
                                         className="px-4 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-black shrink-0"
                                     >
-                                        [ ▶ Sambung Tonton Video ]
+                                        {t('lp.vp.continue')}
                                     </button>
                                 </div>
                             )}
 
                             {selectedOpt && !isAnswerCorrect && (
                                 <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs sm:text-sm font-extrabold text-[#991B1B]">
-                                    💡 Kurang tepat. Cuba pilih jawapan lain berdasarkan penerangan dalam video!
+                                    {t('lp.vp.notQuite')}
                                 </div>
                             )}
                         </div>

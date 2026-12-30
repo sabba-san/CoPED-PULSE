@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Staff;
 
+use App\Models\Lesson;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreLessonRequest extends FormRequest
@@ -14,6 +15,7 @@ class StoreLessonRequest extends FormRequest
     public function rules(): array
     {
         return [
+            ...Lesson::checkpointRules(),
             'title' => ['required', 'string', 'max:255'],
             'content' => ['nullable', 'string'],
             'content_type' => ['required', 'in:link,file,forum'],

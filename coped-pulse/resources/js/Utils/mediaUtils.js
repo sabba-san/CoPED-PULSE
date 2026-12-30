@@ -73,10 +73,23 @@ export function isVideoFile(url) {
     return /\.(mp4|mov|webm|m4v|ogg)(\?|#|$)/i.test(safe);
 }
 
+export function getOfficeFileKind(url) {
+    const safe = safeUrl(url) || (typeof url === 'string' ? url.trim() : null);
+    if (!safe) return null;
+    const match = safe.match(/\.(pptx?|docx?)(\?|#|$)/i);
+    if (!match) return null;
+    return match[1].toLowerCase().startsWith('ppt') ? 'ppt' : 'doc';
+}
+
+export function isOfficeFile(url) {
+    return getOfficeFileKind(url) !== null;
+}
+
 export function isPdfFile(url, contentType = null) {
     if (contentType === 'pdf') return true;
     const safe = safeUrl(url) || (typeof url === 'string' ? url.trim() : null);
     if (!safe) return contentType === 'file';
+    if (isOfficeFile(safe)) return false;
     return /\.pdf(\?|#|$)/i.test(safe) || (contentType === 'file' && !isVideoFile(safe));
 }
 
