@@ -115,9 +115,12 @@ export function RateCourseModal({ onSubmit, onEnrollFirst, onClose, ...current }
   );
 }
 
-export function UnenrollConfirmModal({ course, onConfirm, onClose }) {
+export function UnenrollConfirmModal({ course, payment = null, onConfirm, onClose }) {
   const { t } = useI18n();
   if (!course) return null;
+
+  const isPaidCourse = course.billingType !== 'free' && Number(course.price || 0) > 0;
+  const bodyKey = payment ? 'unenroll.bodyPaid' : isPaidCourse ? 'unenroll.bodyUnpaid' : 'unenroll.body';
 
   return (
     <div
@@ -139,7 +142,7 @@ export function UnenrollConfirmModal({ course, onConfirm, onClose }) {
             {t('unenroll.title')}
           </h2>
           <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
-            {t('unenroll.body', { course: course.title })}
+            {t(bodyKey, { course: course.title, price: payment?.amount ?? course.price })}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3 pt-1">

@@ -96,6 +96,7 @@ export function LessonPlayer({
   isAuthenticated = false,
   isEnrolled = true,
   hasFullAccess = isEnrolled,
+  hasPaid = false,
   ftueActive,
   onFtueNext,
   onFtueSkip,
@@ -349,7 +350,7 @@ export function LessonPlayer({
     }
   };
 
-  const isCommercial = course.billingType !== 'free' && Number(course.price || 0) > 0;
+  const isCommercial = !hasPaid && course.billingType !== 'free' && Number(course.price || 0) > 0;
 
   const updateStage = (nextStage, overrideMod = null, markCompletedStage = null) => {
     const safeStage = validStageKeys.includes(nextStage) ? nextStage : validStageKeys[0];
@@ -979,7 +980,7 @@ export function LessonPlayer({
                 ? t('trial.lockedBody', { count: trialModuleCount(course) })
                 : t('detail.comingSoonNote')}
               {!comingSoon &&
-                ` ${t(isCommercial ? 'trial.enrollPaid' : 'trial.enrollFree', { price: course.price, total: modules.length })}`}
+                ` ${t(hasPaid ? 'trial.rejoin' : isCommercial ? 'trial.enrollPaid' : 'trial.enrollFree', { price: course.price, total: modules.length })}`}
             </p>
             {!comingSoon && <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">{t('trial.kept')}</p>}
           </section>

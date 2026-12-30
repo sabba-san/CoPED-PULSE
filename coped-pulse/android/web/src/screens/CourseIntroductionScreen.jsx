@@ -35,6 +35,7 @@ export function CourseIntroductionScreen({
   isAuthenticated = false,
   isEnrolled = false,
   hasFullAccess = isEnrolled,
+  hasPaid = false,
   isSaved = false,
   progressPct = 0,
   completedNodeIds = [],
@@ -69,12 +70,12 @@ export function CourseIntroductionScreen({
   useEffect(() => {
     if (initialOpenEnrollConfirm && isAuthenticated && !isEnrolled && course) {
       const commercial = course.billingType !== 'free' && Number(course.price || 0) > 0;
-      if (commercial) {
+      if (commercial && !hasPaid) {
         setShowEnrollConfirm(true);
       }
       onConsumeInitialEnrollConfirm?.();
     }
-  }, [initialOpenEnrollConfirm, isAuthenticated, isEnrolled, course, onConsumeInitialEnrollConfirm]);
+  }, [initialOpenEnrollConfirm, isAuthenticated, isEnrolled, hasPaid, course, onConsumeInitialEnrollConfirm]);
 
   useEffect(() => {
     if (!onRegisterBackHandler) return undefined;
@@ -101,7 +102,7 @@ export function CourseIntroductionScreen({
 
   if (!course) return null;
 
-  const isCommercial = course.billingType !== 'free' && Number(course.price || 0) > 0;
+  const isCommercial = !hasPaid && course.billingType !== 'free' && Number(course.price || 0) > 0;
   const stats = getCourseRatingStats(course, userRating);
   const reviewReplies = readReplies();
   // Same thread ids as buildFeedbackThreads, so instructor replies line up with their review
@@ -175,7 +176,7 @@ export function CourseIntroductionScreen({
       : progressPct > 0
       ? t('detail.resumeCta')
       : t('detail.beginCta')
-    : t('detail.enrollCta');
+    : t(hasPaid ? 'detail.rejoinCta' : 'detail.enrollCta');
 
   const courseLevel = getCourseLevel(course); // 'kids' | 'teen' | 'professional'
   const isKidsCourse = courseLevel === 'kids' || courseLevel === 'teen';
@@ -217,7 +218,7 @@ export function CourseIntroductionScreen({
           <Lock size={17} weight="fill" className="text-[var(--accent-text)] shrink-0" aria-hidden="true" />
           {isClosed
             ? t('trial.soon')
-            : t(isCommercial ? 'trial.enrollPaid' : 'trial.enrollFree', { price: course.price, total: modules.length })}
+            : t(hasPaid ? 'trial.rejoin' : isCommercial ? 'trial.enrollPaid' : 'trial.enrollFree', { price: course.price, total: modules.length })}
         </li>
         {!isClosed && (
           <li className="flex gap-2">
@@ -955,7 +956,7 @@ export function CourseIntroductionScreen({
                 isCommercial ? 'text-[var(--text-primary)]' : 'text-[var(--success)]'
               }`}
             >
-              {isCommercial ? `RM ${Number(course.price).toFixed(0)}` : t('common.free')}
+              {hasPaid ? t('detail.alreadyPaid') : isCommercial ? `RM ${Number(course.price).toFixed(0)}` : t('common.free')}
             </span>
           </div>
           )}

@@ -4,6 +4,7 @@ import { AppTopBar } from './components/AppTopBar';
 import { BottomDock } from './components/BottomDock';
 import { BottomSheet } from './components/BottomSheet';
 import { RateCourseModal, UnenrollConfirmModal } from './components/CourseActionModals';
+import { joinCourse, leaveCourse, needsPayment, paymentFor } from './utils/enrollment';
 import { SettingsModal } from './components/SettingsModal';
 import { Confetti } from './components/Confetti';
 import { CertificateCelebration } from './components/CertificateCelebration';
@@ -669,30 +670,10 @@ function AppShell() {
 
   const executeEnrolledCourse = (courseId, paymentInfo = null) => {
     const target = COURSES.find((c) => c.id === courseId) || null;
-    const isCommercial = Boolean(
-      target && target.billingType !== 'free' && Number(target.price || 0) > 0
-    );
-    setLearnerState((prev) => ({
-      ...prev,
-      enrolledIds: prev.enrolledIds.includes(courseId)
-        ? prev.enrolledIds
-        : [courseId, ...prev.enrolledIds],
-      enrollmentMeta: {
-        ...(prev.enrollmentMeta || {}),
-        [courseId]: {
-          at: new Date().toISOString(),
-          payment: paymentInfo
-            ? {
-                method: paymentInfo.method || null,
-                amount: paymentInfo.amount ?? null,
-                isDemo: Boolean(paymentInfo.isDemo),
-              }
-            : null,
-        },
-      },
-    }));
+    const isNewPayment = Boolean(target && needsPayment(target, learnerState));
+    setLearnerState((prev) => joinCourse(prev, courseId, paymentInfo));
     setIntroCourseId(null);
-    if (target && isCommercial) {
+    if (isNewPayment) {
       setEnrollmentReceipt({
         course: target,
         refCode: generateReceiptRef(),
@@ -790,9 +771,7 @@ function AppShell() {
         ? COURSES.find((c) => c.id === action.courseId) || null
         : null;
     const isPendingPaidEnroll = Boolean(
-      pendingEnrollTarget &&
-        pendingEnrollTarget.billingType !== 'free' &&
-        Number(pendingEnrollTarget.price || 0) > 0
+      pendingEnrollTarget && needsPayment(pendingEnrollTarget, baseState)
     );
 
     const extraIds =
@@ -1149,7 +1128,7 @@ function AppShell() {
   const handleEnrollTrack = (courseIds) => {
     // A paid course opens its own page, so a pathway never skips the payment.
     const paidCourse = COURSES.find(
-      (c) => courseIds.includes(c.id) && !visibleEnrolledIds.includes(c.id) && c.billingType !== 'free' && Number(c.price || 0) > 0
+      (c) => courseIds.includes(c.id) && !visibleEnrolledIds.includes(c.id) && needsPayment(c, learnerState)
     );
     if (paidCourse) {
       setIntroCourseId(paidCourse.id);
@@ -1172,12 +1151,7 @@ function AppShell() {
   };
 
   const handleConfirmUnenroll = (courseId) => {
-    setLearnerState((prev) => ({
-      ...prev,
-      enrolledIds: prev.enrolledIds.filter((id) => id !== courseId),
-      lastSession:
-        prev.lastSession?.courseId === courseId ? null : prev.lastSession,
-    }));
+    setLearnerState((prev) => leaveCourse(prev, courseId));
     showNotice(t('toast.unenrolled'));
   };
 
@@ -1981,6 +1955,7 @@ function AppShell() {
                   course={introCourse}
                   isAuthenticated={isAuthenticated}
                   isEnrolled={visibleEnrolledIds.includes(introCourse.id)}
+                  hasPaid={isAuthenticated && Boolean(paymentFor(learnerState, introCourse.id))}
                   hasFullAccess={isInstructor || visibleEnrolledIds.includes(introCourse.id)}
                   isSaved={savedIds.includes(introCourse.id)}
                   progressPct={introProgressPct}
@@ -2057,6 +2032,7 @@ function AppShell() {
                   }
                   isAuthenticated={isAuthenticated}
                   isEnrolled={visibleEnrolledIds.includes(activeLesson.course.id)}
+                  hasPaid={isAuthenticated && Boolean(paymentFor(learnerState, activeLesson.course.id))}
                   hasFullAccess={isInstructor || visibleEnrolledIds.includes(activeLesson.course.id)}
                   ftueActive={ftueActive}
                   onFtueNext={closeFtue}
@@ -2191,6 +2167,7 @@ function AppShell() {
 
             <UnenrollConfirmModal
               course={courseToUnenroll}
+              payment={courseToUnenroll ? paymentFor(learnerState, courseToUnenroll.id) : null}
               onConfirm={handleConfirmUnenroll}
               onClose={() => setCourseToUnenroll(null)}
             />

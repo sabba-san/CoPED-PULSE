@@ -22,7 +22,8 @@ An enrolled learner opens a chapter. The 4-stage lesson has a Lesson | Tasks | Q
 - `redo-quiz`: the quiz of a finished module opens fresh. A worse second try keeps the best score, the finished module and the certificate (s03, u03 to u05). The next module's quiz must also open fresh, not as "Score 0%".
 - `trial-enrol`: `[data-testid="locked-enroll"]` on the locked page. Free course: enrols at once (a guest signs in first) and opens that module. Paid course: "Confirm Enrollment" with the demo label, then the payment page (`[data-testid="demo-checkout-screen"]`); nobody is enrolled until they pay. The pathway button ("Enroll in Pathway") sends a paid course to its own page and never enrols without payment.
 - `trial-coming-soon`: `web-25` opens no module to visitors while its lessons are unapproved (`UNAPPROVED_COURSE_IDS` in `learningConfig.js`). Its course page has no trial card, every module has a lock, and an opened module lists no lessons. Enrolled learners (`ai`) and instructors see everything. Proven on 2026-12-29 in `.verify-evidence/20261229-103917/` (01, 02, 17).
-- `video-clip`: a video link with `start` and `end` plays only that part, and "Open in YouTube" opens at the start time. Module 1, lesson 1 of `web-25` has one.
+- `video-clip`: a video link with `start` and `end` opens at the start and pauses once when playback passes the end, also after dragging past it or in full screen. `[data-testid="clip-ended"]` then shows under the player with `[data-action="replay-clip"]` and `[data-action="clip-next"]` (same as the main button). Pressing play goes on; going back into the clip hides the panel and the pause works again. "Open in YouTube" opens at the start time. Module 1, lesson 1 of `web-25` has one. Proven on 2026-12-29 in `.verify-evidence/20261229-142844/` (d02 to d06, e01 to e03, g01, m01).
+- `leave-rejoin`: ⋯ on a course card in My Courses → "Leave course" / "Tinggalkan kursus". A paid course keeps its payment and progress: its page then says "Already paid" / "Sudah dibayar" and "Rejoin Course" / "Sertai Semula", and rejoining never opens the payment page, also when a visitor signs in from "Enroll Now". A demo learner who never paid (`capm`) sees the price again. Finished courses have no ⋯ menu. Rules: `android/web/src/utils/enrollment.js`. Proof: `coped_pulse_learner_state_v2` → `enrolledIds`, and an unchanged `enrollmentMeta["web-16"].payment`. Proven on 2026-12-30 as `t4` and `capm`, English and Malay, in `.verify-evidence/20261230-100951/` (11 to 19). Also checked by hand by the user on a real phone the same day with test APK v12: pay, leave, rejoin free, and certificate PDF save as `t4`.
 - **Trial proof:** 2026-12-28 in `.verify-evidence/20261228-220909/`: Year 1 guest then sign-in (02 to 09), CAPM with payment (10 to 17), Vibe Coding in Malay (20 to 23), search (24), Tingkatan 4 (26), instructor view (37).
 - `sections`: Lesson / Tasks (assignments + topic discussion, with a count badge) / Q&A (`[data-testid="lesson-qna"]`).
 - `back`: "Back to lesson" in the footer returns from Tasks or Q&A to the stage you were on.
@@ -61,12 +62,14 @@ Preconditions: signed in as `t1` (see sign-in.md). The seed data enrols `t1` in 
 
 ## Gotchas
 
+- **YouTube does not play in the headless Chrome from `launch.sh`** (player error 5). Start a normal Chrome window with its own `--user-data-dir` and `--remote-debugging-port`, and put that port in `CDP_PORT` in `.verify-run/state`. Use a device scale factor of 1, or the video is drawn at half size.
 - **Swipes need touch events** (`Input.dispatchTouchEvent`); `drive.mjs` has no swipe command. Start the drag on the lesson, not on the footer or the pills: Chrome reads a sideways drag anywhere else as "go back" and shows a white page.
 - **Dark mode is the app's own setting** (Settings → "Soft Dark" / "Gelap Lembut"). Emulating `prefers-color-scheme` changes nothing unless "Follow Device" is chosen.
 
 - **Listen needs a phone.** The APK uses the phone's own voice through `window.CopedNative` (`canSpeak`, `speak`, `stopSpeaking`), because WebView has no `speechSynthesis`. Headless Chrome has no Malay voice, so the button is hidden. To check the button only, set a stand-in: `$D eval 'window.CopedNative={canSpeak:()=>true,speak:()=>true,stopSpeaking(){}};1'`. It does not prove sound.
 - If a source edit does not show, compare with `curl $APP_URL/src/...`: Vite can miss two saves made close together. `touch` the file.
 
+- A course page slides in. A click on "Enroll Now" in the first second does nothing; wait 1 s.
 - The switch only shows when the learner is signed in **and** enrolled.
 - The player opens on the next unfinished chapter, so an assignment on an earlier chapter needs the chapter list (see above).
 - The Android back button is native and can't be driven here. Use the footer button.
