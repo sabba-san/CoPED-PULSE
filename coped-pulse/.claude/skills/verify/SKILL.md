@@ -59,6 +59,7 @@ $D goto /                                   # open the app
 $D click-text '/^(Profile|Profil)$/'        # bottom tab; EN|BM because language persists per profile
 $D click '[data-demo-account="t1"]'         # CSS selector, real mouse events at the element centre
 $D type '#login-email' 'someone@example.com'
+$D upload 'input[type=file]' /abs/path/file.pdf   # what the file picker would return
 $D wait '[data-testid="assignment-card"]' 10000
 $D wait-text '/Below pass mark|Di bawah markah lulus/'
 $D wait-js "JSON.parse(localStorage.coped_pulse_session_v2||'{}').authenticated"

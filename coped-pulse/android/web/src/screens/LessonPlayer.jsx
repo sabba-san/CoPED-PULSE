@@ -6,7 +6,6 @@ import {
   ArrowSquareOut,
   BookOpen,
   BookOpenText,
-  Camera,
   ChatsCircle,
   CaretDown,
   Check,
@@ -14,7 +13,6 @@ import {
   DownloadSimple,
   FileText,
   GraduationCap,
-  Info,
   Lock,
   Play,
   Question,
@@ -28,6 +26,7 @@ import { KidsLessonCards } from '../components/KidsLessonCards';
 import { SwipeCard } from '../components/SwipeCard';
 import { MarkdownContent } from '../components/MarkdownContent';
 import { splitLessonCards } from '../data/lessonCards';
+import { PaperScanCard } from '../components/PaperScanCard';
 import { SchoolActivity } from '../components/SchoolActivity';
 import { CapmLab } from '../components/labs/CapmLabs';
 import { SpotlightTutorial } from '../components/SpotlightTutorial';
@@ -36,6 +35,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { CourseQnaPanel } from '../components/CourseQnaPanel';
 import { CourseForumsPanel } from '../components/CourseForumsPanel';
 import { DEMO_MODE } from '../data/demoAccounts';
+import { getPaperTask } from '../data/paperScan';
 import { SCHOOL_ACTIVITIES } from '../data/schoolActivities';
 import { localizeKssr } from '../data/kssrEnglish';
 import { getDiscussionForums, useForumVersion } from '../data/forumStore';
@@ -222,7 +222,7 @@ export function LessonPlayer({
   const [bizPrice, setBizPrice] = useState(20);
   const [bizUnits, setBizUnits] = useState(20);
 
-  // Paper-Scan & Quiz states (persisted per module via journeyStore for exact mid-quiz resume)
+  // Quiz states (persisted per module via journeyStore for exact mid-quiz resume)
   const journeyVersion = useJourneyVersion();
   const ownerEmail = isAuthenticated ? user?.email || null : null;
   const courseLevel = getCourseLevel(course);
@@ -231,8 +231,6 @@ export function LessonPlayer({
   const stageTabs = useMemo(() => getStagesForCourse(course, lang, activeModule), [course, lang, activeModule]);
   const validStageKeys = useMemo(() => stageTabs.map((st) => st.key), [stageTabs]);
 
-  const [worksheetMode, setWorksheetMode] = useState('idle');
-  const [uploadedName, setUploadedName] = useState('');
   const [queueIds, setQueueIds] = useState(null);
   const [quizIndex, setQuizIndex] = useState(0);
   const [answersByQId, setAnswersByQId] = useState({});
@@ -246,7 +244,6 @@ export function LessonPlayer({
     isKidsOnly ? 'lesson' : initialSection || 'lesson'
   );
 
-  const fileInputRef = useRef(null);
   const bodyRef = useRef(null);
   const activeLessonPillRef = useRef(null);
   const draftHydratedModRef = useRef(null);
@@ -446,6 +443,7 @@ export function LessonPlayer({
   // Interactive Lab computations
   const schoolActivities = useMemo(() => localizeKssr(SCHOOL_ACTIVITIES[activeModule?.id], isKidsOnly ? lang : 'ms'), [activeModule?.id, isKidsOnly, lang]);
   const labKind = getLabForModule(course, activeModule);
+  const paperTask = getPaperTask(activeModule, lang);
 
   const pyTerms = useMemo(() => {
     const items = [];
@@ -476,13 +474,6 @@ export function LessonPlayer({
       if (op === 'div2' && prev.b !== 0) return { ...prev, tilt: -5 };
       return { ...prev, tilt: 5 };
     });
-  };
-
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadedName(file.name);
-    setWorksheetMode('uploaded');
   };
 
   // Multi-question Quiz computations (Group 3 rules)
@@ -1528,7 +1519,7 @@ print("Total =", total)`}
           </section>
         )}
 
-        {/* STAGE 2: NOTES & PAPER-SCAN (HIDDEN for Tahun 1-3 kids) */}
+        {/* STAGE 2: NOTES (HIDDEN for Tahun 1-3 kids) */}
         {view === 'lesson' && stage === 2 && !isKidsOnly && (
           <section className="flex flex-col gap-4 animate-card-rise">
             {takeawayItems.length > 0 && (
@@ -1552,11 +1543,11 @@ print("Total =", total)`}
             </article>
             )}
 
-            {/* Personal Notes & Paper-Scan Card */}
+            {/* Personal Notes */}
             <article className="bg-[var(--bg-surface)] rounded-2xl p-4 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3.5">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-[17px] font-bold text-[var(--text-primary)]">
-                  {t('lesson.notesPaperScan')}
+                  {t('lesson.notesHeading')}
                 </h2>
                 {noteSavedBadge && (
                   <span className="text-[11px] font-semibold text-[var(--success-text)]">
@@ -1572,34 +1563,6 @@ print("Total =", total)`}
                 placeholder={t('lesson.notesPlaceholder')}
                 className="w-full rounded-xl bg-[var(--bg-subtle)]/80 p-3 text-base text-[var(--text-primary)] placeholder:text-[var(--text-outline)] outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/20"
               />
-
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*,.pdf"
-                capture="environment"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="pressable w-full h-11 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] text-[var(--accent-text)] font-display text-[13px] font-semibold flex items-center justify-center gap-2"
-              >
-                <Camera size={18} weight="bold" aria-hidden="true" />
-                <span>{t('lesson.scanPaper')}</span>
-              </button>
-
-              {worksheetMode === 'uploaded' && (
-                <div className="rounded-xl bg-[var(--warm-tint)] border border-[var(--warm-border)] p-3 text-xs text-[var(--warm-text)] space-y-1">
-                  <p className="font-semibold flex items-center gap-1.5">
-                    <Info size={15} weight="fill" aria-hidden="true" />
-                    {t('lesson.attachedFile', { name: uploadedName })}
-                  </p>
-                  <p>{t('lesson.offlineScanNote')}</p>
-                </div>
-              )}
             </article>
           </section>
         )}
@@ -1663,6 +1626,7 @@ print("Total =", total)`}
         {/* STAGE 3: REAL MULTI-QUESTION QUIZ FROM WEB DATABASE */}
         {view === 'lesson' && stage === 3 && (
           <section className="flex flex-col gap-4 animate-card-rise">
+            {paperTask && <PaperScanCard key={activeModule.id} task={paperTask} />}
             {finalAssessmentLocked ? (
               <article className="bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-2">

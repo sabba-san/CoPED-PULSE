@@ -48,7 +48,7 @@ test('Mod Ceria starts on in school courses only, and the choice of the instruct
 
 test('lesson steps use the names of the website', () => {
   const labels = (id, lang) => getStagesForCourse(course(id), lang, course(id).syllabusModules[0]).map((stage) => stage.label);
-  assert.deepEqual(labels('web-23', 'en'), ['Video', 'Activity', 'Notes', 'Quiz']);
+  assert.deepEqual(labels('web-23', 'en'), ['Video', 'Activity', 'Notes', 'Worksheet & Quiz']);
   assert.deepEqual(labels('web-19', 'ms'), ['Video', 'Aktiviti', 'Kuiz']);
   assert.deepEqual(labels('web-16', 'ms'), ['Panduan', 'Aktiviti', 'Nota', 'Kuiz']);
 });

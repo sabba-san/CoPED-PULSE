@@ -7,6 +7,7 @@
 //   drive.mjs click <css>                 click the centre of the first visible match
 //   drive.mjs click-text <text|regex>     click the smallest visible button/link/tab whose text matches
 //   drive.mjs type <css> <text>           focus the field, select all, insert text
+//   drive.mjs upload <css> <file>         put a file (absolute path) in a file input, as the file picker does
 //   drive.mjs wait <css> [ms]             wait until a visible match exists (default 10000)
 //   drive.mjs wait-text <text|regex> [ms] wait until the page text matches
 //   drive.mjs wait-js <expr> [ms]         wait until a page expression is truthy (e.g. app state in localStorage)
@@ -132,6 +133,13 @@ try {
       await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(args[0])}); el.focus(); el.select?.(); return true; })()`);
       await send('Input.insertText', { text: args[1] ?? '' });
       out = await evaluate(`document.querySelector(${JSON.stringify(args[0])}).value`);
+      break;
+    }
+    case 'upload': {
+      const { result } = await send('Runtime.evaluate', { expression: `document.querySelector(${JSON.stringify(args[0])})` });
+      if (!result.objectId) throw new Error(`no element for ${args[0]}`);
+      await send('DOM.setFileInputFiles', { files: [args[1]], objectId: result.objectId });
+      out = args[1];
       break;
     }
     case 'wait':

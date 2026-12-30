@@ -3,6 +3,7 @@ import { CheckCircle, Circle, Plus, Trash } from '@phosphor-icons/react';
 import { BottomSheet } from '../../components/BottomSheet';
 import { LAB_KINDS, MIN_SCORED_QUESTIONS } from '../../config/learningConfig';
 import { addModule, getCourseById, moduleToForm, updateModule } from '../../data/courseStore';
+import { hasBuiltInPaperTask, MAX_PAPER_ANSWERS, paperAnswerLines } from '../../data/paperScan';
 import { useI18n } from '../../i18n/I18nContext';
 import { ChipGroup, FieldError, inputCls, labelCls, SegmentedTabs } from './instructorUi';
 
@@ -53,6 +54,7 @@ export function ModuleFormSheet({ open, courseId, module = null, onClose, onSave
   }, [open, module?.id]);
 
   const update = (patch) => setForm((prev) => ({ ...prev, ...patch }));
+  const updatePaper = (patch) => update({ paper: { ...form.paper, ...patch } });
   const updateQuestion = (id, patch) =>
     update({ quizzes: form.quizzes.map((q) => (q.id === id ? { ...q, ...patch } : q)) });
   const setOptionText = (q, key, text) =>
@@ -70,6 +72,13 @@ export function ModuleFormSheet({ open, courseId, module = null, onClose, onSave
     if (form.videoUrl.trim() && !URL_PATTERN.test(form.videoUrl.trim())) next.videoUrl = t('instructor.errVideoUrl');
     const badIndex = form.quizzes.findIndex((q) => !isQuestionValid(q));
     if (badIndex >= 0) next.quiz = t('instructor.errQuiz', { n: badIndex + 1 });
+    const { paper } = form;
+    if (paper.mode === 'own') {
+      const answers = paperAnswerLines(paper.answers);
+      if (paper.instruction.trim().length < 5) next.paperInstruction = t('paper.errInstruction');
+      if (answers.length < 1 || answers.length > MAX_PAPER_ANSWERS) next.paperAnswers = t('paper.errAnswers', { count: MAX_PAPER_ANSWERS });
+      if (paper.referenceUrl.trim() && !URL_PATTERN.test(paper.referenceUrl.trim())) next.paperUrl = t('instructor.errVideoUrl');
+    }
     setErrors(next);
     if (next.title || next.videoUrl) {
       setView('details');
@@ -78,6 +87,10 @@ export function ModuleFormSheet({ open, courseId, module = null, onClose, onSave
     if (next.quiz) {
       setView('quiz');
       setExpandedId(form.quizzes[badIndex].id);
+      return;
+    }
+    if (next.paperInstruction || next.paperAnswers || next.paperUrl) {
+      setView('paper');
       return;
     }
     if (isEdit) {
@@ -107,9 +120,78 @@ export function ModuleFormSheet({ open, courseId, module = null, onClose, onSave
           items={[
             { id: 'details', label: t('instructor.tabDetails') },
             { id: 'quiz', label: t('instructor.tabQuiz', { count: form.quizzes.length }) },
+            { id: 'paper', label: t('paper.title') },
           ]}
         />
-        {view === 'quiz' ? (
+        {view === 'paper' ? (
+          <div className="space-y-3.5" data-testid="paper-editor">
+            <p className="text-[12.5px] leading-snug text-[var(--text-secondary)]">{t('paper.editorIntro')}</p>
+            <ChipGroup
+              legend={t('paper.title')}
+              value={form.paper.mode}
+              onChange={(mode) => updatePaper({ mode })}
+              options={['auto', 'own', 'off'].map((mode) => ({ value: mode, label: t(`paper.mode.${mode}`) }))}
+            />
+            {form.paper.mode === 'auto' && (
+              <p data-testid="paper-auto-note" className="rounded-xl bg-[var(--bg-subtle)] p-3 text-[12.5px] text-[var(--text-secondary)]">
+                {t(hasBuiltInPaperTask(module?.id) ? 'paper.autoHas' : 'paper.autoNone')}
+              </p>
+            )}
+            {form.paper.mode === 'own' && (
+              <>
+                <div>
+                  <label htmlFor="paper-instruction" className={labelCls}>{t('paper.instruction')}</label>
+                  <textarea
+                    id="paper-instruction"
+                    rows={3}
+                    className={`${inputCls} h-auto py-2.5 resize-none`}
+                    value={form.paper.instruction}
+                    onChange={(e) => updatePaper({ instruction: e.target.value })}
+                    placeholder={t('paper.instructionPh')}
+                  />
+                  <FieldError message={errors.paperInstruction} />
+                </div>
+                <div>
+                  <label htmlFor="paper-answers" className={labelCls}>{t('paper.answers', { count: MAX_PAPER_ANSWERS })}</label>
+                  <textarea
+                    id="paper-answers"
+                    rows={3}
+                    className={`${inputCls} h-auto py-2.5 resize-none`}
+                    value={form.paper.answers}
+                    onChange={(e) => updatePaper({ answers: e.target.value })}
+                    placeholder={'8\nx = 8'}
+                    aria-describedby="paper-answers-hint"
+                  />
+                  <FieldError message={errors.paperAnswers} />
+                  <p id="paper-answers-hint" className="mt-1 text-[11.5px] leading-snug text-[var(--text-muted)]">{t('paper.answersHint')}</p>
+                </div>
+                <div>
+                  <label htmlFor="paper-placeholder" className={labelCls}>{t('paper.placeholder')}</label>
+                  <input
+                    id="paper-placeholder"
+                    className={inputCls}
+                    maxLength={80}
+                    value={form.paper.placeholder}
+                    onChange={(e) => updatePaper({ placeholder: e.target.value })}
+                    placeholder={t('paper.answerPh')}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="paper-url" className={labelCls}>{t('paper.referenceUrl')}</label>
+                  <input
+                    id="paper-url"
+                    inputMode="url"
+                    className={inputCls}
+                    value={form.paper.referenceUrl}
+                    onChange={(e) => updatePaper({ referenceUrl: e.target.value })}
+                    placeholder="https://…"
+                  />
+                  <FieldError message={errors.paperUrl} />
+                </div>
+              </>
+            )}
+          </div>
+        ) : view === 'quiz' ? (
           <div className="space-y-2.5" data-testid="quiz-editor">
             {form.quizzes.length === 0 && (
               <p className="rounded-xl bg-[var(--bg-subtle)] p-4 text-center text-[12.5px] text-[var(--text-secondary)]">

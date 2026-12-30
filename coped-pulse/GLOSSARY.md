@@ -26,6 +26,10 @@ _Avoid_: Live payment, billing integration
 The interactive learning layer of KSSR and KSSM Math **Courses** (picture cards, activities, topic tiles). It always comes with the **Course**; the fun look on top of it is **Mod Ceria**.
 _Avoid_: Kids mode, child theme (when referring to both primary and secondary school **Courses**)
 
+**Paper Scan**:
+Optional practice in a **Module**: the learner works on paper, types the final answer and attaches a photo. Only the typed answer is checked. Malay: Imbasan Kertas.
+_Avoid_: Photo check, AI marking, scan verification
+
 **Mod Ceria**:
 The fun look of a **Course** (badge, rounder cards, confetti). The instructor switches it on or off for each **Course** and every learner in it gets it automatically. It starts on for school **Courses** and off for the others.
 _Avoid_: Playful mode, fun mode, learner setting

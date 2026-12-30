@@ -1,6 +1,7 @@
 // Central learning rules & domain classification for CoPED PULSE v2.9.6
 
 import { CAPM_LABS } from '../data/capmLabs.js';
+import { getPaperTask } from '../data/paperScan.js';
 import { SCHOOL_ACTIVITIES } from '../data/schoolActivities.js';
 
 export const PASS_MARK = 100;
@@ -99,13 +100,13 @@ export function getLabForModule(course, module) {
 }
 
 const STAGE_LABELS = {
-  en: { video: 'Video', guide: 'Guide', activity: 'Activity', notes: 'Notes', quiz: 'Quiz' },
-  ms: { video: 'Video', guide: 'Panduan', activity: 'Aktiviti', notes: 'Nota', quiz: 'Kuiz' },
+  en: { video: 'Video', guide: 'Guide', activity: 'Activity', notes: 'Notes', paperQuiz: 'Worksheet & Quiz', quiz: 'Quiz' },
+  ms: { video: 'Video', guide: 'Panduan', activity: 'Aktiviti', notes: 'Nota', paperQuiz: 'Latihan & Kuiz', quiz: 'Kuiz' },
 };
 
 /**
  * The steps of a module, named like the website: Video (or Guide) -> Activity -> Notes -> Quiz.
- * Tahun 1-3 has no Notes step, and a module without a lab has no Activity step.
+ * Tahun 1-3 has no Notes step, and a module without a lab has no Activity step. Paper Scan shares the last step.
  */
 export function getStagesForCourse(course, lang = 'en', module = null) {
   const labels = STAGE_LABELS[lang] || STAGE_LABELS.en;
@@ -114,7 +115,7 @@ export function getStagesForCourse(course, lang = 'en', module = null) {
     { key: 0, id: 'concept', label: hasVideo ? labels.video : labels.guide },
     getLabForModule(course, module) !== null && { key: 1, id: 'lab', label: labels.activity },
     getCourseLevel(course) !== 'kids' && { key: 2, id: 'notes', label: labels.notes },
-    { key: 3, id: 'quiz', label: labels.quiz },
+    { key: 3, id: 'quiz', label: getPaperTask(module) ? labels.paperQuiz : labels.quiz },
   ].filter(Boolean);
 }
 

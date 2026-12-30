@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { COURSES, SEARCHABLE_TOPICS } from './curriculum';
 import { CONTENT_VERSION, inferCategoryId, keepOwnLabel, refreshBundledContent } from './courseRefresh';
 import { localizeCourse } from './kssrEnglish';
+import { paperFromForm, paperToForm } from './paperScan';
 import { cleanQuestion } from './quizForm';
 import { replaceRetiredVideos } from './retiredVideos';
 import { LAB_KINDS } from '../config/learningConfig';
@@ -98,6 +99,7 @@ function cleanModuleForm(form, mod = null) {
       .map((line) => line.trim())
       .filter(Boolean),
     quizzes: (form.quizzes || []).map((q) => cleanQuestion(q, mod?.quizzes?.find((s) => s.id === q.id))),
+    worksheet: paperFromForm(form.paper),
   };
 }
 
@@ -130,6 +132,7 @@ function newModuleFromForm(form, interactiveKind) {
       },
     ],
     quizzes: f.quizzes,
+    worksheet: f.worksheet,
   };
 }
 
@@ -158,6 +161,7 @@ function patchModuleFromForm(mod, form) {
     interactiveKind: f.interactiveKind || mod.interactiveKind,
     takeaways: f.takeaways,
     quizzes: f.quizzes,
+    worksheet: f.worksheet,
   };
 }
 
@@ -172,6 +176,7 @@ export function moduleToForm(mod, defaultKind = 'none') {
     interactiveKind: mod?.interactiveKind || defaultKind,
     takeaways: (mod?.takeaways || []).join('\n'),
     quizzes: (mod?.quizzes || []).map((q) => ({ ...q, options: q.options.map((o) => ({ ...o })) })),
+    paper: paperToForm(mod?.worksheet),
   };
 }
 
