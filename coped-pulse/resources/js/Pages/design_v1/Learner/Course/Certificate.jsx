@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
@@ -242,7 +243,9 @@ export default function Certificate({ course, enrollment }) {
     const instructorName = course.instructor?.name || 'Faculty Instructor';
     const academicYear = course.academic_year || '2026 / 2027';
 
-    const handleDownloadPdf = () => {
+    const [shareNote, setShareNote] = useState('');
+
+    const buildPdfFile = () => {
         const sanitizedTitle = (course.title || 'Course').replace(/[^a-zA-Z0-9_-]/g, '_');
         const pdfString = generateCertificatePdf({
             learnerName,
@@ -253,15 +256,38 @@ export default function Certificate({ course, enrollment }) {
             instructorName
         });
 
-        const blob = new Blob([pdfString], { type: 'application/pdf' });
-        const url = URL.createObjectURL(blob);
+        return new File([pdfString], `CoPED-Certificate-${sanitizedTitle}.pdf`, { type: 'application/pdf' });
+    };
+
+    const downloadPdf = (file) => {
+        const url = URL.createObjectURL(file);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `CoPED-Certificate-${sanitizedTitle}.pdf`;
+        link.download = file.name;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    const handleSharePdf = async () => {
+        setShareNote('');
+        const file = buildPdfFile();
+
+        if (navigator.canShare?.({ files: [file] })) {
+            try {
+                await navigator.share({ files: [file], title: `Certificate: ${course.title}` });
+                return;
+            } catch (error) {
+                // The learner closed the share menu.
+                if (error.name === 'AbortError') {
+                    return;
+                }
+            }
+        }
+
+        downloadPdf(file);
+        setShareNote('This browser can’t share files directly, so the PDF was downloaded. Attach it in WhatsApp, email or another app.');
     };
 
     const handlePrint = () => {
@@ -286,11 +312,19 @@ export default function Certificate({ course, enrollment }) {
                     <div className="flex flex-wrap items-center gap-2">
                         <button
                             type="button"
-                            onClick={handleDownloadPdf}
+                            onClick={() => downloadPdf(buildPdfFile())}
                             className="inline-flex items-center justify-center gap-2 bg-[#10B981] hover:bg-[#059669] text-white font-bold text-sm px-5 py-2.5 rounded-xl border border-[#059669] transition-colors duration-200"
                         >
                             <span>&#11015;</span>
                             <span>Download Certificate (PDF)</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleSharePdf}
+                            className="inline-flex items-center justify-center gap-2 bg-[#111827] hover:bg-gray-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl border border-[#111827] transition-colors duration-200"
+                        >
+                            <span aria-hidden="true">&#10150;</span>
+                            <span>Share PDF</span>
                         </button>
                         <button
                             type="button"
@@ -302,6 +336,10 @@ export default function Certificate({ course, enrollment }) {
                         </button>
                     </div>
                 </div>
+
+                <p role="status" className={shareNote ? 'rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-sm font-semibold text-[#1E40AF] print:hidden' : 'sr-only'}>
+                    {shareNote}
+                </p>
 
                 {/* CoPED PULSE Certificate Frame */}
                 <section
