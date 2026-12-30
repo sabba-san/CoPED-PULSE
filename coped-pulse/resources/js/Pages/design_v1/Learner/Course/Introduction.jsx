@@ -3,6 +3,7 @@ import { useState } from 'react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
+import ModCeriaBadge from '@/Components/flat/ModCeriaBadge';
 import TestVersionNote from '@/Components/flat/TestVersionNote';
 import EnrollConfirmationModal from '@/Components/flat/EnrollConfirmationModal';
 import EnrollSuccessFullScreen from '@/Components/flat/EnrollSuccessFullScreen';
@@ -13,6 +14,7 @@ import {
     GraduationCapIcon,
     XMarkIcon,
 } from '@/Components/flat/icons';
+import { isModCeria } from '@/Utils/courseGroups';
 
 export default function Introduction({ course, isEnrolled, hasPaid = false, hasLeft = false, ratingSummary, reviews = [], myRating = null }) {
     const [showConfirmation, setShowConfirmation] = useState(false);
@@ -67,7 +69,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
             <div className="max-w-5xl mx-auto space-y-5">
                 <CourseBackLink href={route('learner.catalog')} label="Back to Browse Catalog" />
 
-                <article className="bg-white border-2 border-[#E5E7EB] rounded-lg overflow-hidden">
+                <article className={`${isModCeria(course) ? 'mod-ceria ' : ''}bg-white border-2 border-[#E5E7EB] rounded-lg overflow-hidden`}>
                     <CourseLogoBadge
                         category={course.category_logo}
                         size="tile"
@@ -86,6 +88,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                 <span className="inline-flex items-center px-2.5 py-1 bg-[#F3F4F6] text-[#374151] rounded text-xs font-bold">
                                     {course.academic_year || 'Course'}
                                 </span>
+                                <ModCeriaBadge course={course} />
                                 {isEnrolled && (
                                     <span className="inline-flex items-center px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded text-xs font-bold">
                                         Enrolled

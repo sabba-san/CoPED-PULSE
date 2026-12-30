@@ -35,12 +35,15 @@ import VideoPlayer from './Partials/VideoPlayer';
 import MathPlayground from './Partials/MathPlayground';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
 import FormattedGuide from '@/Components/FormattedGuide';
+import ModCeriaBadge from '@/Components/flat/ModCeriaBadge';
+import Confetti from '@/Components/flat/Confetti';
 import TestVersionNote from '@/Components/flat/TestVersionNote';
 import ForumPanel from '@/Components/ForumPanel';
 import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
 import { safeUrl, formatEmbedUrl, getYouTubeId, isVideoUrl, isPdfFile } from '@/Utils/mediaUtils';
 import { renderMathText } from '@/Utils/mathTypography';
 import { containsAnswer, containsAllAnswers } from '@/Utils/paperAnswer';
+import { isModCeria } from '@/Utils/courseGroups';
 
 const CERT_CHAPTER_STEPS = [
     { key: 'watch', id: 'watch', label: '1. Watch & Materials', shortLabel: '1. Watch' },
@@ -660,6 +663,11 @@ export default function Learn({
         (a) => !activeAnswers[a.id] && !quizResult?.submitted?.[a.id]
     );
 
+    // Mod Ceria is only the fun look; the school activities follow isKssrCourse.
+    const modCeria = isModCeria(course);
+    const [confettiRun, setConfettiRun] = useState(0);
+    const celebrate = () => modCeria && setConfettiRun((run) => run + 1);
+
     const goToQuestion = (idx) => {
         setCurrentQuizIndex(Math.min(Math.max(idx, 0), Math.max(assessments.length - 1, 0)));
     };
@@ -690,6 +698,7 @@ export default function Learn({
                 const passed = Boolean(res.passed);
                 setQuizResult(res);
                 if (passed) {
+                    celebrate();
                     setShowQuizModal(false);
                     showQuizToast('pass', '✓ Assessment Passed! All answers correct. Certificate unlocked.');
                 } else {
@@ -1140,6 +1149,9 @@ export default function Learn({
             total: activeModuleQuizzes.length,
             score: activeModuleQuizzes.length > 0 ? Math.round((correct / activeModuleQuizzes.length) * 100) : 0,
         });
+        if (correct > 0 && correct === activeModuleQuizzes.length) {
+            celebrate();
+        }
         // Auto-tick only the currently viewed subtopic (or chapter if it has 0 subtopics)
         markCurrentSubtopicOrModuleComplete(false);
     };
@@ -1475,6 +1487,7 @@ export default function Learn({
         <LearnerLayout wide>
             <Head title={`Learn: ${course.title}`} />
             {confirmDialog}
+            {confettiRun > 0 && <Confetti key={confettiRun} />}
 
             {quizToast && (
                 <div
@@ -1500,7 +1513,7 @@ export default function Learn({
                 </div>
             )}
 
-            <div className={embed || coursePreview ? 'space-y-4 fixed inset-0 z-[100] bg-white overflow-auto p-4' : 'space-y-4'}>
+            <div className={`${modCeria ? 'mod-ceria ' : ''}${embed || coursePreview ? 'space-y-4 fixed inset-0 z-[100] bg-white overflow-auto p-4' : 'space-y-4'}`}>
                 {!embed && !coursePreview && <CourseBackLink />}
 
                 {/* Compact Khan-Academy Style Top Header Bar */}
@@ -1535,6 +1548,7 @@ export default function Learn({
                                                     ? course.academic_year
                                                     : `KSSR Rendah · Tahun ${kssrYearLevel}`}
                                             </span>
+                                            <ModCeriaBadge course={course} />
                                         </div>
 
                                         <div className="flex flex-wrap items-center gap-2.5">
@@ -1552,6 +1566,7 @@ export default function Learn({
                                                     <CalendarIcon className={INLINE_ICON} />{course.academic_year}
                                                 </span>
                                             )}
+                                            <ModCeriaBadge course={course} />
                                         </div>
 
                                         <div className="flex flex-wrap items-center gap-2.5">
@@ -2132,7 +2147,7 @@ export default function Learn({
                                                         </h3>
                                                     )}
                                                     {activeSafeUrl ? (
-                                                        <div className={coursePreview ? 'pointer-events-none select-none' : ''}>
+                                                        <div className={`player-frame ${coursePreview ? 'pointer-events-none select-none' : ''}`}>
                                                         <VideoPlayer
                                                             key={`${activeSafeUrl}_${activeContentType}`}
                                                             module={activeModule}
@@ -2158,7 +2173,7 @@ export default function Learn({
                                                     )}
 
                                                     {extraMaterials.map((m) => (
-                                                        <div key={`extra_${m.id}_${m.safe}`} className={`space-y-4 ${coursePreview ? 'pointer-events-none select-none' : ''}`}>
+                                                        <div key={`extra_${m.id}_${m.safe}`} className={`player-frame space-y-4 ${coursePreview ? 'pointer-events-none select-none' : ''}`}>
                                                         {m.title && (
                                                             <h3 className="font-display font-bold text-base text-[#111827]">{m.title}</h3>
                                                         )}

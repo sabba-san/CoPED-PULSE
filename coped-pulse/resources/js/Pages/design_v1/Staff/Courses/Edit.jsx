@@ -26,6 +26,7 @@ import {
     isVideoUrl,
     safeUrl,
 } from '@/Utils/mediaUtils';
+import { isModCeria } from '@/Utils/courseGroups';
 import CourseLogoBadge, { LOGO_CONFIG, COURSE_THEME_COLORS, RANDOM_THEME_KEYS } from '@/Components/flat/CourseLogoBadge';
 
 const timeAgo = (dateStr) => {
@@ -313,6 +314,7 @@ export default function Edit({
         course_mode:
             course.course_mode ||
             (course.title?.includes('KSSR') || course.academic_year?.includes('KSSR') ? 'school' : 'certification'),
+        mod_ceria: course.mod_ceria ?? null,
         academic_year: course.academic_year || '2026 / 2027',
         category_logo: course.category_logo || 'general',
         billing_type: course.billing_type || 'free',
@@ -321,6 +323,7 @@ export default function Edit({
         cert_url: course.cert_url || '',
         instructor_id: course.instructor_id || '',
     });
+    const modCeriaOn = isModCeria(data);
     const bundleUploadForm = useForm({ bundle_file: null });
     const bundleFileInputRef = useRef(null);
 
@@ -1001,6 +1004,28 @@ export default function Edit({
                                     {errors.course_mode && (
                                         <p className="mt-2 text-red-600 text-sm font-medium">{errors.course_mode}</p>
                                     )}
+                                </div>
+
+                                <div className="flex items-center justify-between gap-4 rounded-xl border border-[#E2E8F0] p-4">
+                                    <div>
+                                        <p id="mod-ceria-label" className="text-sm font-bold text-[#111827]">
+                                            Mod Ceria
+                                        </p>
+                                        <p id="mod-ceria-help" className="mt-0.5 text-xs text-gray-600 leading-relaxed">
+                                            Fun look with a badge, rounder cards and confetti. Every learner in this course gets it automatically.
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        role="switch"
+                                        aria-checked={modCeriaOn}
+                                        aria-labelledby="mod-ceria-label"
+                                        aria-describedby="mod-ceria-help"
+                                        onClick={() => setData('mod_ceria', !modCeriaOn)}
+                                        className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 ${modCeriaOn ? 'bg-[#10B981]' : 'bg-[#9CA3AF]'}`}
+                                    >
+                                        <span className={`inline-block h-5 w-5 rounded-full bg-white transition-transform ${modCeriaOn ? 'translate-x-6' : 'translate-x-1'}`} />
+                                    </button>
                                 </div>
 
                                 <div>

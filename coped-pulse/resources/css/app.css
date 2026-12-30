@@ -96,3 +96,59 @@
 .animate-pulse-dot {
     animation: pulseDot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+/* Mod Ceria: rounder cards (Tailwind's rounded-* reads these vars), bouncier presses and confetti. */
+.mod-ceria {
+    --radius-md: 0.75rem;
+    --radius-lg: 1rem;
+    --radius-xl: 1.25rem;
+    --radius-2xl: 1.75rem;
+}
+
+/* Rounder corners would clip the YouTube player, so its frame keeps the normal size. */
+.mod-ceria .player-frame {
+    --radius-xl: 0.75rem;
+}
+
+.mod-ceria :is(button, a) {
+    transition: scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 150ms ease, background-color 150ms ease,
+        border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+}
+
+.mod-ceria :is(button, a):active {
+    scale: 0.95;
+}
+
+.confetti span {
+    position: absolute;
+    top: -12px;
+    width: 8px;
+    height: 12px;
+    border-radius: 2px;
+    animation: confettiFall 1.5s cubic-bezier(0.25, 0.6, 0.4, 1) both;
+}
+
+@keyframes confettiFall {
+    from {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+        opacity: 1;
+    }
+    to {
+        transform: translate3d(var(--drift), 70vh, 0) rotate(540deg);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .confetti {
+        display: none;
+    }
+
+    .mod-ceria :is(button, a) {
+        transition: none;
+    }
+
+    .mod-ceria :is(button, a):active {
+        scale: none;
+    }
+}

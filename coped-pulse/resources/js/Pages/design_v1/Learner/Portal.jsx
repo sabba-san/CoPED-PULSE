@@ -4,6 +4,8 @@ import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
 import { ArrowRightIcon, TrophyIcon } from '@/Components/flat/icons';
 import CourseActionsMenu from '@/Components/flat/CourseActionsMenu';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
+import ModCeriaBadge from '@/Components/flat/ModCeriaBadge';
+import { isModCeria } from '@/Utils/courseGroups';
 import SortMenu from '@/Components/flat/SortMenu';
 
 const leaveCourseMessage = (course, paidAmount) => {
@@ -341,11 +343,6 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                         const pct = progressPct(enrollment);
                                         const enrolledAt = formatDate(enrollment.created_at);
                                         const unreadCount = unreadChatSummary?.by_course?.[course?.id] || 0;
-                                        const isKssrCourse = Boolean(
-                                            course?.title?.includes('Tahun') ||
-                                                course?.title?.includes('KSSR') ||
-                                                course?.academic_year?.includes('KSSR')
-                                        );
 
                                         return (
                                             <div
@@ -356,7 +353,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                     if (e.target.closest('button, a, input, select')) return;
                                                     router.visit(route('learner.course.learn', course.id));
                                                 }}
-                                                className={`rounded-lg overflow-hidden border-2 border-[#E5E7EB] bg-white transition-all duration-200 hover:border-[#111827] cursor-pointer ${
+                                                className={`${isModCeria(course) ? 'mod-ceria ' : ''}rounded-lg overflow-hidden border-2 border-[#E5E7EB] bg-white transition-all duration-200 hover:border-[#111827] cursor-pointer ${
                                                     viewMode === 'grid' ? 'relative' : ''
                                                 }`}
                                             >
@@ -389,6 +386,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                 <span className="text-[10px] font-bold text-gray-500">
                                                                     {course?.academic_year || '2026/2027'}
                                                                 </span>
+                                                                <ModCeriaBadge course={course} />
                                                                 {unreadCount > 0 && (
                                                                     <Link
                                                                         href={route('learner.course.learn', course.id) + '?tab=chat'}
@@ -531,11 +529,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                     <span className="inline-flex items-center gap-1 bg-[#F3F4F6] border border-[#E5E7EB] text-[10px] font-bold text-gray-700 px-2 py-0.5 rounded">
                                                                         📅 {course?.academic_year || '2026 / 2027'}
                                                                     </span>
-                                                                    {isKssrCourse && (
-                                                                        <span className="inline-flex items-center gap-1 bg-[#0284C7] border border-[#111827] text-[10px] font-black text-white px-2 py-0.5 rounded">
-                                                                            🌈 MOD CERIA KSSR
-                                                                        </span>
-                                                                    )}
+                                                                    <ModCeriaBadge course={course} />
                                                                     {course?.cert_title && (
                                                                         <span className="inline-flex items-center gap-1 bg-[#FFFBEB] border border-[#FDE68A] text-[10px] font-bold text-[#92400E] px-2 py-0.5 rounded">
                                                                             🎓 {course.cert_title}

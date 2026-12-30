@@ -28,3 +28,6 @@ export function getCourseGroup(course) {
 
     return course.course_mode === 'school' ? 'secondary' : 'professional';
 }
+
+/** Mod Ceria is the instructor's choice. Until they choose, it is on for school courses only. */
+export const isModCeria = (course) => Boolean(course?.mod_ceria ?? course?.course_mode === 'school');

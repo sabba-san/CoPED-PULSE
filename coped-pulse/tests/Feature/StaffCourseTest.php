@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class StaffCourseTest extends TestCase
@@ -293,6 +294,24 @@ class StaffCourseTest extends TestCase
             'id' => $course->id,
             'course_mode' => 'school',
         ]);
+    }
+
+    public function test_instructor_sets_mod_ceria_and_learners_receive_it(): void
+    {
+        $staff = $this->staff();
+        $course = Course::factory()->published()->forInstructor($staff)->create();
+        $form = ['title' => 'Fun Course', 'status' => 'published'];
+
+        $this->actingAs($staff)->put(route('staff.courses.update', $course), $form)->assertSessionHasNoErrors();
+        $this->assertNull($course->fresh()->mod_ceria);
+
+        $this->actingAs($staff)->put(route('staff.courses.update', $course), [...$form, 'mod_ceria' => true])->assertSessionHasNoErrors();
+        $this->actingAs($this->learner())
+            ->get(route('learner.catalog.show', $course))
+            ->assertInertia(fn (Assert $page) => $page->where('course.mod_ceria', true));
+
+        $this->actingAs($staff)->put(route('staff.courses.update', $course), [...$form, 'mod_ceria' => false])->assertSessionHasNoErrors();
+        $this->assertFalse($course->fresh()->mod_ceria);
     }
 
     public function test_course_update_validates_required_fields(): void

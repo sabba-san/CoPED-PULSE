@@ -190,6 +190,7 @@ class CourseController extends Controller
             'cert_url' => ['nullable', 'url', 'max:500'],
             'bundle_title' => ['nullable', 'string', 'max:255'],
             'bundle_url' => ['nullable', 'url', 'max:500'],
+            'mod_ceria' => ['nullable', 'boolean'],
             'instructor_id' => ['nullable', 'exists:users,id'],
         ]);
 

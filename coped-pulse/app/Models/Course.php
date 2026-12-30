@@ -33,12 +33,14 @@ class Course extends Model
         'cover_x',
         'cover_y',
         'is_test_version',
+        'mod_ceria',
     ];
 
     protected $casts = [
         'status' => 'string',
         'price' => 'decimal:2',
         'is_test_version' => 'boolean',
+        'mod_ceria' => 'boolean',
     ];
 
     public function isCommercial(): bool

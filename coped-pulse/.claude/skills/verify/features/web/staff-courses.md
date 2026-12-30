@@ -13,6 +13,7 @@ Staff manage courses from `/dashboard` and `/staff/courses`. In the UI, modules 
 - `learner-view`: "Switch to learner view" shows the topic in `iframe[title="Learner view"]` (`staff.courses.modules.preview`).
 - `cover`: course header picture upload, adjust and remove (`staff.courses.cover.*`).
 - `assessments`: `/staff/courses/{course}/assessments`.
+- `mod-ceria`: Course Settings → General → "Mod Ceria" switch (`[aria-labelledby=mod-ceria-label]`) → `/^Save All Course Info$/`. Saved in `courses.mod_ceria`; null means nobody chose, so it is on for school courses and off for the rest. Learners have no setting: they get the "MOD CERIA" badge (My Courses, catalog, course page, lesson page), rounder cards, and `.confetti` only when a mini-quiz scores 100% or the final is passed. Proven on 2026-12-30 in the website-test folder's `.verify-evidence/web-20261230-185522/` (a1-*).
 
 ## How to get to it (user POV)
 

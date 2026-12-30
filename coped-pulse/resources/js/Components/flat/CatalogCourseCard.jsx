@@ -1,5 +1,7 @@
 import { Link } from '@inertiajs/react';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
+import ModCeriaBadge from '@/Components/flat/ModCeriaBadge';
+import { isModCeria } from '@/Utils/courseGroups';
 import {
     ArrowRightIcon,
     BookOpenIcon,
@@ -40,7 +42,7 @@ export default function CatalogCourseCard({
                 if (e.target.closest('button, a, input, select')) return;
                 if (e.key === 'Enter') onNavigate();
             }}
-            className="cursor-pointer rounded-lg overflow-hidden flex flex-col justify-between border-2 border-[#E5E7EB] bg-white transition-all duration-200 hover:border-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2"
+            className={`${isModCeria(course) ? 'mod-ceria ' : ''}cursor-pointer rounded-lg overflow-hidden flex flex-col justify-between border-2 border-[#E5E7EB] bg-white transition-all duration-200 hover:border-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2`}
         >
             <div className="block sm:hidden p-3.5 space-y-2.5">
                 <div className="flex items-start gap-3">
@@ -79,6 +81,7 @@ export default function CatalogCourseCard({
                             <span className="text-[10px] text-gray-500 font-semibold">
                                 · {course.modules_count ?? 0} mod
                             </span>
+                            <ModCeriaBadge course={course} />
                         </div>
                         <h2 className="font-display text-sm font-black text-[#111827] line-clamp-2 leading-snug">
                             {course.title}
@@ -138,7 +141,8 @@ export default function CatalogCourseCard({
                         className="!w-full !aspect-video !border-b-2 !border-r-0 !p-0"
                     />
 
-                    <div className="px-5 py-2 bg-[#F9FAFB] border-b-2 border-[#E5E7EB] flex items-center justify-end gap-2 text-xs">
+                    <div className="px-5 py-2 bg-[#F9FAFB] border-b-2 border-[#E5E7EB] flex flex-wrap items-center justify-end gap-2 text-xs">
+                        <ModCeriaBadge course={course} />
                         {course.is_test_version && (
                             <span className="font-black text-[#78350F] bg-[#FFFBEB] border border-[#F59E0B] px-2 py-0.5 rounded text-[11px]">
                                 TEST VERSION
