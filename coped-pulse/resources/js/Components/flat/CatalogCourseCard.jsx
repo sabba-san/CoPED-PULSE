@@ -10,6 +10,7 @@ import {
 export default function CatalogCourseCard({
     course,
     enrolled,
+    paid = false,
     isDetailsOpen,
     isMobileExpanded,
     onCardMouseEnter,
@@ -58,6 +59,11 @@ export default function CatalogCourseCard({
 
                     <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                            {course.is_test_version && (
+                                <span className="font-black text-[#78350F] bg-[#FFFBEB] border border-[#F59E0B] px-1.5 py-0.2 rounded text-[9px]">
+                                    TEST VERSION
+                                </span>
+                            )}
                             {enrolled ? (
                                 <span className="font-black text-emerald-800 bg-emerald-50 border border-emerald-300 px-1.5 py-0.2 rounded text-[9px]">
                                     ✓ ENROLLED
@@ -111,7 +117,7 @@ export default function CatalogCourseCard({
                                 }}
                                 className="bg-[#111827] hover:bg-gray-800 text-white font-bold text-xs py-1.5 px-3 rounded inline-flex items-center gap-1 active:scale-95"
                             >
-                                <span>{isCommercial ? `Enroll · RM ${Number(course.price || 0).toFixed(0)}` : 'Enroll Free'}</span>
+                                <span>{paid ? 'Rejoin · Paid' : isCommercial ? `Enroll · RM ${Number(course.price || 0).toFixed(0)}` : 'Enroll Free'}</span>
                             </button>
                         )}
                     </div>
@@ -132,7 +138,12 @@ export default function CatalogCourseCard({
                         className="!w-full !aspect-video !border-b-2 !border-r-0 !p-0"
                     />
 
-                    <div className="px-5 py-2 bg-[#F9FAFB] border-b-2 border-[#E5E7EB] flex items-center justify-end text-xs">
+                    <div className="px-5 py-2 bg-[#F9FAFB] border-b-2 border-[#E5E7EB] flex items-center justify-end gap-2 text-xs">
+                        {course.is_test_version && (
+                            <span className="font-black text-[#78350F] bg-[#FFFBEB] border border-[#F59E0B] px-2 py-0.5 rounded text-[11px]">
+                                TEST VERSION
+                            </span>
+                        )}
                         {enrolled ? (
                             <span className="font-black text-emerald-800 bg-emerald-50 border border-emerald-300 px-2 py-0.5 rounded text-[11px]">
                                 ✓ ENROLLED
@@ -194,7 +205,7 @@ export default function CatalogCourseCard({
                             }}
                             className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#111827] hover:bg-gray-800 text-white font-bold py-3 px-4 rounded text-sm transition-transform active:scale-[0.98]"
                         >
-                            <span>Subscribe & Unlock · RM {Number(course.price || 0).toFixed(2)}</span>
+                            <span>{paid ? 'Rejoin · Already paid' : `Subscribe & Unlock · RM ${Number(course.price || 0).toFixed(2)}`}</span>
                         </button>
                     ) : (
                         <button
@@ -258,7 +269,7 @@ function CourseDetailsSection({ course, isOpen, onToggle }) {
                             </div>
                             <div className="flex items-center gap-2.5">
                                 <CircleCheckIcon className="w-4 h-4 text-[#F59E0B] shrink-0" />
-                                <span>Official Course Certificate</span>
+                                <span>{course.is_test_version ? 'Certificate opens after testing' : 'Course Certificate'}</span>
                             </div>
                         </div>
                     </div>

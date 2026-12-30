@@ -191,4 +191,36 @@ class CoursePaymentTest extends TestCase
             ->get(route('learner.payment.create', $course))
             ->assertForbidden();
     }
+
+    public function test_learner_who_already_paid_is_never_charged_again(): void
+    {
+        $learner = $this->learner();
+        $course = $this->paidCourse();
+        $payment = ['payment_method' => 'fpx', 'payment_provider' => 'maybank2u'];
+
+        $this->actingAs($learner)->post(route('learner.payment.store', $course), $payment);
+        $learner->enrollments()->sole()->delete();
+
+        $this->get(route('learner.payment.create', $course))
+            ->assertRedirect(route('learner.catalog.show', $course));
+        $this->post(route('learner.payment.store', $course), $payment)
+            ->assertRedirect(route('learner.course.learn', $course));
+
+        $this->assertSame(1, $learner->coursePayments()->count());
+        $this->assertTrue($learner->enrollments()->where('course_id', $course->id)->exists());
+    }
+
+    public function test_learner_who_left_unpaid_gets_the_same_enrollment_back_after_paying(): void
+    {
+        $learner = $this->learner();
+        $course = $this->paidCourse();
+        $enrollment = $learner->enrollments()->create(['course_id' => $course->id, 'progress' => 25]);
+        $enrollment->delete();
+
+        $this->actingAs($learner)
+            ->post(route('learner.payment.store', $course), ['payment_method' => 'fpx', 'payment_provider' => 'maybank2u'])
+            ->assertRedirect(route('learner.payment.show', CoursePayment::query()->sole()));
+
+        $this->assertSame($enrollment->id, $learner->enrollments()->sole()->id);
+    }
 }

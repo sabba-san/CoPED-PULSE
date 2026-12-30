@@ -121,7 +121,7 @@ export default function CourseActionsMenu({ course, placement, onRate, onShare, 
                         onClick={() => selectAction(onUnenroll)}
                         className="w-full rounded-md px-3 py-2.5 text-left text-sm font-medium text-[#B91C1C] transition-colors hover:bg-[#FEF2F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444]"
                     >
-                        Unenroll
+                        Leave course
                     </button>
                 </div>,
                 document.body

@@ -36,6 +36,10 @@ class AssessmentController extends Controller
             return back()->with('error', 'No final assessment available for this course yet.');
         }
 
+        if ($course->is_test_version) {
+            return back()->with('error', 'This is a test version. The Final Assessment and certificate open after testing.');
+        }
+
         if (! $enrollment->canTakeFinalAssessment()) {
             return back()->with('error', 'Finish every module first. The Final Assessment opens after that.');
         }

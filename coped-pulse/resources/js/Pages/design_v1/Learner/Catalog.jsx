@@ -18,7 +18,7 @@ function distributeCoursesByColumn(courses, columnCount) {
     return columns;
 }
 
-export default function Catalog({ courses = [], enrolledCourseIds = [], filters = { q: '' } }) {
+export default function Catalog({ courses = [], enrolledCourseIds = [], paidCourseIds = [], filters = { q: '' } }) {
     const { auth } = usePage().props;
     const [searchQuery, setSearchQuery] = useState(filters.q || '');
     const [activeFilter, setActiveFilter] = useState('all'); // 'all', 'available', 'enrolled', 'free', 'subscription'
@@ -112,6 +112,7 @@ export default function Catalog({ courses = [], enrolledCourseIds = [], filters 
                 key={course.id}
                 course={course}
                 enrolled={enrolled}
+                paid={paidCourseIds.includes(course.id)}
                 isDetailsOpen={hoveredCourseId === course.id || pinnedCourseId === course.id}
                 isMobileExpanded={pinnedCourseId === course.id}
                 onCardMouseEnter={() => {

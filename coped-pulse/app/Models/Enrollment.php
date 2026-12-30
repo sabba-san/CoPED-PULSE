@@ -5,10 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Leaving a course soft-deletes the enrollment, so rejoining restores progress and completion.
+ */
 class Enrollment extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'user_id',
@@ -56,10 +60,12 @@ class Enrollment extends Model
 
     /**
      * The final assessment opens once every visible module is done, and stays open after completion.
+     * It stays closed while the course is a test version, so no certificate is given either.
      */
     public function canTakeFinalAssessment(): bool
     {
-        return $this->isCompleted() || $this->hasCompletedAllModules();
+        return ! $this->course->is_test_version
+            && ($this->isCompleted() || $this->hasCompletedAllModules());
     }
 
     public function scopeCompleted($query)

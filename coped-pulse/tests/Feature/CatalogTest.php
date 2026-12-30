@@ -248,26 +248,91 @@ class CatalogTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_learner_cannot_unenroll_from_a_paid_course(): void
+    public function test_learner_can_leave_a_paid_course_and_rejoin_without_paying_again(): void
     {
-        $course = Course::factory()->published()->forInstructor($this->staff())->create();
+        $course = Course::factory()->published()->forInstructor($this->staff())->create([
+            'billing_type' => 'subscription',
+            'price' => 199,
+        ]);
         $learner = $this->learner();
-        $learner->enrollments()->create(['course_id' => $course->id]);
+        $enrollment = $learner->enrollments()->create([
+            'course_id' => $course->id,
+            'progress' => 100,
+            'completed_at' => now()->subDay(),
+        ]);
         $learner->coursePayments()->create([
             'course_id' => $course->id,
             'reference' => 'CP-TEST-0001',
             'payment_method' => 'fpx',
             'payment_provider' => 'maybank2u',
-            'amount' => 49,
+            'amount' => 199,
             'status' => 'sandbox_success',
             'confirmed_at' => now(),
         ]);
 
         $this->actingAs($learner)
             ->delete(route('learner.course.unenroll', $course))
-            ->assertSessionHas('error');
+            ->assertRedirect(route('portal'))
+            ->assertSessionHas('success');
 
-        $this->assertDatabaseHas('enrollments', ['user_id' => $learner->id, 'course_id' => $course->id]);
+        $this->assertSoftDeleted($enrollment);
+        $this->assertDatabaseHas('course_payments', ['reference' => 'CP-TEST-0001', 'status' => 'sandbox_success']);
+        $this->get(route('learner.course.learn', $course))->assertNotFound();
+        $this->get(route('learner.course.certificate', $course))->assertNotFound();
+        $this->get(route('learner.catalog.show', $course))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('isEnrolled', false)
+                ->where('hasPaid', true)
+                ->where('hasLeft', true)
+            );
+
+        $this->post(route('learner.catalog.enroll', $course))->assertRedirect(route('portal'));
+
+        $restored = $learner->enrollments()->sole();
+        $this->assertSame($enrollment->id, $restored->id);
+        $this->assertEquals(100, $restored->progress);
+        $this->assertTrue($restored->isCompleted());
+        $this->assertSame(1, $learner->coursePayments()->count());
+        $this->get(route('learner.course.certificate', $course))->assertOk();
+    }
+
+    public function test_leaving_and_rejoining_a_free_course_keeps_progress(): void
+    {
+        $course = Course::factory()->published()->forInstructor($this->staff())->create();
+        $learner = $this->learner();
+        $learner->enrollments()->create(['course_id' => $course->id, 'progress' => 40]);
+
+        $this->actingAs($learner)->delete(route('learner.course.unenroll', $course));
+        $this->post(route('learner.catalog.enroll', $course))->assertRedirect(route('portal'));
+
+        $this->assertEquals(40, $learner->enrollments()->sole()->progress);
+    }
+
+    public function test_learner_who_left_without_paying_still_has_to_pay(): void
+    {
+        $course = Course::factory()->published()->forInstructor($this->staff())->create([
+            'billing_type' => 'subscription',
+            'price' => 199,
+        ]);
+        $learner = $this->learner();
+        $learner->enrollments()->create(['course_id' => $course->id]);
+
+        $this->actingAs($learner)->delete(route('learner.course.unenroll', $course));
+        $this->post(route('learner.catalog.enroll', $course))
+            ->assertRedirect(route('learner.payment.create', $course));
+
+        $this->assertFalse($learner->enrollments()->exists());
+    }
+
+    public function test_learners_who_left_are_not_listed_in_the_course(): void
+    {
+        $course = Course::factory()->published()->forInstructor($this->staff())->create();
+        $stays = $this->learner();
+        $leaves = $this->learner();
+        $stays->enrollments()->create(['course_id' => $course->id]);
+        $leaves->enrollments()->create(['course_id' => $course->id])->delete();
+
+        $this->assertSame([$stays->id], $course->learners()->pluck('users.id')->all());
     }
 
     public function test_learner_can_unenroll_from_a_free_course(): void
@@ -280,6 +345,6 @@ class CatalogTest extends TestCase
             ->delete(route('learner.course.unenroll', $course))
             ->assertRedirect(route('portal'));
 
-        $this->assertDatabaseMissing('enrollments', ['user_id' => $learner->id, 'course_id' => $course->id]);
+        $this->assertFalse($learner->enrollments()->exists());
     }
 }

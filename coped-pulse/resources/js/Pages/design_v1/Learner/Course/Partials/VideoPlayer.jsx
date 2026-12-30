@@ -6,6 +6,8 @@ import {
     isVideoFile,
     isPdfFile,
     formatEmbedUrl,
+    getYouTubeClip,
+    isClipEnded,
 } from '@/Utils/mediaUtils';
 
 /**
@@ -20,6 +22,7 @@ export default function VideoPlayer({
     activeTitle = null,
     contentType = null,
     onEnded = null,
+    onNext = null,
     popupQuiz = null,
     isKidTheme = false,
 }) {
@@ -39,6 +42,11 @@ export default function VideoPlayer({
     const [selectedOpt, setSelectedOpt] = useState(null);
     const [checkpointDone, setCheckpointDone] = useState(false);
 
+    // Lessons that play only part of a video pause at the clip's end time.
+    const clip = ytId ? getYouTubeClip(safe) : { start: 0, end: 0 };
+    const [clipEnded, setClipEnded] = useState(false);
+    const clipEndedRef = useRef(false);
+
     const hasAutoTriggeredRef = useRef(false);
     const checkpointDoneRef = useRef(false);
 
@@ -55,6 +63,8 @@ export default function VideoPlayer({
         setShowPopupQuiz(false);
         setSelectedOpt(null);
         setCheckpointDone(false);
+        setClipEnded(false);
+        clipEndedRef.current = false;
         hasAutoTriggeredRef.current = false;
         checkpointDoneRef.current = false;
     }, [safe, module?.id, popupQuiz?.id]);
@@ -108,6 +118,14 @@ export default function VideoPlayer({
         }
     };
 
+    const replayClip = () => {
+        iframeRef.current?.contentWindow?.postMessage(
+            JSON.stringify({ event: 'command', func: 'seekTo', args: [clip.start, true] }),
+            '*'
+        );
+        resumeMedia();
+    };
+
     const triggerCheckpoint = () => {
         if (!isKidTheme || hasAutoTriggeredRef.current || checkpointDoneRef.current) return;
         hasAutoTriggeredRef.current = true;
@@ -149,6 +167,18 @@ export default function VideoPlayer({
                         : null;
 
                 const curTime = data?.info?.currentTime;
+
+                if (clip.end && typeof curTime === 'number') {
+                    const ended = isClipEnded(clipEndedRef.current, curTime, clip.end);
+                    if (ended !== clipEndedRef.current) {
+                        clipEndedRef.current = ended;
+                        setClipEnded(ended);
+                        if (ended) {
+                            pauseMedia();
+                            if (onEnded) onEnded();
+                        }
+                    }
+                }
 
                 if (pState === 0) {
                     if (playTimer) clearInterval(playTimer);
@@ -525,6 +555,30 @@ export default function VideoPlayer({
                     </div>
                 )}
             </div>
+
+            {clipEnded && (
+                <div role="status" className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-4">
+                    <p className="text-sm font-bold text-[#0F172A]">This lesson's clip has ended</p>
+                    <div className="flex gap-2">
+                        <button
+                            type="button"
+                            onClick={replayClip}
+                            className="min-h-[44px] rounded-lg border border-[#CBD5E1] bg-white px-4 text-sm font-bold text-[#0F172A] hover:border-[#2563EB]"
+                        >
+                            Replay clip
+                        </button>
+                        {onNext && (
+                            <button
+                                type="button"
+                                onClick={onNext}
+                                className="min-h-[44px] rounded-lg bg-[#2563EB] px-4 text-sm font-bold text-white hover:bg-[#1D4ED8]"
+                            >
+                                Next
+                            </button>
+                        )}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

@@ -26,6 +26,7 @@ class PilotSeeder extends Seeder
             $course = Course::where('title', $class['title'])->first();
             if (! $course) {
                 $this->command?->warn("PilotSeeder: course '{$class['title']}' not found. Run CourseSeeder first.");
+
                 continue;
             }
 
@@ -37,7 +38,7 @@ class PilotSeeder extends Seeder
                     $num = str_pad((string) $n, 2, '0', STR_PAD_LEFT);
                     $learner = $this->account("{$learnerCode}_murid{$num}@coped.uum.edu.my", "Murid {$learnerCode} {$num}", User::ROLE_LEARNER);
 
-                    Enrollment::firstOrCreate(
+                    Enrollment::withTrashed()->firstOrCreate(
                         ['user_id' => $learner->id, 'course_id' => $course->id],
                         ['progress' => 0.00, 'enrolled_at' => now()]
                     );
@@ -54,4 +55,3 @@ class PilotSeeder extends Seeder
         );
     }
 }
-

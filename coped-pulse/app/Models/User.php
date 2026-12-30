@@ -103,6 +103,14 @@ class User extends Authenticatable
         return $this->hasMany(CoursePayment::class);
     }
 
+    public function hasPaidFor(Course $course): bool
+    {
+        return $this->coursePayments()
+            ->where('course_id', $course->id)
+            ->where('status', 'sandbox_success')
+            ->exists();
+    }
+
     public function moduleCompletions(): HasMany
     {
         return $this->hasMany(ModuleCompletion::class);

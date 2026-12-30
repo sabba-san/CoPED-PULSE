@@ -122,7 +122,7 @@ export default function LearnerDashboard({ stats = {}, completedEnrollments = []
                     </div>
 
                     <p className="text-xs text-gray-600">
-                        Official verifiable records earned upon passing with 100%.
+                        Verifiable records earned upon passing with 100%.
                     </p>
 
                     {completedEnrollments.length > 0 ? (

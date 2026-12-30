@@ -32,7 +32,7 @@ class CourseActionsTest extends TestCase
             ->delete(route('learner.course.unenroll', $course));
 
         $response->assertRedirect(route('portal'));
-        $this->assertDatabaseMissing('enrollments', ['id' => $enrollment->id]);
+        $this->assertSoftDeleted($enrollment);
     }
 
     public function test_learner_cannot_unenroll_from_another_learners_course(): void

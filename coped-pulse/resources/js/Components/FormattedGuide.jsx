@@ -1,10 +1,12 @@
 import { parseGuide } from '@/Utils/guideText';
 
-const Inline = ({ parts }) => parts.map((p, i) => (p.bold
-    ? <strong key={i} className="font-extrabold text-[#111827]">{p.text}</strong>
-    : <span key={i}>{p.text}</span>));
+const Inline = ({ parts }) => parts.map((p, i) => {
+    if (p.bold) return <strong key={i} className="font-extrabold text-[#111827]">{p.text}</strong>;
+    if (p.code) return <code key={i} className="rounded bg-[#F1F5F9] px-1 py-0.5 text-[0.9em] text-[#111827]">{p.text}</code>;
+    return <span key={i}>{p.text}</span>;
+});
 
-/** Renders study guide text with headings, lists and bold spans instead of raw "###" / "**" symbols. */
+/** Renders study guide text with headings, lists, bold and code spans instead of raw "###" / "**" symbols. */
 export default function FormattedGuide({ text, className = '' }) {
     const blocks = parseGuide(text);
     if (blocks.length === 0) return null;

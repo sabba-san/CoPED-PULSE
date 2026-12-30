@@ -1,0 +1,454 @@
+{
+    "title": "Vibe Coding: Build Apps Faster with AI",
+    "description": "A practical, free starter course on turning ideas into working web and mobile prototypes using AI-assisted coding workflows, clear specs, and safe verification habits.",
+    "academic_year": "2026 / 2027 · Open Access",
+    "modules": [
+        {
+            "title": "Module 1: Meet AI Coding and Make Your First Page",
+            "description": "What AI can and cannot do, and the first version of your club event page.",
+            "takeaways": [
+                "Vibe coding: you describe, AI writes the code, you check.",
+                "AI can make things up. Give it the facts.",
+                "HTML is the content. CSS is the look.",
+                "Check four things: facts, extras, phone, missing.",
+                "Use made-up details while you learn.",
+                "A preview is not a live website."
+            ],
+            "lessons": [
+                {
+                    "title": "What Is Vibe Coding?",
+                    "type": "video",
+                    "url": "https://www.youtube.com/embed/KFNfQwmLnS8?start=67&end=205",
+                    "minutes": 5,
+                    "content": "**Vibe coding** means you describe what you want in plain words, and AI writes the code. You look at the result, then ask for changes.\n\nThe name started in 2025. At first, it meant accepting the AI's code without really reading it. In this course, we add one rule: **you check the work before you share it.**\n\n### While you watch\nWhich example could help a student club?\n\nNo internet? You can continue without the video.\n\n### Video credit\n\"Vibe Coding Course 1 – What Is Vibe Coding (And Who Cares?)\" by **Code Playbook** on YouTube. This lesson plays 2 min 18 s of it."
+                },
+                {
+                    "title": "What AI Can and Cannot Do",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 4,
+                    "content": "### AI is good at\n- Making a first version quickly\n- Changing colours, text and layout\n- Explaining code in simple words\n\n### AI cannot\n- Know facts you did not give it, such as your real event date\n- Know if your room is booked\n- Promise that its work is correct\n- Take responsibility for a mistake. That is still your job.\n\nAI can also **make things up**. It may add a phone number or a price that looks real.\n\n### Example\nYou ask for an event page but forget to give the time. The AI writes \"7.30 pm\". It looks fine, but nobody chose that time. Students could arrive at the wrong hour."
+                },
+                {
+                    "title": "Your Project: A Club Event Page",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 3,
+                    "content": "You will build **one page** and improve it in every module.\n\n- **Module 1:** make the first version\n- **Module 2:** plan it and improve it\n- **Module 3:** fix problems and save your work\n- **Module 4:** test it and put it online\n\nOur example is **Games Night** by the **Board Games Club**. The club and event are made up. You can invent your own.\n\n### Safety rule\nUse made-up details. Do not give AI real names, matric numbers, phone numbers or passwords. Do not use the UUM logo without permission."
+                },
+                {
+                    "title": "How to Make Your First Page",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 4,
+                    "content": "A simple web page has two main parts:\n- **HTML** is the content, such as headings and text.\n- **CSS** is the look, such as colours and spacing.\n\nYou do not need to write them today. You only need to know the names.\n\n### Phone option: Gemini app\nIt is free. Sign in with a Google account.\n\n1. Start a new chat.\n2. Tap **Add** below the text box, then **Canvas**.\n3. Paste the prompt from the **Lab** and send it.\n4. Tap **Preview** to see your page.\n5. Keep this chat. You need it in Module 2.\n\nIs **Canvas** or **Preview** missing? Use the laptop steps below.\n\n### Easier on a laptop: save your page as a file\n1. Open `gemini.google.com` and start a new chat.\n2. Paste the prompt from the **Lab** and send it.\n3. Copy all the code from the answer. If you see a **Code** button, click it first.\n4. Paste the code into Notepad (Windows) or another plain text editor.\n5. Choose **Save as**. Set **Save as type** to **All files**, then name it `index.html`.\n6. Double-click the file. It opens in your browser.\n\nButtons may move when the app is updated. A **preview** is a draft. Your page is not a live website yet."
+                },
+                {
+                    "title": "Check What AI Made",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 4,
+                    "content": "A page can look good and still be wrong. Do these four checks:\n\n- **Facts:** are the date, time and place the same as yours?\n- **Extras:** did AI add anything you did not give it?\n- **Phone:** can you read it without zooming or moving sideways?\n- **Missing:** is anything from your prompt not there?\n\n### Example\nYou wrote \"Free\". The page says \"Free for members\". That small change could stop people from coming.\n\nAsk: \"Change the cost to Free. Do not change anything else.\""
+                },
+                {
+                    "title": "Lab",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 10,
+                    "content": "### Copy this prompt\n\nMake a simple one-page website for a student club event. Put the HTML and CSS in one file. Most readers will use a phone.\n\nClub: Board Games Club\nEvent: Games Night\nDate: Friday, 12 March 2027\nTime: 8.00 pm to 10.00 pm\nPlace: Student Centre, Room 2\nCost: Free\nBring: your favourite game\nContact: To be confirmed\n\nUse only these details. If something is missing, write \"To be confirmed\". Do not add a form, a login or photos.\n\n### Check your work\n\n- You can see your page.\n- All eight details are correct.\n- You found and removed any extras.\n- You saved the chat or the index.html file.\n\n### Remember\n\n- Vibe coding: you describe, AI writes the code, you check.\n- AI can make things up. Give it the facts.\n- HTML is the content. CSS is the look.\n- Check four things: facts, extras, phone, missing.\n- Use made-up details while you learn.\n- A preview is not a live website."
+                }
+            ],
+            "quiz": [
+                {
+                    "question": "How do we use vibe coding in this course?",
+                    "options": [
+                        "You learn all of HTML before using AI.",
+                        "You describe the page, AI writes it, and you check it.",
+                        "AI chooses the idea and publishes it for you.",
+                        "You copy another club's website."
+                    ],
+                    "correct": "b"
+                },
+                {
+                    "question": "Which question can AI not answer unless you give it the facts?",
+                    "options": [
+                        "What does HTML mean?",
+                        "Which colours are easy to read together?",
+                        "How can I make a heading bigger?",
+                        "Is our room booked for Friday?"
+                    ],
+                    "correct": "d"
+                },
+                {
+                    "question": "Your page looks beautiful in the preview. What does this prove?",
+                    "options": [
+                        "Only that the design looks good.",
+                        "All the details are correct.",
+                        "It works on every phone.",
+                        "It is safe to share."
+                    ],
+                    "correct": "a"
+                },
+                {
+                    "question": "What should you not paste into an AI chat?",
+                    "options": [
+                        "A made-up event name.",
+                        "The colours you want.",
+                        "A list of members with matric and phone numbers.",
+                        "A request for bigger text."
+                    ],
+                    "correct": "c"
+                },
+                {
+                    "question": "You can see your page in Preview. What is true?",
+                    "options": [
+                        "It is now on the UUM website.",
+                        "It is a draft that you can still change.",
+                        "You cannot edit it any more.",
+                        "Everyone can find it on Google."
+                    ],
+                    "correct": "b"
+                }
+            ]
+        },
+        {
+            "title": "Module 2: Plan Your Page and Write Clear Prompts",
+            "description": "A one-page plan, clear prompts and one small change at a time.",
+            "takeaways": [
+                "Plan first: who, what, must have, must not have, check.",
+                "A clear prompt has a task, facts, limits and a result.",
+                "Ask for one change at a time.",
+                "Say what must stay the same.",
+                "Check the facts after every change."
+            ],
+            "lessons": [
+                {
+                    "title": "Plan Before You Ask",
+                    "type": "video",
+                    "url": "https://www.youtube.com/embed/Nj0tn2qlT0s?start=593&end=745",
+                    "minutes": 7,
+                    "content": "A short plan saves time. Without one, AI guesses what you want.\n\nAnswer five questions:\n- **Who** is the page for?\n- **What** should they know or do?\n- **Must have:** what must be on the page?\n- **Must not have:** what should AI leave out?\n- **Check:** how will you know it is right?\n\n### Example: Games Night\n- **Who:** UUM students who like games\n- **What:** know when and where to come\n- **Must have:** event name, date, time, place, cost, what to bring, contact\n- **Must not have:** a form, a login, photos, made-up details\n- **Check:** you or a friend can find the time and place in 10 seconds\n\n### While you watch\nWhy plan before asking for code? The video may show tools you do not have. You do not need them.\n\n### Video credit\n\"Vibe Coding Course 9 – Prompts That Work (Context Engineering)\" by **Code Playbook** on YouTube. This lesson plays 2 min 32 s of it."
+                },
+                {
+                    "title": "Write a Clear Prompt",
+                    "type": "video",
+                    "url": "https://www.youtube.com/embed/Nj0tn2qlT0s?start=78&end=217",
+                    "minutes": 6,
+                    "content": "A clear prompt has four parts:\n- **Task:** what you want\n- **Facts:** the details AI must use\n- **Limits:** what AI must not do\n- **Result:** what you want to get back\n\n### Example\n**Not clear:** \"Make the page better.\"\n\n**Clear:** \"Make the date and time bigger. Keep them as Friday, 12 March 2027, 8.00 pm to 10.00 pm. Do not change anything else. Give me the full page.\"\n\n### While you watch\nWhich detail makes a prompt clearer?\n\n### Video credit\n\"Vibe Coding Course 9 – Prompts That Work (Context Engineering)\" by **Code Playbook** on YouTube. This lesson plays 2 min 19 s of it."
+                },
+                {
+                    "title": "Make Small Changes",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 4,
+                    "content": "Ask for **one change at a time**. If something breaks, you know which change caused it.\n\n1. Ask for one change.\n2. Say what must stay the same.\n3. Look at the page.\n4. Check the facts again.\n5. Then ask for the next change.\n\n### Example\nYou ask for a new colour, a bigger title and a new layout together. Now the place is missing. Which change removed it? It is hard to tell."
+                },
+                {
+                    "title": "Improve Your Page",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 4,
+                    "content": "### Phone option: Gemini app\n1. Open your chat from Module 1.\n2. Copy the plan template from the **Lab** and paste it. Fill in each line, then send it.\n3. Answer the AI's questions. Use made-up details.\n4. Send: \"Now update my page to match the plan. Keep all event details the same.\"\n5. Tap **Preview** and check the page.\n6. Send: \"Make the date and time bigger. Do not change anything else.\"\n\nIs the chat or **Preview** missing? Use the laptop steps below.\n\n### Easier on a laptop\n1. Open your chat from Module 1. If you start a new chat, paste your page code first.\n2. Follow steps 2 to 4 above.\n3. Copy the new code into a new Notepad file. Set **Save as type** to **All files**, then name it `index-v2.html`. Keep your old `index.html`.\n4. Open `index-v2.html` and check it.\n5. Send the prompt in step 6 above. Save this page as `index-v3.html` and check it again.\n\nIf a new page goes wrong, you still have the old one."
+                },
+                {
+                    "title": "Lab",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 10,
+                    "content": "### Copy this prompt\n\nHere is the plan for my club event page.\n\nWho:\n\nWhat:\n\nMust have:\n\nMust not have:\n\nCheck:\n\nDo not write code yet. First, ask me up to 3 questions about anything that is not clear.\n\n### Check your work\n\n- You filled in all five lines of the plan.\n- Your page matches the plan.\n- You made one small change.\n- All event details are still correct.\n- You or a friend can find the time and place in 10 seconds.\n\n### Remember\n\n- Plan first: who, what, must have, must not have, check.\n- A clear prompt has a task, facts, limits and a result.\n- Ask for one change at a time.\n- Say what must stay the same.\n- Check the facts after every change."
+                }
+            ],
+            "quiz": [
+                {
+                    "question": "Why should you write a plan first?",
+                    "options": [
+                        "AI cannot work without one.",
+                        "A plan makes the page free.",
+                        "It tells AI what you want, so it guesses less.",
+                        "You do not need to check the page after that."
+                    ],
+                    "correct": "c"
+                },
+                {
+                    "question": "Which prompt is the clearest?",
+                    "options": [
+                        "“Change the title to Games Night. Keep everything else the same.”",
+                        "“Make it look more professional.”",
+                        "“You know what I want.”",
+                        "“Change some things.”"
+                    ],
+                    "correct": "a"
+                },
+                {
+                    "question": "Why ask for one change at a time?",
+                    "options": [
+                        "AI can do only one change a day.",
+                        "It makes the page load faster.",
+                        "It means you can skip checking.",
+                        "You can see which change caused a problem."
+                    ],
+                    "correct": "d"
+                },
+                {
+                    "question": "Which line is a limit?",
+                    "options": [
+                        "“The event is on Friday.”",
+                        "“Do not add a form.”",
+                        "“Make an event page.”",
+                        "“Give me the full page.”"
+                    ],
+                    "correct": "b"
+                },
+                {
+                    "question": "AI made the change you asked for. What should you do next?",
+                    "options": [
+                        "Share the page now.",
+                        "Ask for five more changes.",
+                        "Check the change and all the event details.",
+                        "Delete your plan."
+                    ],
+                    "correct": "c"
+                }
+            ]
+        },
+        {
+            "title": "Module 3: Fix Problems and Save Your Work",
+            "description": "Save points, finding problems and asking AI for one small fix.",
+            "takeaways": [
+                "Save before a change and after it works.",
+                "In Git, a save point is called a commit.",
+                "A good report says what you did, what you expected and what happened.",
+                "Fix one problem at a time.",
+                "Test every fix yourself.",
+                "After two failed fixes, go back to the last good version."
+            ],
+            "lessons": [
+                {
+                    "title": "Save Points",
+                    "type": "video",
+                    "url": "https://www.youtube.com/embed/qUE-nVUrpq4?start=399&end=527",
+                    "minutes": 6,
+                    "content": "A **save point** is a version of your page that you can go back to.\n\nSave at two times:\n- **Before** you ask for a change\n- **After** a change works\n\nGive each one a clear name, such as \"Bigger date, all facts correct\".\n\n**Git** is a free tool that keeps save points for you. In Git, a save point is called a **commit**. You keep one `index.html`, and Git remembers the older versions.\n\n### While you watch\nWhen would you make a save point? You do not need to remember the commands.\n\n### Video credit\n\"Vibe Coding Course 7 – Version Control Basics (Git)\" by **Code Playbook** on YouTube. This lesson plays 2 min 8 s of it."
+                },
+                {
+                    "title": "Save and Restore Your Page",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 6,
+                    "content": "### Phone option: a notes app\n1. Open `gemini.google.com` in your phone browser and open your chat.\n2. Tap **Share & export**, then **Copy**.\n3. Paste it into a new note named \"v1 works\".\n4. Ask AI for one change, then check the page.\n5. If it is good, save the new code in a new note, such as \"v2 bigger date\".\n6. If it is bad, copy the code from \"v1 works\" into the chat and add: \"Go back to this version. Do not change it.\"\n7. Tap **Preview** and check the page.\n\nCan't copy the code? Do the **Versions** activity in the **Lab**, then use the laptop steps when you can.\n\n### Easier on a laptop: real Git\nUse **GitHub Desktop**, free for Windows and Mac. It may ask you to sign in.\n\n1. Choose **File**, then **New repository**. Name it `club-event-page` and create it.\n2. Copy your best page into the new folder and name it `index.html`.\n3. In the Git settings, choose the GitHub \"noreply\" email if it is offered. It keeps your own email private.\n4. In **Changes**, tick the file.\n5. In **Summary**, type \"First good page\". Click the **Commit** button.\n6. Practise: delete the place from `index.html` and save the file. Commit it as \"Test: remove place\".\n7. Open **History**, right-click that commit and choose **Revert Changes in Commit**.\n8. Open the page again. The place is back.\n\nDo not publish it yet. You will do that in Module 4."
+                },
+                {
+                    "title": "Find the Problem",
+                    "type": "video",
+                    "url": "https://www.youtube.com/embed/kYW7UVnyhcM?start=220&end=420",
+                    "minutes": 8,
+                    "content": "A **bug** is something on your page that does not work the way you want. Everyone gets bugs.\n\nBefore you ask for help, write three things:\n- **What I did**\n- **What I expected**\n- **What happened**\n\nIf you see an **error message**, copy its exact words. It is a clue. Remove any private details first.\n\n### Example\n- **What I did:** opened the page on my phone\n- **What I expected:** to see the full date\n- **What happened:** the date is cut off at the right side\n\n### While you watch\nWhat can you check before you ask AI?\n\n### Video credit\n\"Vibe Coding Course 10 – Fix Bugs With AI\" by **Code Playbook** on YouTube. This lesson plays 3 min 20 s of it."
+                },
+                {
+                    "title": "Ask AI for a Fix",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 5,
+                    "content": "1. Save your page first. Lesson 2 shows you how.\n2. Tell AI the three things from lesson 3.\n3. Ask it to fix **only this problem**.\n4. Test the same thing again.\n5. Check all the event details.\n\nAI may say \"Fixed!\" when the problem is still there. **Test it yourself.**\n\nIf two fixes do not work, stop. Go back to your last good version and try again.\n\n### Example prompt\n\"On my phone, the date is cut off at the right side. I expected to see the full date. Explain the cause in simple words. Fix only this problem. Give me the full page.\""
+                },
+                {
+                    "title": "Lab",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 10,
+                    "content": "### Copy this prompt\n\nThere is a problem with my club event page.\n\nWhat I did:\n\nWhat I expected:\n\nWhat happened:\n\nExplain the cause in simple words. Fix only this problem. Do not change anything else. Give me the full page.\n\n### Check your work\n\n- You saved a good version before the change.\n- You fixed one problem and tested it yourself.\n- All event details are still correct.\n- You restored an older version once.\n\n### Versions activity\n\n**Your page has four saved versions. Which one should you restore?**\n\n- v1: First page. All facts correct.\n- v2: Bigger date. All facts correct.\n- v3: New colours. The place is missing.\n- v4: Bigger title. The place is still missing.\n\nAnswer: **v2: Bigger date. All facts correct.** It is the newest version with all the facts.\n\n**You made the date bigger, and all the facts are correct. What is the best name for this save point?**\n\n- “final”\n- “new version”\n- “Bigger date, all facts correct”\n\nAnswer: **“Bigger date, all facts correct”** It says what changed and that you checked it.\n\n### Remember\n\n- Save before a change and after it works.\n- In Git, a save point is called a commit.\n- A good report says what you did, what you expected and what happened.\n- Fix one problem at a time.\n- Test every fix yourself.\n- After two failed fixes, go back to the last good version."
+                }
+            ],
+            "quiz": [
+                {
+                    "question": "When should you save a version?",
+                    "options": [
+                        "Before a change, and after it works.",
+                        "Only when the project is finished.",
+                        "Only when something is broken.",
+                        "Never, because AI remembers it."
+                    ],
+                    "correct": "a"
+                },
+                {
+                    "question": "What is a commit in Git?",
+                    "options": [
+                        "A message to your lecturer.",
+                        "A type of bug.",
+                        "A save point you can go back to.",
+                        "A public website."
+                    ],
+                    "correct": "c"
+                },
+                {
+                    "question": "What makes a good bug report?",
+                    "options": [
+                        "“It does not work.”",
+                        "Only a guess about the cause.",
+                        "A list of every change you want.",
+                        "What you did, what you expected and what happened."
+                    ],
+                    "correct": "d"
+                },
+                {
+                    "question": "You see an error message. What should you do?",
+                    "options": [
+                        "Close it and forget it.",
+                        "Copy its exact words to AI, without private details.",
+                        "Delete your page.",
+                        "Share the page anyway."
+                    ],
+                    "correct": "b"
+                },
+                {
+                    "question": "Two fixes did not work. What is the best next step?",
+                    "options": [
+                        "Ask for ten more changes.",
+                        "Go back to the last good version and try again.",
+                        "Hide the problem.",
+                        "Start a new club."
+                    ],
+                    "correct": "b"
+                }
+            ]
+        },
+        {
+            "title": "Module 4: Test, Stay Safe and Share",
+            "description": "A final test, safe habits, and sharing your page with a link.",
+            "takeaways": [
+                "Test on a phone before you share.",
+                "Never put secrets in a web page or an AI chat.",
+                ".env holds secrets. .gitignore tells Git what to leave out.",
+                "Use fake data when you test.",
+                "Collect only the data you need.",
+                "Mark a practice page clearly before you share it.",
+                "After sharing, open the link and test again."
+            ],
+            "lessons": [
+                {
+                    "title": "Final Test",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 8,
+                    "content": "Test your page before you share it.\n\n1. Open it on a phone. Can you read everything without zooming?\n2. Check all eight event details against your plan.\n3. Tap every button and link.\n4. Look for anything AI made up.\n5. You or a friend can find the time and place in 10 seconds.\n\nFound a problem? Fix it with the steps from Module 3, then test again."
+                },
+                {
+                    "title": "Keep Secrets Safe",
+                    "type": "video",
+                    "url": "https://www.youtube.com/embed/Fwb0mjIdYvU?start=20&end=90",
+                    "minutes": 3,
+                    "content": "A **secret** is a password or an **API key**. An API key is a code that lets an app use a service.\n\n- `.env` is a file that keeps secrets separate from the main code.\n- `.gitignore` is a list that tells Git which files to leave out. Add `.env` to it before your first commit.\n\nYour event page has no secrets, so it does not need these files. You may see them in bigger projects.\n\n### Remember\n- Never put a secret in a web page. People who open the page can find it.\n- Never paste a secret into an AI chat.\n- If a secret gets out, cancel or change it first. Deleting the file is not enough.\n\n### While you watch\nWhy does safety matter, even for a small page?\n\n### Video credit\n\"Vibe Coding Course 13 – Keep Your App Safe\" by **Code Playbook** on YouTube. This lesson plays 1 min 10 s of it."
+                },
+                {
+                    "title": "Protect People's Data",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 6,
+                    "content": "**Personal data** is information that can identify a living person, such as a name, IC number, email address or photo.\n\nUse **fake data** when you build and test:\n- **Name:** Student A\n- **Email:** `student@example.com`\n\n### The PDPA\nThe **PDPA** (Personal Data Protection Act 2010) is Malaysia's law on personal data. In general, it covers people and organisations that handle personal data in commercial transactions.\n\nEven if it does not cover your club page, these habits are good:\n- Collect only what you need. Your page needs nothing.\n- Tell people why you need their data.\n- Ask before you share someone's name, number or photo.\n- Take extra care with sensitive data, such as health or religion.\n\nThis is basic awareness, not legal advice. Not sure? Ask your lecturer or club adviser."
+                },
+                {
+                    "title": "What Going Live Means",
+                    "type": "video",
+                    "url": "https://www.youtube.com/embed/ByQ0IYURnB8?start=19&end=216",
+                    "minutes": 5,
+                    "content": "**Going live** means putting your page online so other people can open it. It is also called **deploying**.\n\nA **server** is a computer that sends your page to visitors.\n\n### While you watch\nWhat changes when a page goes live? The video may show tools you do not need.\n\n### Video credit\n\"Vibe Coding Course 8 – Deploying (Vercel)\" by **Code Playbook** on YouTube. This lesson plays 3 min 17 s of it."
+                },
+                {
+                    "title": "Share Your Page",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 8,
+                    "content": "### Before you share\n1. Check that the page has no private details.\n2. Send this to AI: \"Add the line 'Practice page - not a real event' at the top of the page. Do not change anything else.\"\n3. Check the page again and save it.\n\nNow choose **one** way to share.\n\n### Phone option 1: Gemini\n1. Open `gemini.google.com` in your phone browser and open your chat.\n2. Tap **Share & export**, then **Share**.\n3. Read the message, then tap **Copy link**.\n4. Open the link in a private browser window and test the page.\n\nAnyone with the link can open it. Google says they can also view and edit data linked to the app, so never add real personal data.\n\n### Phone option 2: Tiiny Host\n1. Copy your page code.\n2. Open `tiiny.host` in your browser and choose **Paste HTML**.\n3. Paste the code and publish it. You may need a free account.\n4. Open the link and test the page.\n\nThe free plan has limits and may show the company's banner.\n\n### Easier on a laptop: GitHub Pages\n1. In GitHub Desktop, commit your latest `index.html`.\n2. Click **Publish repository**. Untick **Keep this code private**, then publish.\n3. On the GitHub website, open the project. Choose **Settings**, then **Pages**.\n4. Under **Source**, choose **Deploy from a branch**. Choose **main** and **/(root)**, then click **Save**.\n5. Wait up to 10 minutes. Then open the link and test the page.\n\nEveryone can see your GitHub username, your page and its older versions."
+                },
+                {
+                    "title": "Remove Your Page and Keep Building",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 3,
+                    "content": "You can take your page down at any time.\n\n### Gemini\n1. On a computer, open `gemini.google.com`.\n2. Click **Settings**, then **Your public links**.\n3. Next to your link, click **Delete public link**.\n\n### Tiiny Host\n1. Sign in and open `tiiny.host/manage`.\n2. Open the three-dot menu for your page.\n3. Choose the option to delete it.\n\n### GitHub Pages\n1. On the GitHub website, open the project. Choose **Settings**, then **Pages**.\n2. Next to **Your site is live at**, open the three-dot menu.\n3. Choose **Unpublish site**.\n\nYour code is still public. To remove it too, open **Settings** and choose **Delete this repository**. Keep a copy first, because you may not get it back.\n\nOpen the old link to check that the page is gone. Other people may still have copies or screenshots.\n\n### What you can do now\n- **Plan** a page before you ask AI.\n- **Build** it with a clear prompt.\n- **Check** every detail yourself.\n- **Fix** one problem at a time.\n- **Share** it safely.\n\n### Your next project\nMake a one-page study guide for one of your subjects. Use your own notes and the same five steps."
+                },
+                {
+                    "title": "Lab",
+                    "type": "text",
+                    "url": null,
+                    "minutes": 10,
+                    "content": "### Copy this prompt\n\nCheck my club event page before I share it.\n\nList any private details, passwords, made-up facts, or parts that are hard to read on a phone.\n\nDo not change the code yet. Explain each problem in simple words.\n\n### Check your work\n\n- You tested the page on a phone.\n- All eight details are correct.\n- The page has no private details or secrets.\n- The top of the page says “Practice page - not a real event”.\n- You opened the shared link yourself, or you know which step stopped you.\n\n### Remember\n\n- Test on a phone before you share.\n- Never put secrets in a web page or an AI chat.\n- .env holds secrets. .gitignore tells Git what to leave out.\n- Use fake data when you test.\n- Collect only the data you need.\n- Mark a practice page clearly before you share it.\n- After sharing, open the link and test again."
+                }
+            ],
+            "quiz": [
+                {
+                    "question": "What should you do just before sharing?",
+                    "options": [
+                        "Add more colours.",
+                        "Test it on a phone and check every detail.",
+                        "Ask AI if it is perfect, then stop.",
+                        "Delete your plan."
+                    ],
+                    "correct": "b"
+                },
+                {
+                    "question": "What is .gitignore for?",
+                    "options": [
+                        "It hides your page from visitors.",
+                        "It fixes bugs.",
+                        "It makes passwords stronger.",
+                        "It tells Git which files to leave out."
+                    ],
+                    "correct": "d"
+                },
+                {
+                    "question": "Where is it safe to put an API key?",
+                    "options": [
+                        "In a .env file that is not shared.",
+                        "In the web page.",
+                        "In an AI chat.",
+                        "In a public GitHub project."
+                    ],
+                    "correct": "a"
+                },
+                {
+                    "question": "Which is the best test data?",
+                    "options": [
+                        "Your friend’s IC number.",
+                        "A real class list.",
+                        "“Student A” and student@example.com.",
+                        "Your lecturer’s phone number."
+                    ],
+                    "correct": "c"
+                },
+                {
+                    "question": "Your page is live. What should you do next?",
+                    "options": [
+                        "Nothing.",
+                        "Open the link and test it again.",
+                        "Add your password so you remember it.",
+                        "Delete your saved versions."
+                    ],
+                    "correct": "b"
+                }
+            ]
+        }
+    ],
+    "final": [
+        {
+            "question": "What is the most effective way to get reliable output from an AI coding assistant?",
+            "options": [
+                "Provide a vague one-word instruction and hope for the best",
+                "Give clear requirements, constraints, and small verifiable steps",
+                "Skip testing completely because generated code is always bug-free",
+                "Avoid reading any error messages during iteration"
+            ],
+            "correct": "b"
+        },
+        {
+            "question": "Before shipping an AI-assisted prototype, what should a builder always do?",
+            "options": [
+                "Verify the real app behavior, review diffs, and check basic security",
+                "Hardcode secret API keys directly in public files",
+                "Delete all tests to make the folder smaller",
+                "Deploy without opening the app once"
+            ],
+            "correct": "a"
+        }
+    ]
+}

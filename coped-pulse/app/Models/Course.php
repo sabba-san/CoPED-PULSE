@@ -32,11 +32,13 @@ class Course extends Model
         'cover_zoom',
         'cover_x',
         'cover_y',
+        'is_test_version',
     ];
 
     protected $casts = [
         'status' => 'string',
         'price' => 'decimal:2',
+        'is_test_version' => 'boolean',
     ];
 
     public function isCommercial(): bool
@@ -78,6 +80,7 @@ class Course extends Model
     {
         return $this->belongsToMany(User::class, 'enrollments')
             ->withPivot('progress', 'enrolled_at', 'completed_at')
+            ->wherePivotNull('deleted_at')
             ->withTimestamps();
     }
 

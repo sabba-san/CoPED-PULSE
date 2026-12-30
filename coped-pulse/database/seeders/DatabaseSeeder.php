@@ -132,6 +132,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             CourseSeeder::class,
             ExampleCourseSeeder::class,
+            VibeCodingCourseSeeder::class,
             EnrollmentSeeder::class,
             PilotSeeder::class,
         ]);

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
+import TestVersionNote from '@/Components/flat/TestVersionNote';
 import EnrollConfirmationModal from '@/Components/flat/EnrollConfirmationModal';
 import EnrollSuccessFullScreen from '@/Components/flat/EnrollSuccessFullScreen';
 import {
@@ -13,7 +14,7 @@ import {
     XMarkIcon,
 } from '@/Components/flat/icons';
 
-export default function Introduction({ course, isEnrolled, ratingSummary, reviews = [], myRating = null }) {
+export default function Introduction({ course, isEnrolled, hasPaid = false, hasLeft = false, ratingSummary, reviews = [], myRating = null }) {
     const [showConfirmation, setShowConfirmation] = useState(false);
     const [activeSection, setActiveSection] = useState('about');
     const reviewForm = useForm({
@@ -22,6 +23,7 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
     });
     const price = Number(course.price || 0);
     const isCommercial = course.billing_type !== 'free' && price > 0;
+    const mustPay = isCommercial && !hasPaid;
     const courseRatingSummary = ratingSummary || { count: 0, average: null, distribution: {} };
     const sections = [
         { id: 'about', label: 'About' },
@@ -43,7 +45,7 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
     };
 
     const handleEnroll = () => {
-        if (isCommercial) {
+        if (mustPay) {
             setShowConfirmation(true);
             return;
         }
@@ -97,6 +99,8 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
                                 Instructor: {course.instructor?.name || 'Faculty Instructor'}
                             </p>
                         </header>
+
+                        {course.is_test_version && <TestVersionNote />}
 
                         <nav
                             className="-mx-6 sm:-mx-8 sticky top-14 sm:top-16 z-20 border-y border-[#E5E7EB] bg-white px-4 sm:px-8"
@@ -459,7 +463,7 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
                                 Course fee
                             </p>
                             <p className="text-lg font-black text-[#111827]">
-                                {isCommercial ? `RM ${price.toFixed(2)}` : 'Free'}
+                                {hasPaid ? 'Already paid' : isCommercial ? `RM ${price.toFixed(2)}` : 'Free'}
                             </p>
                         </div>
                         {isEnrolled ? (
@@ -476,7 +480,7 @@ export default function Introduction({ course, isEnrolled, ratingSummary, review
                                 onClick={handleEnroll}
                                 className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 bg-[#111827] hover:bg-gray-800 text-white font-bold text-sm rounded transition-colors"
                             >
-                                Enroll in Course
+                                {!mustPay && (hasPaid || hasLeft) ? 'Rejoin Course' : 'Enroll in Course'}
                                 <ArrowRightIcon className="w-4 h-4" />
                             </button>
                         )}

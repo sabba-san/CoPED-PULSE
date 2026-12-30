@@ -6,7 +6,19 @@ import CourseActionsMenu from '@/Components/flat/CourseActionsMenu';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
 import SortMenu from '@/Components/flat/SortMenu';
 
-export default function Portal({ enrollments, lastSession, courseRatings = [] }) {
+const leaveCourseMessage = (course, paidAmount) => {
+    const ringgit = (amount) => `RM ${Number(amount).toFixed(2)}`;
+
+    if (paidAmount) {
+        return `You paid ${ringgit(paidAmount)} for this course. Your payment and progress are kept, so you can rejoin for free. Leaving does not give a refund.`;
+    }
+    if (course.billing_type !== 'free' && Number(course.price) > 0) {
+        return `Your progress is kept. This course costs ${ringgit(course.price)} if you want to join again.`;
+    }
+    return 'Your progress is kept. You can rejoin from the catalog.';
+};
+
+export default function Portal({ enrollments, lastSession, courseRatings = [], paidAmounts = {} }) {
     const { unreadChatSummary } = usePage().props;
     const [activeFilter, setActiveFilter] = useState('all'); // 'all', 'in-progress', 'not-started', 'completed', 'free', 'subscription'
     const [sortBy, setSortBy] = useState('recent'); // 'recent', 'az', 'za'
@@ -98,7 +110,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [] })
             onStart: () => setIsUnenrolling(true),
             onFinish: () => setIsUnenrolling(false),
             onSuccess: () => setCourseToUnenroll(null),
-            onError: () => setActionNotice('Could not unenroll from this course. Please try again.'),
+            onError: () => setActionNotice('Could not leave this course. Please try again.'),
         });
     };
 
@@ -761,13 +773,13 @@ export default function Portal({ enrollments, lastSession, courseRatings = [] })
                             className="w-full max-w-md rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-2xl"
                         >
                             <h2 id="course-unenroll-title" className="font-display text-xl font-extrabold text-[#0F172A]">
-                                Unenroll from this course?
+                                Leave this course?
                             </h2>
                             <p className="mt-2 text-sm font-semibold text-[#334155]">
                                 {courseToUnenroll.title}
                             </p>
-                            <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
-                                This removes the course from My Courses. You can enroll again from the catalog.
+                            <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                                {leaveCourseMessage(courseToUnenroll, paidAmounts[courseToUnenroll.id])}
                             </p>
                             <div className="mt-6 flex justify-end gap-2">
                                 <button
@@ -776,7 +788,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [] })
                                     onClick={() => setCourseToUnenroll(null)}
                                     className="rounded-lg border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-[#334155] hover:bg-[#F8FAFC] disabled:opacity-50"
                                 >
-                                    Cancel
+                                    Stay in course
                                 </button>
                                 <button
                                     type="button"
@@ -784,7 +796,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [] })
                                     onClick={confirmUnenroll}
                                     className="rounded-lg bg-[#B91C1C] px-4 py-2 text-sm font-bold text-white hover:bg-[#991B1B] disabled:cursor-wait disabled:opacity-60"
                                 >
-                                    {isUnenrolling ? 'Unenrolling…' : 'Unenroll'}
+                                    {isUnenrolling ? 'Leaving…' : 'Leave course'}
                                 </button>
                             </div>
                         </div>

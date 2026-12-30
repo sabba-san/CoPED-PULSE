@@ -23,7 +23,7 @@ class EnrollmentSeeder extends Seeder
         $learnUser = User::where('email', 'learn@gmail.com')->first();
         if ($learnUser) {
             if ($aiCourse) {
-                Enrollment::updateOrCreate(
+                Enrollment::withTrashed()->updateOrCreate(
                     ['user_id' => $learnUser->id, 'course_id' => $aiCourse->id],
                     [
                         'progress' => 33.33,
@@ -39,7 +39,7 @@ class EnrollmentSeeder extends Seeder
             }
 
             if ($maritimeCourse) {
-                Enrollment::updateOrCreate(
+                Enrollment::withTrashed()->updateOrCreate(
                     ['user_id' => $learnUser->id, 'course_id' => $maritimeCourse->id],
                     [
                         'progress' => 0.00,
@@ -50,7 +50,7 @@ class EnrollmentSeeder extends Seeder
             }
 
             if ($cpFundamentals) {
-                Enrollment::updateOrCreate(
+                Enrollment::withTrashed()->updateOrCreate(
                     ['user_id' => $learnUser->id, 'course_id' => $cpFundamentals->id],
                     [
                         'progress' => 66.67,
@@ -65,7 +65,7 @@ class EnrollmentSeeder extends Seeder
         $abbasUser = User::where('email', 'abbasabudzarr@gmail.com')->first();
         if ($abbasUser) {
             if ($aiCourse) {
-                Enrollment::updateOrCreate(
+                Enrollment::withTrashed()->updateOrCreate(
                     ['user_id' => $abbasUser->id, 'course_id' => $aiCourse->id],
                     [
                         'progress' => 100.00,
@@ -75,13 +75,13 @@ class EnrollmentSeeder extends Seeder
                 );
                 // Sync all modules as completed
                 $aiModuleIds = $aiCourse->modules()->pluck('id')->toArray();
-                if (!empty($aiModuleIds)) {
+                if (! empty($aiModuleIds)) {
                     $abbasUser->completedModules()->syncWithoutDetaching($aiModuleIds);
                 }
             }
 
             if ($maritimeCourse) {
-                Enrollment::updateOrCreate(
+                Enrollment::withTrashed()->updateOrCreate(
                     ['user_id' => $abbasUser->id, 'course_id' => $maritimeCourse->id],
                     [
                         'progress' => 0.00,
@@ -92,7 +92,7 @@ class EnrollmentSeeder extends Seeder
             }
 
             if ($cpFundamentals) {
-                Enrollment::updateOrCreate(
+                Enrollment::withTrashed()->updateOrCreate(
                     ['user_id' => $abbasUser->id, 'course_id' => $cpFundamentals->id],
                     [
                         'progress' => 0.00,
@@ -107,7 +107,7 @@ class EnrollmentSeeder extends Seeder
         $ameerUser = User::where('email', 'ameer@gmail.com')->first();
         if ($ameerUser) {
             if ($aiCourse) {
-                Enrollment::updateOrCreate(
+                Enrollment::withTrashed()->updateOrCreate(
                     ['user_id' => $ameerUser->id, 'course_id' => $aiCourse->id],
                     [
                         'progress' => 100.00,
@@ -117,7 +117,7 @@ class EnrollmentSeeder extends Seeder
                 );
             }
             if ($maritimeCourse) {
-                Enrollment::updateOrCreate(
+                Enrollment::withTrashed()->updateOrCreate(
                     ['user_id' => $ameerUser->id, 'course_id' => $maritimeCourse->id],
                     [
                         'progress' => 0.00,
@@ -131,7 +131,7 @@ class EnrollmentSeeder extends Seeder
         // 4. arman@gmail.com
         $armanUser = User::where('email', 'arman@gmail.com')->first();
         if ($armanUser && $aiCourse) {
-            Enrollment::updateOrCreate(
+            Enrollment::withTrashed()->updateOrCreate(
                 ['user_id' => $armanUser->id, 'course_id' => $aiCourse->id],
                 [
                     'progress' => 0.00,
@@ -145,7 +145,7 @@ class EnrollmentSeeder extends Seeder
         $defaultLearner = User::where('email', 'learner@coped.org')->first();
         if ($defaultLearner) {
             if ($cpFundamentals) {
-                Enrollment::updateOrCreate(
+                Enrollment::withTrashed()->updateOrCreate(
                     ['user_id' => $defaultLearner->id, 'course_id' => $cpFundamentals->id],
                     [
                         'progress' => 20.51,
@@ -155,7 +155,7 @@ class EnrollmentSeeder extends Seeder
                 );
             }
             if ($pssCourse) {
-                Enrollment::updateOrCreate(
+                Enrollment::withTrashed()->updateOrCreate(
                     ['user_id' => $defaultLearner->id, 'course_id' => $pssCourse->id],
                     [
                         'progress' => 0.00,
@@ -165,7 +165,7 @@ class EnrollmentSeeder extends Seeder
                 );
             }
             if ($cmCourse) {
-                Enrollment::updateOrCreate(
+                Enrollment::withTrashed()->updateOrCreate(
                     ['user_id' => $defaultLearner->id, 'course_id' => $cmCourse->id],
                     [
                         'progress' => 0.00,

@@ -60,6 +60,20 @@ export function getYouTubeId(url) {
     return match?.[1] ?? null;
 }
 
+/** The part of the video a lesson plays, from its "?start=67&end=205" link (seconds). */
+export function getYouTubeClip(url) {
+    const params = new URL(url).searchParams;
+    return { start: Number(params.get('start')) || 0, end: Number(params.get('end')) || 0 };
+}
+
+/**
+ * Whether the clip has ended at this playback `time`. Turning true is the moment to pause.
+ * Stays true while the learner watches on, until they go at least a second back into the clip.
+ */
+export function isClipEnded(wasEnded, time, end) {
+    return wasEnded ? time > end - 1 : time >= end;
+}
+
 export function getVimeoId(url) {
     const safe = safeUrl(url);
     if (!safe) return null;
@@ -101,7 +115,10 @@ export function formatEmbedUrl(url, origin = '') {
     const ytId = getYouTubeId(safe);
     if (ytId) {
         const originParam = origin ? `&origin=${encodeURIComponent(origin)}` : '';
-        return `https://www.youtube.com/embed/${ytId}?autoplay=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1${originParam}`;
+        // `end` is left out on purpose: after it, YouTube's Play restarts the whole video. VideoPlayer pauses the clip instead.
+        const { start } = getYouTubeClip(safe);
+        const startParam = start ? `&start=${start}` : '';
+        return `https://www.youtube.com/embed/${ytId}?autoplay=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1${startParam}${originParam}`;
     }
 
     const vimeoId = getVimeoId(safe);

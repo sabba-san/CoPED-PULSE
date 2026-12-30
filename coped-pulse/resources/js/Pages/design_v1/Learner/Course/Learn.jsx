@@ -35,6 +35,7 @@ import VideoPlayer from './Partials/VideoPlayer';
 import MathPlayground from './Partials/MathPlayground';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
 import FormattedGuide from '@/Components/FormattedGuide';
+import TestVersionNote from '@/Components/flat/TestVersionNote';
 import ForumPanel from '@/Components/ForumPanel';
 import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
 import { safeUrl, formatEmbedUrl, getYouTubeId, isVideoUrl, isPdfFile } from '@/Utils/mediaUtils';
@@ -419,6 +420,7 @@ export default function Learn({
             const lessonObj = (m?.lessons || []).find((l) => l.id === lessonId);
             setAutoCompletedNotice({
                 moduleId,
+                lessonId,
                 title: lessonObj?.title || m?.title || 'Subtopic',
                 manual: true,
             });
@@ -435,6 +437,7 @@ export default function Learn({
             if (!doneLessonSet.has(selectedLesson.id)) {
                 setAutoCompletedNotice({
                     moduleId: activeModule.id,
+                    lessonId: selectedLesson.id,
                     title: selectedLesson.title,
                     manual,
                 });
@@ -708,8 +711,12 @@ export default function Learn({
     const renderLockedFinalNotice = () => (
         <div className="py-10 px-4 text-center border border-dashed border-[#CBD5E1] rounded-xl space-y-3">
             <LockIcon className="w-10 h-10 text-[#64748B] mx-auto" />
-            <p className="text-sm text-[#0F172A] font-bold">Finish every chapter to open the Final Assessment.</p>
-            {unfinishedCount > 0 && (
+            <p className="text-sm text-[#0F172A] font-bold">
+                {course.is_test_version
+                    ? 'The Final Assessment and certificate open after testing.'
+                    : 'Finish every chapter to open the Final Assessment.'}
+            </p>
+            {unfinishedCount > 0 && !course.is_test_version && (
                 <p className="text-xs text-[#64748B]">
                     {unfinishedCount} {unfinishedCount === 1 ? 'chapter' : 'chapters'} left.
                 </p>
@@ -787,6 +794,21 @@ export default function Learn({
             : activeModule?.content_type === 'forum'
             ? { lessonId: null, title: activeModule.title, description: activeModule.description }
             : null;
+    const activeSafeUrl = selectedLesson
+        ? safeUrl(selectedLesson.url)
+        : (safeUrl(activeModule?.media_url) ?? safeUrl((activeModule?.lessons || []).find((l) => l.content_url)?.content_url));
+
+    // Extra materials added to the selected subtopic, shown stacked under its primary material.
+    const extraMaterials = (selectedLesson?.materials || [])
+        .map((m) => ({
+            ...m,
+            safe: safeUrl(m.content_url),
+            kind: isPdfFile(m.content_url) ? 'pdf' : (m.content_type === 'link' && isVideoUrl(m.content_url) ? 'video' : m.content_type),
+        }))
+        .filter((m) => m.safe);
+
+    // Lessons with nothing to watch or open start on their notes instead of an empty first step.
+    const hasWatchStep = Boolean(forumViewBase || activeSafeUrl || extraMaterials.length > 0);
     // Subtopic switcher pills, shared by the chapter stage and the forum stage.
     const renderSubtopicPills = () => (
         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -837,7 +859,7 @@ export default function Learn({
         .filter(isStepEnabled)
         .map((s, i) => ({ ...s, label: s.label.replace(/^\d+\./, `${i + 1}.`) }));
 
-    const stepKeys = activeChapterSteps.map((st) => st.key);
+    const stepKeys = activeChapterSteps.map((st) => st.key).filter((key) => key !== 'watch' || hasWatchStep);
     const stepAfter = (key) => stepKeys[stepKeys.indexOf(key) + 1] ?? null;
     const stepBefore = (key) => stepKeys[stepKeys.indexOf(key) - 1] ?? null;
     const stepName = (key) =>
@@ -855,7 +877,19 @@ export default function Learn({
             handleContinueFromChapter();
         }
     };
-    const goToPreviousStep = (key) => goToStep(stepBefore(key) ?? 'watch');
+    const previousLesson = activeLessonIndex > 0 ? activeLessons[activeLessonIndex - 1] : null;
+    const canGoBackFrom = (key) => Boolean(stepBefore(key) || previousLesson || prevModule);
+    const goToPreviousStep = (key) => {
+        if (stepBefore(key)) {
+            goToStep(stepBefore(key));
+        } else if (previousLesson) {
+            selectSubtopic(activeModule.id, previousLesson);
+        } else if (prevModule) {
+            goToModule(prevModule.id);
+        }
+    };
+    const previousStepLabel = (key) =>
+        stepBefore(key) ? `Back to ${stepName(stepBefore(key))}` : previousLesson ? 'Previous Subtopic' : 'Previous Chapter';
     const continueLabel = nextLesson
         ? 'Continue to Next Subtopic →'
         : nextModule
@@ -864,7 +898,9 @@ export default function Learn({
     const nextStepLabel = (key) => (stepAfter(key) ? `Next: ${stepName(stepAfter(key))} →` : continueLabel);
 
     // Step sequence: 'watch' | 'interact' (school) | 'guide' | 'quiz'
-    const [chapterStep, setChapterStep] = useState('watch');
+    const [chosenStep, setChapterStep] = useState('watch');
+    const noWatchStep = stepKeys.includes('guide') ? 'guide' : (stepKeys[0] ?? 'watch');
+    const chapterStep = chosenStep === 'watch' && !hasWatchStep ? noWatchStep : chosenStep;
     const activeStepIndex = activeChapterSteps.findIndex((s) => s.id === chapterStep);
 
     // Collapsible Quick Notes drawer & Step 4 Quiz/Paper Sub-Toggle
@@ -907,6 +943,13 @@ export default function Learn({
         setAutoCompletedNotice(null);
         setChapterStep('watch');
         scrollToAnchor('course-stage-top');
+    };
+
+    // The quiz follows the module's last lesson, so "Continue" leads to the next module.
+    const openModuleQuiz = (mod) => {
+        goToModule(mod.id, mod.lessons.at(-1));
+        setQuizSubTab('mini');
+        setChapterStep('quiz');
     };
 
     const proceedToFinalAssessment = () => {
@@ -1061,19 +1104,6 @@ export default function Learn({
     const activeContentType = selectedLesson
         ? (isPdfFile(selectedLesson.url) ? 'pdf' : (selectedLesson.contentType || (isVideoUrl(selectedLesson.url) ? 'video' : 'link')))
         : (isPdfFile(activeModule?.media_url) ? 'pdf' : (activeModule?.content_type || 'link'));
-
-    const activeSafeUrl = selectedLesson
-        ? safeUrl(selectedLesson.url)
-        : (safeUrl(activeModule?.media_url) ?? safeUrl((activeModule?.lessons || []).find((l) => l.content_url)?.content_url));
-
-    // Extra materials added to the selected subtopic, shown stacked under its primary material.
-    const extraMaterials = (selectedLesson?.materials || [])
-        .map((m) => ({
-            ...m,
-            safe: safeUrl(m.content_url),
-            kind: isPdfFile(m.content_url) ? 'pdf' : (m.content_type === 'link' && isVideoUrl(m.content_url) ? 'video' : m.content_type),
-        }))
-        .filter((m) => m.safe);
 
     const activeMediaTitle = selectedLesson
         ? `${activeModule?.title || 'Chapter'} · ${selectedLesson.title}`
@@ -1621,6 +1651,8 @@ export default function Learn({
                     )}
                 </div>
 
+                {course.is_test_version && <TestVersionNote onOpenChat={preview ? null : () => setActiveTab('chat')} />}
+
                 {/* Tab 1: Course (Single-Screen Workspace + Curriculum Sidebar) */}
                 {activeTab === 'course' && (
                     <div className="space-y-4">
@@ -1656,6 +1688,8 @@ export default function Learn({
                                                 const isChecked = isModuleFullyDone(m);
                                                 const isExpanded = expandedModuleId === m.id;
                                                 const isEmbed = m.content_type === 'embed';
+                                                const quizCount = m.quizzes_enabled === false ? 0 : allAssessments.filter((q) => q.module_id === m.id).length;
+                                                const isQuizOpen = isActive && quizCount > 0 && chapterStep === 'quiz';
                                                 const cleanTitle = m.title.replace(/\s*\(Fokus Ujian Rintis\)/i, '');
 
                                                 return (
@@ -1670,7 +1704,7 @@ export default function Learn({
                                                             onClick={() => handleModuleHeaderClick(m.id)}
                                                             aria-expanded={mLessons.length > 0 ? isExpanded : undefined}
                                                             aria-controls={mLessons.length > 0 ? `module-lessons-${m.id}` : undefined}
-                                                            className={`py-2 px-2.5 rounded-xl transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                                                            className={`w-full py-2 px-2.5 rounded-xl text-left transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                                                                 isActive
                                                                     ? 'border-2 border-[#2563EB] bg-[#EFF6FF]/70 text-[#1E40AF]'
                                                                     : 'border border-[#E2E8F0] bg-white hover:border-[#CBD5E1]'
@@ -1735,7 +1769,7 @@ export default function Learn({
                                                             <div id={`module-lessons-${m.id}`} className="ml-3 pl-2.5 border-l-2 border-[#BFDBFE] space-y-1 pt-0.5 pb-1">
                                                                 {mLessons.map((lesson, lIdx) => {
                                                                     const isSubDone = doneLessonSet.has(lesson.id);
-                                                                    const isCurrentLesson = selectedLesson?.id === lesson.id;
+                                                                    const isCurrentLesson = !isQuizOpen && selectedLesson?.id === lesson.id;
                                                                     const lessonSafe = safeUrl(lesson.content_url);
                                                                     const isPdf = isPdfFile(lessonSafe, lesson.content_type);
                                                                     const isVideo = isVideoUrl(lessonSafe, lesson.content_type);
@@ -1786,6 +1820,28 @@ export default function Learn({
                                                                         </div>
                                                                     );
                                                                 })}
+                                                                {quizCount > 0 && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => openModuleQuiz(m)}
+                                                                        aria-current={isQuizOpen ? 'step' : undefined}
+                                                                        className={`w-full py-1.5 px-2 rounded-lg text-left transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                                                                            isQuizOpen
+                                                                                ? 'border border-[#2563EB] bg-[#EFF6FF] text-[#1E40AF]'
+                                                                                : 'border border-[#E2E8F0] bg-white hover:border-[#CBD5E1] text-[#334155]'
+                                                                        }`}
+                                                                    >
+                                                                        <span className="flex items-center gap-1.5 min-w-0 flex-1">
+                                                                            <PenLineIcon className="h-3.5 w-3.5 shrink-0" />
+                                                                            <span className={`text-[11px] truncate ${isQuizOpen ? 'font-extrabold' : 'font-medium'}`}>
+                                                                                {isKssrCourse ? `Kuiz Pantas (${quizCount} soalan)` : `Mini-Quiz (${quizCount} question${quizCount === 1 ? '' : 's'})`}
+                                                                            </span>
+                                                                        </span>
+                                                                        <span className="shrink-0 text-[9px] font-black uppercase px-1.5 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200">
+                                                                            {isKssrCourse ? 'Kuiz' : 'Quiz'}
+                                                                        </span>
+                                                                    </button>
+                                                                )}
                                                             </div>
                                                         )}
                                                     </div>
@@ -1835,7 +1891,7 @@ export default function Learn({
                                         </div>
                                     )}
 
-                                    {/* Official Certificate Tree Item */}
+                                    {/* Certificate Tree Item */}
                                     {!preview && <div className="mt-2.5 pt-2.5 border-t border-[#E2E8F0]">
                                         {isCompleted ? (
                                             <Link
@@ -1844,14 +1900,18 @@ export default function Learn({
                                             >
                                                 <div className="flex items-center gap-2 min-w-0">
                                                     <GraduationCapIcon className="h-4 w-4 shrink-0" />
-                                                    <span className="truncate">Official Certificate</span>
+                                                    <span className="truncate">Certificate</span>
                                                 </div>
                                                 <span className="text-[10px] font-extrabold uppercase shrink-0">View &amp; Download 1-Page PDF →</span>
                                             </Link>
                                         ) : (
                                             <div className="w-full p-2.5 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] text-[#64748B] font-semibold text-xs flex items-center gap-2">
                                                 <LockIcon className="h-4 w-4 shrink-0" />
-                                                <span className="text-[11px] leading-tight">Finish every chapter and pass the Final Exam (100%) to unlock certificate</span>
+                                                <span className="text-[11px] leading-tight">
+                                                    {course.is_test_version
+                                                        ? 'Certificate opens after testing'
+                                                        : 'Finish every chapter and pass the Final Exam (100%) to unlock certificate'}
+                                                </span>
                                             </div>
                                         )}
                                     </div>}
@@ -2101,6 +2161,7 @@ export default function Learn({
                                                             popupQuiz={activeModuleQuizzes[0] || null}
                                                             isKidTheme={isKssrCourse}
                                                             onEnded={() => handleAutoVideoComplete(activeModule)}
+                                                            onNext={() => goToNextStep('watch')}
                                                         />
                                                         </div>
                                                     ) : extraMaterials.length > 0 ? null : (
@@ -2286,10 +2347,11 @@ export default function Learn({
                                                     <div className="pt-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                                                         <button
                                                             type="button"
+                                                            disabled={!canGoBackFrom('guide')}
                                                             onClick={() => goToPreviousStep('guide')}
                                                             className={BTN_SECONDARY}
                                                         >
-                                                            <span>← Back to {stepName(stepBefore('guide') ?? 'watch')}</span>
+                                                            <span>← {previousStepLabel('guide')}</span>
                                                         </button>
                                                         <button
                                                             type="button"
@@ -2513,10 +2575,11 @@ export default function Learn({
                                                     <div className="pt-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                                                         <button
                                                             type="button"
+                                                            disabled={!canGoBackFrom('quiz')}
                                                             onClick={() => goToPreviousStep('quiz')}
                                                             className={BTN_SECONDARY}
                                                         >
-                                                            <span>← Back to {stepName(stepBefore('quiz') ?? 'watch')}</span>
+                                                            <span>← {previousStepLabel('quiz')}</span>
                                                         </button>
 
                                                         <button
@@ -2641,6 +2704,8 @@ export default function Learn({
                                             ? 'Passed with 100% score. Requirement fulfilled.'
                                             : finalUnlocked
                                             ? 'Ready. You can take the assessment now.'
+                                            : course.is_test_version
+                                            ? 'Opens after testing.'
                                             : 'Locked. Finish every chapter to open it.'}
                                     </p>
                                     {!isCompleted && finalUnlocked && assessments.length > 0 && (
@@ -2667,12 +2732,14 @@ export default function Learn({
                                         Certificate Unlocked
                                     </span>
                                     <h3 className="font-display font-bold text-base text-[#0F172A]">
-                                        Official Verified Record
+                                        Verified Record
                                     </h3>
                                     <p className="text-xs text-[#64748B] mt-0.5">
                                         {isCompleted
                                             ? `Verified record unlocked on ${formatDate(enrollment?.completed_at)}.`
-                                            : 'Complete all modules and pass the Final Assessment to unlock your official record.'}
+                                            : course.is_test_version
+                                            ? 'Opens after testing.'
+                                            : 'Complete all modules and pass the Final Assessment to unlock your record.'}
                                     </p>
                                 </div>
                             </div>
@@ -2698,7 +2765,9 @@ export default function Learn({
                                         Final Assessment Mastery
                                     </h2>
                                     <p className="text-xs text-[#64748B] mt-0.5">
-                                        Answer all questions correctly (100% mastery) to unlock your official verified certificate.
+                                        {course.is_test_version
+                                            ? 'This part opens after testing.'
+                                            : 'Answer all questions correctly (100% mastery) to unlock your verified certificate.'}
                                     </p>
                                 </div>
                                 <div className="shrink-0">

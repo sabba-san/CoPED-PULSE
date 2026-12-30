@@ -11,6 +11,10 @@ An enrolled learner works through chapters (`modules`) and subtopics (`lessons`)
 - `final-lock`: the final stays locked until every visible module is done (`Enrollment::canTakeFinalAssessment()`, sent to the page as `finalUnlocked`). The page shows "Finish every chapter to open the Final Assessment." and how many are left. The server also refuses early answers.
 - `certificate-gate`: `/learner/courses/{course}/certificate` renders only when `enrollments.completed_at` is set or progress is 100. That needs every visible module done and the final assessment passed; hidden modules never count. Otherwise it redirects back to `/learn`. There is no certificates table. The page's button reads "Download Official Certificate (PDF)".
 
+- `notes-first`: a lesson with no video, file or extra material opens on "Study Guide & Notes" (all CAPM lessons, the Vibe Coding text lessons).
+- `clip-end`: a YouTube link with `start` and `end` starts there, pauses once at the end and shows "This lesson's clip has ended" with Replay clip and Next. **Proven by hand** on 2026-12-30 by the user on 8090, lesson 1.1: start, pause at 3:25, pause again after dragging, Replay and Next. It can't be driven here: YouTube stalls on any start time in the test browsers, even on a bare page. Recheck it by hand in a normal browser.
+- `quiz-row`: a module with lessons and quiz questions has a "Mini-Quiz (n questions)" / "Kuiz Pantas (n soalan)" row under its lessons in the course menu. It opens the quiz on the module's last lesson, so "Check Answers" marks that lesson done and "Continue" goes to the next module. Proven on 2026-12-30 for courses 28, 16, 19 and 22 in the app checkout's `.verify-evidence/20261230-quiz-row/`. Not driven: a module without a quiz (should have no row), as every visible course has quizzes.
+
 ## How to get to it (user POV)
 
 - My Courses → a course → Continue → module.

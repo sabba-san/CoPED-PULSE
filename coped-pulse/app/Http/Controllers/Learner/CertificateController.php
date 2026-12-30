@@ -18,11 +18,13 @@ class CertificateController extends Controller
             ->where('course_id', $course->id)
             ->firstOrFail();
 
-        $isCompleted = !is_null($enrollment->completed_at) || (float) $enrollment->progress >= 100;
+        $isCompleted = ! is_null($enrollment->completed_at) || (float) $enrollment->progress >= 100;
 
-        if (!$isCompleted) {
+        if (! $isCompleted) {
             return redirect()->route('learner.course.learn', $course->id)
-                ->with('error', 'Complete all modules and pass the Final Assessment with 100% to unlock your official certificate.');
+                ->with('error', $course->is_test_version
+                    ? 'This is a test version. The certificate opens after testing.'
+                    : 'Complete all modules and pass the Final Assessment with 100% to unlock your certificate.');
         }
 
         $course->load('instructor:id,name,email');

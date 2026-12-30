@@ -94,6 +94,9 @@ Route::middleware('auth')->group(function () {
             'stats' => $stats,
             'lastSession' => $lastSession,
             'completedEnrollments' => $completedEnrollments,
+            'paidAmounts' => auth()->user()->coursePayments()
+                ->where('status', 'sandbox_success')
+                ->pluck('amount', 'course_id'),
             'courseRatings' => CourseRating::where('user_id', auth()->id())
                 ->get(['course_id', 'rating', 'review']),
         ]);

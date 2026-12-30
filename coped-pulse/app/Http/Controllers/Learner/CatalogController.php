@@ -6,6 +6,7 @@ use App\Enums\CourseGroup;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseRating;
+use App\Models\Enrollment;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -37,6 +38,9 @@ class CatalogController extends Controller
             'enrolledCourseIds' => $request->user()
                 ? $request->user()->enrollments()->pluck('course_id')->all()
                 : [],
+            'paidCourseIds' => $request->user()
+                ? $request->user()->coursePayments()->where('status', 'sandbox_success')->pluck('course_id')->all()
+                : [],
             'filters' => [
                 'q' => (string) $request->query('q', ''),
                 'category' => $category,
@@ -66,6 +70,8 @@ class CatalogController extends Controller
             'isEnrolled' => $request->user()->enrollments()
                 ->where('course_id', $course->id)
                 ->exists(),
+            'hasPaid' => $request->user()->hasPaidFor($course),
+            'hasLeft' => $request->user()->enrollments()->onlyTrashed()->where('course_id', $course->id)->exists(),
             'ratingSummary' => [
                 'count' => (int) $ratingSummary->count,
                 'average' => $ratingSummary->average === null ? null : round((float) $ratingSummary->average, 1),
@@ -88,17 +94,16 @@ class CatalogController extends Controller
     {
         abort_if($course->status !== 'published', 404);
 
-        if ($course->isCommercial()) {
+        if ($course->isCommercial() && ! $request->user()->hasPaidFor($course)) {
             return redirect()->route('learner.payment.create', $course);
         }
 
-        $alreadyEnrolled = $request->user()->enrollments()->where('course_id', $course->id)->exists();
+        $hadLeft = $request->user()->enrollments()->onlyTrashed()->where('course_id', $course->id)->exists();
 
-        if (! $alreadyEnrolled) {
-            $request->user()->enrollments()->create([
-                'course_id' => $course->id,
-            ]);
-        }
+        Enrollment::createOrRestore([
+            'user_id' => $request->user()->id,
+            'course_id' => $course->id,
+        ]);
 
         if ($request->boolean('redirect_to_learn')) {
             return redirect()->route('learner.course.learn', [
@@ -108,25 +113,18 @@ class CatalogController extends Controller
                 ->with('success', 'Subscribed and enrolled! Welcome to your course.');
         }
 
-        return redirect()->route('portal')->with('success', 'Successfully enrolled in course!');
+        return redirect()->route('portal')->with('success', $hadLeft
+            ? 'Welcome back! Your progress is still here.'
+            : 'Successfully enrolled in course!');
     }
 
     public function unenroll(Course $course, Request $request)
     {
-        $hasPaid = $request->user()->coursePayments()
-            ->where('course_id', $course->id)
-            ->where('status', 'sandbox_success')
-            ->exists();
-
-        if ($hasPaid) {
-            return back()->with('error', 'Paid enrollments cannot be cancelled here. Please contact your instructor.');
-        }
-
         $request->user()->enrollments()
             ->where('course_id', $course->id)
             ->firstOrFail()
             ->delete();
 
-        return redirect()->route('portal')->with('success', 'You have been unenrolled from this course.');
+        return redirect()->route('portal')->with('success', 'You left this course. Your progress is saved, and you can rejoin from the catalog.');
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Learner;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CoursePayment;
+use App\Models\Enrollment;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,6 +64,10 @@ class CoursePaymentController extends Controller
             return redirect()->route('learner.course.learn', $course);
         }
 
+        if ($request->user()->hasPaidFor($course)) {
+            return redirect()->route('learner.catalog.show', $course);
+        }
+
         $course->loadMissing('instructor');
 
         return Inertia::render('design_v1/Learner/Payment', [
@@ -105,6 +110,14 @@ class CoursePaymentController extends Controller
                 return null;
             }
 
+            $enrollmentKey = ['user_id' => $user->id, 'course_id' => $lockedCourse->id];
+
+            if ($user->hasPaidFor($lockedCourse)) {
+                Enrollment::createOrRestore($enrollmentKey);
+
+                return null;
+            }
+
             $payment = $user->coursePayments()->create([
                 'course_id' => $lockedCourse->id,
                 'reference' => 'CP-'.now()->format('Y').'-'.Str::upper(Str::random(8)),
@@ -115,9 +128,7 @@ class CoursePaymentController extends Controller
                 'confirmed_at' => now(),
             ]);
 
-            $user->enrollments()->create([
-                'course_id' => $lockedCourse->id,
-            ]);
+            Enrollment::createOrRestore($enrollmentKey);
 
             return $payment;
         });

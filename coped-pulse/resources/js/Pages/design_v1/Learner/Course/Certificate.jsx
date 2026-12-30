@@ -51,10 +51,11 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
     const width = 842;
     const height = 595;
 
-    const certTitle = 'CERTIFICATE OF ACHIEVEMENT';
+    const certTitle = 'CERTIFICATE OF COMPLETION';
     const subTitle1 = 'This is proudly presented to';
     const subTitle2 = 'for successfully completing the self-paced program';
     const masteryBadge = 'FINAL ASSESSMENT PASSED WITH 100% MASTERY';
+    const footerNote = 'Issued by Centre for Professional & Executive Development (CoPED), Universiti Utara Malaysia.';
 
     const certTitleX = Math.max(50, Math.round((width - estimateTextWidth(certTitle, 26)) / 2));
     const subTitle1X = Math.max(50, Math.round((width - estimateTextWidth(subTitle1, 13)) / 2));
@@ -62,6 +63,7 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
     const subTitle2X = Math.max(50, Math.round((width - estimateTextWidth(subTitle2, 13)) / 2));
     const courseTitleX = Math.max(50, Math.round((width - estimateTextWidth(courseTitle, 22)) / 2));
     const masteryX = Math.max(50, Math.round((width - estimateTextWidth(masteryBadge, 11)) / 2));
+    const footerNoteX = Math.max(50, Math.round((width - estimateTextWidth(footerNote, 9)) / 2));
 
     const streamLines = [
         'q',
@@ -101,7 +103,7 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
         '/F2 12 Tf',
         '0.06 0.73 0.51 rg',
         '645 520 Td',
-        `(${escapePdfText('OFFICIAL CREDENTIAL')}) Tj`,
+        `(${escapePdfText('DIGITAL CERTIFICATE')}) Tj`,
         'ET',
         // Main certificate titles
         'BT',
@@ -192,8 +194,8 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
         'BT',
         '/F1 9 Tf',
         '0.5 0.55 0.62 rg',
-        '170 65 Td',
-        `(${escapePdfText('Official verification record issued by Centre for Professional & Executive Development (CoPED), Universiti Utara Malaysia.')}) Tj`,
+        `${footerNoteX} 65 Td`,
+        `(${escapePdfText(footerNote)}) Tj`,
         'ET'
     ];
 
@@ -288,7 +290,7 @@ export default function Certificate({ course, enrollment }) {
                             className="inline-flex items-center justify-center gap-2 bg-[#10B981] hover:bg-[#059669] text-white font-bold text-sm px-5 py-2.5 rounded-xl border border-[#059669] transition-colors duration-200"
                         >
                             <span>&#11015;</span>
-                            <span>Download Official Certificate (PDF)</span>
+                            <span>Download Certificate (PDF)</span>
                         </button>
                         <button
                             type="button"
@@ -301,9 +303,9 @@ export default function Certificate({ course, enrollment }) {
                     </div>
                 </div>
 
-                {/* Official CoPED PULSE Certificate Frame */}
+                {/* CoPED PULSE Certificate Frame */}
                 <section
-                    aria-label="Certificate of Achievement"
+                    aria-label="Certificate of Completion"
                     className="relative bg-white border border-[#111827] rounded-xl p-8 print:border-4 print:p-6 break-inside-avoid"
                 >
                     <div className="border border-[#E2E8F0] rounded-lg p-6 print:p-4 text-center space-y-5 print:space-y-3">
@@ -327,7 +329,7 @@ export default function Certificate({ course, enrollment }) {
 
                         <div className="border-t-2 border-[#111827] pt-5 print:pt-3 space-y-2">
                             <p className="text-xs font-black uppercase tracking-[0.3em] text-gray-500">
-                                Certificate of Achievement
+                                Certificate of Completion
                             </p>
                             <p className="text-sm text-gray-600">This is proudly presented to</p>
                             <h1 className="font-display text-4xl print:text-3xl font-black text-[#111827] break-words">
@@ -376,10 +378,10 @@ export default function Certificate({ course, enrollment }) {
                             <span className="text-2xl shrink-0 print:text-xl">&#127891;</span>
                             <div>
                                 <h3 className="font-display font-extrabold text-base print:text-sm text-[#111827]">
-                                    Official Industry Certification Pathway: {course.cert_title}
+                                    Industry Certification Pathway: {course.cert_title}
                                 </h3>
                                 <p className="text-xs text-gray-700 mt-0.5">
-                                    You have completed the CoPED preparation curriculum. Use the official affiliation link below to register for your external certification exam.
+                                    You have completed the CoPED preparation curriculum. Use the link below to register for your external certification exam.
                                 </p>
                                 {course.cert_url && (
                                     <p className="hidden print:block text-[10px] font-bold text-gray-700 mt-1 break-all">
@@ -395,7 +397,7 @@ export default function Certificate({ course, enrollment }) {
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center justify-center gap-1.5 bg-[#111827] hover:bg-[#3B82F6] text-white font-bold text-xs px-5 py-2.5 rounded shrink-0 transition-colors duration-200 print:hidden"
                             >
-                                <span>Register at Official {course.cert_title} Portal</span>
+                                <span>Register at {course.cert_title} Portal</span>
                                 <span>&#8599;</span>
                             </a>
                         )}

@@ -7,7 +7,10 @@ Learners browse published courses, open one, and enrol: free courses directly, p
 - `catalog`: `/learner/catalog`, with course cards and group filters (it defaults to the learner's saved group).
 - `course-intro`: `/learner/catalog/{course}`. If the learner is already enrolled, it shows "Enrolled" / "Continue Learning".
 - `enrol-free`: "Enroll in Course" POSTs `/learner/catalog/{course}/enroll` and redirects to `/portal`.
-- `enrol-paid`: on a paid course the same button opens a "Sandbox Checkout" dialog. "Continue to Payment · RM x" goes to `/learner/catalog/{course}/payment`. Unenrolling from a paid course is blocked.
+- `enrol-paid`: on a paid course the same button opens a "Sandbox Checkout" dialog. "Continue to Payment · RM x" goes to `/learner/catalog/{course}/payment`.
+
+- `leave-rejoin`: My Courses → ⋯ → "Leave course". The enrolment row stays with `deleted_at` set, so progress, the passed final and the payment come back on rejoin. A paid course then shows "Already paid" and "Rejoin Course", and never charges twice. Proof: `deleted_at` is null again, `progress` is unchanged, and `course_payments` has the same number of rows. Proven on 2026-12-30 in `.verify-evidence/20261230-095114-vibe-website/`.
+- `test-version`: a course with `is_test_version` (Vibe Coding, from `VibeCodingCourseSeeder`) shows "TEST VERSION" on its card and a note on its page and lessons. Anyone can enrol; the final assessment stays closed on the server, so there is no certificate.
 
 ## How to get to it (user POV)
 

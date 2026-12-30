@@ -35,6 +35,7 @@ class ImportSqliteData extends Command
 
         if (! file_exists($path)) {
             $this->error("SQLite database file not found at: {$path}");
+
             return Command::FAILURE;
         }
 
@@ -58,7 +59,7 @@ class ImportSqliteData extends Command
             );
             $userMap[$row['id']] = $user->id;
         }
-        $this->info('Synced ' . count($userMap) . ' users.');
+        $this->info('Synced '.count($userMap).' users.');
 
         // 2. Sync Courses
         $this->info('Syncing Courses...');
@@ -76,7 +77,7 @@ class ImportSqliteData extends Command
             );
             $courseMap[$row['id']] = $course->id;
         }
-        $this->info('Synced ' . count($courseMap) . ' courses.');
+        $this->info('Synced '.count($courseMap).' courses.');
 
         // 3. Sync Modules
         $this->info('Syncing Modules...');
@@ -137,7 +138,7 @@ class ImportSqliteData extends Command
             if (! isset($userMap[$row['user_id']]) || ! isset($courseMap[$row['course_id']])) {
                 continue;
             }
-            Enrollment::updateOrCreate(
+            Enrollment::withTrashed()->updateOrCreate(
                 [
                     'user_id' => $userMap[$row['user_id']],
                     'course_id' => $courseMap[$row['course_id']],
@@ -153,6 +154,7 @@ class ImportSqliteData extends Command
         $this->info("Synced {$enrollmentCount} enrollments.");
 
         $this->info('SQLite database migration completed successfully.');
+
         return Command::SUCCESS;
     }
 }

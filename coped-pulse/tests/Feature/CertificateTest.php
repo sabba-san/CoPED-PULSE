@@ -70,7 +70,7 @@ class CertificateTest extends TestCase
         $response = $this->actingAs($learner)->get(route('learner.course.certificate', $course->id));
 
         $response->assertRedirect(route('learner.course.learn', $course->id));
-        $response->assertSessionHas('error', 'Complete all modules and pass the Final Assessment with 100% to unlock your official certificate.');
+        $response->assertSessionHas('error', 'Complete all modules and pass the Final Assessment with 100% to unlock your certificate.');
     }
 
     public function test_non_enrolled_learner_cannot_view_certificate(): void
