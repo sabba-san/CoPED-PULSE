@@ -19,8 +19,10 @@ function createInstructorControlsUatForm() {
   var form = FormApp.create('CoPED PULSE · UAT Test Form / Borang Ujian UAT', true);
   form.setDescription(
     'Thank you for testing CoPED PULSE. Follow each step, then choose Pass, Fail or Could not test. ' +
+    'Choose Pass only if you did every step yourself. If you skipped a step, choose Could not test. That answer helps us too. ' +
     'You cannot break anything, and no real money is charged.\n\n' +
     'Terima kasih kerana menguji CoPED PULSE. Ikut setiap langkah, kemudian pilih Lulus, Gagal atau Tidak dapat diuji. ' +
+    'Pilih Lulus hanya jika anda sendiri membuat setiap langkah. Jika ada langkah yang dilangkau, pilih Tidak dapat diuji. Jawapan itu juga membantu kami. ' +
     'Anda tidak akan merosakkan apa-apa, dan tiada wang sebenar dikenakan.'
   );
   form.setCollectEmail(false);
@@ -28,10 +30,12 @@ function createInstructorControlsUatForm() {
   form.setConfirmationMessage('Thank you! Your answers are saved.\nTerima kasih! Jawapan anda telah disimpan.');
 
   form.addTextItem()
-    .setTitle('Name or nickname (optional) / Nama atau nama panggilan (pilihan)');
+    .setTitle('Name or nickname / Nama atau nama panggilan')
+    .setHelpText('So we can ask you about a problem. / Supaya kami boleh bertanya tentang masalah yang anda jumpa.')
+    .setRequired(true);
   form.addTextItem()
-    .setTitle('Phone model, or laptop and browser / Model telefon, atau komputer riba dan pelayar')
-    .setHelpText('Example / Contoh: Samsung Galaxy A54 · Windows laptop, Chrome')
+    .setTitle('Phone model and Android version, or laptop and browser / Model telefon dan versi Android, atau komputer riba dan pelayar')
+    .setHelpText('Example / Contoh: Samsung Galaxy A54, Android 14 · Windows laptop, Chrome')
     .setRequired(true);
   var route = form.addMultipleChoiceItem()
     .setTitle('What will you test? / Apa yang anda akan uji?')
@@ -91,6 +95,7 @@ function createInstructorControlsUatForm() {
   addNote(form,
     'Last step: sign in as the instructor and set "Free modules" back to 3, so the learner tests work.',
     'Langkah akhir: log masuk sebagai pengajar dan tetapkan semula "Modul percuma" kepada 3, supaya ujian pelajar berfungsi.');
+  addProblems(form, 'AI3');
 
   // ---------------------------------------------------------------- App, learner
   var appLearner = form.addPageBreakItem()
@@ -131,7 +136,26 @@ function createInstructorControlsUatForm() {
     ['Buat ujian ini hanya jika pengajar telah memuat naik fail dalam telefon ini. Jika tidak, pilih "Tidak dapat diuji".',
       'Buka "KSSR Tahun 1" → modul 1. Tatal ke bawah hingga "Bahan" dan ketik fail itu.'],
     'Fail dibuka dalam aplikasi lain. Jika telefon tiada aplikasi yang sesuai, satu mesej dipaparkan.');
-  addTest(form, 'AL5', 'Enroll in a course', 'Daftar kursus',
+  // An earlier tester (Samsung A07, Android 16) could not use the fullscreen button.
+  addTest(form, 'AL5', 'Watch a video in full screen', 'Tonton video dalam skrin penuh',
+    ['Open "KSSR Year 1" → module 1. Scroll down and tap "Tap to play video inside app".',
+      'When it plays, tap "Tap fullscreen for landscape view" below the video.',
+      'Press the Back button of the phone.'],
+    'The video fills the whole screen sideways. Back returns you to the lesson.',
+    ['Buka "KSSR Tahun 1" → modul 1. Tatal ke bawah dan ketik "Ketik untuk mainkan video dalam aplikasi".',
+      'Apabila video dimainkan, ketik "Ketik skrin penuh untuk paparan melintang" di bawah video.',
+      'Tekan butang Kembali pada telefon.'],
+    'Video memenuhi seluruh skrin secara melintang. Butang Kembali membawa anda semula ke pelajaran.');
+  addTest(form, 'AL6', 'Learn without internet', 'Belajar tanpa internet',
+    ['Stay in module 1. Turn on airplane mode, and make sure Wi-Fi is off.',
+      'Look at the top of the screen and at the video. Then tap "More" at the bottom.',
+      'Turn airplane mode off again.'],
+    'The top says "Offline mode · Progress saved on device". The video says "No internet connection". The lesson still moves to the next picture.',
+    ['Kekal dalam modul 1. Buka mod pesawat, dan pastikan Wi-Fi ditutup.',
+      'Lihat bahagian atas skrin dan video. Kemudian ketik "Lagi" di bahagian bawah.',
+      'Tutup semula mod pesawat.'],
+    'Bahagian atas menyebut "Mod luar talian · Kemajuan disimpan pada peranti". Video menyebut "Tiada sambungan internet". Pelajaran masih bergerak ke gambar seterusnya.');
+  addTest(form, 'AL7', 'Enroll in a course', 'Daftar kursus',
     ['Sign in: Profile → "Sign in or create account" → "Demo Quick Access" → Ahmad Abbas.',
       'Open Catalog → "School · KPM" → "KSSR Year 1" → "Enroll Now".',
       'Open the course and look at the module list.'],
@@ -140,7 +164,7 @@ function createInstructorControlsUatForm() {
       'Buka Katalog → "Sekolah · KPM" → "KSSR Tahun 1" → "Daftar Kursus".',
       'Buka kursus itu dan lihat senarai modul.'],
     'Anda didaftarkan secara percuma, dan tiada modul yang berkunci.');
-  addTest(form, 'AL6', 'Share your certificate', 'Kongsi sijil anda',
+  addTest(form, 'AL8', 'Share your certificate', 'Kongsi sijil anda',
     ['Sign out, then sign in with "Demo Quick Access" → Faizal Rosli. Open Courses → "Continue Learning".',
       'For each of the 5 modules: tap Quiz → "Test: fill in right answers" → "Check Answer" → "Next Module". On the last one, tap "Complete Course & Get Certificate".',
       'Open Profile. Tap "Share PDF", choose WhatsApp and send it to yourself.'],
@@ -149,6 +173,7 @@ function createInstructorControlsUatForm() {
       'Bagi setiap 5 modul: ketik Kuiz → "Ujian: isi jawapan betul" → "Semak Jawapan" → "Modul Seterusnya". Pada modul terakhir, ketik "Tamat Kursus & Dapatkan Sijil".',
       'Buka Profil. Ketik "Kongsi PDF", pilih WhatsApp dan hantar kepada diri sendiri.'],
     'WhatsApp menerima sijil PDF dengan nama Faizal Rosli, bukan teks sahaja.');
+  addProblems(form, 'AL3');
 
   // ---------------------------------------------------------------- Website, instructor
   var webInstructor = form.addPageBreakItem()
@@ -200,6 +225,7 @@ function createInstructorControlsUatForm() {
   addNote(form,
     'Last step: turn Mod Ceria on again and set "Free modules" back to 3 for Tahun 1. Delete the subtopic you added.',
     'Langkah akhir: buka semula Mod Ceria dan tetapkan semula "Free modules" kepada 3 bagi Tahun 1. Padam subtopik yang anda tambah.');
+  addProblems(form, 'WI3');
 
   // ---------------------------------------------------------------- Website, learner
   var webLearner = form.addPageBreakItem()
@@ -254,6 +280,7 @@ function createInstructorControlsUatForm() {
       'Dalam "My Courses", klik "View Certificate PDF", kemudian "Share PDF".',
       'Pilih aplikasi, seperti WhatsApp atau emel.'],
     'Aplikasi itu menerima PDF. Jika pelayar ini tidak boleh berkongsi fail, PDF dimuat turun dan satu mesej meminta anda melampirkannya.');
+  addProblems(form, 'WL4');
 
   // ---------------------------------------------------------------- End
   var end = form.addPageBreakItem().setTitle('Your opinion / Pendapat anda');
@@ -262,10 +289,18 @@ function createInstructorControlsUatForm() {
     .setBounds(1, 5)
     .setLabels('Very hard / Sangat susah', 'Very easy / Sangat mudah')
     .setRequired(true);
+  form.addMultipleChoiceItem()
+    .setTitle('Is it ready for other people to use? / Adakah ia sedia untuk digunakan orang lain?')
+    .setChoiceValues([
+      'Yes / Ya',
+      'Yes, after small fixes / Ya, selepas pembaikan kecil',
+      'No, there is a serious problem / Tidak, ada masalah serius'
+    ])
+    .setRequired(true);
   form.addParagraphTextItem()
-    .setTitle('What was the biggest problem? / Apakah masalah paling besar?');
-  form.addParagraphTextItem()
-    .setTitle('One thing we should improve / Satu perkara yang perlu kami baiki');
+    .setTitle('What should we fix or improve first? / Apa yang perlu kami baiki dahulu?')
+    .setHelpText('If nothing, write "none". / Jika tiada, tulis "tiada".')
+    .setRequired(true);
 
   // Each tester sees one part, then the last page. setGoToPage acts on the page BEFORE the break.
   route.setChoices([
@@ -282,7 +317,7 @@ function createInstructorControlsUatForm() {
   Logger.log('Link for testers: ' + form.getPublishedUrl());
 }
 
-/** One test: numbered steps, what the tester should see, a result and a place for notes. */
+/** One test: numbered steps, what the tester should see, and a result. */
 function addTest(form, id, titleEn, titleMs, stepsEn, seeEn, stepsMs, seeMs) {
   var number = function (step, i) { return (i + 1) + '. ' + step; };
   form.addMultipleChoiceItem()
@@ -293,8 +328,16 @@ function addTest(form, id, titleEn, titleMs, stepsEn, seeEn, stepsMs, seeMs) {
     )
     .setChoiceValues(['Pass / Lulus', 'Fail / Gagal', 'Could not test / Tidak dapat diuji'])
     .setRequired(true);
+}
+
+/** One box for each part, so the form stays short. */
+function addProblems(form, example) {
   form.addParagraphTextItem()
-    .setTitle(id + ' · What happened? (only if it failed) / Apa yang berlaku? (hanya jika gagal)');
+    .setTitle('Did anything fail or look wrong? / Ada yang gagal atau nampak salah?')
+    .setHelpText(
+      'Write the test number and what happened. Example: ' + example + ', I tapped the button and nothing happened.\n' +
+      'Tulis nombor ujian dan apa yang berlaku. Contoh: ' + example + ', saya ketik butang itu tetapi tiada apa-apa berlaku.'
+    );
 }
 
 function addNote(form, en, ms) {
