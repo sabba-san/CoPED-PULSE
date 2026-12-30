@@ -1,27 +1,37 @@
 import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
 import { Link, router } from '@inertiajs/react';
+import { useT } from '@/i18n/Preferences';
 import { useState } from 'react';
 
 const getLessonPill = (lesson) => {
     const url = (lesson.content_url || '').toLowerCase();
     const type = (lesson.content_type || '').toLowerCase();
     if (type === 'forum') {
-        return { label: 'Discussion Forum', shortLabel: 'FORUM', bg: 'bg-[#ECFDF5]', text: 'text-[#065F46]', border: 'border-[#6EE7B7]' };
+        return { label: 'Discussion Forum', shortLabel: 'studio.pill.forum', bg: 'bg-[#ECFDF5]', text: 'text-[#065F46]', border: 'border-[#6EE7B7]' };
+    }
+    if (type === 'assignment') {
+        return { label: 'Assignment', shortLabel: 'studio.pill.assignment', bg: 'bg-[#FEF3C7]', text: 'text-[#92400E]', border: 'border-[#FCD34D]' };
+    }
+    if (/\.pptx?(\?|#|$)/i.test(url)) {
+        return { label: 'PowerPoint', shortLabel: 'studio.pill.ppt', bg: 'bg-[#FFF7ED]', text: 'text-[#C2410C]', border: 'border-[#FDBA74]' };
+    }
+    if (/\.docx?(\?|#|$)/i.test(url)) {
+        return { label: 'Word Document', shortLabel: 'studio.pill.doc', bg: 'bg-[#EFF6FF]', text: 'text-[#1D4ED8]', border: 'border-[#93C5FD]' };
     }
     if (type === 'file' || url.endsWith('.pdf') || url.includes('.pdf?')) {
-        return { label: 'PDF Document', shortLabel: 'PDF', bg: 'bg-[#FFF1F2]', text: 'text-[#BE123C]', border: 'border-[#FECDD3]' };
+        return { label: 'PDF Document', shortLabel: 'studio.pill.pdf', bg: 'bg-[#FFF1F2]', text: 'text-[#BE123C]', border: 'border-[#FECDD3]' };
     }
     if (url.includes('youtube.com') || url.includes('youtu.be') || url.includes('vimeo.com') || url.endsWith('.mp4') || type === 'video') {
-        return { label: 'Video Lecture', shortLabel: 'VIDEO', bg: 'bg-[#EFF6FF]', text: 'text-[#1D4ED8]', border: 'border-[#93C5FD]' };
+        return { label: 'Video Lecture', shortLabel: 'studio.pill.video', bg: 'bg-[#EFF6FF]', text: 'text-[#1D4ED8]', border: 'border-[#93C5FD]' };
     }
-    return { label: 'External Resource', shortLabel: 'LINK', bg: 'bg-[#F3F4F6]', text: 'text-gray-700', border: 'border-[#D1D5DB]' };
+    return { label: 'External Resource', shortLabel: 'studio.pill.link', bg: 'bg-[#F3F4F6]', text: 'text-gray-700', border: 'border-[#D1D5DB]' };
 };
 
 /**
  * Every material in a subtopic, in learner order, for the hover list.
  */
 const getLessonMaterialList = (lesson) =>
-    (lesson.content_type || '').toLowerCase() === 'forum'
+    ['forum', 'assignment'].includes((lesson.content_type || '').toLowerCase())
         ? [{ key: 'forum', title: lesson.title, pill: getLessonPill(lesson) }]
         : [
               ...(lesson.content_url ? [{ key: 'primary', title: lesson.title, pill: getLessonPill(lesson) }] : []),
@@ -44,6 +54,7 @@ export default function ModuleCard({
     onQuickRename = null,
     onPreviewMaterial = null,
 }) {
+    const t = useT();
     const [isEditingTitle, setIsEditingTitle] = useState(false);
     const [titleDraft, setTitleDraft] = useState(module.title || '');
     const [isSavingTitle, setIsSavingTitle] = useState(false);
@@ -94,9 +105,9 @@ export default function ModuleCard({
 
     const destroy = () => {
         ask({
-            title: 'Delete topic?',
-            message: `"${module.title}" and all of its activities and its practice quiz will be removed. This cannot be undone.`,
-            confirmLabel: 'Delete topic',
+            title: t('studio.mc.deleteTopicTitle'),
+            message: t('studio.mc.deleteTopicMsg', { title: module.title }),
+            confirmLabel: t('studio.mc.deleteTopicBtn'),
             onConfirm: () =>
                 router.delete(route('staff.courses.modules.destroy', [course.id, module.id]), {
                     preserveScroll: true,
@@ -120,9 +131,9 @@ export default function ModuleCard({
 
     const destroyQuiz = () => {
         ask({
-            title: 'Delete topic quiz?',
-            message: `All ${quizCount} practice quiz question${quizCount === 1 ? '' : 's'} in this topic will be removed. This cannot be undone.`,
-            confirmLabel: 'Delete quiz',
+            title: t('studio.mc.deleteQuizTitle'),
+            message: quizCount === 1 ? t('studio.mc.deleteQuizMsgOne') : t('studio.mc.deleteQuizMsgMany', { count: quizCount }),
+            confirmLabel: t('studio.mc.deleteQuizBtn'),
             onConfirm: () =>
                 router.delete(route('staff.courses.modules.assessments.destroy-all', [course.id, module.id]), {
                     preserveScroll: true,
@@ -132,9 +143,9 @@ export default function ModuleCard({
 
     const destroyLesson = (lesson) => {
         ask({
-            title: 'Delete subtopic?',
-            message: `"${lesson.title}" and its materials will be removed. This cannot be undone.`,
-            confirmLabel: 'Delete subtopic',
+            title: t('studio.mc.deleteSubTitle'),
+            message: t('studio.mc.deleteSubMsg', { title: lesson.title }),
+            confirmLabel: t('studio.mc.deleteSubBtn'),
             onConfirm: () =>
                 router.delete(route('staff.courses.modules.lessons.destroy', [course.id, module.id, lesson.id]), {
                     preserveScroll: true,
@@ -154,7 +165,7 @@ export default function ModuleCard({
                     <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); setCollapsed(!collapsed); }}
-                        aria-label={collapsed ? 'Expand topic' : 'Collapse topic'}
+                        aria-label={collapsed ? t('studio.mc.expand') : t('studio.mc.collapse')}
                         aria-expanded={!collapsed}
                         className="mt-0.5 w-8 h-8 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#BFDBFE] hover:bg-[#EFF6FF] flex items-center justify-center shrink-0 transition-colors"
                     >
@@ -171,16 +182,16 @@ export default function ModuleCard({
 
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 text-[11px] font-semibold text-gray-500 uppercase tracking-wide">
-                            <span>Topic {index + 1}</span>
+                            <span>{t('studio.mc.topicN', { n: index + 1 })}</span>
                             {module.is_hidden && (
                                 <span className="px-1.5 py-0.5 rounded text-[10px] font-bold border bg-[#F3F4F6] text-gray-600 border-[#D1D5DB]">
-                                    HIDDEN
+                                    {t('studio.mc.hidden')}
                                 </span>
                             )}
                             {enrolledCount > 0 && (
                                 <>
                                     <span>·</span>
-                                    <span>{completionsCount} of {enrolledCount} completed</span>
+                                    <span>{t('studio.mc.completedOf', { done: completionsCount, total: enrolledCount })}</span>
                                 </>
                             )}
                         </div>
@@ -200,14 +211,14 @@ export default function ModuleCard({
                                     disabled={isSavingTitle}
                                     className="px-2.5 py-1 bg-[#111827] text-white font-semibold text-xs rounded"
                                 >
-                                    Save
+                                    {t('common.save')}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={handleCancelTitle}
                                     className="px-2.5 py-1 bg-white border border-[#D1D5DB] text-gray-700 font-semibold text-xs rounded"
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                             </form>
                         ) : (
@@ -227,7 +238,7 @@ export default function ModuleCard({
                         onClick={() => onPreviewChapter && onPreviewChapter(module)}
                         className="px-2.5 py-1 text-xs font-semibold text-gray-700 bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors"
                     >
-                        Preview
+                        {t('studio.mc.preview')}
                     </button>
 
                     {editMode && (
@@ -235,7 +246,7 @@ export default function ModuleCard({
                             href={`${route('staff.courses.modules.edit', [course.id, module.id])}?tab=materials&subtab=info`}
                             className="px-2.5 py-1 text-xs font-semibold bg-white hover:bg-[#F3F4F6] text-[#111827] border border-[#D1D5DB] rounded transition-colors"
                         >
-                            Edit topic
+                            {t('studio.mc.editTopic')}
                         </Link>
                     )}
 
@@ -243,11 +254,11 @@ export default function ModuleCard({
                         <button
                             type="button"
                             onClick={destroy}
-                            title={`Delete ${module.title}`}
-                            aria-label={`Delete ${module.title}`}
+                            title={t('studio.mc.deleteItem', { title: module.title })}
+                            aria-label={t('studio.mc.deleteItem', { title: module.title })}
                             className="px-2 py-1 text-xs font-semibold text-red-600 bg-white border border-[#D1D5DB] hover:bg-red-50 rounded transition-colors"
                         >
-                            Delete
+                            {t('studio.mc.delete')}
                         </button>
                     )}
                     {editMode && (
@@ -256,8 +267,8 @@ export default function ModuleCard({
                             role="switch"
                             aria-checked={!module.is_hidden}
                             onClick={toggleModuleHidden}
-                            title={module.is_hidden ? 'Hidden from learners - click to show' : 'Visible to learners - click to hide'}
-                            aria-label={`Toggle visibility of ${module.title}`}
+                            title={module.is_hidden ? t('studio.mc.hiddenClickShow') : t('studio.mc.visibleClickHide')}
+                            aria-label={t('studio.mc.toggleVis', { title: module.title })}
                             className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${module.is_hidden ? 'bg-[#D1D5DB]' : 'bg-[#10B981]'}`}
                         >
                             <span className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${module.is_hidden ? 'translate-x-0.5' : 'translate-x-[18px]'}`} />
@@ -293,13 +304,13 @@ export default function ModuleCard({
                                                         className="hidden group-hover:block absolute left-0 bottom-full z-30 mb-1.5 w-72 rounded-md border-2 border-[#E5E7EB] bg-white p-2 space-y-1"
                                                     >
                                                         <span className="block px-1 pb-1 text-[10px] font-extrabold uppercase tracking-wide text-gray-500">
-                                                            {materialList.length} material{materialList.length === 1 ? '' : 's'} in this subtopic
+                                                            {materialList.length === 1 ? t('studio.mc.materialsOne') : t('studio.mc.materialsMany', { count: materialList.length })}
                                                         </span>
                                                         {materialList.map((item, itemIdx) => (
                                                             <span key={item.key} className="flex items-center gap-2 px-1 py-1 text-xs font-semibold text-[#111827]">
                                                                 <span className="text-[#10B981] shrink-0">{itemIdx + 1}.</span>
                                                                 <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase border shrink-0 ${item.pill.bg} ${item.pill.text} ${item.pill.border}`}>
-                                                                    {item.pill.shortLabel}
+                                                                    {t(item.pill.shortLabel)}
                                                                 </span>
                                                                 <span className="truncate normal-case">{item.title}</span>
                                                             </span>
@@ -309,13 +320,13 @@ export default function ModuleCard({
                                                 <span className={`flex items-center gap-2 font-semibold truncate ${lesson.is_hidden || module.is_hidden ? 'text-gray-400' : 'text-[#111827]'}`}>
                                                     <span className="truncate">{lIdx + 1}. {lesson.title}</span>
                                                     {lesson.is_hidden && (
-                                                        <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold border bg-[#F3F4F6] text-gray-600 border-[#D1D5DB]">HIDDEN</span>
+                                                        <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold border bg-[#F3F4F6] text-gray-600 border-[#D1D5DB]">{t('studio.mc.hidden')}</span>
                                                     )}
                                                 </span>
                                             </span>
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0">
-                                            {(lesson.content_url || lesson.file || (lesson.materials || []).length > 0) && lesson.content_type !== 'forum' && onPreviewMaterial && (
+                                            {(lesson.content_url || lesson.file || (lesson.materials || []).length > 0) && lesson.content_type !== 'forum' && lesson.content_type !== 'assignment' && onPreviewMaterial && (
                                                 <button
                                                     type="button"
                                                     onClick={() => onPreviewMaterial({
@@ -333,7 +344,7 @@ export default function ModuleCard({
                                                     })}
                                                     className="px-2 py-0.5 text-xs font-semibold text-gray-700 bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors"
                                                 >
-                                                    Preview
+                                                    {t('studio.mc.preview')}
                                                 </button>
                                             )}
                                             {editMode && (
@@ -341,17 +352,17 @@ export default function ModuleCard({
                                                     href={`${route('staff.courses.modules.edit', [course.id, module.id])}?tab=materials&subtab=subtopics&lesson=${lesson.id}`}
                                                     className="px-2 py-0.5 text-xs font-semibold text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors"
                                                 >
-                                                    Edit subtopic
+                                                    {t('studio.mc.editSub')}
                                                 </Link>
                                             )}
                                             {editMode && (
                                                 <button
                                                     type="button"
                                                     onClick={() => destroyLesson(lesson)}
-                                                    aria-label={`Delete ${lesson.title}`}
+                                                    aria-label={t('studio.mc.deleteItem', { title: lesson.title })}
                                                     className="px-2 py-0.5 text-xs font-semibold text-red-600 bg-white border border-[#D1D5DB] hover:bg-red-50 rounded transition-colors"
                                                 >
-                                                    Delete
+                                                    {t('studio.mc.delete')}
                                                 </button>
                                             )}
                                             {editMode && (
@@ -360,8 +371,8 @@ export default function ModuleCard({
                                                     role="switch"
                                                     aria-checked={!lesson.is_hidden}
                                                     onClick={() => toggleLessonHidden(lesson)}
-                                                    title={lesson.is_hidden ? 'Hidden from learners - click to show' : 'Visible to learners - click to hide'}
-                                                    aria-label={`Toggle visibility of ${lesson.title}`}
+                                                    title={lesson.is_hidden ? t('studio.mc.hiddenClickShow') : t('studio.mc.visibleClickHide')}
+                                                    aria-label={t('studio.mc.toggleVis', { title: lesson.title })}
                                                     className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${lesson.is_hidden ? 'bg-[#D1D5DB]' : 'bg-[#10B981]'}`}
                                                 >
                                                     <span className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${lesson.is_hidden ? 'translate-x-0.5' : 'translate-x-[18px]'}`} />
@@ -373,7 +384,7 @@ export default function ModuleCard({
                             })
                         ) : (
                             <div className="px-3.5 py-3 text-xs text-gray-500">
-                                No learning activities or resources added to this topic yet.
+                                {t('studio.mc.noActivities')}
                             </div>
                         )}
 
@@ -386,12 +397,12 @@ export default function ModuleCard({
                                             className="hidden group-hover:flex items-center gap-2 absolute left-0 bottom-full z-30 mb-1.5 whitespace-nowrap rounded-md border-2 border-[#E5E7EB] bg-white px-3 py-2 text-xs font-semibold text-[#111827]"
                                         >
                                             <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase border bg-purple-50 text-[#6D28D9] border-[#DDD6FE]">
-                                                QUIZ
+                                                {t('studio.mc.quiz')}
                                             </span>
-                                            <span>{quizCount} Question{quizCount === 1 ? '' : 's'}</span>
+                                            <span>{quizCount === 1 ? t('studio.mc.questionsOne') : t('studio.mc.questionsMany', { count: quizCount })}</span>
                                         </span>
                                         <span className={`block font-semibold truncate ${quizHidden ? 'text-gray-400' : 'text-[#111827]'}`}>
-                                            Topic Practice Quiz
+                                            {t('studio.mc.practiceQuiz')}
                                         </span>
                                     </span>
                                 </div>
@@ -401,22 +412,22 @@ export default function ModuleCard({
                                             href={`${route('staff.courses.modules.edit', [course.id, module.id])}?tab=quizzes`}
                                             className="px-2 py-0.5 text-xs font-semibold text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors"
                                         >
-                                            Edit quiz
+                                            {t('studio.mc.editQuiz')}
                                         </Link>
                                         <button
                                             type="button"
                                             onClick={destroyQuiz}
                                             className="px-2 py-0.5 text-xs font-semibold text-[#DC2626] bg-white border border-[#D1D5DB] hover:bg-[#FEF2F2] rounded transition-colors"
                                         >
-                                            Delete
+                                            {t('studio.mc.delete')}
                                         </button>
                                         <button
                                             type="button"
                                             role="switch"
                                             aria-checked={!quizHidden}
                                             onClick={toggleQuizHidden}
-                                            title={quizHidden ? 'Hidden from learners - click to show' : 'Visible to learners - click to hide'}
-                                            aria-label="Toggle visibility of practice quiz"
+                                            title={quizHidden ? t('studio.mc.hiddenClickShow') : t('studio.mc.visibleClickHide')}
+                                            aria-label={t('studio.mc.toggleQuizVis')}
                                             className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${quizHidden ? 'bg-[#D1D5DB]' : 'bg-[#10B981]'}`}
                                         >
                                             <span className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${quizHidden ? 'translate-x-0.5' : 'translate-x-[18px]'}`} />
@@ -435,7 +446,7 @@ export default function ModuleCard({
                                 onClick={() => onAddActivity && onAddActivity(module)}
                                 className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 bg-white hover:bg-[#F3F4F6] text-[#2563EB] border border-dashed border-[#93C5FD] rounded transition-colors"
                             >
-                                <span>+ Add an activity or resource</span>
+                                <span>{t('studio.mc.addActivity')}</span>
                             </button>
 
                         </div>

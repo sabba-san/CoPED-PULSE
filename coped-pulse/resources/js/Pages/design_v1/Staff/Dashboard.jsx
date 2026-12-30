@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import StaffLayout from '@/Layouts/design_v1/StaffLayout';
 import CourseRow from './Courses/Partials/CourseRow';
+import { useT, usePreferences } from '@/i18n/Preferences';
 
 export default function Dashboard({
     stats = {},
@@ -11,6 +12,8 @@ export default function Dashboard({
     instructors = [],
     isCoordinator = false,
 }) {
+    const t = useT();
+    const { lang } = usePreferences();
     const s = {
         total_courses: stats.total_courses ?? 0,
         total_modules: stats.total_modules ?? 0,
@@ -51,15 +54,15 @@ export default function Dashboard({
     }, [activeMenuCourseId]);
 
     const formatActivityTime = (dateString) => {
-        if (!dateString) return 'Just Now';
+        if (!dateString) return t('sd.justNow');
         const date = new Date(dateString);
         const diffMs = Date.now() - date.getTime();
         const diffMins = Math.floor(diffMs / 60000);
-        if (diffMins < 2) return 'Just Now';
-        if (diffMins < 60) return `${diffMins}m ago`;
+        if (diffMins < 2) return t('sd.justNow');
+        if (diffMins < 60) return t('sd.minsAgo', { n: diffMins });
         const diffHours = Math.floor(diffMins / 60);
-        if (diffHours < 24) return `${diffHours}h ago`;
-        return date.toLocaleDateString('en-US', {
+        if (diffHours < 24) return t('sd.hoursAgo', { n: diffHours });
+        return date.toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-US', {
             month: 'short',
             day: 'numeric',
             year: 'numeric',
@@ -161,28 +164,28 @@ export default function Dashboard({
 
     return (
         <StaffLayout>
-            <Head title={isCoordinator ? 'Course Administration' : 'Dashboard'} />
+            <Head title={isCoordinator ? t('courses.administration') : t('nav.dashboard')} />
 
             <div className="space-y-6">
                 {/* Top Heading & Quick Action */}
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>
                         <h1 className="font-display text-3xl font-extrabold text-[#111827]">
-                            {isCoordinator ? 'Course Administration' : 'Dashboard'}
+                            {isCoordinator ? t('courses.administration') : t('nav.dashboard')}
                         </h1>
                         <p className="text-sm text-gray-600 mt-1">
                             {isCoordinator
-                                ? 'Platform-wide course oversight, faculty workload audit, and curriculum governance.'
-                                : 'Manage your curriculum portfolio, author interactive modules, and track learner progress.'}
+                                ? t('sd.coordSubtitle')
+                                : t('sd.staffSubtitle')}
                         </p>
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
                         <Link
                             href={route('staff.courses.create')}
-                            className="inline-flex items-center gap-1.5 bg-[#111827] hover:bg-gray-800 text-white font-bold py-2.5 px-4 rounded-md text-xs transition-transform active:scale-[0.98]"
+                            className="inline-flex items-center justify-center rounded-md bg-[#111827] px-4 py-2.5 text-xs font-bold text-white transition-transform hover:bg-gray-800 active:scale-[0.98] sm:text-sm"
                         >
-                            <span>+ Create new course</span>
+                            {t('courses.create')}
                         </Link>
                     </div>
                 </div>
@@ -191,43 +194,43 @@ export default function Dashboard({
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-4 sm:p-5">
                         <span className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">
-                            Total Courses
+                            {t('sd.totalCourses')}
                         </span>
                         <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#111827] mt-1">
                             {myCourses.length}
                         </p>
                         <p className="text-xs text-gray-500 mt-1">
-                            {liveCourses.length} published · {draftCourses.length} drafts
+                            {t('sd.pubDrafts', { published: liveCourses.length, drafts: draftCourses.length })}
                         </p>
                     </div>
 
                     <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-4 sm:p-5">
                         <span className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">
-                            Enrolled Learners
+                            {t('sd.enrolledLearners')}
                         </span>
                         <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#111827] mt-1">
                             {s.active_learners}
                         </p>
                         <p className="text-xs text-gray-500 mt-1">
-                            {s.total_enrollments} total registrations
+                            {t('sd.totalRegs', { n: s.total_enrollments })}
                         </p>
                     </div>
 
                     <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-4 sm:p-5">
                         <span className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">
-                            Certified Graduates
+                            {t('sd.certGrads')}
                         </span>
                         <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#065F46] mt-1">
                             {s.completed}
                         </p>
                         <p className="text-xs text-emerald-600 font-semibold mt-1">
-                            ✓ 100% curriculum passed
+                            {t('sd.curriculumPassed')}
                         </p>
                     </div>
 
                     <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-4 sm:p-5">
                         <span className="text-[10px] font-black uppercase tracking-wider text-gray-500 block">
-                            Avg. Completion
+                            {t('sd.avgCompletion')}
                         </span>
                         <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#111827] mt-1">
                             {s.avg_completion}%
@@ -243,12 +246,12 @@ export default function Dashboard({
 
                 {/* Filter Pills Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Course and activity filters">
+                    <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('sd.filters')}>
                         {[
-                            { id: 'all', label: `All Courses (${myCourses.length})` },
-                            { id: 'live', label: `Published (${liveCourses.length})` },
-                            { id: 'draft', label: `Drafts (${draftCourses.length})` },
-                            { id: 'activity', label: `Recent Activity (${dedupedActivity.length})` },
+                            { id: 'all', label: t('sd.allCourses', { count: myCourses.length }) },
+                            { id: 'live', label: t('courses.published', { count: liveCourses.length }) },
+                            { id: 'draft', label: t('courses.drafts', { count: draftCourses.length }) },
+                            { id: 'activity', label: t('sd.recentActivity', { count: dedupedActivity.length }) },
                         ].map((filter) => {
                             const active = activeTab === filter.id;
                             return (
@@ -287,21 +290,21 @@ export default function Dashboard({
                                 className="flex flex-col gap-3 sm:flex-row"
                             >
                                 <label className="sr-only" htmlFor="dashboard-course-search">
-                                    Search courses by title
+                                    {t('courses.searchLabel')}
                                 </label>
                                 <input
                                     id="dashboard-course-search"
                                     type="text"
                                     value={courseSearch}
                                     onChange={(event) => setCourseSearch(event.target.value)}
-                                    placeholder="Search courses by title..."
+                                    placeholder={t('courses.searchPlaceholder')}
                                     className="min-w-0 flex-1 rounded-md border-0 bg-[#F3F4F6] px-4 py-3 text-xs font-medium text-[#111827] placeholder-gray-400 focus:outline-2 focus:outline-offset-2 focus:outline-[#111827]"
                                 />
                                 <button
                                     type="submit"
                                     className="h-11 shrink-0 rounded-md bg-[#111827] px-6 text-xs font-bold text-white transition-colors hover:bg-gray-800"
                                 >
-                                    Search
+                                    {t('sd.search')}
                                 </button>
                             </form>
                         </div>
@@ -310,22 +313,22 @@ export default function Dashboard({
                             {myCourses.length === 0 ? (
                                 <div className="px-4 py-16 text-center">
                                     <h2 className="mb-1 font-display text-lg font-extrabold text-[#111827]">
-                                        No courses created yet
+                                        {t('courses.noneTitle')}
                                     </h2>
                                     <p className="mx-auto mb-6 max-w-sm text-sm text-gray-600">
-                                        Create your first course to start building its curriculum.
+                                        {t('sd.createFirstHint')}
                                     </p>
                                     <Link
                                         href={route('staff.courses.create')}
                                         className="inline-flex items-center rounded-md bg-[#111827] px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-gray-800"
                                     >
-                                        + Create new course
+                                        {t('courses.create')}
                                     </Link>
                                 </div>
                             ) : sortedCourses.length === 0 ? (
                                 <div className="px-4 py-12 text-center">
                                     <p className="mb-1 text-sm font-bold text-[#111827]">
-                                        No courses match this filter or search.
+                                        {t('courses.noMatch')}
                                     </p>
                                     <button
                                         type="button"
@@ -337,7 +340,7 @@ export default function Dashboard({
                                         }}
                                         className="mt-3 rounded-md border-2 border-[#E5E7EB] px-4 py-2 text-xs font-bold text-[#111827] transition-colors hover:bg-[#F3F4F6]"
                                     >
-                                        Clear filters and search
+                                        {t('courses.clearFilters')}
                                     </button>
                                 </div>
                             ) : (
@@ -345,11 +348,11 @@ export default function Dashboard({
                                     <thead className="border-b-2 border-[#E5E7EB] bg-[#F8FAFC]">
                                         <tr>
                                             {[
-                                                { field: 'title', label: 'Course' },
-                                                { field: 'status', label: 'Status' },
-                                                { field: 'students', label: 'Students' },
-                                                { field: null, label: 'Avg. Progress' },
-                                                { field: 'created', label: 'Created' },
+                                                { field: 'title', label: t('sd.colCourse') },
+                                                { field: 'status', label: t('sd.colStatus') },
+                                                { field: 'students', label: t('sd.colStudents') },
+                                                { field: null, label: t('sd.colAvgProgress') },
+                                                { field: 'created', label: t('sd.colCreated') },
                                             ].map(({ field, label }) => (
                                                 <th
                                                     key={label}
@@ -369,7 +372,7 @@ export default function Dashboard({
                                                 scope="col"
                                                 className="whitespace-nowrap px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-gray-600"
                                             >
-                                                Actions
+                                                {t('sd.actions')}
                                             </th>
                                         </tr>
                                     </thead>
@@ -393,7 +396,7 @@ export default function Dashboard({
 
                         {totalCoursePages > 1 && (
                             <nav
-                                aria-label="Course pagination"
+                                aria-label={t('courses.pagination')}
                                 className="flex flex-wrap items-center justify-center gap-2 pt-2"
                             >
                                 <button
@@ -406,7 +409,7 @@ export default function Dashboard({
                                             : 'border-[#E5E7EB] bg-white text-gray-700 hover:bg-[#F3F4F6]'
                                     }`}
                                 >
-                                    « Previous
+                                    {t('sd.previous')}
                                 </button>
                                 {Array.from({ length: totalCoursePages }, (_, index) => {
                                     const page = index + 1;
@@ -438,7 +441,7 @@ export default function Dashboard({
                                             : 'border-[#E5E7EB] bg-white text-gray-700 hover:bg-[#F3F4F6]'
                                     }`}
                                 >
-                                    Next »
+                                    {t('sd.next')}
                                 </button>
                             </nav>
                         )}
@@ -451,18 +454,18 @@ export default function Dashboard({
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b-2 border-[#E5E7EB]">
                             <div>
                                 <h3 className="font-display font-bold text-lg text-[#111827]">
-                                    Learner Telemetry &amp; Assessment Activity
+                                    {t('sd.telemetry')}
                                 </h3>
                                 <p className="text-xs text-gray-500 mt-0.5">
-                                    Live student enrollments, module ticks, and final certification events.
+                                    {t('sd.telemetryHint')}
                                 </p>
                             </div>
 
                             <div className="flex items-center gap-1.5">
                                 {[
-                                    { id: 'all', label: `All (${dedupedActivity.length})` },
-                                    { id: 'pending', label: `In progress (${pendingCount})` },
-                                    { id: 'completed', label: `Certified (${dedupedActivity.length - pendingCount})` },
+                                    { id: 'all', label: t('sd.actAll', { count: dedupedActivity.length }) },
+                                    { id: 'pending', label: t('sd.actPending', { count: pendingCount }) },
+                                    { id: 'completed', label: t('sd.actCertified', { count: dedupedActivity.length - pendingCount }) },
                                 ].map((pill) => (
                                     <button
                                         key={pill.id}
@@ -485,7 +488,7 @@ export default function Dashboard({
                                 {filteredActivity.map((activity) => {
                                     const progressVal = Math.min(100, Math.max(0, Math.round(Number(activity.progress ?? 0))));
                                     const isDone = Boolean(activity.completed_at) || progressVal >= 100 || activity.assessment_status === 'certified';
-                                    const learnerName = activity.user?.name || 'Enrolled Learner';
+                                    const learnerName = activity.user?.name || t('profile.roleLearner');
                                     const learnerEmail = activity.user?.email || '';
                                     const when = formatActivityTime(activity.updated_at || activity.created_at);
 
@@ -501,11 +504,11 @@ export default function Dashboard({
                                                     </span>
                                                     <span className="text-gray-400">·</span>
                                                     <span className="text-xs font-semibold text-gray-700">
-                                                        {activity.course?.title || 'Course'}
+                                                        {activity.course?.title || t('sd.colCourse')}
                                                     </span>
                                                 </div>
                                                 <p className="text-xs text-gray-500 mt-0.5">
-                                                    {activity.latest_module_title || 'Enrolled in course'}
+                                                    {activity.latest_module_title || t('sd.enrolledInCourse')}
                                                 </p>
                                             </div>
 
@@ -514,11 +517,11 @@ export default function Dashboard({
                                                 <span className="font-bold text-[#111827] w-9 text-right">{progressVal}%</span>
                                                 {isDone ? (
                                                     <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-[#D1FAE5] text-[#065F46] border border-[#10B981]">
-                                                        Certified
+                                                        {t('sd.certified')}
                                                     </span>
                                                 ) : (
                                                     <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200">
-                                                        In progress
+                                                        {t('sd.inProgress')}
                                                     </span>
                                                 )}
                                             </div>
@@ -529,7 +532,7 @@ export default function Dashboard({
                         ) : (
                             <div className="py-12 px-6 text-center bg-[#F9FAFB] border-2 border-[#E5E7EB] rounded-lg">
                                 <p className="text-sm font-semibold text-gray-600">
-                                    No learner activity recorded for this filter.
+                                    {t('sd.noActivity')}
                                 </p>
                             </div>
                         )}

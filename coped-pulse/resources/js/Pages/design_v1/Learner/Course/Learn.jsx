@@ -1,5 +1,5 @@
 import { Head, Link, useForm, usePage, router } from '@inertiajs/react';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
 import LearnerDashboard from '@/Components/flat/LearnerDashboard';
@@ -21,21 +21,23 @@ import MathPlayground from './Partials/MathPlayground';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
 import FormattedGuide from '@/Components/FormattedGuide';
 import ForumPanel from '@/Components/ForumPanel';
+import AssignmentPanel from '@/Components/AssignmentPanel';
 import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
-import { safeUrl, formatEmbedUrl, getYouTubeId, isVideoUrl, isPdfFile } from '@/Utils/mediaUtils';
+import { safeUrl, formatEmbedUrl, getYouTubeId, isVideoUrl, isPdfFile, getOfficeFileKind } from '@/Utils/mediaUtils';
 import { renderMathText } from '@/Utils/mathTypography';
+import { useT, usePreferences } from '@/i18n/Preferences';
 
 const CERT_CHAPTER_STEPS = [
-    { key: 'watch', id: 'watch', label: '1. Watch & Materials', shortLabel: '1. Watch' },
-    { key: 'guide', id: 'guide', label: '2. Study Guide & Notes', shortLabel: '2. Guide' },
-    { key: 'quiz', id: 'quiz', label: '3. Mini-Quiz & Complete', shortLabel: '3. Quiz' },
+    { key: 'watch', id: 'watch', labelKey: 'learn.step.watchMaterials', shortLabelKey: 'learn.step.watchShortCert' },
+    { key: 'guide', id: 'guide', labelKey: 'learn.step.guideNotes', shortLabelKey: 'learn.step.guideShortCert' },
+    { key: 'quiz', id: 'quiz', labelKey: 'learn.paperScan', shortLabelKey: 'learn.paperScan' },
 ];
 
 const SCHOOL_CHAPTER_STEPS = [
-    { key: 'watch', id: 'watch', label: '1. Video', shortLabel: 'Video' },
-    { key: 'interact', id: 'interact', label: '2. Aktiviti Interaktif', shortLabel: 'Aktiviti' },
-    { key: 'guide', id: 'guide', label: '3. Nota Ringkas', shortLabel: 'Nota' },
-    { key: 'quiz', id: 'quiz', label: '4. Latihan Kertas & Kuiz', shortLabel: 'Latihan & Kuiz' },
+    { key: 'watch', id: 'watch', labelKey: 'learn.step.video', shortLabelKey: 'learn.step.video' },
+    { key: 'interact', id: 'interact', labelKey: 'learn.step.interactive', shortLabelKey: 'learn.step.interactiveShort' },
+    { key: 'guide', id: 'guide', labelKey: 'learn.step.briefNotes', shortLabelKey: 'learn.step.briefNotesShort' },
+    { key: 'quiz', id: 'quiz', labelKey: 'learn.step.paperQuiz', shortLabelKey: 'learn.step.paperQuizShort' },
 ];
 
 const buildDemoWorksheetSvg = (yearLevel) => {
@@ -143,24 +145,26 @@ const scrollToAnchor = (id) => requestAnimationFrame(() => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
-const timeAgo = (dateStr) => {
-    if (!dateStr) return 'Never';
+const timeAgo = (dateStr, t, lang) => {
+    if (!dateStr) return t('learn.time.never');
     const date = new Date(dateStr);
     const now = new Date();
     const diffSec = Math.floor((now - date) / 1000);
-    if (diffSec < 60) return 'Just now';
+    if (diffSec < 60) return t('learn.time.justNow');
     const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `${diffMin}m ago`;
+    if (diffMin < 60) return t('learn.time.minAgo', { count: diffMin });
     const diffHours = Math.floor(diffMin / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffHours < 24) return t('learn.time.hourAgo', { count: diffHours });
     const diffDays = Math.floor(diffHours / 24);
-    if (diffDays < 30) return `${diffDays}d ago`;
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    if (diffDays < 30) return t('learn.time.dayAgo', { count: diffDays });
+    return date.toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 };
 
 export default function Learn({
     course,
     enrollment,
+    paywalledModuleIds = [],
+    courseDates = [],
     initialTab = 'course',
     completedModuleIds = [],
     completedLessonIds = [],
@@ -174,6 +178,8 @@ export default function Learn({
     preview = false,
     previewModuleId = null,
 }) {
+    const t = useT();
+    const { lang } = usePreferences();
     const modules = course.modules || [];
     const allAssessments = course.assessments || [];
     const assessments = allAssessments.filter((q) => !q.module_id);
@@ -376,7 +382,7 @@ export default function Learn({
             const m = modules.find((mod) => mod.id === moduleId);
             setAutoCompletedNotice({
                 moduleId,
-                title: m?.title || 'Module',
+                title: m?.title || t('learn.fallbackModule'),
                 manual: true,
             });
             router.post(route('learner.course.module.complete', [course.id, moduleId]), {}, {
@@ -401,7 +407,7 @@ export default function Learn({
             const lessonObj = (m?.lessons || []).find((l) => l.id === lessonId);
             setAutoCompletedNotice({
                 moduleId,
-                title: lessonObj?.title || m?.title || 'Subtopic',
+                title: lessonObj?.title || m?.title || t('learn.fallbackSubtopic'),
                 manual: true,
             });
             router.post(route('learner.course.module.lesson.complete', args), {}, {
@@ -423,7 +429,7 @@ export default function Learn({
                 router.post(
                     route('learner.course.module.lesson.complete', [course.id, activeModule.id, selectedLesson.id]),
                     {},
-                    { preserveScroll: true }
+                    { preserveScroll: true, preserveState: true }
                 );
             }
             return;
@@ -436,6 +442,7 @@ export default function Learn({
             });
             router.post(route('learner.course.module.complete', [course.id, activeModule.id]), {}, {
                 preserveScroll: true,
+                preserveState: true,
             });
         }
     };
@@ -647,7 +654,7 @@ export default function Learn({
         setSelectedAnswers({});
         form.clearErrors();
         setCurrentQuizIndex(0);
-        showQuizToast('restart', '↻ Quiz reset. Select your answers and submit when ready.');
+        showQuizToast('restart', t('learn.quiz.reset'));
         scrollToAnchor('final-assessment-section');
     };
 
@@ -656,7 +663,7 @@ export default function Learn({
         // Never submit an incomplete attempt: jump to the first gap instead.
         if (!allAnswered) {
             if (firstUnansweredIndex >= 0) goToQuestion(firstUnansweredIndex);
-            showQuizToast('restart', `Answer all ${assessments.length} questions before submitting (Q${firstUnansweredIndex + 1} is still blank).`);
+            showQuizToast('restart', t('learn.quiz.answerAll', { total: assessments.length, num: firstUnansweredIndex + 1 }));
             return;
         }
         form.post(route('learner.course.assess', course.id), {
@@ -669,14 +676,14 @@ export default function Learn({
                 }
                 if (passed) {
                     setShowQuizModal(false);
-                    showQuizToast('pass', '✓ Assessment Passed! All answers correct. Certificate unlocked.');
+                    showQuizToast('pass', t('learn.quiz.passed'));
                 } else {
                     const correct = res?.correct ?? 0;
                     const total = res?.total ?? assessments.length;
                     const correctIds = Array.isArray(res?.correct_ids) ? res.correct_ids : [];
                     const firstWrong = assessments.findIndex((a) => !correctIds.includes(a.id));
                     if (firstWrong >= 0) goToQuestion(firstWrong);
-                    showQuizToast('fail', `✗ ${correct} of ${total} Correct. Showing Q${firstWrong + 1}: review it, then use the question pills to check the rest.`);
+                    showQuizToast('fail', t('learn.quiz.failed', { correct, total, num: firstWrong + 1 }));
                 }
                 scrollToAnchor('final-assessment-section');
             },
@@ -693,8 +700,8 @@ export default function Learn({
     );
 
     const formatDate = (dateString) => {
-        if (!dateString) return 'Pending';
-        return new Date(dateString).toLocaleDateString('en-US', {
+        if (!dateString) return t('learn.pending');
+        return new Date(dateString).toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-US', {
             year: 'numeric',
             month: 'long',
             day: 'numeric',
@@ -711,6 +718,8 @@ export default function Learn({
                   content: lesson.content,
                   transcript: lesson.transcript,
                   materials: lesson.materials || [],
+                  checkpoints: lesson.checkpoints || [],
+                  assignmentId: lesson.assignment?.id ?? null,
               }
             : null;
 
@@ -756,6 +765,8 @@ export default function Learn({
     const forumViewBase =
         selectedLesson?.contentType === 'forum'
             ? { lessonId: selectedLesson.id, title: selectedLesson.title, description: selectedLesson.content }
+            : selectedLesson?.contentType === 'assignment' && selectedLesson.assignmentId
+            ? { kind: 'assignment', lessonId: selectedLesson.id, title: selectedLesson.title, assignmentId: selectedLesson.assignmentId }
             : activeModule?.content_type === 'forum'
             ? { lessonId: null, title: activeModule.title, description: activeModule.description }
             : null;
@@ -769,14 +780,19 @@ export default function Learn({
                 const isPdf = isPdfFile(lessonSafe, lesson.content_type);
                 const isVideo = isVideoUrl(lessonSafe, lesson.content_type);
                 const isForumPill = lesson.content_type === 'forum';
-                const pillIcon = isForumPill ? '💬' : isPdf ? '📄' : isVideo ? '▶' : '📖';
+                const isAssignmentPill = lesson.content_type === 'assignment';
+                const pillIcon = isForumPill ? '💬' : isAssignmentPill ? '📤' : isPdf ? '📄' : isVideo ? '▶' : '📖';
                 const pillShortLabel = isForumPill
-                    ? (isKssrCourse ? 'Forum Perbincangan' : 'Discussion Forum')
+                    ? t(isKssrCourse ? 'learn.pill.forumKssr' : 'learn.pill.forum')
+                    : isAssignmentPill
+                    ? t('learn.pill.assignment')
+                    : getOfficeFileKind(lessonSafe)
+                    ? getOfficeFileKind(lessonSafe).toUpperCase()
                     : isPdf
-                    ? (isKssrCourse ? 'Buku Teks PDF' : 'Material PDF')
+                    ? t(isKssrCourse ? 'learn.pill.pdfKssr' : 'learn.pill.pdf')
                     : isVideo
-                    ? (isKssrCourse ? 'Video Topik' : 'Topic Video')
-                    : (isKssrCourse ? 'Nota Panduan' : 'Study Guide');
+                    ? t('learn.pill.video')
+                    : t(isKssrCourse ? 'learn.pill.guideKssr' : 'learn.pill.guide');
 
                 return (
                     <button
@@ -800,24 +816,31 @@ export default function Learn({
     );
 
     // Notes and quiz tabs are optional: an instructor can hide them per chapter.
+    // The last chapter tab is now Paper Scan only. It shows when the instructor keeps the on/off switch ticked,
+    // and (outside school courses) only when they wrote their own task.
+    const paperAllowed =
+        activeModule?.quizzes_enabled !== false &&
+        activeModule?.worksheet?.enabled !== false &&
+        (isKssrCourse || Boolean(activeModule?.worksheet?.enabled));
+
     const isStepEnabled = (step) =>
         (step.id !== 'interact' || interactiveEnabled) &&
         (step.id !== 'guide' || activeModule?.notes_enabled !== false) &&
-        (step.id !== 'quiz' || activeModule?.quizzes_enabled !== false);
+        (step.id !== 'quiz' || paperAllowed);
 
     const activeChapterSteps = (isKssrCourse ? SCHOOL_CHAPTER_STEPS : CERT_CHAPTER_STEPS)
         .filter(isStepEnabled)
-        .map((s, i) => ({ ...s, label: s.label.replace(/^\d+\./, `${i + 1}.`) }));
+        .map((s, i) => ({ ...s, label: `${i + 1}. ${t(s.labelKey)}`, shortLabel: t(s.shortLabelKey) }));
 
     const stepKeys = activeChapterSteps.map((st) => st.key);
     const stepAfter = (key) => stepKeys[stepKeys.indexOf(key) + 1] ?? null;
     const stepBefore = (key) => stepKeys[stepKeys.indexOf(key) - 1] ?? null;
     const stepName = (key) =>
         ({
-            watch: isKssrCourse ? 'Video' : 'Video',
-            interact: 'Aktiviti Interaktif',
-            guide: isKssrCourse ? 'Nota Ringkas' : 'Study Guide & Notes',
-            quiz: isKssrCourse ? 'Latihan Kertas & Kuiz' : 'Chapter Mini-Quiz',
+            watch: t('learn.step.video'),
+            interact: t('learn.step.interactive'),
+            guide: isKssrCourse ? t('learn.step.briefNotes') : t('learn.step.guideNotes'),
+            quiz: t('learn.paperScan'),
         })[key];
     const goToNextStep = (key) => {
         const next = stepAfter(key);
@@ -829,14 +852,16 @@ export default function Learn({
     };
     const goToPreviousStep = (key) => goToStep(stepBefore(key) ?? 'watch');
     const continueLabel = nextLesson
-        ? 'Continue to Next Subtopic →'
+        ? t('learn.continueSubtopic')
         : nextModule
-        ? 'Continue to Next Chapter →'
-        : 'Proceed to Final Assessment →';
-    const nextStepLabel = (key) => (stepAfter(key) ? `Next: ${stepName(stepAfter(key))} →` : continueLabel);
+        ? t('learn.continueChapter')
+        : t('learn.proceedFinal');
+    const nextStepLabel = (key) => (stepAfter(key) ? t('learn.nextStep', { name: stepName(stepAfter(key)) }) : continueLabel);
 
     // Step sequence: 'watch' | 'interact' (school) | 'guide' | 'quiz'
     const [chapterStep, setChapterStep] = useState('watch');
+    const [selectedQuizId, setSelectedQuizId] = useState(null);
+    const pendingQuizRef = useRef(null);
     const activeStepIndex = activeChapterSteps.findIndex((s) => s.id === chapterStep);
 
     // Collapsible Quick Notes drawer & Step 4 Quiz/Paper Sub-Toggle
@@ -847,12 +872,18 @@ export default function Learn({
     const forumView = forumViewBase && !(forumViewBase.lessonId && chapterStep !== 'watch') ? forumViewBase : null;
 
     const goToStep = (step) => {
+        setSelectedQuizId(null);
         setChapterStep(step);
         scrollToAnchor('course-stage-top');
     };
 
     const goToModule = (moduleId, explicitLesson = null) => {
+        if (paywalledModuleIds.includes(moduleId)) {
+            router.visit(route('learner.payment.create', course.id));
+            return;
+        }
         const targetMod = modules.find((m) => m.id === moduleId);
+        setSelectedQuizId(null);
         setActiveModuleId(moduleId);
         setExpandedModuleId(moduleId);
         setSelectedLesson(explicitLesson ? toLessonState(explicitLesson) : getDefaultLessonForModule(targetMod));
@@ -875,9 +906,24 @@ export default function Learn({
         if (moduleId !== activeModuleId) {
             setActiveModuleId(moduleId);
         }
+        setSelectedQuizId(null);
         setSelectedLesson(toLessonState(lesson));
         setAutoCompletedNotice(null);
         setChapterStep('watch');
+        scrollToAnchor('course-stage-top');
+    };
+
+    const selectQuiz = (moduleId, quizId) => {
+        if (moduleId !== activeModuleId) {
+            // The module-change effect below applies the quiz once the new chapter is active.
+            pendingQuizRef.current = quizId;
+            setActiveModuleId(moduleId);
+            setExpandedModuleId(moduleId);
+            return;
+        }
+        setSelectedQuizId(quizId);
+        setMiniChecked(null);
+        setChapterStep('miniquiz');
         scrollToAnchor('course-stage-top');
     };
 
@@ -906,7 +952,7 @@ export default function Learn({
                         : 'text-[#334155] font-semibold hover:bg-[#F8FAFC]'
                 }`}
             >
-                <span className="min-w-0 truncate">Course Material</span>
+                <span className="min-w-0 truncate">{t('learn.nav.courseMaterial')}</span>
                 <svg
                     className={`w-4 h-4 shrink-0 transition-transform ${courseMenuExpanded ? 'rotate-180' : ''}`}
                     fill="none"
@@ -922,11 +968,11 @@ export default function Learn({
     const renderSectionLinks = () => (
         <>
             {[
-                { id: 'learner-dashboard', label: 'Learner Dashboard' },
-                { id: 'dates', label: 'Dates' },
-                { id: 'assessment', label: 'Progress & Assessment' },
-                { id: 'notes', label: 'Course Tools & Notes' },
-                { id: 'chat', label: 'Chat with Instructor' },
+                { id: 'learner-dashboard', label: t('learn.nav.learnerDashboard') },
+                { id: 'dates', label: t('learn.nav.dates') },
+                { id: 'assessment', label: t('learn.nav.progress') },
+                { id: 'notes', label: t('learn.nav.tools') },
+                { id: 'chat', label: t('learn.nav.chat') },
             ].map((section) => (
                 <button
                     key={section.id}
@@ -949,22 +995,22 @@ export default function Learn({
     );
 
     const renderSectionNavigation = (courseCurriculum = null) => (
-        <nav className="bg-white border border-[#E2E8F0] rounded-xl p-3 space-y-1" aria-label="Course sections">
+        <nav className="bg-white border border-[#E2E8F0] rounded-xl p-3 space-y-1" aria-label={t('learn.nav.courseSections')}>
             <div className="flex items-center justify-between gap-2 px-2.5 pb-2">
                 <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#64748B]">
-                    Course Menu
+                    {t('learn.nav.courseMenu')}
                 </p>
                 <button
                     type="button"
                     onClick={() => setDesktopSidebarOpen(false)}
-                    aria-label="Hide course menu"
+                    aria-label={t('learn.nav.hideMenu')}
                     aria-controls="course-curriculum-sidebar"
                     aria-expanded={desktopSidebarOpen}
-                    title="Hide course menu"
+                    title={t('learn.nav.hideMenu')}
                     className={`hidden lg:inline-flex ${CURRICULUM_TOGGLE_CLASS}`}
                 >
                     <ArrowRightIcon className="w-3.5 h-3.5 rotate-180" />
-                    <span>Hide</span>
+                    <span>{t('learn.nav.hide')}</span>
                 </button>
             </div>
             {renderCourseMaterialButton()}
@@ -996,14 +1042,14 @@ export default function Learn({
             <button
                 type="button"
                 onClick={() => setDesktopSidebarOpen(true)}
-                aria-label="Show course menu"
+                aria-label={t('learn.nav.showMenu')}
                 aria-controls="course-curriculum-sidebar"
                 aria-expanded={desktopSidebarOpen}
-                title="Show course menu"
+                title={t('learn.nav.showMenu')}
                 className={CURRICULUM_TOGGLE_CLASS}
             >
                 <ArrowRightIcon className="w-3.5 h-3.5" />
-                <span>Show menu</span>
+                <span>{t('learn.nav.showMenuShort')}</span>
             </button>
         </div>
     );
@@ -1027,7 +1073,14 @@ export default function Learn({
         }
         setAutoCompletedNotice(null);
         setMiniChecked(null);
-        setChapterStep('watch');
+        if (pendingQuizRef.current) {
+            setSelectedQuizId(pendingQuizRef.current);
+            setChapterStep('miniquiz');
+            pendingQuizRef.current = null;
+            scrollToAnchor('course-stage-top');
+        } else {
+            setChapterStep('watch');
+        }
     }, [activeModuleId]);
 
     const activeContentType = selectedLesson
@@ -1045,11 +1098,11 @@ export default function Learn({
             safe: safeUrl(m.content_url),
             kind: isPdfFile(m.content_url) ? 'pdf' : (m.content_type === 'link' && isVideoUrl(m.content_url) ? 'video' : m.content_type),
         }))
-        .filter((m) => m.safe);
+        .filter((m) => m.safe || (m.content_type === 'assignment' && m.assignment));
 
     const activeMediaTitle = selectedLesson
-        ? `${activeModule?.title || 'Chapter'} · ${selectedLesson.title}`
-        : (activeModule?.title || 'Lesson Unit');
+        ? `${activeModule?.title || t('learn.chapter')} · ${selectedLesson.title}`
+        : (activeModule?.title || t('learn.lessonUnit'));
 
     // Active reading article content (from selected lesson or active module)
     const activeArticleContent = selectedLesson
@@ -1057,13 +1110,21 @@ export default function Learn({
         : (activeModule?.transcript || activeModule?.description);
 
     const activeArticleTitle = selectedLesson
-        ? `Article: ${selectedLesson.title}`
-        : `Chapter Reading Guide: ${activeModule?.title || 'Unit Overview'}`;
+        ? t('learn.articleTitle', { title: selectedLesson.title })
+        : t('learn.readingGuide', { title: activeModule?.title || t('learn.unitOverview') });
 
     // Mini-quiz practice assessments for active chapter
     const activeModuleQuizzes = useMemo(() => {
-        return allAssessments.filter((q) => q.module_id === activeModule?.id);
-    }, [allAssessments, activeModule?.id]);
+        const quizOrder = (activeModule?.quizzes || []).map((quiz) => quiz.id);
+        return allAssessments
+            .filter((q) => q.module_id === activeModule?.id)
+            .sort((a, b) => quizOrder.indexOf(a.module_quiz_id) - quizOrder.indexOf(b.module_quiz_id) || a.id - b.id);
+    }, [allAssessments, activeModule?.id, activeModule?.quizzes]);
+
+    const quizQuestions = selectedQuizId
+        ? activeModuleQuizzes.filter((q) => q.module_quiz_id === selectedQuizId)
+        : activeModuleQuizzes;
+    const selectedQuiz = (activeModule?.quizzes || []).find((quiz) => quiz.id === selectedQuizId) || null;
 
     const [miniAnswers, setMiniAnswers] = useState({});
     const [miniChecked, setMiniChecked] = useState(null);
@@ -1073,13 +1134,13 @@ export default function Learn({
     };
 
     const checkMiniQuiz = () => {
-        const correct = activeModuleQuizzes.filter(
+        const correct = quizQuestions.filter(
             (q) => (miniAnswers[q.id] || '').toLowerCase() === String(q.correct_option || '').toLowerCase()
         ).length;
         setMiniChecked({
             correct,
-            total: activeModuleQuizzes.length,
-            score: activeModuleQuizzes.length > 0 ? Math.round((correct / activeModuleQuizzes.length) * 100) : 0,
+            total: quizQuestions.length,
+            score: quizQuestions.length > 0 ? Math.round((correct / quizQuestions.length) * 100) : 0,
         });
         // Auto-tick only the currently viewed subtopic (or chapter if it has 0 subtopics)
         markCurrentSubtopicOrModuleComplete(false);
@@ -1088,7 +1149,7 @@ export default function Learn({
     const resetMiniQuiz = () => {
         setMiniAnswers((prev) => {
             const next = { ...prev };
-            activeModuleQuizzes.forEach((q) => delete next[q.id]);
+            quizQuestions.forEach((q) => delete next[q.id]);
             return next;
         });
         setMiniChecked(null);
@@ -1109,7 +1170,7 @@ export default function Learn({
 
     // Instructor-authored Imbasan Kertas task: null worksheet = built-in task, enabled:false = hidden
     const authoredWorksheet = activeModule?.worksheet?.enabled ? activeModule.worksheet : null;
-    const showPaperTab = isKssrCourse && activeModule?.worksheet?.enabled !== false;
+    const showPaperTab = paperAllowed;
 
     // Penilaian Hibrid (Paper Worksheet & Scan/Photo Upload) State
     const hybridTask = useMemo(() => {
@@ -1118,7 +1179,7 @@ export default function Learn({
             return {
                 badge: activeModule?.title || '',
                 prompt: authoredWorksheet.instruction,
-                placeholder: authoredWorksheet.placeholder || 'Taip jawapan akhir anda',
+                placeholder: authoredWorksheet.placeholder || t('learn.paper.defaultPlaceholder'),
                 demoAnswer: '',
                 authored: true,
                 referenceUrl: authoredWorksheet.reference_url || null,
@@ -1211,11 +1272,11 @@ export default function Learn({
         if (!file) return;
         const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
         if (!allowedTypes.includes(file.type) && !file.type.startsWith('image/')) {
-            setHybridError('Sila muat naik fail gambar (JPG/PNG/WEBP) atau PDF sahaja.');
+            setHybridError(t('learn.paper.errFileType'));
             return;
         }
         if (file.size > 5 * 1024 * 1024) {
-            setHybridError('Saiz fail melebihi had 5 MB. Sila pilih gambar yang lebih kecil.');
+            setHybridError(t('learn.paper.errFileSize'));
             return;
         }
         setHybridError('');
@@ -1240,18 +1301,18 @@ export default function Learn({
 
     const handleVerifyHybridWorksheet = () => {
         if (!hybridAnswer.trim()) {
-            setHybridError('Sila taip jawapan akhir daripada kertas jalan kerja anda di Kotak Input 1.');
+            setHybridError(t('learn.paper.errNoAnswer'));
             return;
         }
         if (!hybridScanPreview) {
-            setHybridError('Sila muat naik gambar kertas jalan kerja atau klik butang Contoh Imbasan Kertas Murid (Demo).');
+            setHybridError(t('learn.paper.errNoScan'));
             return;
         }
         if (!hybridTask.validate(hybridAnswer)) {
             setHybridError(
                 hybridTask.authored
-                    ? 'Jawapan akhir belum tepat. Semak semula pengiraan anda dan cuba lagi.'
-                    : `Jawapan akhir belum tepat. Semak semula pengiraan bentuk lazim anda (Petunjuk: ${hybridTask.demoAnswer}).`
+                    ? t('learn.paper.errWrongAuthored')
+                    : t('learn.paper.errWrongHint', { hint: hybridTask.demoAnswer })
             );
             setHybridSubmitted(false);
             return;
@@ -1269,10 +1330,10 @@ export default function Learn({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#FDE68A]">
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="px-2 py-0.5 rounded-lg bg-[#D97706] text-white text-[11px] font-black uppercase tracking-wider">
-                        📝 Tugasan Kertas &amp; Imbasan
+                        {t('learn.paper.badgeTask')}
                     </span>
                     <span className="px-2 py-0.5 rounded-lg bg-white text-[#92400E] border border-[#FCD34D] text-[11px] font-extrabold">
-                        Penilaian Hibrid · {hybridTask.badge}
+                        {t('learn.paper.badgeHybrid', { badge: hybridTask.badge })}
                     </span>
                 </div>
                 {!hybridTask.authored && (
@@ -1281,7 +1342,7 @@ export default function Learn({
                         onClick={handleLoadDemoWorksheet}
                         className="px-2.5 py-1 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-[11px] font-black transition-colors"
                     >
-                        ⚡ Gunakan Contoh Imbasan Kertas Murid (Demo)
+                        {t('learn.paper.useDemo')}
                     </button>
                 )}
             </div>
@@ -1289,7 +1350,7 @@ export default function Learn({
             {/* 1. Assigned Textbook Problem */}
             <div className="p-2.5 sm:p-3 rounded-lg bg-white border border-[#E2E8F0] space-y-1">
                 <span className="text-[11px] font-black uppercase tracking-wider text-[#D97706] block">
-                    Soalan Jalan Kerja Bentuk Lazim (Kertas Latihan):
+                    {t('learn.paper.problemLabel')}
                 </span>
                 <p className="text-sm font-extrabold text-[#0F172A] leading-snug">
                     {renderMathText(hybridTask.prompt, isSecondaryMath)}
@@ -1301,7 +1362,7 @@ export default function Learn({
                         rel="noopener noreferrer"
                         className="inline-block text-xs font-extrabold text-[#2563EB] hover:underline"
                     >
-                        Buka kertas kerja rujukan
+                        {t('learn.paper.openRef')}
                     </a>
                 )}
             </div>
@@ -1314,7 +1375,7 @@ export default function Learn({
                         htmlFor="hybrid-final-answer"
                         className="text-xs font-extrabold text-[#0F172A] block"
                     >
-                        Langkah 1: Taip Jawapan Akhir daripada Kertas Anda
+                        {t('learn.paper.step1')}
                     </label>
                     <input
                         id="hybrid-final-answer"
@@ -1328,7 +1389,7 @@ export default function Learn({
                         className="w-full px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-sm font-extrabold text-[#0F172A] min-h-[36px] focus:outline-none focus:border-[#2563EB] focus:bg-white"
                     />
                     <p className="text-[11px] font-semibold text-gray-500">
-                        Kira di atas kertas latihan dahulu, kemudian masukkan jawapan akhir di sini.
+                        {t('learn.paper.step1Hint')}
                     </p>
                 </div>
 
@@ -1336,10 +1397,10 @@ export default function Learn({
                 <div className="p-2.5 sm:p-3 rounded-lg bg-white border border-[#E2E8F0] space-y-1.5 flex flex-col justify-between">
                     <div className="space-y-1.5">
                         <span className="text-xs font-extrabold text-[#0F172A] block">
-                            Langkah 2: Muat Naik Gambar / Imbasan Kertas Jalan Kerja
+                            {t('learn.paper.step2')}
                         </span>
                         <label className="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#111827] hover:text-white border border-[#D97706] text-xs font-black cursor-pointer inline-flex items-center justify-center gap-2 transition-colors text-center">
-                            <span>📷 Tangkap Gambar / Muat Naik Kertas Jalan Kerja</span>
+                            <span>{t('learn.paper.capture')}</span>
                             <input
                                 type="file"
                                 accept="image/*,.pdf"
@@ -1351,7 +1412,7 @@ export default function Learn({
                     </div>
                     {hybridScanName && (
                         <p className="text-xs font-extrabold text-[#059669] truncate">
-                            📎 Fail dipilih: {hybridScanName}
+                            {t('learn.paper.fileChosen', { name: hybridScanName })}
                         </p>
                     )}
                 </div>
@@ -1362,7 +1423,7 @@ export default function Learn({
                 <div className="p-2.5 sm:p-3 rounded-lg bg-white border border-[#E2E8F0] space-y-1.5">
                     <div className="flex items-center justify-between">
                         <span className="text-[11px] font-black uppercase tracking-wider text-[#0F172A]">
-                            🔍 Pratonton Imbasan Kertas:
+                            {t('learn.paper.previewTitle')}
                         </span>
                         <div className="flex items-center gap-2.5">
                             <button
@@ -1370,7 +1431,7 @@ export default function Learn({
                                 onClick={() => setHybridZoom((prev) => !prev)}
                                 className="text-[11px] font-extrabold text-[#2563EB] hover:underline"
                             >
-                                {hybridZoom ? 'Kecilkan' : 'Besarkan'}
+                                {hybridZoom ? t('learn.paper.shrink') : t('learn.paper.enlarge')}
                             </button>
                             <button
                                 type="button"
@@ -1382,14 +1443,14 @@ export default function Learn({
                                 }}
                                 className="text-[11px] font-extrabold text-red-600 hover:underline"
                             >
-                                Padam Imbasan
+                                {t('learn.paper.deleteScan')}
                             </button>
                         </div>
                     </div>
                     <div className={`border border-[#CBD5E1] rounded-lg overflow-hidden bg-[#FFFBEB] flex items-center justify-center transition-all ${hybridZoom ? 'max-h-80' : 'max-h-36'}`}>
                         <img
                             src={hybridScanPreview}
-                            alt="Pratonton Kertas Jalan Kerja Bentuk Lazim"
+                            alt={t('learn.paper.previewAlt')}
                             className={`${hybridZoom ? 'max-h-76' : 'max-h-32'} w-auto object-contain`}
                         />
                     </div>
@@ -1405,14 +1466,14 @@ export default function Learn({
             {/* Submit & Verify Button */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <span className="text-xs font-semibold text-gray-600">
-                    Sistem menyemak imbasan jalan kerja bentuk lazim dan ketepatan jawapan akhir.
+                    {t('learn.paper.systemChecks')}
                 </span>
                 <button
                     type="button"
                     onClick={handleVerifyHybridWorksheet}
                     className="px-5 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-black transition-transform active:scale-[0.98]"
                 >
-                    ✓ Hantar &amp; Semak Jalan Kerja
+                    {t('learn.paper.submitCheck')}
                 </button>
             </div>
 
@@ -1420,10 +1481,10 @@ export default function Learn({
             {hybridSubmitted && (
                 <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#10B981] space-y-1">
                     <p className="text-xs font-black uppercase tracking-wider text-[#065F46]">
-                        🌟 Keputusan Penilaian Hibrid (Disahkan Sistem):
+                        {t('learn.paper.resultTitle')}
                     </p>
                     <p className="text-sm font-extrabold text-[#065F46]">
-                        ✓ Imbasan Kertas Kerja Diterima (Bentuk Lazim Disahkan)
+                        {t('learn.paper.resultOk')}
                     </p>
                 </div>
             )}
@@ -1432,7 +1493,7 @@ export default function Learn({
 
     return (
         <LearnerLayout wide>
-            <Head title={`Learn: ${course.title}`} />
+            <Head title={t('learn.headTitle', { title: course.title })} />
             {confirmDialog}
 
             {quizToast && (
@@ -1451,7 +1512,7 @@ export default function Learn({
                     <button
                         type="button"
                         onClick={() => setQuizToast(null)}
-                        aria-label="Dismiss notification"
+                        aria-label={t('learn.dismissNotification')}
                         className="px-1.5 py-0.5 rounded hover:bg-black/5 font-black text-xs shrink-0"
                     >
                         ✕
@@ -1485,12 +1546,12 @@ export default function Learn({
                                         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#64748B]">
                                             <span className="px-2 py-0.5 rounded-md bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] text-[10px] font-extrabold uppercase tracking-wider">
                                                 🏫 {kssrYearLevel === 'F1'
-                                                    ? 'KSSM Menengah · Tingkatan 1'
+                                                    ? t('learn.level.f1')
                                                     : kssrYearLevel === 'F4'
-                                                    ? 'KSSM Menengah · Tingkatan 4'
+                                                    ? t('learn.level.f4')
                                                     : kssrYearLevel === 'F4_ADD'
-                                                    ? 'KSSM Menengah Atas · Matematik Tambahan Tingkatan 4'
-                                                    : `KSSR Rendah · Tahun ${kssrYearLevel}`}
+                                                    ? t('learn.level.f4add')
+                                                    : t('learn.level.year', { year: kssrYearLevel })}
                                             </span>
                                         </div>
 
@@ -1503,7 +1564,7 @@ export default function Learn({
                                 ) : (
                                     <div className="space-y-1">
                                         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#64748B]">
-                                            <span className="truncate">Instructed by {course.instructor?.name || 'Faculty Instructor'}</span>
+                                            <span className="truncate">{t('learn.instructedBy', { name: course.instructor?.name || t('learn.facultyInstructor') })}</span>
                                             {course.academic_year && (
                                                 <span className="text-[10px] font-bold text-[#1E40AF] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-md">
                                                     📅 {course.academic_year}
@@ -1522,7 +1583,7 @@ export default function Learn({
                                                     rel="noopener noreferrer"
                                                     className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE] hover:bg-[#DBEAFE] px-2 py-0.5 rounded-lg transition-colors"
                                                 >
-                                                    <span className="truncate">🎓 Leads to: {course.cert_title}</span>
+                                                    <span className="truncate">{t('learn.leadsTo', { title: course.cert_title })}</span>
                                                     <span className="text-[10px] shrink-0">&#8599;</span>
                                                 </a>
                                             )}
@@ -1556,7 +1617,7 @@ export default function Learn({
                                     onClick={() => setActiveTab('assessment')}
                                     className="bg-[#0F172A] hover:bg-[#1E293B] text-white font-bold text-xs px-3.5 py-2 rounded-lg transition-colors shrink-0"
                                 >
-                                    Take Final Assessment
+                                    {t('learn.takeFinal')}
                                 </button>
                             )}
                             {isCompleted && (
@@ -1564,7 +1625,7 @@ export default function Learn({
                                     href={route('learner.course.certificate', course.id)}
                                     className="bg-[#10B981] hover:bg-[#059669] text-white font-bold text-xs px-3.5 py-2 rounded-lg transition-colors shrink-0 inline-flex items-center gap-1"
                                 >
-                                    🎓 View Certificate
+                                    {t('learn.viewCert')}
                                 </Link>
                             )}
                         </div>
@@ -1576,14 +1637,14 @@ export default function Learn({
                             <div className="flex items-center gap-2.5">
                                 <CircleCheckIcon className="w-5 h-5 text-white shrink-0" />
                                 <span>
-                                    Course Completed! You have passed the Final Assessment with 100%. Your verified record is issued.
+                                    {t('learn.courseCompleted')}
                                 </span>
                             </div>
                             <Link
                                 href={route('learner.course.certificate', course.id)}
                                 className="inline-flex items-center justify-center gap-1.5 bg-[#0F172A] hover:bg-white hover:text-[#0F172A] text-white font-bold text-xs px-3.5 py-1.5 rounded-lg shrink-0 transition-colors"
                             >
-                                <span>🎓 View &amp; Download Certificate PDF</span>
+                                <span>{t('learn.viewDownloadCert')}</span>
                             </Link>
                         </div>
                     )}
@@ -1604,13 +1665,13 @@ export default function Learn({
                                 <div id="course-curriculum-content" className="ml-4 border-l-2 border-[#E2E8F0] pl-2 py-1 space-y-2">
                                     <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[#E2E8F0]">
                                         <h3 className="min-w-0 flex-1 truncate font-display font-extrabold text-xs text-[#0F172A] uppercase tracking-wider">
-                                            Curriculum ({modules.length} {isKssrCourse ? 'Bab' : 'Modules'})
+                                            {t('learn.curriculum', { count: modules.length, unit: t(isKssrCourse ? 'learn.unitBab' : 'learn.unitModules') })}
                                         </h3>
                                     </div>
 
                                     {modules.length === 0 ? (
                                         <p className="text-xs text-[#64748B] py-4 text-center">
-                                            No modules added to this course yet.
+                                            {t('learn.noModules')}
                                         </p>
                                     ) : (
                                         <div
@@ -1625,6 +1686,13 @@ export default function Learn({
                                                 const isExpanded = expandedModuleId === m.id;
                                                 const isEmbed = m.content_type === 'embed';
                                                 const cleanTitle = m.title.replace(/\s*\(Fokus Ujian Rintis\)/i, '');
+                                                const moduleQuizRows = (m.quizzes || [])
+                                                    .map((quiz, quizIndex) => ({
+                                                        quiz,
+                                                        quizIndex,
+                                                        count: allAssessments.filter((q) => q.module_quiz_id === quiz.id).length,
+                                                    }))
+                                                    .filter((row) => row.count > 0);
 
                                                 return (
                                                     <div
@@ -1668,7 +1736,11 @@ export default function Learn({
 
                                                             {/* Right Status / Fraction */}
                                                             <span className="shrink-0 flex items-center gap-1">
-                                                                {mLessons.length > 0 ? (
+                                                                {paywalledModuleIds.includes(m.id) ? (
+                                                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase border bg-amber-50 text-amber-700 border-amber-200">
+                                                                        {t('learn.tag.locked')}
+                                                                    </span>
+                                                                ) : mLessons.length > 0 ? (
                                                                     <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
                                                                         {isChecked ? mLessons.length : doneSubCount}/{mLessons.length}
                                                                     </span>
@@ -1680,10 +1752,10 @@ export default function Learn({
                                                                                 : 'bg-gray-100 text-gray-700 border-gray-200'
                                                                         }`}
                                                                     >
-                                                                        {m.content_type === 'forum' ? 'FORUM' : isEmbed ? 'EMBED' : 'LINK'}
+                                                                        {m.content_type === 'forum' ? t('learn.tag.forum') : isEmbed ? t('learn.tag.embed') : t('learn.tag.link')}
                                                                     </span>
                                                                 )}
-                                                                {mLessons.length > 0 && (
+                                                                {(mLessons.length > 0 || moduleQuizRows.length > 0) && (
                                                                     <svg
                                                                         className={`w-4 h-4 transition-transform ${
                                                                             isActive ? 'text-[#2563EB]' : 'text-[#94A3B8]'
@@ -1699,7 +1771,7 @@ export default function Learn({
                                                             </span>
                                                         </button>
 
-                                                        {isExpanded && mLessons.length > 0 && (
+                                                        {isExpanded && (mLessons.length > 0 || moduleQuizRows.length > 0) && (
                                                             <div id={`module-lessons-${m.id}`} className="ml-3 pl-2.5 border-l-2 border-[#BFDBFE] space-y-1 pt-0.5 pb-1">
                                                                 {mLessons.map((lesson, lIdx) => {
                                                                     const isSubDone = doneLessonSet.has(lesson.id);
@@ -1708,8 +1780,9 @@ export default function Learn({
                                                                     const isPdf = isPdfFile(lessonSafe, lesson.content_type);
                                                                     const isVideo = isVideoUrl(lessonSafe, lesson.content_type);
                                                                     const isForumLesson = lesson.content_type === 'forum';
-                                                                    const icon = isForumLesson ? '💬' : isPdf ? '📄' : isVideo ? '▶' : '📖';
-                                                                    const pillLabel = isForumLesson ? 'FORUM' : isPdf ? 'PDF' : isVideo ? 'VIDEO' : 'GUIDE';
+                                                                    const isAssignmentLesson = lesson.content_type === 'assignment';
+                                                                    const icon = isForumLesson ? '💬' : isAssignmentLesson ? '📤' : isPdf ? '📄' : isVideo ? '▶' : '📖';
+                                                                    const pillLabel = isForumLesson ? t('learn.tag.forum') : isAssignmentLesson ? t('learn.tag.assignment') : isPdf ? t('learn.tag.pdf') : isVideo ? t('learn.tag.video') : t('learn.tag.guide');
 
                                                                     const cleanSubTitle = lesson.title.replace(/^Subtopik\s*[\d.]+\s*[:\-]\s*/i, '');
                                                                     const displayTitle = `${idx + 1}.${lIdx + 1} ${cleanSubTitle}`;
@@ -1754,6 +1827,32 @@ export default function Learn({
                                                                         </div>
                                                                     );
                                                                 })}
+                                                                {moduleQuizRows.map(({ quiz, quizIndex, count }) => {
+                                                                    const isCurrentQuiz = isActive && chapterStep === 'miniquiz' && selectedQuizId === quiz.id;
+                                                                    const quizLabel = quiz.title || `${t('topic.practiceQuiz')}${(m.quizzes || []).length > 1 ? ` ${quizIndex + 1}` : ''}`;
+
+                                                                    return (
+                                                                        <div
+                                                                            key={`quiz-${quiz.id}`}
+                                                                            onClick={() => selectQuiz(m.id, quiz.id)}
+                                                                            className={`py-1.5 px-2 rounded-lg transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                                                                                isCurrentQuiz
+                                                                                    ? 'border border-[#2563EB] bg-[#EFF6FF] text-[#1E40AF]'
+                                                                                    : 'border border-[#E2E8F0] bg-white hover:border-[#CBD5E1] text-[#334155]'
+                                                                            }`}
+                                                                        >
+                                                                            <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                                                                                <span className="text-xs shrink-0" aria-hidden="true">📝</span>
+                                                                                <span className={`text-[11px] truncate ${isCurrentQuiz ? 'font-extrabold text-[#1E40AF]' : 'font-medium text-[#334155]'}`} title={quizLabel}>
+                                                                                    {quizLabel}
+                                                                                </span>
+                                                                            </div>
+                                                                            <span className="shrink-0 text-[9px] font-black uppercase px-1.5 py-0.5 rounded border bg-emerald-50 text-emerald-700 border-emerald-200">
+                                                                                {t('learn.tag.quiz', { count })}
+                                                                            </span>
+                                                                        </div>
+                                                                    );
+                                                                })}
                                                             </div>
                                                         )}
                                                     </div>
@@ -1776,10 +1875,10 @@ export default function Learn({
                                                 </span>
                                                 <span className="min-w-0">
                                                     <span className="block truncate text-xs font-extrabold">
-                                                        {course.bundle_title || (isKssrCourse ? 'Buku Teks PDF' : 'Textbook PDF')}
+                                                        {course.bundle_title || t('learn.textbookPdf')}
                                                     </span>
                                                     <span className="mt-0.5 block text-[10px] font-semibold text-[#15803D]">
-                                                        {isKssrCourse ? 'Muat turun PDF' : 'Download PDF'}
+                                                        {t('learn.downloadPdf')}
                                                     </span>
                                                 </span>
                                             </span>
@@ -1797,7 +1896,7 @@ export default function Learn({
                                                 onClick={() => setActiveTab('assessment')}
                                                 className="w-full bg-[#0F172A] hover:bg-[#1E293B] text-white font-bold text-xs py-2.5 px-3 rounded-lg flex items-center justify-between transition-colors cursor-pointer"
                                             >
-                                                <span>Final Assessment ({assessments.length} Questions)</span>
+                                                <span>{t('learn.finalAssessmentCount', { count: assessments.length })}</span>
                                                 <ArrowRightIcon className="w-3.5 h-3.5" />
                                             </button>
                                         </div>
@@ -1812,14 +1911,14 @@ export default function Learn({
                                             >
                                                 <div className="flex items-center gap-2 min-w-0">
                                                     <span className="text-sm">🎓</span>
-                                                    <span className="truncate">Official Certificate</span>
+                                                    <span className="truncate">{t('learn.officialCert')}</span>
                                                 </div>
-                                                <span className="text-[10px] font-extrabold uppercase shrink-0">View &amp; Download 1-Page PDF →</span>
+                                                <span className="text-[10px] font-extrabold uppercase shrink-0">{t('learn.viewDownload1Page')}</span>
                                             </Link>
                                         ) : (
                                             <div className="w-full p-2.5 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] text-[#64748B] font-semibold text-xs flex items-center gap-2">
                                                 <span className="text-sm">🔒</span>
-                                                <span className="text-[11px] leading-tight">Pass Final Exam (100%) to unlock certificate</span>
+                                                <span className="text-[11px] leading-tight">{t('learn.passToUnlock')}</span>
                                             </div>
                                         )}
                                     </div>}
@@ -1846,7 +1945,7 @@ export default function Learn({
                                                         isKssrCourse ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'
                                                     } -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 border-b border-[#E2E8F0] bg-[#F8FAFC] divide-x divide-[#E2E8F0] rounded-t-xl overflow-hidden`}
                                                     role="tablist"
-                                                    aria-label="Chapter learning steps"
+                                                    aria-label={t('learn.chapterSteps')}
                                                 >
                                                     {activeChapterSteps.filter((step) => step.key !== 'watch').map((step, sIdx) => (
                                                         <button
@@ -1890,13 +1989,16 @@ export default function Learn({
                                                     <span>{isCurrentViewDone ? '✓' : '☐'}</span>
                                                     <span>
                                                         {isCurrentViewDone
-                                                            ? isKssrCourse ? 'Selesai' : 'Completed'
-                                                            : isKssrCourse ? 'Tandakan Selesai' : 'Mark Complete'}
+                                                            ? t('learn.completed')
+                                                            : t('learn.markComplete')}
                                                     </span>
                                                 </button>
 )}
                                             </div>
                                             {activeLessons.length > 0 && renderSubtopicPills()}
+                                            {forumView.kind === 'assignment' ? (
+                                                <AssignmentPanel courseId={course.id} assignmentId={forumView.assignmentId} readOnly={preview} />
+                                            ) : (
                                             <ForumPanel
                                                 courseId={course.id}
                                                 coverImage={course.cover_image_url}
@@ -1906,8 +2008,9 @@ export default function Learn({
                                                 moduleId={activeModule.id}
                                                 lessonId={forumView.lessonId}
                                                 description={forumView.description}
-                                                title={isKssrCourse ? 'Forum Perbincangan' : 'Discussion Forum'}
+                                                title={t(isKssrCourse ? 'learn.pill.forumKssr' : 'learn.pill.forum')}
                                             />
+                                            )}
                                         </div>
                                     ) : (
                                     <div
@@ -1917,10 +2020,14 @@ export default function Learn({
                                         {/* Step Tab Bar (4 Steps for School Mode, 3 Steps for Certification Mode) */}
                                         <div
                                             className={`grid ${
-                                                isKssrCourse ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'
+                                                ({
+                                                    1: 'grid-cols-1',
+                                                    2: 'grid-cols-2',
+                                                    3: 'grid-cols-1 sm:grid-cols-3',
+                                                })[Math.min(3, Math.max(1, activeChapterSteps.filter((step) => step.key !== 'watch').length))]
                                             } border-b border-[#E2E8F0] bg-[#F8FAFC] divide-x divide-[#E2E8F0]`}
                                             role="tablist"
-                                            aria-label="Chapter learning steps"
+                                            aria-label={t('learn.chapterSteps')}
                                         >
                                             {activeChapterSteps.map((step, sIdx) => {
                                                 const isActiveStep = chapterStep === step.key;
@@ -1982,8 +2089,8 @@ export default function Learn({
                                                             onClick={toggleCurrentViewComplete}
                                                             title={
                                                                 isCurrentViewDone
-                                                                    ? isKssrCourse ? 'Klik untuk tandakan belum selesai' : 'Click to mark incomplete'
-                                                                    : isKssrCourse ? 'Klik untuk tandakan selesai' : 'Click to mark complete'
+                                                                    ? t('learn.clickIncomplete')
+                                                                    : t('learn.clickComplete')
                                                             }
                                                             className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                                                                 isCurrentViewDone
@@ -1994,10 +2101,8 @@ export default function Learn({
                                                             <span>{isCurrentViewDone ? '✓' : '☐'}</span>
                                                             <span>
                                                                 {isCurrentViewDone
-                                                                    ? isKssrCourse
-                                                                        ? selectedLesson ? 'Subtopik Selesai' : 'Bab Selesai'
-                                                                        : selectedLesson ? 'Subtopic Completed' : 'Chapter Completed'
-                                                                    : isKssrCourse ? 'Tandakan Selesai' : 'Mark Complete'}
+                                                                    ? selectedLesson ? t('learn.subtopicCompleted') : t('learn.chapterCompleted')
+                                                                    : t('learn.markComplete')}
                                                             </span>
                                                         </button>
 )}
@@ -2018,11 +2123,11 @@ export default function Learn({
                                                         <div>
                                                             <p className="font-extrabold text-xs text-[#065F46]">
                                                                 {autoCompletedNotice.lessonId
-                                                                    ? 'Subtopic Marked Complete!'
-                                                                    : 'Chapter Marked Complete!'}
+                                                                    ? t('learn.subtopicMarked')
+                                                                    : t('learn.chapterMarked')}
                                                             </p>
                                                             <p className="text-[11px] text-[#047857]">
-                                                                "{autoCompletedNotice.title}" has been ticked off.
+                                                                {t('learn.tickedOff', { title: autoCompletedNotice.title })}
                                                             </p>
                                                         </div>
                                                     </div>
@@ -2041,8 +2146,8 @@ export default function Learn({
                                                         >
                                                             <span>
                                                                 {nextLesson
-                                                                    ? `Next Subtopic: ${nextLesson.title}`
-                                                                    : `Next Chapter: ${nextModule.title}`}
+                                                                    ? t('learn.nextSubtopic', { title: nextLesson.title })
+                                                                    : t('learn.nextChapter', { title: nextModule.title })}
                                                             </span>
                                                             <span>→</span>
                                                         </button>
@@ -2066,7 +2171,7 @@ export default function Learn({
                                                             mediaUrl={activeSafeUrl}
                                                             activeTitle={activeMediaTitle}
                                                             contentType={activeContentType}
-                                                            popupQuiz={activeModuleQuizzes[0] || assessments[0] || null}
+                                                            checkpoints={selectedLesson?.checkpoints || []}
                                                             isKidTheme={isKssrCourse}
                                                             onEnded={() => handleAutoVideoComplete(activeModule)}
                                                         />
@@ -2075,10 +2180,10 @@ export default function Learn({
                                                         <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-8 text-center space-y-2">
                                                             <BookOpenIcon className="w-10 h-10 text-gray-400 mx-auto" />
                                                             <h3 className="font-display font-bold text-base text-[#0F172A]">
-                                                                Lecture Notes &amp; Content
+                                                                {t('learn.lectureNotes')}
                                                             </h3>
                                                             <p className="text-xs text-[#64748B] max-w-md mx-auto">
-                                                                No external media URL attached to this chapter. Proceed to the next step to continue learning.
+                                                                {t('learn.noMedia')}
                                                             </p>
                                                         </div>
                                                     )}
@@ -2088,15 +2193,18 @@ export default function Learn({
                                                         {m.title && (
                                                             <h3 className="font-display font-bold text-base text-[#111827]">{m.title}</h3>
                                                         )}
+                                                        {m.content_type === 'assignment' ? (
+                                                            <AssignmentPanel courseId={course.id} assignmentId={m.assignment.id} readOnly={preview} />
+                                                        ) : (
                                                         <VideoPlayer
                                                             module={activeModule}
                                                             mediaUrl={m.safe}
-                                                            activeTitle={m.title || `${activeModule?.title || 'Chapter'} · ${selectedLesson.title}`}
+                                                            activeTitle={m.title || `${activeModule?.title || t('learn.chapter')} · ${selectedLesson.title}`}
                                                             contentType={m.kind}
-                                                            popupQuiz={null}
-                                                            isKidTheme={isKssrCourse}
+                                                            checkpoints={m.checkpoints || []}
                                                             onEnded={() => {}}
                                                         />
+                                                        )}
                                                         </div>
                                                     ))}
 
@@ -2108,7 +2216,7 @@ export default function Learn({
                                                             onClick={() => prevModule && goToModule(prevModule.id)}
                                                             className={BTN_SECONDARY}
                                                         >
-                                                            <span>← Previous Chapter</span>
+                                                            <span>{t('learn.prevChapter')}</span>
                                                         </button>
                                                         <button
                                                             type="button"
@@ -2140,7 +2248,7 @@ export default function Learn({
                                                             onClick={() => goToStep('watch')}
                                                             className={BTN_SECONDARY}
                                                         >
-                                                            <span>← Kembali ke Video</span>
+                                                            <span>{t('learn.backToVideo')}</span>
                                                         </button>
                                                         <button
                                                             type="button"
@@ -2160,11 +2268,11 @@ export default function Learn({
                                                         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
                                                             <div className="flex items-center gap-2">
                                                                 <span className="text-[11px] font-black uppercase tracking-wider bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] px-2.5 py-1 rounded-lg">
-                                                                    📖 {isKssrCourse ? 'NOTA RINGKAS BUKU TEKS KPM' : 'ARTICLE & STUDY GUIDE'}
+                                                                    📖 {t(isKssrCourse ? 'learn.articleBadgeKssr' : 'learn.articleBadge')}
                                                                 </span>
                                                                 {activeArticleContent && (
                                                                     <span className="text-xs font-bold text-[#64748B]">
-                                                                        ~{Math.max(1, Math.ceil(activeArticleContent.split(/\s+/).length / 180))} min read
+                                                                        {t('learn.minRead', { count: Math.max(1, Math.ceil(activeArticleContent.split(/\s+/).length / 180)) })}
                                                                     </span>
                                                                 )}
                                                             </div>
@@ -2178,7 +2286,7 @@ export default function Learn({
                                                                 }`}
                                                             >
                                                                 <span>📝</span>
-                                                                <span>{showNotesDrawer ? 'Hide Quick Notes' : 'Quick Study Notes'}</span>
+                                                                <span>{showNotesDrawer ? t('learn.hideQuickNotes') : t('learn.quickNotes')}</span>
                                                             </button>
                                                         </div>
 
@@ -2187,20 +2295,20 @@ export default function Learn({
                                                             <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3">
                                                                 <div className="flex items-center justify-between gap-2">
                                                                     <h4 className="font-display font-extrabold text-sm text-[#0F172A]">
-                                                                        Quick Study Notes
+                                                                        {t('learn.quickNotes')}
                                                                     </h4>
                                                                     <div className="flex items-center gap-2">
                                                                         {autosaveStatus === 'saving' ? (
                                                                             <span className="text-xs text-amber-600 font-bold animate-pulse">
-                                                                                Saving...
+                                                                                {t('learn.saving')}
                                                                             </span>
                                                                         ) : autosaveStatus === 'saved' ? (
                                                                             <span className="text-xs text-[#10B981] font-bold">
-                                                                                ✓ Autosaved to cloud {lastSavedTime ? `at ${lastSavedTime}` : ''}
+                                                                                {lastSavedTime ? t('learn.autosavedCloudAt', { time: lastSavedTime }) : t('learn.autosavedCloud')}
                                                                             </span>
                                                                         ) : autosaveStatus === 'saved-local' ? (
                                                                             <span className="text-xs text-blue-600 font-bold">
-                                                                                ✓ Saved locally
+                                                                                {t('learn.savedLocally')}
                                                                             </span>
                                                                         ) : null}
                                                                     </div>
@@ -2209,7 +2317,7 @@ export default function Learn({
                                                                     rows={4}
                                                                     value={courseNotes}
                                                                     onChange={handleNotesChange}
-                                                                    placeholder="Type your key takeaways here while reading the study guide..."
+                                                                    placeholder={t('learn.notesPlaceholder')}
                                                                     className="w-full p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-sm text-[#0F172A] placeholder:text-gray-400 focus:outline-none focus:border-[#2563EB] focus:bg-white"
                                                                 />
                                                                 <div className="flex items-center justify-between gap-2">
@@ -2219,10 +2327,10 @@ export default function Learn({
                                                                         disabled={isSavingNotes}
                                                                         className="px-3.5 py-1.5 bg-[#0F172A] hover:bg-[#1E293B] text-white font-extrabold text-xs rounded-lg transition-colors disabled:opacity-50"
                                                                     >
-                                                                        {isSavingNotes ? 'Saving...' : 'Save Notes Now'}
+                                                                        {isSavingNotes ? t('learn.saving') : t('learn.saveNotesNow')}
                                                                     </button>
                                                                     <span className="text-[11px] text-[#64748B]">
-                                                                        Debounced cloud autosave (800ms)
+                                                                        {t('learn.debounced')}
                                                                     </span>
                                                                 </div>
                                                             </div>
@@ -2244,7 +2352,7 @@ export default function Learn({
                                                                 />
                                                             ) : (
                                                                 <p className="text-sm text-[#475569] leading-relaxed">
-                                                                    {activeModule.description || 'Review the materials in Step 1 and record your key takeaways in Quick Study Notes.'}
+                                                                    {activeModule.description || t('learn.reviewMaterials')}
                                                                 </p>
                                                             )}
                                                         </div>
@@ -2257,7 +2365,7 @@ export default function Learn({
                                                             onClick={() => goToPreviousStep('guide')}
                                                             className={BTN_SECONDARY}
                                                         >
-                                                            <span>← Back to {stepName(stepBefore('guide') ?? 'watch')}</span>
+                                                            <span>{t('learn.backTo', { name: stepName(stepBefore('guide') ?? 'watch') })}</span>
                                                         </button>
                                                         <button
                                                             type="button"
@@ -2270,55 +2378,56 @@ export default function Learn({
                                                 </div>
                                             )}
 
-                                            {/* STEP 4 (OR STEP 3 IN CERT MODE): PRACTICE QUIZ & HYBRID PAPER SCAN */}
+                                            {/* STEP 4 (OR STEP 3 IN CERT MODE): PAPER SCAN (only tab left here; quizzes live in the curriculum list) */}
                                             {chapterStep === 'quiz' && (
                                                 <div className="space-y-4">
-                                                    {/* Sub-Toggle for School Mode so Mini-Quiz and Paper Scan never stack vertically */}
+                                                    {/* Sub-View B: Hybrid Paper Worksheet & Scan Upload (School Mode) */}
                                                     {showPaperTab && (
-                                                        <div className="flex flex-wrap items-center justify-between gap-2 p-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl">
-                                                            <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto flex-1">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => setQuizSubTab('mini')}
-                                                                    className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-colors flex items-center justify-center gap-2 ${
-                                                                        quizSubTab === 'mini'
-                                                                            ? 'bg-[#2563EB] text-white'
-                                                                            : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#0F172A]'
-                                                                    }`}
-                                                                >
-                                                                    <span>✏️ Kuiz Pantas ({activeModuleQuizzes.length} Soalan)</span>
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => setQuizSubTab('paper')}
-                                                                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors flex items-center justify-center gap-1.5 ${
-                                                                        quizSubTab === 'paper'
-                                                                            ? 'bg-[#D97706] text-white'
-                                                                            : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#0F172A]'
-                                                                    }`}
-                                                                >
-                                                                    <span>📷 Imbasan Kertas</span>
-                                                                </button>
-                                                            </div>
-                                                        </div>
+                                                        <div className={coursePreview ? 'pointer-events-none select-none' : ''}>{renderHybridPaperCard()}</div>
                                                     )}
 
+                                                    {/* Step Footer Progression Bar */}
+                                                    <div className="pt-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => goToPreviousStep('quiz')}
+                                                            className={BTN_SECONDARY}
+                                                        >
+                                                            <span>{t('learn.backTo', { name: stepName(stepBefore('quiz') ?? 'watch') })}</span>
+                                                        </button>
+
+                                                        <button
+                                                            type="button"
+                                                            onClick={handleContinueFromChapter}
+                                                            className={BTN_PRIMARY}
+                                                        >
+                                                            <span>
+                                                                {continueLabel}
+                                                            </span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* CHAPTER QUIZ: opened from the curriculum list */}
+                                            {chapterStep === 'miniquiz' && (
+                                                <div className="space-y-4">
                                                     {/* Sub-View A: Mini-Quiz Practice */}
-                                                    {(!showPaperTab || quizSubTab === 'mini') && (
-                                                        activeModuleQuizzes.length > 0 ? (
+                                                    {true && (
+                                                        quizQuestions.length > 0 ? (
                                                             <div className={`rounded-xl p-4 sm:p-5 bg-[#F8FAFC] border border-[#E2E8F0] space-y-4 ${coursePreview ? 'pointer-events-none select-none' : ''}`}>
                                                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
                                                                     <div>
                                                                         <div className="flex items-center gap-2">
-                                                                            <span className="text-[10px] font-black uppercase tracking-wider bg-[#10B981] text-white px-2.5 py-0.5 rounded-md">
-                                                                                MINI-QUIZ PRACTICE
+                                                                            <span className="font-display text-sm sm:text-base font-extrabold text-[#0F172A]">
+                                                                                {t('learn.miniQuizPractice')}
                                                                             </span>
                                                                             <span className="text-xs font-bold text-[#0F172A]">
-                                                                                {activeModuleQuizzes.length} {activeModuleQuizzes.length === 1 ? 'Question' : 'Questions'}
+                                                                                {quizQuestions.length === 1 ? t('learn.questionOne') : t('learn.questionsMany', { count: quizQuestions.length })}
                                                                             </span>
                                                                         </div>
                                                                         <p className="text-xs text-[#64748B] mt-1">
-                                                                            Formative self-check for {activeModule?.title}. Select an answer for each question to test your understanding.
+                                                                            {t('learn.formative', { title: activeModule?.title })}
                                                                         </p>
                                                                     </div>
                                                                     {miniChecked && (
@@ -2330,29 +2439,37 @@ export default function Learn({
                                                                                         : 'bg-amber-100 text-amber-800 border-amber-300'
                                                                                 }`}
                                                                             >
-                                                                                Score: {miniChecked.correct} / {miniChecked.total} ({miniChecked.score}%)
+                                                                                {t('learn.scoreLine', { correct: miniChecked.correct, total: miniChecked.total, score: miniChecked.score })}
                                                                             </span>
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={resetMiniQuiz}
                                                                                 className="text-xs font-bold text-[#475569] hover:text-[#0F172A] underline"
                                                                             >
-                                                                                ↻ Try Again
+                                                                                {t('learn.tryAgain')}
                                                                             </button>
                                                                         </div>
                                                                     )}
                                                                 </div>
 
                                                                 <div className="space-y-3 max-h-[48vh] overflow-y-auto pr-1">
-                                                                    {activeModuleQuizzes.map((mq, qIdx) => {
+                                                                    {quizQuestions.map((mq, qIdx) => {
                                                                         const picked = miniAnswers[mq.id] || null;
                                                                         const isCorrect =
                                                                             miniChecked &&
                                                                             picked?.toLowerCase() === String(mq.correct_option || '').toLowerCase();
 
+                                                                        const moduleQuizzes = activeModule?.quizzes || [];
+                                                                        const startsNewQuiz = moduleQuizzes.length > 1 && (qIdx === 0 || quizQuestions[qIdx - 1].module_quiz_id !== mq.module_quiz_id);
+                                                                        const quizPosition = moduleQuizzes.findIndex((quiz) => quiz.id === mq.module_quiz_id);
+                                                                        const quizHeading = moduleQuizzes[quizPosition]?.title || `${t('topic.practiceQuiz')} ${quizPosition + 1}`;
+
                                                                         return (
+                                                                            <React.Fragment key={mq.id}>
+                                                                            {startsNewQuiz && (
+                                                                                <p className="pt-2 text-xs font-black uppercase tracking-wider text-[#047857]">{quizHeading}</p>
+                                                                            )}
                                                                             <div
-                                                                                key={mq.id}
                                                                                 className={`p-4 rounded-xl border bg-white transition-colors ${
                                                                                     miniChecked
                                                                                         ? isCorrect
@@ -2363,7 +2480,7 @@ export default function Learn({
                                                                             >
                                                                                 <div className="flex items-start justify-between gap-3 mb-2.5">
                                                                                     <p className="font-extrabold text-[#0F172A] leading-snug text-sm sm:text-base">
-                                                                                        <span className="text-[#64748B] font-mono mr-1.5">Q{qIdx + 1}.</span>{' '}
+                                                                                        <span className="text-[#64748B] font-mono mr-1.5">{t('learn.qShort')}{qIdx + 1}.</span>{' '}
                                                                                         {renderMathText(mq.question, isSecondaryMath)}
                                                                                     </p>
                                                                                     {miniChecked && (
@@ -2374,7 +2491,7 @@ export default function Learn({
                                                                                                     : 'bg-rose-100 text-rose-800'
                                                                                             }`}
                                                                                         >
-                                                                                            {isCorrect ? '✓ Correct' : '✕ Review'}
+                                                                                            {isCorrect ? t('learn.correctMark') : t('learn.reviewMark')}
                                                                                         </span>
                                                                                     )}
                                                                                 </div>
@@ -2428,6 +2545,7 @@ export default function Learn({
                                                                                     })}
                                                                                 </div>
                                                                             </div>
+                                                                        </React.Fragment>
                                                                         );
                                                                     })}
                                                                 </div>
@@ -2435,8 +2553,8 @@ export default function Learn({
                                                                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                                                                     <span className="text-[11px] text-[#64748B]">
                                                                         {miniChecked
-                                                                            ? 'Review the highlighted answers above, or click Retry to test again.'
-                                                                            : 'Review the answers after submitting.'}
+                                                                            ? t('learn.reviewHighlighted')
+                                                                            : t('learn.reviewAfter')}
                                                                     </span>
                                                                     <div className="flex items-center gap-2">
                                                                         {miniChecked ? (
@@ -2445,16 +2563,16 @@ export default function Learn({
                                                                                 onClick={resetMiniQuiz}
                                                                                 className="px-4 py-2 bg-white border border-[#CBD5E1] hover:border-[#0F172A] text-[#0F172A] text-xs font-bold rounded-lg transition-colors"
                                                                             >
-                                                                                ↻ Retry Quiz
+                                                                                {t('learn.retryQuiz')}
                                                                             </button>
                                                                         ) : (
                                                                             <button
                                                                                 type="button"
-                                                                                disabled={!activeModuleQuizzes.every((mq) => miniAnswers[mq.id])}
+                                                                                disabled={!quizQuestions.every((mq) => miniAnswers[mq.id])}
                                                                                 onClick={checkMiniQuiz}
                                                                                 className="px-5 py-2 bg-[#10B981] hover:bg-emerald-600 disabled:bg-gray-200 disabled:text-gray-400 text-white text-xs font-extrabold rounded-lg transition-colors"
                                                                             >
-                                                                                Check Answers
+                                                                                {t('learn.checkAnswers')}
                                                                             </button>
                                                                         )}
                                                                     </div>
@@ -2463,28 +2581,23 @@ export default function Learn({
                                                         ) : (
                                                             <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-6 text-center space-y-1.5">
                                                                 <p className="font-display font-extrabold text-sm text-[#0F172A]">
-                                                                    Ready to Complete Chapter {activeIndex + 1}
+                                                                    {t('learn.readyComplete', { num: activeIndex + 1 })}
                                                                 </p>
                                                                 <p className="text-xs text-[#64748B]">
-                                                                    No practice questions for this chapter. Mark this chapter as complete below and continue.
+                                                                    {t('learn.noPractice')}
                                                                 </p>
                                                             </div>
                                                         )
-                                                    )}
-
-                                                    {/* Sub-View B: Hybrid Paper Worksheet & Scan Upload (School Mode) */}
-                                                    {showPaperTab && quizSubTab === 'paper' && (
-                                                        <div className={coursePreview ? 'pointer-events-none select-none' : ''}>{renderHybridPaperCard()}</div>
                                                     )}
 
                                                     {/* Step Footer Progression Bar */}
                                                     <div className="pt-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                                                         <button
                                                             type="button"
-                                                            onClick={() => goToPreviousStep('quiz')}
+                                                            onClick={() => goToStep('watch')}
                                                             className={BTN_SECONDARY}
                                                         >
-                                                            <span>← Back to {stepName(stepBefore('quiz') ?? 'watch')}</span>
+                                                            <span>{t('learn.backTo', { name: stepName('watch') })}</span>
                                                         </button>
 
                                                         <button
@@ -2505,7 +2618,7 @@ export default function Learn({
                                 ) : (
                                     <div className="bg-white border border-dashed border-[#CBD5E1] rounded-xl p-12 text-center">
                                         <p className="text-[#64748B] font-medium text-sm">
-                                            No module selected. Choose a chapter from the curriculum on the left.
+                                            {t('learn.noModuleSelected')}
                                         </p>
                                     </div>
                                 )}
@@ -2540,10 +2653,10 @@ export default function Learn({
                     <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 sm:p-8 w-full space-y-6">
                         <div>
                             <h2 className="font-display font-extrabold text-2xl text-[#0F172A]">
-                                Important Dates &amp; Milestones
+                                {t('learn.dates.title')}
                             </h2>
                             <p className="text-xs text-[#64748B] mt-1">
-                                Self-paced timeline tracking your course enrollment, study progress, and assessment deadlines.
+                                {t('learn.dates.sub')}
                             </p>
                         </div>
 
@@ -2554,13 +2667,12 @@ export default function Learn({
                                 <span className="absolute -left-[31px] top-1.5 w-3.5 h-3.5 rounded-full bg-[#2563EB] border-2 border-white" />
                                 <div>
                                     <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                                        Enrollment Confirmed
-                                    </span>
+                                        {t('learn.dates.enrolled')}                                    </span>
                                     <h3 className="font-display font-bold text-base text-[#0F172A]">
                                         {formatDate(enrollment?.created_at)}
                                     </h3>
                                     <p className="text-xs text-[#64748B] mt-0.5">
-                                        Enrollment confirmed in CoPED PULSE. Self-paced course window activated.
+                                        {t('learn.dates.enrolledSub')}
                                     </p>
                                 </div>
                             </div>
@@ -2571,24 +2683,66 @@ export default function Learn({
                                 <div>
                                     <div className="flex items-center gap-2">
                                         <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                                            Current Date
-                                        </span>
+                                            {t('learn.dates.current')}                                        </span>
                                         <span className="bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-[10px] font-extrabold px-2 py-0.5 rounded">
-                                            Today
-                                        </span>
+                                            {t('learn.dates.today')}                                        </span>
                                     </div>
                                     <h3 className="font-display font-bold text-base text-[#0F172A]">
-                                        {new Date().toLocaleDateString('en-US', {
+                                        {new Date().toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-US', {
                                             year: 'numeric',
                                             month: 'long',
                                             day: 'numeric',
                                         })}
                                     </h3>
                                     <p className="text-xs text-[#64748B] mt-0.5">
-                                        Active study session. Current progress: {progressPct}% completed.
+                                        {t('learn.dates.activeSession', { pct: progressPct })}
                                     </p>
                                 </div>
                             </div>
+
+                            {/* Instructor deadlines */}
+                            {courseDates.map((item) => {
+                                const dueDay = new Date(`${item.due_on}T00:00:00`);
+                                const today = new Date();
+                                today.setHours(0, 0, 0, 0);
+                                const daysLeft = Math.round((dueDay - today) / 86400000);
+                                const isOverdue = daysLeft < 0;
+
+                                return (
+                                    <div key={`course-date-${item.id}`} className="relative">
+                                        <span
+                                            className={`absolute -left-[31px] top-1.5 w-3.5 h-3.5 rounded-full border-2 border-white ${
+                                                isOverdue ? 'bg-gray-400' : 'bg-[#10B981]'
+                                            }`}
+                                        />
+                                        <div>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
+                                                    {t('learn.dates.deadline')}
+                                                </span>
+                                                <span
+                                                    className={`text-[10px] font-extrabold px-2 py-0.5 rounded border ${
+                                                        isOverdue
+                                                            ? 'bg-gray-100 text-gray-600 border-gray-200'
+                                                            : daysLeft <= 3
+                                                            ? 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
+                                                            : 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                                                    }`}
+                                                >
+                                                    {isOverdue
+                                                        ? t('learn.dates.passed')
+                                                        : daysLeft === 0
+                                                        ? t('learn.dates.dueToday')
+                                                        : t('learn.dates.dueIn', { count: daysLeft })}
+                                                </span>
+                                            </div>
+                                            <h3 className="font-display font-bold text-base text-[#0F172A]">{item.title}</h3>
+                                            <p className="text-xs font-semibold text-[#475569] mt-0.5">{formatDate(item.due_on)}</p>
+                                            {item.description && <p className="text-xs text-[#64748B] mt-0.5">{item.description}</p>}
+                                        </div>
+                                    </div>
+                                );
+                            })}
 
                             {/* Milestone 3: Final Assessment Gate */}
                             <div className="relative">
@@ -2599,15 +2753,14 @@ export default function Learn({
                                 />
                                 <div>
                                     <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                                        Grading Gate
-                                    </span>
+                                        {t('learn.dates.gate')}                                    </span>
                                     <h3 className="font-display font-bold text-base text-[#0F172A]">
-                                        Final Assessment (100% Mastery Required)
+                                        {t('learn.dates.gateTitle')}
                                     </h3>
                                     <p className="text-xs text-[#64748B] mt-0.5">
                                         {isCompleted
-                                            ? 'Passed with 100% score. Requirement fulfilled.'
-                                            : 'Pending completion. You may attempt the assessment at any time.'}
+                                            ? t('learn.dates.gatePassed')
+                                            : t('learn.dates.gatePending')}
                                     </p>
                                     {!isCompleted && assessments.length > 0 && (
                                         <button
@@ -2615,7 +2768,7 @@ export default function Learn({
                                             onClick={() => setActiveTab('assessment')}
                                             className="mt-2 text-xs font-bold text-[#2563EB] underline hover:text-[#1D4ED8]"
                                         >
-                                            Go to Final Assessment →
+                                            {t('learn.dates.goFinal')}
                                         </button>
                                     )}
                                 </div>
@@ -2630,15 +2783,15 @@ export default function Learn({
                                 />
                                 <div>
                                     <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                                        Certificate Unlocked
+                                        {t('learn.dates.certUnlocked')}
                                     </span>
                                     <h3 className="font-display font-bold text-base text-[#0F172A]">
-                                        Official Verified Record
+                                        {t('learn.dates.verified')}
                                     </h3>
                                     <p className="text-xs text-[#64748B] mt-0.5">
                                         {isCompleted
-                                            ? `Verified record unlocked on ${formatDate(enrollment?.completed_at)}.`
-                                            : 'Complete all modules and pass the Final Assessment to unlock your official record.'}
+                                            ? t('learn.dates.verifiedOn', { date: formatDate(enrollment?.completed_at) })
+                                            : t('learn.dates.verifiedPending')}
                                     </p>
                                 </div>
                             </div>
@@ -2661,24 +2814,24 @@ export default function Learn({
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-[#E2E8F0]">
                                 <div>
                                     <h2 className="font-display font-extrabold text-xl text-[#0F172A]">
-                                        Final Assessment Mastery
+                                        {t('learn.as.title')}
                                     </h2>
                                     <p className="text-xs text-[#64748B] mt-0.5">
-                                        Answer all questions correctly (100% mastery) to unlock your official verified certificate.
+                                        {t('learn.as.sub')}
                                     </p>
                                 </div>
                                 <div className="shrink-0">
                                     {isQuizPassed ? (
                                         <span className="px-3 py-1 rounded-lg text-xs font-black bg-[#ECFDF5] border border-[#10B981] text-[#047857]">
-                                            ✓ Passed 100% · Certificate Unlocked
+                                            {t('learn.as.passedBadge')}
                                         </span>
                                     ) : hasSubmittedQuiz ? (
                                         <span className="px-3 py-1 rounded-lg text-xs font-black bg-[#FEF2F2] border border-[#EF4444] text-[#B91C1C]">
-                                            Needs Review · {correctCount} / {totalQuestions} Correct
+                                            {t('learn.as.needsReview', { correct: correctCount, total: totalQuestions })}
                                         </span>
                                     ) : (
                                         <span className="px-3 py-1 rounded-lg text-xs font-black bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8]">
-                                            Pending Attempt ({totalQuestions} Questions)
+                                            {t('learn.as.pendingAttempt', { total: totalQuestions })}
                                         </span>
                                     )}
                                 </div>
@@ -2691,17 +2844,15 @@ export default function Learn({
                                 <div className="space-y-2">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <h3 className="font-display font-extrabold text-lg text-[#0F172A]">
-                                            Final Assessment
-                                        </h3>
+{t('learn.as.finalAssessment')}                                        </h3>
                                         <span className="bg-[#2563EB] text-white text-[11px] font-black px-2.5 py-0.5 rounded-md">
-                                            100% Mastery
-                                        </span>
+                                            {t('learn.as.mastery')}                                        </span>
                                         <span className="text-xs text-[#64748B] font-semibold">
-                                            {assessments.length} {assessments.length === 1 ? 'question' : 'questions'} · 1 question at a time
+                                            {assessments.length === 1 ? t('learn.as.qCount1') : t('learn.as.qCountMany', { count: assessments.length })}
                                         </span>
                                     </div>
                                     {assessments.length > 0 && (
-                                        <div className="flex flex-wrap items-center gap-1.5 pt-1" role="tablist" aria-label="Assessment question stepper">
+                                        <div className="flex flex-wrap items-center gap-1.5 pt-1" role="tablist" aria-label={t('learn.as.stepper')}>
                                             {assessments.map((item, idx) => {
                                                 const isActive = idx === qIndex;
                                                 const isAnswered = Boolean(activeAnswers[item.id] || quizResult?.submitted?.[item.id]);
@@ -2733,7 +2884,7 @@ export default function Learn({
                                                         onClick={() => goToQuestion(idx)}
                                                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors ${pillClass}`}
                                                     >
-                                                        <span>Q{idx + 1}</span>
+                                                        <span>{t('learn.qShort')}{idx + 1}</span>
                                                         {hasSubmittedQuiz ? (
                                                             <span>{itemCorrect ? '✓' : '✗'}</span>
                                                         ) : (
@@ -2757,8 +2908,7 @@ export default function Learn({
                                         onClick={handleRestartQuiz}
                                         className="px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-xs font-extrabold transition-colors shrink-0"
                                     >
-                                        ↻ Restart Quiz
-                                    </button>
+                                        {t('learn.as.restart')}                                    </button>
                                 )}
                             </div>
 
@@ -2767,7 +2917,7 @@ export default function Learn({
                                     <div className="py-12 text-center border border-dashed border-[#CBD5E1] rounded-xl">
                                         <ClipboardCheckIcon className="w-12 h-12 text-gray-300 mx-auto mb-2" />
                                         <p className="text-sm text-[#64748B] font-medium">
-                                            No assessment questions available for this course yet.
+                                            {t('learn.as.none')}
                                         </p>
                                     </div>
                                 ) : (
@@ -2788,11 +2938,11 @@ export default function Learn({
                                                             : 'border-[#E2E8F0] bg-[#F8FAFC]'
                                                     }`}
                                                 >
-                                                    <legend className="sr-only">Question {qIndex + 1}</legend>
+                                                    <legend className="sr-only">{t('learn.as.questionSr', { num: qIndex + 1 })}</legend>
                                                     <div className="flex items-start justify-between gap-3">
                                                         <div className="flex items-start gap-3">
                                                             <span className="text-xs font-black text-white bg-[#2563EB] px-2.5 py-1 rounded-lg shrink-0 mt-0.5">
-                                                                Q{qIndex + 1} of {assessments.length}
+                                                                {t('learn.as.qOf', { num: qIndex + 1, total: assessments.length })}
                                                             </span>
                                                             <p className="font-extrabold text-base sm:text-lg text-[#0F172A] leading-snug">
                                                                 {renderMathText(q.question, isSecondaryMath)}
@@ -2806,13 +2956,14 @@ export default function Learn({
                                                                         : 'bg-[#FEF2F2] border-[#EF4444] text-[#B91C1C]'
                                                                 }`}
                                                             >
-                                                                {isCorrect ? '✓ Correct' : '✗ Incorrect - Review this topic and try again'}
+                                                                {isCorrect ? t('learn.correctMark') : t('learn.as.incorrectReview')}
                                                             </span>
                                                         )}
                                                     </div>
 
                                                     <div className="space-y-2.5 pt-2">
                                                         {['a', 'b', 'c', 'd'].map((key) => {
+                                                            if (!q[`option_${key}`]) return null;
                                                             const isChecked = activeAnswers[q.id] === key;
                                                             const isSubmittedChoice = results?.submitted && results.submitted[q.id] === key;
                                                             const is100PctPassed = isQuizPassed || (results?.passed === true);
@@ -2827,14 +2978,13 @@ export default function Learn({
                                                                         optionClass = 'border border-[#10B981] bg-[#ECFDF5] text-[#047857] font-bold';
                                                                         badge = (
                                                                             <span className="text-xs font-extrabold text-[#047857] shrink-0">
-                                                                                ✓ Correct Answer
-                                                                            </span>
+                                                                                {t('learn.as.correctAnswer')}                                                                            </span>
                                                                         );
                                                                     } else {
                                                                         optionClass = 'border border-[#EF4444] bg-[#FEF2F2] text-[#B91C1C] font-bold';
                                                                         badge = (
                                                                             <span className="text-xs font-extrabold text-[#B91C1C] shrink-0">
-                                                                                ✗ Your Answer - Incorrect
+                                                                                {t('learn.as.yourWrong')}
                                                                             </span>
                                                                         );
                                                                     }
@@ -2842,8 +2992,7 @@ export default function Learn({
                                                                     optionClass = 'border border-[#10B981] bg-[#ECFDF5] text-[#047857] font-bold';
                                                                     badge = (
                                                                         <span className="text-xs font-extrabold text-[#047857] shrink-0">
-                                                                            ✓ Correct Answer
-                                                                        </span>
+                                                                            {t('learn.as.correctAnswer')}                                                                        </span>
                                                                     );
                                                                 }
                                                             } else if (isChecked && !hasResult) {
@@ -2902,8 +3051,8 @@ export default function Learn({
                                                             <div className="p-3.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-xs text-[#1E40AF] flex items-center gap-2.5">
                                                                 <span className="text-base shrink-0">💡</span>
                                                                 <span>
-                                                                    <span className="font-extrabold">Review Hint: </span>
-                                                                    Review Chapter {hintIdx}: "{hintMod?.title || 'Course Material'}" to master this concept before retrying.
+                                                                    <span className="font-extrabold">{t('learn.as.hintLabel')}</span>
+                                                                    {t('learn.as.hintBody', { num: hintIdx, title: hintMod?.title || t('learn.nav.courseMaterial') })}
                                                                 </span>
                                                             </div>
                                                         );
@@ -2932,11 +3081,11 @@ export default function Learn({
                                                 onClick={() => goToQuestion(qIndex - 1)}
                                                 className={BTN_SECONDARY}
                                             >
-                                                <span>← Previous Question</span>
+                                                {t('learn.as.prevQ')}
                                             </button>
 
                                             <div className="text-center text-xs font-extrabold text-[#0F172A] px-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg">
-                                                Answered {answeredCount} of {assessments.length}
+                                                {t('learn.as.answered', { done: answeredCount, total: assessments.length })}
                                             </div>
 
                                             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -2946,7 +3095,7 @@ export default function Learn({
                                                         onClick={() => goToQuestion(qIndex + 1)}
                                                         className={BTN_PRIMARY}
                                                     >
-                                                        <span>Next Question →</span>
+                                                        {t('learn.as.nextQ')}
                                                     </button>
                                                 )}
 
@@ -2955,18 +3104,18 @@ export default function Learn({
                                                         href={route('learner.course.certificate', course.id)}
                                                         className="w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-2 bg-[#0F172A] hover:bg-[#10B981] text-white font-extrabold text-xs sm:text-sm px-5 py-2 rounded-lg transition-colors"
                                                     >
-                                                        <span>🎓 View &amp; Download Certificate PDF →</span>
+                                                        {t('learn.as.viewCertArrow')}
                                                     </Link>
                                                 ) : (
                                                     (qIndex === assessments.length - 1 || allAnswered) && (
                                                         <button
                                                             type="submit"
                                                             disabled={form.processing || !allAnswered}
-                                                            title={!allAnswered ? 'Answer all questions before submitting' : 'Submit Final Assessment'}
+                                                            title={!allAnswered ? t('learn.as.answerAllTitle') : t('learn.as.submitTitle')}
                                                             className={BTN_SUCCESS}
                                                         >
                                                             <span>
-                                                                {form.processing ? 'Submitting...' : 'Submit Final Assessment ✓'}
+                                                                {form.processing ? t('learn.as.submitting') : t('learn.as.submit')}
                                                             </span>
                                                         </button>
                                                     )
@@ -2994,24 +3143,24 @@ export default function Learn({
                             <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                                 <div>
                                     <h2 className="font-display font-extrabold text-xl text-[#0F172A]">
-                                        Course Study Notes
+                                        {t('learn.notes.title')}
                                     </h2>
                                     <p className="text-xs text-[#64748B] mt-0.5">
-                                        Personal scratchpad saved locally in your browser and synced to your account.
+                                        {t('learn.notes.sub')}
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     {autosaveStatus === 'saving' ? (
                                         <span className="text-xs text-amber-600 font-bold animate-pulse">
-                                            Saving...
+                                            {t('learn.saving')}
                                         </span>
                                     ) : autosaveStatus === 'saved' ? (
                                         <span className="text-xs text-[#10B981] font-bold">
-                                            ✓ Autosaved to cloud {lastSavedTime ? `at ${lastSavedTime}` : ''}
+                                            {lastSavedTime ? t('learn.autosavedCloudAt', { time: lastSavedTime }) : t('learn.autosavedCloud')}
                                         </span>
                                     ) : autosaveStatus === 'saved-local' ? (
                                         <span className="text-xs text-blue-600 font-bold">
-                                            ✓ Saved locally
+                                            {t('learn.savedLocally')}
                                         </span>
                                     ) : null}
                                 </div>
@@ -3021,7 +3170,7 @@ export default function Learn({
                                 rows={10}
                                 value={courseNotes}
                                 onChange={handleNotesChange}
-                                placeholder="Type your full study notes, lecture takeaways, and questions here..."
+                                placeholder={t('learn.notes.placeholder')}
                                 className="w-full p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] placeholder:text-gray-400 focus:outline-none focus:border-[#2563EB] focus:bg-white"
                             />
 
@@ -3033,19 +3182,19 @@ export default function Learn({
                                         disabled={isSavingNotes}
                                         className="px-4 py-2 bg-[#0F172A] hover:bg-[#1E293B] text-white font-extrabold text-xs rounded-lg transition-colors disabled:opacity-50"
                                     >
-                                        {isSavingNotes ? 'Saving...' : 'Save Notes Now'}
+                                        {isSavingNotes ? t('learn.saving') : t('learn.saveNotesNow')}
                                     </button>
                                     <span className="text-xs text-[#64748B]">
-                                        Debounced cloud autosave (800ms)
+                                        {t('learn.debounced')}
                                     </span>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => {
                                         ask({
-                                            title: 'Clear all notes?',
-                                            message: 'All your study notes for this course will be removed. This cannot be undone.',
-                                            confirmLabel: 'Clear notes',
+                                            title: t('learn.notes.clearTitle'),
+                                            message: t('learn.notes.clearMsg'),
+                                            confirmLabel: t('learn.notes.clearConfirm'),
                                             onConfirm: () => {
                                                 setCourseNotes('');
                                                 localStorage.removeItem(`coped_notes_${course.id}`);
@@ -3054,8 +3203,7 @@ export default function Learn({
                                     }}
                                     className="text-xs text-red-600 hover:underline font-bold"
                                 >
-                                    Clear Notes
-                                </button>
+{t('learn.notes.clear')}                                </button>
                             </div>
                         </div>
                         </div>
@@ -3074,17 +3222,15 @@ export default function Learn({
                         <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
                                 <h2 className="font-display font-extrabold text-xl text-[#0F172A]">
-                                    Chat with Instructor
-                                </h2>
+{t('learn.nav.chat')}                                </h2>
                                 <p className="text-xs text-[#64748B] mt-0.5">
-                                    Ask questions directly to your instructor or collaborate with classmates in the course group chat.
+                                    {t('learn.chat.sub')}
                                 </p>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F0FDF4] text-[#166534] border border-[#BBF7D0] text-xs font-bold">
                                     <span className="w-2 h-2 rounded-full bg-[#22C55E] animate-pulse"></span>
-                                    Active Discussion
-                                </span>
+                                    {t('learn.chat.active')}                                </span>
                             </div>
                         </div>
 
@@ -3100,13 +3246,12 @@ export default function Learn({
                                 }`}
                             >
                                 <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="truncate">Instructor Q&amp;A</span>
+                                    <span className="truncate">{t('learn.chat.qa')}</span>
                                 </div>
                                 <span className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
                                     chatMode === 'direct' ? 'bg-blue-700 text-blue-100' : 'bg-blue-50 text-blue-700'
                                 }`}>
-                                    Private
-                                </span>
+{t('learn.chat.private')}                                </span>
                             </button>
 
                             <button
@@ -3119,13 +3264,12 @@ export default function Learn({
                                 }`}
                             >
                                 <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="truncate">Class Group</span>
+                                    <span className="truncate">{t('learn.chat.group')}</span>
                                 </div>
                                 <span className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
                                     chatMode === 'group' ? 'bg-blue-700 text-blue-100' : 'bg-gray-100 text-gray-700'
                                 }`}>
-                                    All Students
-                                </span>
+{t('learn.chat.allStudents')}                                </span>
                             </button>
                         </div>
 
@@ -3137,18 +3281,18 @@ export default function Learn({
                                     <div>
                                         <h3 className="text-sm font-extrabold text-[#0F172A]">
                                             {chatMode === 'direct'
-                                                ? `Direct Message with ${course.instructor?.name || 'Instructor'}`
-                                                : 'Course Class Group Chat'}
+                                                ? t('learn.chat.dmWith', { name: course.instructor?.name || t('learn.chat.instructorFallback') })
+                                                : t('learn.chat.groupTitle')}
                                         </h3>
                                         <p className="text-xs text-[#64748B]">
                                             {chatMode === 'direct'
-                                                ? 'Private 1-on-1 discussion between you and your instructor.'
-                                                : 'Classroom broadcast thread visible to all students and instructors.'}
+                                                ? t('learn.chat.dmSub')
+                                                : t('learn.chat.groupSub')}
                                         </p>
                                     </div>
                                 </div>
                                 <span className="text-[10px] font-bold text-[#64748B] bg-white border border-[#E2E8F0] px-2.5 py-1 rounded-lg self-start sm:self-auto">
-                                    {activeChatMessages.length} Messages
+                                    {t('learn.chat.messages', { count: activeChatMessages.length })}
                                 </span>
                             </div>
 
@@ -3157,12 +3301,12 @@ export default function Learn({
                                 {activeChatMessages.length === 0 ? (
                                     <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-2">
                                         <h4 className="text-sm font-bold text-[#334155]">
-                                            No messages here yet.
+                                            {t('learn.chat.none')}
                                         </h4>
                                         <p className="text-xs text-[#64748B] max-w-sm">
                                             {chatMode === 'direct'
-                                                ? 'Have a question about a module or quiz? Send a message directly to your lecturer.'
-                                                : 'Say hello to your fellow classmates and start the discussion!'}
+                                                ? t('learn.chat.noneDm')
+                                                : t('learn.chat.noneGroup')}
                                         </p>
                                     </div>
                                 ) : (
@@ -3178,15 +3322,14 @@ export default function Learn({
                                             >
                                                 <div className="flex items-center gap-1.5 mb-1 px-1">
                                                     <span className="text-[11px] font-extrabold text-[#334155]">
-                                                        {isMine ? 'You' : msg.sender?.name || 'User'}
+                                                        {isMine ? t('learn.chat.you') : msg.sender?.name || t('learn.chat.user')}
                                                     </span>
                                                     {isStaff && (
                                                         <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-purple-100 text-purple-800 border border-purple-200">
-                                                            Lecturer
-                                                        </span>
+{t('learn.chat.lecturer')}                                                        </span>
                                                     )}
                                                     <span className="text-[10px] text-[#94A3B8]">
-                                                        {timeAgo(msg.created_at)}
+                                                        {timeAgo(msg.created_at, t, lang)}
                                                     </span>
                                                 </div>
                                                 <div
@@ -3219,8 +3362,8 @@ export default function Learn({
                                         }}
                                         placeholder={
                                             chatMode === 'direct'
-                                                ? `Ask a question to ${course.instructor?.name || 'your lecturer'} (Press Enter to send)...`
-                                                : 'Write a message to the class (Press Enter to send)...'
+                                                ? t('learn.chat.askPlaceholder', { name: course.instructor?.name || t('learn.chat.yourLecturer') })
+                                                : t('learn.chat.writePlaceholder')
                                         }
                                         className="w-full p-2.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl text-xs text-[#0F172A] focus:bg-white focus:border-[#2563EB] focus:outline-none resize-none"
                                     />
@@ -3230,7 +3373,7 @@ export default function Learn({
                                     disabled={!newMessage.trim() || isSending}
                                     className="px-4 py-2.5 bg-[#2563EB] text-white text-xs font-extrabold rounded-xl hover:bg-[#1D4ED8] transition-colors disabled:opacity-40 shrink-0 h-[46px] flex items-center gap-1.5"
                                 >
-                                    <span>{isSending ? 'Sending...' : 'Send Message'}</span>
+                                    <span>{isSending ? t('learn.chat.sending') : t('learn.chat.send')}</span>
                                     <span>→</span>
                                 </button>
                             </form>

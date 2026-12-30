@@ -4,11 +4,16 @@ import QuestionCard from '../Partials/QuestionCard';
 import QuestionEditForm from '../Partials/QuestionEditForm';
 import QuestionForm from '../Partials/QuestionForm';
 import { useEffect, useState } from 'react';
-import { formatEmbedUrl, isPdfFile, isVideoUrl, safeUrl } from '@/Utils/mediaUtils';
+import OfficePreview from '@/Components/flat/OfficePreview';
+import { formatEmbedUrl, getOfficeFileKind, isPdfFile, isVideoUrl, safeUrl } from '@/Utils/mediaUtils';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
 import ForumPanel from '@/Components/ForumPanel';
+import VideoCheckpointEditor from '@/Components/flat/VideoCheckpointEditor';
+import AssignmentSettingsForm from '@/Components/flat/AssignmentSettingsForm';
+import AssignmentPanel from '@/Components/AssignmentPanel';
 import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
 import { MANIPULATIVE_MODES, YEAR_LEVEL_LABELS } from '@/Utils/interactiveModes';
+import { useT } from '@/i18n/Preferences';
 
 const MAX_MODULE_FILE_SIZE = 15 * 1024 * 1024; // 15MB - must stay below PHP post_max_size
 const MAX_MODULE_FILE_LABEL = '15MB';
@@ -20,13 +25,16 @@ const formatBytes = (bytes) => {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-export default function Edit({ course, module, assessments }) {
+export default function Edit({ course, module, assessments, quizzes: quizGroups = [] }) {
+    const t = useT();
     const quizzes = assessments || [];
     const [ask, confirmDialog] = useConfirmDialog();
 
     const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
     const requestedTab = searchParams.get('tab');
-    const initialTab = ['materials', 'interactive', 'notes', 'quizzes'].includes(requestedTab) ? requestedTab : 'materials';
+    const initialTab = requestedTab === 'quizzes' && searchParams.get('subtab') === 'worksheet'
+        ? 'paper'
+        : ['materials', 'interactive', 'notes', 'quizzes', 'paper'].includes(requestedTab) ? requestedTab : 'materials';
     const initialSubtab = searchParams.get('subtab') || 'info';
     // Opened from a subtopic's "Edit subtopic" link: show only the subtopic list, without the chapter tabs.
     const focusedSubtopics = requestedTab === 'materials' && initialSubtab === 'subtopics';
@@ -35,11 +43,15 @@ export default function Edit({ course, module, assessments }) {
     const showAddSection = searchParams.has('type');
     // Opened from a subtopic's "Edit subtopic": show only that subtopic's own material and edit form.
     const targetLessonId = Number(searchParams.get('lesson')) || null;
+    // Opened from "Optional Practice Quiz": show only the chapter quiz, without the tab bar or the on/off switch.
+    const focusedQuiz = requestedTab === 'quizzes' && searchParams.get('subtab') !== 'worksheet';
+    // Opened from the popup's "Optional Practice Quiz": show only the quiz that was just created.
+    const requestedQuizId = Number(searchParams.get('quiz')) || null;
     const focusedDetails = requestedTab === 'materials' && initialSubtab === 'info' && searchParams.has('subtab');
     const requestedType = searchParams.get('type');
-    const initialType = ['file', 'forum'].includes(requestedType) ? requestedType : 'link';
+    const initialType = ['file', 'forum', 'assignment'].includes(requestedType) ? requestedType : 'link';
 
-    // Active tab, in learner order: 'materials' | 'interactive' | 'notes' | 'quizzes'
+    // Active tab, in learner order: 'materials' | 'interactive' | 'notes' | 'quizzes' | 'paper'
     const [activeTab, setActiveTab] = useState(initialTab);
 
     // Materials Sub-Tab: 'info' | 'subtopics'
@@ -73,8 +85,8 @@ export default function Edit({ course, module, assessments }) {
 
     useEffect(() => {
         if (!toast) return;
-        const t = setTimeout(() => setToast(null), 3500);
-        return () => clearTimeout(t);
+        const timer = setTimeout(() => setToast(null), 3500);
+        return () => clearTimeout(timer);
     }, [toast]);
 
     const pop = (text) => setToast({ id: Date.now(), text });
@@ -82,7 +94,7 @@ export default function Edit({ course, module, assessments }) {
     const handleFile = (file, apply, inputId = null) => {
         if (!file) return;
         if (file.size > MAX_MODULE_FILE_SIZE) {
-            setFileAlert(`File is too large. "${file.name}" is ${formatBytes(file.size)} - limit is ${MAX_MODULE_FILE_LABEL}. Please choose a smaller file.`);
+            setFileAlert(t('topic.fileTooLarge', { name: file.name, size: formatBytes(file.size), limit: MAX_MODULE_FILE_LABEL }));
             if (inputId) {
                 const input = document.getElementById(inputId);
                 if (input) input.value = '';
@@ -114,7 +126,7 @@ export default function Edit({ course, module, assessments }) {
                         duration_minutes: updated.duration != null ? Math.round(updated.duration / 60) : '',
                     });
                 }
-                pop('Module details saved.');
+                pop(t('topic.detailsSaved'));
                 if (goToSubtopics) {
                     setMaterialsSubTab('subtopics');
                 }
@@ -129,7 +141,6 @@ export default function Edit({ course, module, assessments }) {
     const [openForumLessonId, setOpenForumLessonId] = useState(null);
 
     // Latihan Kertas & Kuiz (learner tab 4): 'mini' = Kuiz Pantas, 'paper' = Imbasan Kertas
-    const [quizSubTab, setQuizSubTab] = useState(initialSubtab === 'worksheet' ? 'paper' : 'mini');
     const savedWorksheet = module.worksheet || null;
     const [worksheetMode, setWorksheetMode] = useState(!savedWorksheet ? 'auto' : savedWorksheet.enabled === false ? 'off' : 'custom');
     const [worksheetDraft, setWorksheetDraft] = useState({
@@ -166,7 +177,7 @@ export default function Edit({ course, module, assessments }) {
         router.post(route('staff.courses.modules.update', [course, module.id]), { _method: 'put', worksheet }, {
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => pop('Imbasan Kertas saved.'),
+            onSuccess: () => pop(t('topic.worksheetSaved')),
             onError: (errs) => setWorksheetErrors(errs),
             onFinish: () => setWorksheetSaving(false),
         });
@@ -185,7 +196,7 @@ export default function Edit({ course, module, assessments }) {
         }, {
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => pop(`Notes saved for "${lesson.title}".`),
+            onSuccess: () => pop(t('topic.notesSavedFor', { title: lesson.title })),
             onFinish: () => setNotesSavingId(null),
         });
     };
@@ -198,7 +209,7 @@ export default function Edit({ course, module, assessments }) {
         }, {
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => pop('Chapter notes saved.'),
+            onSuccess: () => pop(t('topic.chapterNotesSaved')),
             onFinish: () => setNotesSavingId(null),
         });
     };
@@ -223,7 +234,7 @@ export default function Edit({ course, module, assessments }) {
         }, {
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => pop('Interactive activities saved.'),
+            onSuccess: () => pop(t('topic.interactiveSaved')),
             onFinish: () => setInteractiveSaving(false),
         });
     };
@@ -240,7 +251,7 @@ export default function Edit({ course, module, assessments }) {
         }, {
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => pop(`${label} ${value ? 'shown to' : 'hidden from'} learners.`),
+            onSuccess: () => pop(t(value ? 'topic.tabShown' : 'topic.tabHidden', { label })),
             onError: () => setter(!value),
         });
     };
@@ -254,17 +265,17 @@ export default function Edit({ course, module, assessments }) {
                 className="h-5 w-5 accent-[#10B981]"
             />
             <span>
-                <span className="block font-extrabold text-sm text-[#111827]">Include {label} in this chapter</span>
+                <span className="block font-extrabold text-sm text-[#111827]">{t('topic.includeTab', { label })}</span>
                 <span className="block text-xs text-gray-500 font-semibold">{offHelp}</span>
             </span>
         </label>
     );
 
     const interactiveSummary = !interactiveEnabled
-        ? 'Hidden from learners'
+        ? t('topic.hiddenFromLearners')
         : interactiveSelected.length > 0
-        ? `${interactiveSelected.length} activit${interactiveSelected.length === 1 ? 'y' : 'ies'} chosen`
-        : 'Automatic for course level';
+        ? t(interactiveSelected.length === 1 ? 'topic.activitiesChosenOne' : 'topic.activitiesChosenMany', { count: interactiveSelected.length })
+        : t('topic.autoCourseLevel');
     const [newLesson, setNewLesson] = useState({
         title: '',
         content: '',
@@ -272,11 +283,53 @@ export default function Edit({ course, module, assessments }) {
         content_url: '',
         file: null,
         post_first_message: false,
+        checkpoints: [],
     });
     const [lessonErrors, setLessonErrors] = useState({});
     const [lessonSaving, setLessonSaving] = useState(false);
     const [editingLessonId, setEditingLessonId] = useState(null);
     const [showAddMaterialForm, setShowAddMaterialForm] = useState(false);
+    // Assignments: adding one inside a subtopic, editing settings, and reviewing submissions.
+    const [showAddAssignment, setShowAddAssignment] = useState(false);
+    const [editingAssignmentId, setEditingAssignmentId] = useState(null);
+    const [openAssignmentId, setOpenAssignmentId] = useState(null);
+    const [assignmentSaving, setAssignmentSaving] = useState(false);
+    const [assignmentErrors, setAssignmentErrors] = useState({});
+
+    const assignmentOptions = (onDone) => ({
+        preserveScroll: true,
+        forceFormData: true,
+        onSuccess: onDone,
+        onError: (errs) => setAssignmentErrors(errs),
+        onFinish: () => setAssignmentSaving(false),
+    });
+
+    const addAssignmentSubtopic = (values) => {
+        setAssignmentSaving(true);
+        setAssignmentErrors({});
+        router.post(route('staff.courses.modules.assignments.store', [course.id, module.id]), values, assignmentOptions(() => {
+            setNewLesson((p) => ({ ...p, content_type: 'link' }));
+            pop(t('topic.assignmentAdded'));
+        }));
+    };
+
+    const addAssignmentMaterial = (values) => {
+        setAssignmentSaving(true);
+        setAssignmentErrors({});
+        router.post(route('staff.courses.modules.lessons.assignments.store', [course.id, module.id, targetLessonId]), values, assignmentOptions(() => {
+            setShowAddAssignment(false);
+            pop(t('topic.assignmentAdded'));
+        }));
+    };
+
+    const saveAssignment = (assignment, values) => {
+        setAssignmentSaving(true);
+        setAssignmentErrors({});
+        router.post(route('staff.courses.assignments.update', [course.id, assignment.id]), { ...values, _method: 'put' }, assignmentOptions(() => {
+            setEditingAssignmentId(null);
+            pop(t('topic.assignmentUpdated'));
+        }));
+    };
     const [materialDraft, setMaterialDraft] = useState({ title: '', content_type: 'link', content_url: '', file: null });
     const [materialErrors, setMaterialErrors] = useState({});
     const [materialSaving, setMaterialSaving] = useState(false);
@@ -286,6 +339,33 @@ export default function Edit({ course, module, assessments }) {
     const [subtopicTitleError, setSubtopicTitleError] = useState('');
     const [subtopicTitleSaving, setSubtopicTitleSaving] = useState(false);
 
+    const [renamingQuizId, setRenamingQuizId] = useState(null);
+    const [quizTitleDraft, setQuizTitleDraft] = useState('');
+    const [quizTitleSaving, setQuizTitleSaving] = useState(false);
+    const [addingToQuizId, setAddingToQuizId] = useState(requestedQuizId);
+
+    const saveQuizTitle = (e, quizId) => {
+        e.preventDefault();
+        setQuizTitleSaving(true);
+        router.put(route('staff.courses.modules.quizzes.update', [course.id, module.id, quizId]), { title: quizTitleDraft.trim() }, {
+            preserveScroll: true,
+            onSuccess: () => setRenamingQuizId(null),
+            onFinish: () => setQuizTitleSaving(false),
+        });
+    };
+
+    const deleteQuizGroup = (quiz) => {
+        ask({
+            title: t('topic.deleteQuizQ'),
+            message: t('topic.deleteQuizMsg'),
+            confirmLabel: t('topic.deleteQuiz'),
+            onConfirm: () =>
+                router.delete(route('staff.courses.modules.quizzes.destroy', [course.id, module.id, quiz.id]), {
+                    preserveScroll: true,
+                }),
+        });
+    };
+
     const saveSubtopicTitle = (e) => {
         e.preventDefault();
         setSubtopicTitleSaving(true);
@@ -293,7 +373,7 @@ export default function Edit({ course, module, assessments }) {
         router.put(route('staff.courses.modules.lessons.update', [course.id, module.id, targetLessonId]), { title: subtopicTitleDraft.trim() }, {
             preserveScroll: true,
             onSuccess: () => setRenamingSubtopic(false),
-            onError: (errs) => setSubtopicTitleError(errs.title || 'Could not rename the subtopic.'),
+            onError: (errs) => setSubtopicTitleError(errs.title || t('topic.renameFailed')),
             onFinish: () => setSubtopicTitleSaving(false),
         });
     };
@@ -348,9 +428,9 @@ export default function Edit({ course, module, assessments }) {
 
     const deleteTargetLesson = () => {
         ask({
-            title: 'Delete subtopic?',
-            message: `"${targetLesson.title}" and all its materials will be removed. This cannot be undone.`,
-            confirmLabel: 'Delete subtopic',
+            title: t('topic.deleteSubtopicQ'),
+            message: t('topic.deleteSubtopicAllMsg', { title: targetLesson.title }),
+            confirmLabel: t('topic.deleteSubtopic'),
             onConfirm: () =>
                 router.delete(route('staff.courses.modules.lessons.destroy', [course, module.id, targetLesson.id]), {
                     onSuccess: () => router.visit(route('staff.courses.edit', course.id)),
@@ -360,9 +440,9 @@ export default function Edit({ course, module, assessments }) {
 
     const removeMaterial = (m) => {
         ask({
-            title: 'Delete material?',
-            message: 'This material will be removed from the subtopic. This cannot be undone.',
-            confirmLabel: 'Delete material',
+            title: t('topic.deleteMaterialQ'),
+            message: t('topic.deleteMaterialMsg'),
+            confirmLabel: t('topic.deleteMaterial'),
             onConfirm: () =>
                 router.delete(route('staff.courses.modules.lessons.materials.destroy', [course.id, module.id, targetLessonId, m.id]), {
                     preserveScroll: true,
@@ -384,13 +464,14 @@ export default function Edit({ course, module, assessments }) {
             content_url: newLesson.content_url,
             file: newLesson.file,
             post_first_message: newLesson.content_type === 'forum' && newLesson.post_first_message,
+            checkpoints: newLesson.content_type === 'link' && isVideoUrl(newLesson.content_url) ? newLesson.checkpoints : [],
         }, {
             preserveScroll: true,
             preserveState: true,
             onSuccess: () => {
-                setNewLesson({ title: '', content: '', content_type: 'link', content_url: '', file: null, post_first_message: false });
+                setNewLesson({ title: '', content: '', content_type: 'link', content_url: '', file: null, post_first_message: false, checkpoints: [] });
                 setFileAlert(null);
-                pop('Subtopic added.');
+                pop(t('topic.subtopicAdded'));
             },
             onError: (errs) => setLessonErrors(errs),
             onFinish: () => setLessonSaving(false),
@@ -427,7 +508,7 @@ export default function Edit({ course, module, assessments }) {
         }, {
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => { setEditingLessonId(null); pop('Subtopic updated.'); },
+            onSuccess: () => { setEditingLessonId(null); pop(t('topic.subtopicUpdated')); },
             onError: (errs) => setLessonEditErrors(errs),
             onFinish: () => setLessonEditSaving(false),
         });
@@ -435,9 +516,9 @@ export default function Edit({ course, module, assessments }) {
 
     const deleteLesson = (l) => {
         ask({
-            title: 'Delete subtopic?',
-            message: `"${l.title}" and its materials will be removed. This cannot be undone.`,
-            confirmLabel: 'Delete subtopic',
+            title: t('topic.deleteSubtopicQ'),
+            message: t('topic.deleteSubtopicMsg', { title: l.title }),
+            confirmLabel: t('topic.deleteSubtopic'),
             onConfirm: () =>
                 router.delete(route('staff.courses.modules.lessons.destroy', [course, module.id, l.id]), {
                     preserveScroll: true,
@@ -463,9 +544,9 @@ export default function Edit({ course, module, assessments }) {
 
     const deleteQuiz = (q) => {
         ask({
-            title: 'Delete question?',
-            message: 'This quiz question will be removed. This cannot be undone.',
-            confirmLabel: 'Delete question',
+            title: t('topic.deleteQuestionQ'),
+            message: t('topic.deleteQuestionMsg'),
+            confirmLabel: t('topic.deleteQuestion'),
             onConfirm: () =>
                 router.delete(route('staff.courses.assessments.destroy', [course, q.id]), {
                     preserveScroll: true,
@@ -478,7 +559,7 @@ export default function Edit({ course, module, assessments }) {
                                                     <div key={l.id} className="bg-white p-4 rounded-md border-2 border-amber-400 space-y-3">
                                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                             <div className="sm:col-span-2">
-                                                                <label className="block text-xs font-bold text-[#111827] mb-1">Subtopic Title</label>
+                                                                <label className="block text-xs font-bold text-[#111827] mb-1">{t('topic.subtopicTitle')}</label>
                                                                 <input
                                                                     type="text"
                                                                     value={lessonDraft.title}
@@ -488,7 +569,7 @@ export default function Edit({ course, module, assessments }) {
                                                                 {lessonEditErrors.title && <p className="mt-1 text-red-600 text-xs font-medium">{lessonEditErrors.title}</p>}
                                                             </div>
                                                             <div>
-                                                                <label className="block text-xs font-bold text-[#111827] mb-1">Material</label>
+                                                                <label className="block text-xs font-bold text-[#111827] mb-1">{t('topic.material')}</label>
                                                                 <select
                                                                     value={lessonDraft.content_type}
                                                                     onChange={(e) => {
@@ -497,14 +578,14 @@ export default function Edit({ course, module, assessments }) {
                                                                     }}
                                                                     className="block w-full px-3 py-2 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none"
                                                                 >
-                                                                    <option value="link">External Link</option>
-                                                                    <option value="file">Upload Material</option>
-                                                                    <option value="forum">Discussion Forum</option>
+                                                                    <option value="link">{t('topic.externalLink')}</option>
+                                                                    <option value="file">{t('topic.uploadMaterial')}</option>
+                                                                    <option value="forum">{t('topic.discussionForum')}</option>
                                                                 </select>
                                                             </div>
                                                             <div className={`sm:col-span-2 ${lessonDraft.content_type === 'forum' ? '' : 'hidden'}`}>
                                                                 <label className="block text-xs font-bold text-[#111827] mb-1">
-                                                                    {lessonDraft.content_type === 'forum' ? 'Forum description (a question or instruction for learners)' : 'Nota Ringkas (study notes shown in tab 3)'}
+                                                                    {lessonDraft.content_type === 'forum' ? t('topic.forumDescLabel') : t('topic.notesLabel')}
                                                                 </label>
                                                                 <textarea
                                                                     rows={2}
@@ -520,17 +601,17 @@ export default function Edit({ course, module, assessments }) {
                                                                             onChange={(e) => setLessonDraft((p) => ({ ...p, post_first_message: e.target.checked }))}
                                                                             className="h-4 w-4 accent-[#10B981]"
                                                                         />
-                                                                        Also post this as the first message in the forum
+                                                                        {t('topic.postFirst')}
                                                                     </label>
                                                                 )}
                                                             </div>
                                                             {lessonDraft.content_type === 'forum' ? (
                                                             <div className="sm:col-span-2 p-3 rounded-md border-2 border-[#E5E7EB] bg-white text-xs font-semibold text-gray-600">
-                                                                💬 Learners will see a discussion board here where they can talk with each other. No link or file needed.
+                                                                💬 {t('topic.forumInfo')}
                                                             </div>
                                                             ) : lessonDraft.content_type === 'link' ? (
                                                             <div className="sm:col-span-2 space-y-2">
-                                                                <label className="block text-xs font-bold text-[#111827] mb-1">Media URL (YouTube, Vimeo, or direct video)</label>
+                                                                <label className="block text-xs font-bold text-[#111827] mb-1">{t('topic.mediaUrl')}</label>
                                                                 <input
                                                                     type="text"
                                                                     value={lessonDraft.content_url}
@@ -543,14 +624,14 @@ export default function Edit({ course, module, assessments }) {
                                                                         <div className="p-2 bg-[#1F2937] text-white flex items-center justify-between text-xs font-bold border-b border-gray-700">
                                                                             <div className="inline-flex items-center gap-1.5">
                                                                                 <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse-dot" />
-                                                                                <span>Live Subtopic Video Preview</span>
+                                                                                <span>{t('topic.livePreview')}</span>
                                                                             </div>
-                                                                            <span className="text-gray-400 text-[11px]">Inline playback</span>
+                                                                            <span className="text-gray-400 text-[11px]">{t('topic.inlinePlayback')}</span>
                                                                         </div>
                                                                         <div className="aspect-video w-full">
                                                                             <iframe
                                                                                 src={formatEmbedUrl(lessonDraft.content_url)}
-                                                                                title="Subtopic Preview"
+                                                                                title={t('topic.subtopicPreview')}
                                                                                 className="w-full h-full border-0"
                                                                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                                                                                 allowFullScreen
@@ -561,7 +642,7 @@ export default function Edit({ course, module, assessments }) {
                                                             </div>
                                                             ) : (
                                                             <div className="sm:col-span-2">
-                                                                <label className="block text-xs font-bold text-[#111827] mb-1">Upload material (mp4, PDF, DOCX, PPTX up to 15MB)</label>
+                                                                <label className="block text-xs font-bold text-[#111827] mb-1">{t('topic.uploadHint')}</label>
                                                                 <input
                                                                     id="lesson-edit-file-input"
                                                                     type="file"
@@ -585,9 +666,9 @@ export default function Edit({ course, module, assessments }) {
                                                                     }`}
                                                                 >
                                                                     {lessonDraft.file ? (
-                                                                        <div className="text-xs text-emerald-700 font-bold">New file: {lessonDraft.file.name}</div>
+                                                                        <div className="text-xs text-emerald-700 font-bold">{t('topic.newFile', { name: lessonDraft.file.name })}</div>
                                                                     ) : (
-                                                                        <p className="text-xs text-gray-600"><span className="font-bold text-[#10B981]">Click to upload</span> or drag and drop</p>
+                                                                        <p className="text-xs text-gray-600"><span className="font-bold text-[#10B981]">{t('assignment.clickUpload')}</span> {t('assignment.orDrag')}</p>
                                                                     )}
                                                                 </div>
                                                                 {lessonEditErrors.file && <p className="mt-1 text-red-600 text-xs font-medium">{lessonEditErrors.file}</p>}
@@ -595,6 +676,12 @@ export default function Edit({ course, module, assessments }) {
                                                             </div>
                                                             )}
                                                         </div>
+                                                        {isVideoUrl(lessonDraft.content_url) && (
+                                                            <VideoCheckpointEditor
+                                                                checkpoints={l.checkpoints}
+                                                                saveUrl={route('staff.courses.modules.lessons.checkpoints.update', [course.id, module.id, l.id])}
+                                                            />
+                                                        )}
                                                         <div className="flex justify-end space-x-2 pt-1">
                                                             <button
                                                                 type="button"
@@ -602,7 +689,7 @@ export default function Edit({ course, module, assessments }) {
                                                                 disabled={lessonEditSaving}
                                                                 className="px-4 py-2 text-xs font-bold text-[#111827] bg-[#F3F4F6] hover:bg-gray-200 rounded-md transition-colors disabled:opacity-50"
                                                             >
-                                                                Cancel
+                                                                {t('common.cancel')}
                                                             </button>
                                                             <button
                                                                 type="button"
@@ -610,7 +697,7 @@ export default function Edit({ course, module, assessments }) {
                                                                 disabled={lessonEditSaving}
                                                                 className="px-4 py-2 text-xs font-bold text-white bg-[#10B981] hover:bg-[#059669] rounded-md transition-colors disabled:opacity-50"
                                                             >
-                                                                {lessonEditSaving ? 'Saving...' : 'Save Changes'}
+                                                                {lessonEditSaving ? t('assignment.saving') : t('topic.saveChanges')}
                                                             </button>
                                                         </div>
                                                     </div>
@@ -623,7 +710,7 @@ export default function Edit({ course, module, assessments }) {
     const renderMaterialForm = () => (
                                                 <form onSubmit={submitMaterial} className="bg-white p-4 rounded-md border-2 border-amber-400 space-y-3">
                                                     <div>
-                                                        <label className="block text-xs font-bold text-[#111827] mb-1">Material Title (optional)</label>
+                                                        <label className="block text-xs font-bold text-[#111827] mb-1">{t('topic.materialTitleOpt')}</label>
                                                         <input
                                                             type="text"
                                                             value={materialDraft.title}
@@ -632,19 +719,19 @@ export default function Edit({ course, module, assessments }) {
                                                         />
                                                     </div>
                                                     <div>
-                                                        <label className="block text-xs font-bold text-[#111827] mb-1">Material</label>
+                                                        <label className="block text-xs font-bold text-[#111827] mb-1">{t('topic.material')}</label>
                                                         <select
                                                             value={materialDraft.content_type}
                                                             onChange={(e) => setMaterialDraft((p) => ({ ...p, content_type: e.target.value, file: null }))}
                                                             className="block w-full px-3 py-2 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none"
                                                         >
-                                                            <option value="link">External Link</option>
-                                                            <option value="file">Upload Material</option>
+                                                            <option value="link">{t('topic.externalLink')}</option>
+                                                            <option value="file">{t('topic.uploadMaterial')}</option>
                                                         </select>
                                                     </div>
                                                     {materialDraft.content_type === 'link' ? (
                                                         <div className="space-y-2">
-                                                            <label className="block text-xs font-bold text-[#111827] mb-1">Media URL (YouTube, Vimeo, or direct video)</label>
+                                                            <label className="block text-xs font-bold text-[#111827] mb-1">{t('topic.mediaUrl')}</label>
                                                             <input
                                                                 type="text"
                                                                 value={materialDraft.content_url}
@@ -657,14 +744,14 @@ export default function Edit({ course, module, assessments }) {
                                                                     <div className="p-2 bg-[#1F2937] text-white flex items-center justify-between text-xs font-bold border-b border-gray-700">
                                                                         <div className="inline-flex items-center gap-1.5">
                                                                             <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse-dot" />
-                                                                            <span>Live Subtopic Video Preview</span>
+                                                                            <span>{t('topic.livePreview')}</span>
                                                                         </div>
-                                                                        <span className="text-gray-400 text-[11px]">Inline playback</span>
+                                                                        <span className="text-gray-400 text-[11px]">{t('topic.inlinePlayback')}</span>
                                                                     </div>
                                                                     <div className="aspect-video w-full">
                                                                         <iframe
                                                                             src={formatEmbedUrl(materialDraft.content_url)}
-                                                                            title="Material Preview"
+                                                                            title={t('topic.materialPreview')}
                                                                             className="w-full h-full border-0"
                                                                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                                                                             allowFullScreen
@@ -675,7 +762,7 @@ export default function Edit({ course, module, assessments }) {
                                                         </div>
                                                     ) : (
                                                         <div>
-                                                            <label className="block text-xs font-bold text-[#111827] mb-1">Upload material (mp4, PDF, DOCX, PPTX up to 15MB)</label>
+                                                            <label className="block text-xs font-bold text-[#111827] mb-1">{t('topic.uploadHint')}</label>
                                                             <input
                                                                 id="material-file-input"
                                                                 type="file"
@@ -699,14 +786,14 @@ export default function Edit({ course, module, assessments }) {
                                                                 }`}
                                                             >
                                                                 {materialDraft.file ? (
-                                                                    <div className="text-xs text-emerald-700 font-bold">Selected: {materialDraft.file.name}</div>
+                                                                    <div className="text-xs text-emerald-700 font-bold">{t('topic.selectedFile', { name: materialDraft.file.name })}</div>
                                                                 ) : editingMaterialId && currentMaterialUrl ? (
                                                                     <div className="text-xs text-gray-700 font-bold">
-                                                                        Current file: {currentMaterialUrl.split('/').pop()}
-                                                                        <span className="block font-medium text-gray-500 mt-0.5">Click to replace it</span>
+                                                                        {t('topic.currentFile', { name: currentMaterialUrl.split('/').pop() })}
+                                                                        <span className="block font-medium text-gray-500 mt-0.5">{t('topic.clickReplace')}</span>
                                                                     </div>
                                                                 ) : (
-                                                                    <p className="text-xs text-gray-600"><span className="font-bold text-[#10B981]">Click to upload</span> or drag and drop</p>
+                                                                    <p className="text-xs text-gray-600"><span className="font-bold text-[#10B981]">{t('assignment.clickUpload')}</span> {t('assignment.orDrag')}</p>
                                                                 )}
                                                             </div>
                                                             {fileAlert && <p className="mt-1 text-xs font-bold text-red-600">{fileAlert}</p>}
@@ -714,20 +801,26 @@ export default function Edit({ course, module, assessments }) {
                                                     )}
                                                     {materialErrors.content_url && <p className="text-red-600 text-xs font-medium">{materialErrors.content_url}</p>}
                                                     {materialErrors.file && <p className="text-red-600 text-xs font-medium">{materialErrors.file}</p>}
+                                                    {editingMaterialId && isVideoUrl(currentMaterialUrl) && (
+                                                        <VideoCheckpointEditor
+                                                            checkpoints={(targetLesson?.materials || []).find((m) => m.id === editingMaterialId)?.checkpoints}
+                                                            saveUrl={route('staff.courses.modules.lessons.materials.checkpoints.update', [course.id, module.id, targetLessonId, editingMaterialId])}
+                                                        />
+                                                    )}
                                                     <div className="flex justify-end space-x-2 pt-1">
                                                         <button
                                                             type="button"
                                                             onClick={resetMaterialForm}
                                                             className="px-4 py-2 text-xs font-bold text-[#111827] bg-[#F3F4F6] hover:bg-gray-200 rounded-md transition-colors"
                                                         >
-                                                            Cancel
+                                                            {t('common.cancel')}
                                                         </button>
                                                         <button
                                                             type="submit"
                                                             disabled={materialSaving}
                                                             className="px-4 py-2 text-xs font-bold text-white bg-[#10B981] hover:bg-[#059669] rounded-md transition-colors disabled:opacity-50"
                                                         >
-                                                            {materialSaving ? 'Saving...' : editingMaterialId ? 'Save Changes' : 'Add Material'}
+                                                            {materialSaving ? t('assignment.saving') : editingMaterialId ? t('topic.saveChanges') : t('topic.addMaterial')}
                                                         </button>
                                                     </div>
                                                 </form>
@@ -736,18 +829,18 @@ export default function Edit({ course, module, assessments }) {
     return (
         <StaffLayout>
             {confirmDialog}
-            <Head title={`Module: ${module.title}`} />
+            <Head title={t('topic.headTitle', { title: module.title })} />
 
             <div className="max-w-4xl mx-auto space-y-8">
                 {/* Module Header Bar */}
                 <div>
                     <CourseBackLink
                         href={route('staff.courses.edit', course)}
-                        label="Back to Course"
+                        label={t('topic.backToCourse')}
                     />
 
                     <div className="mt-4 mb-1 flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-bold rounded bg-[#111827] px-2 py-0.5 text-white">Topic {module.order || 1}</span>
+                        <span className="text-xs font-bold rounded bg-[#111827] px-2 py-0.5 text-white">{t('topic.topicNo', { n: module.order || 1 })}</span>
                     </div>
                     <h1 className="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight font-display">
                         {details.title || module.title}
@@ -758,7 +851,7 @@ export default function Edit({ course, module, assessments }) {
                     <div className="space-y-3">
                         <div className="bg-white rounded-md border-2 border-[#10B981] p-5 space-y-3">
                             <div>
-                                <label htmlFor="forum-title" className="block text-sm font-extrabold text-[#111827] mb-1">Forum title</label>
+                                <label htmlFor="forum-title" className="block text-sm font-extrabold text-[#111827] mb-1">{t('topic.forumTitle')}</label>
                                 <input
                                     id="forum-title"
                                     type="text"
@@ -769,10 +862,10 @@ export default function Edit({ course, module, assessments }) {
                             </div>
                             <div>
                                 <label htmlFor="forum-description" className="block text-sm font-extrabold text-[#111827]">
-                                    Forum description
+                                    {t('topic.forumDescription')}
                                 </label>
                                 <p className="text-xs font-semibold text-gray-500 mt-0.5">
-                                    A question or instruction learners see at the top of this forum, to get the discussion started.
+                                    {t('topic.forumDescHelp')}
                                 </p>
                             </div>
                             <textarea
@@ -780,7 +873,7 @@ export default function Edit({ course, module, assessments }) {
                                 rows={3}
                                 value={details.description}
                                 onChange={(e) => set('description', e.target.value)}
-                                placeholder="e.g. Share one real-life example of a fraction and explain it."
+                                placeholder={t('topic.forumDescPh')}
                                 className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] resize-y focus:bg-white focus:border-[#10B981] focus:outline-none"
                             />
                             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -791,7 +884,7 @@ export default function Edit({ course, module, assessments }) {
                                         onChange={(e) => setForumPostFirst(e.target.checked)}
                                         className="h-4 w-4 accent-[#10B981]"
                                     />
-                                    Also post this as the first message in the forum
+                                    {t('topic.postFirst')}
                                 </label>
                                 <button
                                     type="button"
@@ -807,7 +900,7 @@ export default function Edit({ course, module, assessments }) {
                                             preserveScroll: true,
                                             preserveState: true,
                                             onSuccess: () => {
-                                                pop('Forum saved.');
+                                                pop(t('topic.forumSaved'));
                                                 setForumPostFirst(false);
                                                 setForumRefresh((n) => n + 1);
                                             },
@@ -816,7 +909,7 @@ export default function Edit({ course, module, assessments }) {
                                     }}
                                     className="px-5 py-2 rounded-md bg-[#10B981] hover:bg-[#059669] text-white font-extrabold text-sm disabled:opacity-50"
                                 >
-                                    {forumSaving ? 'Saving...' : 'Save Forum'}
+                                    {forumSaving ? t('assignment.saving') : t('topic.saveForum')}
                                 </button>
                             </div>
                         </div>
@@ -835,17 +928,17 @@ export default function Edit({ course, module, assessments }) {
                 )}
 
                 {/* Tab bar: mirrors the 4 steps learners see for this chapter */}
-                {!isForumModule && !focusedSubtopics && (
+                {!isForumModule && !focusedSubtopics && !focusedQuiz && (
                     <div
                         className="grid grid-cols-2 lg:grid-cols-4 gap-3"
                         role="tablist"
-                        aria-label="Chapter content, in the same order learners see it"
+                        aria-label={t('topic.tabsAria')}
                     >
                         {[
-                            { key: 'materials', label: 'Chapter Setting', hint: `${lessons.length} subtopic${lessons.length === 1 ? '' : 's'}` },
-                            { key: 'interactive', label: 'Aktiviti Interaktif', hint: interactiveSummary },
-                            { key: 'notes', label: 'Nota Ringkas', hint: notesEnabled ? `${lessons.filter((l) => l.content?.trim()).length} of ${lessons.length} with notes` : 'Hidden from learners' },
-                            { key: 'quizzes', label: 'Latihan Kertas & Kuiz', hint: quizzesEnabled ? `${quizzes.length} quiz question${quizzes.length === 1 ? '' : 's'}` : 'Hidden from learners' },
+                            { key: 'materials', label: t('topic.tabSetting'), hint: t(lessons.length === 1 ? 'topic.subtopicCountOne' : 'topic.subtopicCountMany', { count: lessons.length }) },
+                            { key: 'interactive', label: t('topic.tabInteractive'), hint: interactiveSummary },
+                            { key: 'notes', label: t('topic.tabNotes'), hint: notesEnabled ? t('topic.notesCount', { done: lessons.filter((l) => l.content?.trim()).length, total: lessons.length }) : t('topic.hiddenFromLearners') },
+                            { key: 'paper', label: t('topic.subPaper'), hint: quizzesEnabled ? t('topic.paperTabHint') : t('topic.hiddenFromLearners') },
                         ].map((tab) => (
                             <button
                                 key={tab.key}
@@ -882,7 +975,7 @@ export default function Edit({ course, module, assessments }) {
                                         : 'bg-white border-[#E5E7EB] text-gray-700 hover:border-[#10B981]'
                                 }`}
                             >
-                                1. Chapter Overview Media
+                                {t('topic.overviewMedia')}
                             </button>
                             <button
                                 type="button"
@@ -893,7 +986,7 @@ export default function Edit({ course, module, assessments }) {
                                         : 'bg-white border-[#E5E7EB] text-gray-700 hover:border-[#10B981]'
                                 }`}
                             >
-                                2. Subtopic Lessons & Materials ({lessons.length})
+                                {t('topic.subtopicLessons', { count: lessons.length })}
                             </button>
                         </div>
 
@@ -903,19 +996,19 @@ export default function Edit({ course, module, assessments }) {
                                 <div className="border-b-2 border-[#E5E7EB] pb-4">
                                     <div className="flex items-center gap-2.5">
                                         <h2 className="text-xl font-extrabold text-[#111827] font-display">
-                                            1. Chapter Overview Media
+                                            {t('topic.overviewMedia')}
                                         </h2>
                                         <span className="bg-[#F3F4F6] border border-[#E5E7EB] text-xs font-bold uppercase px-2 py-0.5 rounded text-gray-700">
-                                            REQUIRED
+                                            {t('topic.required')}
                                         </span>
                                     </div>
                                     <p className="text-xs text-gray-500 mt-0.5">
-                                        Primary introductory video or reference link shown when a learner first opens this chapter.
+                                        {t('topic.overviewHelp')}
                                     </p>
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-bold text-[#111827] mb-2">Topic / Module Title <span className="text-red-500">*</span></label>
+                                    <label className="block text-sm font-bold text-[#111827] mb-2">{t('topic.topicTitle')} <span className="text-red-500">*</span></label>
                                     <input
                                         type="text"
                                         value={details.title}
@@ -927,7 +1020,7 @@ export default function Edit({ course, module, assessments }) {
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-bold text-[#111827] mb-2">Description</label>
+                                    <label className="block text-sm font-bold text-[#111827] mb-2">{t('topic.description')}</label>
                                     <textarea
                                         rows={4}
                                         value={details.description}
@@ -939,14 +1032,14 @@ export default function Edit({ course, module, assessments }) {
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-sm font-bold text-[#111827] mb-2">Duration (minutes, optional)</label>
+                                        <label className="block text-sm font-bold text-[#111827] mb-2">{t('topic.durationOpt')}</label>
                                         <input
                                             type="number"
                                             min={0}
                                             max={1440}
                                             value={details.duration_minutes}
                                             onChange={(e) => set('duration_minutes', e.target.value)}
-                                            placeholder="e.g. 12"
+                                            placeholder={t('topic.durationPh')}
                                             className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none transition-colors"
                                         />
                                         {modErrors.duration_minutes && <p className="mt-2 text-red-600 text-sm font-medium">{modErrors.duration_minutes}</p>}
@@ -959,7 +1052,7 @@ export default function Edit({ course, module, assessments }) {
                                         disabled={modSaving}
                                         className="w-full sm:w-auto px-6 py-2.5 text-xs font-bold text-gray-700 bg-[#F3F4F6] hover:bg-gray-200 border border-[#E5E7EB] rounded-md transition-colors disabled:opacity-50"
                                     >
-                                        {modSaving ? 'Saving...' : 'Save Details'}
+                                        {modSaving ? t('assignment.saving') : t('topic.saveDetails')}
                                     </button>
                                     <button
                                         type="button"
@@ -967,7 +1060,7 @@ export default function Edit({ course, module, assessments }) {
                                         onClick={(e) => saveDetails(e, true)}
                                         className="w-full sm:w-auto px-6 py-2.5 text-xs font-bold text-white bg-[#10B981] hover:bg-emerald-600 rounded-md transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
                                     >
-                                        <span>{modSaving ? 'Saving...' : 'Save Details & Next: Add Materials'}</span>
+                                        <span>{modSaving ? t('assignment.saving') : t('topic.saveDetailsNext')}</span>
                                     </button>
                                 </div>
                             </form>
@@ -982,9 +1075,9 @@ export default function Edit({ course, module, assessments }) {
                                         <div className="p-4 bg-[#F9FAFB] border-b-2 border-[#E5E7EB] flex items-center justify-between">
                                             <div className="inline-flex items-center gap-2">
                                                 <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] animate-pulse-dot" />
-                                                <span className="text-sm font-extrabold text-[#111827] font-display">Unit Main Media Stage</span>
+                                                <span className="text-sm font-extrabold text-[#111827] font-display">{t('topic.mainMediaStage')}</span>
                                             </div>
-                                            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Inline Playback Active</span>
+                                            <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">{t('topic.inlineActive')}</span>
                                         </div>
                                         <div className="aspect-video bg-[#111827]">
                                             <iframe
@@ -998,27 +1091,51 @@ export default function Edit({ course, module, assessments }) {
                                     </div>
                                 )}
 
+                                {!showAddSection && !targetLesson && lessons.length === 0 && (
+                                    <div className="bg-white rounded-md border-2 border-dashed border-[#E5E7EB] p-8 text-center space-y-4">
+                                        <div>
+                                            <p className="text-base font-extrabold text-[#111827] font-display">{t('editor.noSubtopics')}</p>
+                                            <p className="mt-1 text-sm text-gray-500">{t('editor.addFirst')}</p>
+                                        </div>
+                                        <div className="flex flex-wrap justify-center gap-2">
+                                            {[['link', t('editor.addVideo')], ['file', t('editor.addFile')], ['forum', t('editor.addForum')], ['assignment', t('editor.addAssignment')]].map(([type, label]) => (
+                                                <a
+                                                    key={type}
+                                                    href={`?tab=materials&subtab=subtopics&type=${type}`}
+                                                    className="px-4 py-2 text-xs font-bold text-[#111827] bg-white border-2 border-[#E5E7EB] hover:border-[#10B981] rounded-md"
+                                                >
+                                                    {label}
+                                                </a>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
                                 <div className={`bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 ${showAddSection || targetLesson ? '' : 'hidden'}`}>
                                     <div className="hidden">
                                         <div>
                                             <h2 className="text-xl font-extrabold text-[#111827] font-display">
-                                                2. Subtopic Lessons & Downloadable Materials (PDFs, Slides & Extra Videos)
+                                                {t('topic.subtopicLessonsLong')}
                                             </h2>
                                             <p className="text-xs text-gray-500 mt-0.5">
-                                                Add individual subtopics, downloadable PDF notes, or supplementary links inside this chapter.
+                                                {t('topic.subtopicLessonsHelp')}
                                             </p>
                                         </div>
                                         <span className="text-xs font-bold bg-[#111827] text-white px-2.5 py-1 rounded shrink-0">
-                                            {lessons.length} Item{lessons.length === 1 ? '' : 's'}
+                                            {t(lessons.length === 1 ? 'topic.itemOne' : 'topic.itemMany', { count: lessons.length })}
                                         </span>
                                     </div>
 
                                     {targetLesson && (() => {
                                         const typeLabel = (type, url) => {
-                                            if (type === 'forum') return 'FORUM';
-                                            if (type === 'pdf' || type === 'file' || isPdfFile(url, type)) return 'PDF';
-                                            if (type === 'video' || isVideoUrl(url, type)) return 'VIDEO';
-                                            return 'LINK';
+                                            if (type === 'forum') return t('topic.typeForum');
+                                            if (type === 'assignment') return t('topic.typeAssignment');
+                                            const officeKind = getOfficeFileKind(url);
+                                            if (officeKind === 'ppt') return 'PPT';
+                                            if (officeKind === 'doc') return 'DOC';
+                                            if (type === 'pdf' || type === 'file' || isPdfFile(url, type)) return t('topic.typePdf');
+                                            if (type === 'video' || isVideoUrl(url, type)) return t('topic.typeVideo');
+                                            return t('topic.typeLink');
                                         };
                                         const rows = [
                                             {
@@ -1027,6 +1144,7 @@ export default function Edit({ course, module, assessments }) {
                                                 title: targetLesson.title,
                                                 url: targetLesson.content_url,
                                                 type: targetLesson.content_type,
+                                                assignment: targetLesson.assignment,
                                             },
                                             ...(targetLesson.materials || []).map((m) => ({
                                                 key: `material-${m.id}`,
@@ -1035,6 +1153,7 @@ export default function Edit({ course, module, assessments }) {
                                                 title: m.title || m.content_url,
                                                 url: m.content_url,
                                                 type: m.content_type,
+                                                assignment: m.assignment,
                                             })),
                                         ];
                                         return (
@@ -1056,14 +1175,14 @@ export default function Edit({ course, module, assessments }) {
                                                                         disabled={subtopicTitleSaving || !subtopicTitleDraft.trim()}
                                                                         className="px-3 py-1.5 text-xs font-bold text-white bg-[#10B981] hover:bg-[#059669] rounded-md disabled:opacity-50"
                                                                     >
-                                                                        {subtopicTitleSaving ? 'Saving...' : 'Save'}
+                                                                        {subtopicTitleSaving ? t('assignment.saving') : t('common.save')}
                                                                     </button>
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => setRenamingSubtopic(false)}
                                                                         className="px-3 py-1.5 text-xs font-bold text-[#111827] bg-[#F3F4F6] hover:bg-gray-200 rounded-md"
                                                                     >
-                                                                        Cancel
+                                                                        {t('common.cancel')}
                                                                     </button>
                                                                 </div>
                                                             </form>
@@ -1081,7 +1200,7 @@ export default function Edit({ course, module, assessments }) {
                                                                 }}
                                                                 className="relative -top-1 ml-3 align-middle px-2.5 py-1 text-xs font-semibold font-sans text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors"
                                                             >
-                                                                Rename
+                                                                {t('topic.rename')}
                                                             </button>
                                                         </p>
                                                     </div>
@@ -1089,14 +1208,14 @@ export default function Edit({ course, module, assessments }) {
                                                 <div className="flex items-start justify-between gap-3 mb-4">
                                                     <div>
                                                         <h2 className="text-base font-extrabold text-[#111827] font-display">
-                                                            Materials in this Subtopic
+                                                            {t('topic.materialsInSubtopic')}
                                                         </h2>
                                                         <p className="text-xs text-gray-500 mt-0.5">
-                                                            Videos, PDFs and links learners will see, one after another, in this subtopic.
+                                                            {t('topic.materialsInSubtopicHelp')}
                                                         </p>
                                                     </div>
                                                     <span className="text-xs font-bold bg-[#111827] text-white px-2.5 py-1 rounded shrink-0">
-                                                        {rows.length} Item{rows.length === 1 ? '' : 's'}
+                                                        {t(rows.length === 1 ? 'topic.itemOne' : 'topic.itemMany', { count: rows.length })}
                                                     </span>
                                                 </div>
                                                 <div className="space-y-3">
@@ -1114,30 +1233,64 @@ export default function Edit({ course, module, assessments }) {
                                                                             onClick={() => setPreviewMaterial({ title: row.title, url: row.url, contentType: row.type })}
                                                                             className="px-2.5 py-1 text-xs font-semibold bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors text-gray-700"
                                                                         >
-                                                                            Preview
+                                                                            {t('topic.preview')}
+                                                                        </button>
+                                                                    )}
+                                                                    {row.assignment && (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => setOpenAssignmentId((cur) => (cur === row.assignment.id ? null : row.assignment.id))}
+                                                                            className="px-2.5 py-1 text-xs font-semibold bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors text-gray-700"
+                                                                        >
+                                                                            {openAssignmentId === row.assignment.id ? t('editor.hideSubmissions') : t('editor.submissions')}
                                                                         </button>
                                                                     )}
                                                                     <button
                                                                         type="button"
-                                                                        onClick={() => (row.primary ? startLessonEdit(targetLesson) : startMaterialEdit(row.material))}
+                                                                        onClick={() => {
+                                                                            if (row.assignment) {
+                                                                                setAssignmentErrors({});
+                                                                                setEditingAssignmentId((cur) => (cur === row.assignment.id ? null : row.assignment.id));
+                                                                            } else if (row.primary) {
+                                                                                startLessonEdit(targetLesson);
+                                                                            } else {
+                                                                                startMaterialEdit(row.material);
+                                                                            }
+                                                                        }}
                                                                         className="px-2.5 py-1 text-xs font-semibold bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors text-[#111827]"
                                                                     >
-                                                                        Edit
+                                                                        {t('topic.edit')}
                                                                     </button>
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => (row.primary ? deleteTargetLesson() : removeMaterial(row.material))}
                                                                         className="px-2.5 py-1 text-xs font-semibold bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors text-[#DC2626] hover:!bg-[#FEF2F2]"
                                                                     >
-                                                                        Delete
+                                                                        {t('topic.delete')}
                                                                     </button>
                                                                 </div>
                                                             </div>
                                                             <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-semibold text-gray-600">
                                                                 <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5E7EB]">{typeLabel(row.type, row.url)}</span>
-                                                                {row.url && <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5E7EB]">has media</span>}
                                                             </div>
                                                         </div>
+                                                        {row.assignment && editingAssignmentId === row.assignment.id && (
+                                                            <div className="bg-white p-4 rounded-md border-2 border-[#F59E0B]">
+                                                                <AssignmentSettingsForm
+                                                                    initial={{ ...row.assignment, title: row.title }}
+                                                                    onSubmit={(values) => saveAssignment(row.assignment, values)}
+                                                                    onCancel={() => setEditingAssignmentId(null)}
+                                                                    saving={assignmentSaving}
+                                                                    errors={assignmentErrors}
+                                                                    submitLabel={t('topic.saveChangesLower')}
+                                                                />
+                                                            </div>
+                                                        )}
+                                                        {row.assignment && openAssignmentId === row.assignment.id && (
+                                                            <div className="bg-white p-4 rounded-md border-2 border-[#E5E7EB]">
+                                                                <AssignmentPanel courseId={course.id} assignmentId={row.assignment.id} />
+                                                            </div>
+                                                        )}
                                                         {row.primary && editingLessonId === targetLesson.id && renderLessonEditForm(targetLesson)}
                                                         {!row.primary && editingMaterialId === row.material.id && renderMaterialForm()}
                                                         </div>
@@ -1169,7 +1322,7 @@ export default function Edit({ course, module, assessments }) {
                                                                         })}
                                                                         className="px-2.5 py-1 text-xs font-extrabold text-[#111827] bg-white border border-[#E5E7EB] hover:border-[#111827] rounded transition-colors"
                                                                     >
-                                                                        Preview
+                                                                        {t('topic.preview')}
                                                                     </button>
                                                                 )}
                                                                 {l.content_type === 'forum' && (
@@ -1178,16 +1331,15 @@ export default function Edit({ course, module, assessments }) {
                                                                         onClick={() => setOpenForumLessonId((cur) => (cur === l.id ? null : l.id))}
                                                                         className="px-2.5 py-1 text-xs font-extrabold text-[#111827] bg-white border border-[#E5E7EB] hover:border-[#111827] rounded transition-colors"
                                                                     >
-                                                                        {openForumLessonId === l.id ? 'Hide discussion' : '💬 View discussion'}
+                                                                        {openForumLessonId === l.id ? t('topic.hideDiscussion') : `💬 ${t('topic.viewDiscussion')}`}
                                                                     </button>
                                                                 )}
-                                                                <button onClick={() => startLessonEdit(l)} className="text-amber-700 hover:text-amber-800 text-xs font-bold">Edit</button>
-                                                                <button onClick={() => deleteLesson(l)} className="text-red-600 hover:text-red-700 text-xs font-bold">Delete</button>
+                                                                <button onClick={() => startLessonEdit(l)} className="text-amber-700 hover:text-amber-800 text-xs font-bold">{t('topic.edit')}</button>
+                                                                <button onClick={() => deleteLesson(l)} className="text-red-600 hover:text-red-700 text-xs font-bold">{t('topic.delete')}</button>
                                                             </div>
                                                         </div>
                                                         <div className="mt-1 flex flex-wrap gap-2 text-[11px] font-bold text-gray-500">
                                                             {l.content_type && <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5E7EB] uppercase">{l.content_type}</span>}
-                                                            {l.content_url && <span className="px-2 py-0.5 rounded-md bg-white border border-[#E5E7EB]">has media</span>}
                                                         </div>
                                                         {l.content_type === 'forum' && openForumLessonId === l.id && (
                                                             <div className="mt-3">
@@ -1199,7 +1351,7 @@ export default function Edit({ course, module, assessments }) {
                                             ))
                                         ) : (
                                             <div className="text-center py-10 bg-[#F9FAFB] rounded-md border-2 border-[#E5E7EB] border-dashed">
-                                                <p className="text-gray-500 font-medium text-sm">No subtopics yet. Add the first one below.</p>
+                                                <p className="text-gray-500 font-medium text-sm">{t('topic.noSubtopicsBelow')}</p>
                                             </div>
                                         )}
                                     </div>
@@ -1218,38 +1370,75 @@ export default function Edit({ course, module, assessments }) {
                                                     }}
                                                     className="px-4 py-2 text-xs font-bold text-white bg-[#111827] hover:bg-gray-800 rounded-md transition-colors"
                                                 >
-                                                    Add Material
+                                                    {t('topic.addMaterial')}
                                                 </button>
                                             ) : (
                                                 renderMaterialForm()
                                             )}
+                                            {!showAddMaterialForm && !showAddAssignment && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => { setAssignmentErrors({}); setShowAddAssignment(true); }}
+                                                    className="ml-2 px-4 py-2 text-xs font-bold text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded-md transition-colors"
+                                                >
+                                                    {t('editor.addAssignment')}
+                                                </button>
+                                            )}
+                                            {showAddAssignment && (
+                                                <div className="bg-white p-4 rounded-md border-2 border-[#F59E0B] space-y-3">
+                                                    <h3 className="text-sm font-extrabold text-[#111827] font-display">{t('topic.addAssignmentTo')}</h3>
+                                                    <AssignmentSettingsForm
+                                                        onSubmit={addAssignmentMaterial}
+                                                        onCancel={() => setShowAddAssignment(false)}
+                                                        saving={assignmentSaving}
+                                                        errors={assignmentErrors}
+                                                        submitLabel={t('topic.addAssignmentBtn')}
+                                                    />
+                                                </div>
+                                            )}
                                         </div>
                                     )}
 
-                                    <form onSubmit={submitLesson} className={`space-y-4 ${targetLesson ? 'hidden' : ''}`}>
-                                        <h3 className="text-lg font-bold text-[#111827] font-display">Add Subtopic with Materials</h3>
+                                    {!targetLesson && newLesson.content_type === 'assignment' && (
+                                        <div className="space-y-4">
+                                            <h3 className="text-lg font-bold text-[#111827] font-display">{t('editor.addAssignment')}</h3>
+                                            <p className="text-xs text-gray-500">
+                                                {t('topic.assignmentHelp')}
+                                            </p>
+                                            <AssignmentSettingsForm
+                                                onSubmit={addAssignmentSubtopic}
+                                                onCancel={() => setNewLesson((p) => ({ ...p, content_type: 'link' }))}
+                                                saving={assignmentSaving}
+                                                errors={assignmentErrors}
+                                                submitLabel={t('topic.addAssignmentBtn')}
+                                            />
+                                        </div>
+                                    )}
+
+                                    <form onSubmit={submitLesson} className={`space-y-4 ${targetLesson || newLesson.content_type === 'assignment' ? 'hidden' : ''}`}>
+                                        <h3 className="text-lg font-bold text-[#111827] font-display">{t('topic.addSubtopicWith')}</h3>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <div className="sm:col-span-2">
-                                                <label className="block text-sm font-bold text-[#111827] mb-2">Subtopic Title <span className="text-red-500">*</span></label>
+                                                <label className="block text-sm font-bold text-[#111827] mb-2">{t('topic.subtopicTitle')} <span className="text-red-500">*</span></label>
                                                 <input
                                                     type="text"
                                                     value={newLesson.title}
                                                     onChange={(e) => setNewLesson((p) => ({ ...p, title: e.target.value }))}
                                                     required
-                                                    placeholder="e.g. What is phishing?"
+                                                    placeholder={t('topic.subtopicTitlePh')}
                                                     className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md sm:text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none"
                                                 />
                                                 {lessonErrors.title && <p className="mt-2 text-red-600 text-sm font-medium">{lessonErrors.title}</p>}
                                             </div>
                                             <div className="sm:col-span-2">
                                                 <label className="block text-sm font-bold text-[#111827] mb-2">
-                                                    {newLesson.content_type === 'forum' ? 'Forum description (a question or instruction for learners)' : 'Nota Ringkas (study notes shown in tab 3)'}
+                                                    {newLesson.content_type === 'forum' ? t('topic.forumDescLabel') : t('topic.notesLabel')}
                                                 </label>
                                                 <textarea
                                                     rows={newLesson.content_type === 'forum' ? 3 : 2}
                                                     value={newLesson.content}
                                                     onChange={(e) => setNewLesson((p) => ({ ...p, content: e.target.value }))}
-                                                    placeholder={newLesson.content_type === 'forum' ? 'e.g. Share one real-life example of a fraction and explain it.' : 'Key points learners should remember (optional)'}
+                                                    placeholder={newLesson.content_type === 'forum' ? t('topic.forumDescPh') : t('topic.keyPointsPh')}
                                                     className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md sm:text-sm text-[#111827] resize-y focus:bg-white focus:border-[#10B981] focus:outline-none"
                                                 />
                                                 {newLesson.content_type === 'forum' && (
@@ -1260,12 +1449,37 @@ export default function Edit({ course, module, assessments }) {
                                                             onChange={(e) => setNewLesson((p) => ({ ...p, post_first_message: e.target.checked }))}
                                                             className="h-4 w-4 accent-[#10B981]"
                                                         />
-                                                        Also post this as the first message in the forum
+                                                        {t('topic.postFirst')}
                                                     </label>
                                                 )}
                                             </div>
+                                            {requestedType === 'link' ? (
+                                                <div className="sm:col-span-2">
+                                                    <div className="inline-flex rounded-md border-2 border-[#E5E7EB] p-0.5 bg-[#F3F4F6]" role="group" aria-label={t('topic.materialType')}>
+                                                        {[
+                                                            { id: 'link', label: t('topic.videoLinkOption') },
+                                                            { id: 'file', label: t('topic.videoUploadOption') },
+                                                        ].map((option) => (
+                                                            <button
+                                                                key={option.id}
+                                                                type="button"
+                                                                aria-pressed={newLesson.content_type === option.id}
+                                                                onClick={() => {
+                                                                    setNewLesson((p) => ({ ...p, content_type: option.id, file: option.id === 'link' ? null : p.file }));
+                                                                    setFileAlert(null);
+                                                                }}
+                                                                className={`px-4 py-2 text-xs font-bold rounded transition-colors ${
+                                                                    newLesson.content_type === option.id ? 'bg-[#111827] text-white' : 'text-[#111827] hover:bg-white'
+                                                                }`}
+                                                            >
+                                                                {option.label}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            ) : !['file', 'forum', 'assignment'].includes(requestedType) && (
                                             <div className="sm:col-span-2">
-                                                <label className="block text-sm font-bold text-[#111827] mb-2">Material Type</label>
+                                                <label className="block text-sm font-bold text-[#111827] mb-2">{t('topic.materialType')}</label>
                                                 <select
                                                     value={newLesson.content_type}
                                                     onChange={(e) => {
@@ -1274,25 +1488,27 @@ export default function Edit({ course, module, assessments }) {
                                                     }}
                                                     className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md sm:text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none"
                                                 >
-                                                    <option value="link">External Link (YouTube, Vimeo, mp4)</option>
-                                                    <option value="file">Upload Material (PDF, DOCX, Video)</option>
+                                                    <option value="link">{t('topic.optExternalLink')}</option>
+                                                    <option value="file">{t('topic.optUpload')}</option>
+                                                    <option value="assignment">{t('topic.optAssignment')}</option>
                                                     {newLesson.content_type === 'forum' && (
-                                                        <option value="forum">Discussion Forum</option>
+                                                        <option value="forum">{t('topic.discussionForum')}</option>
                                                     )}
                                                 </select>
                                             </div>
+                                            )}
                                             {newLesson.content_type === 'forum' ? (
                                             <div className="sm:col-span-2 p-3 rounded-md border-2 border-[#E5E7EB] bg-white text-xs font-semibold text-gray-600">
-                                            💬 Learners will see a discussion board here where they can talk with each other. No link or file needed.
+                                            💬 {t('topic.forumInfo')}
                                                             </div>
                                                             ) : newLesson.content_type === 'link' ? (
                                             <div className="sm:col-span-2 space-y-2">
-                                                <label className="block text-sm font-bold text-[#111827] mb-2">Media URL (YouTube, Vimeo, or direct video)</label>
+                                                <label className="block text-sm font-bold text-[#111827] mb-2">{t('topic.mediaUrl')}</label>
                                                 <input
                                                     type="text"
                                                     value={newLesson.content_url}
                                                     onChange={(e) => setNewLesson((p) => ({ ...p, content_url: e.target.value }))}
-                                                    placeholder="https://... (YouTube, Vimeo, or direct mp4)"
+                                                    placeholder={t('topic.mediaUrlPh')}
                                                     className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md sm:text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none"
                                                 />
                                                 {safeUrl(newLesson.content_url) && formatEmbedUrl(newLesson.content_url) && isVideoUrl(newLesson.content_url) && (
@@ -1300,14 +1516,14 @@ export default function Edit({ course, module, assessments }) {
                                                         <div className="p-2 bg-[#1F2937] text-white flex items-center justify-between text-xs font-bold border-b border-gray-700">
                                                             <div className="inline-flex items-center gap-1.5">
                                                                 <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse-dot" />
-                                                                <span>Live Subtopic Video Preview</span>
+                                                                <span>{t('topic.livePreview')}</span>
                                                             </div>
-                                                            <span className="text-gray-400 text-[11px]">Inline playback</span>
+                                                            <span className="text-gray-400 text-[11px]">{t('topic.inlinePlayback')}</span>
                                                         </div>
                                                         <div className="aspect-video w-full">
                                                             <iframe
                                                                 src={formatEmbedUrl(newLesson.content_url)}
-                                                                title="New Subtopic Preview"
+                                                                title={t('topic.newSubtopicPreview')}
                                                                 className="w-full h-full border-0"
                                                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                                                                 allowFullScreen
@@ -1315,15 +1531,21 @@ export default function Edit({ course, module, assessments }) {
                                                         </div>
                                                     </div>
                                                 )}
+                                                {newLesson.content_type === 'link' && isVideoUrl(newLesson.content_url) && (
+                                                    <VideoCheckpointEditor
+                                                        checkpoints={newLesson.checkpoints}
+                                                        onSave={(checkpoints) => setNewLesson((p) => ({ ...p, checkpoints }))}
+                                                    />
+                                                )}
                                             </div>
                                             ) : (
                                             <div className="sm:col-span-2">
-                                                <label className="block text-sm font-bold text-[#111827] mb-2">Upload material (mp4, PDF, DOCX, PPTX up to 15MB)</label>
+                                                <label className="block text-sm font-bold text-[#111827] mb-2">{t('topic.uploadHint')}</label>
                                                 <input
                                                     id="lesson-file-input"
                                                     type="file"
                                                     className="hidden"
-                                                    accept=".mp4,.mov,.webm,.m4v,.pdf,.doc,.docx,.ppt,.pptx"
+                                                    accept={requestedType === 'link' ? '.mp4,.mov,.webm,.m4v' : requestedType === 'file' ? '.pdf,.doc,.docx,.ppt,.pptx' : '.mp4,.mov,.webm,.m4v,.pdf,.doc,.docx,.ppt,.pptx'}
                                                     onChange={(e) => {
                                                         if (e.target.files?.[0]) handleFile(e.target.files[0], (f) => setNewLesson((p) => ({ ...p, file: f })), 'lesson-file-input');
                                                     }}
@@ -1342,11 +1564,11 @@ export default function Edit({ course, module, assessments }) {
                                                     }`}
                                                 >
                                                     {newLesson.file ? (
-                                                        <div className="text-sm text-emerald-700 font-bold">Selected: {newLesson.file.name}</div>
+                                                        <div className="text-sm text-emerald-700 font-bold">{t('topic.selectedFile', { name: newLesson.file.name })}</div>
                                                     ) : (
                                                         <div className="space-y-1 text-sm text-gray-600">
-                                                            <p><span className="font-bold text-[#10B981]">Click to upload</span> or drag and drop</p>
-                                                            <p className="text-xs text-gray-500">mp4, PDF, DOC, DOCX, PPT, PPTX up to 15MB</p>
+                                                            <p><span className="font-bold text-[#10B981]">{t('assignment.clickUpload')}</span> {t('assignment.orDrag')}</p>
+                                                            <p className="text-xs text-gray-500">{t('topic.uploadFormats')}</p>
                                                         </div>
                                                     )}
                                                 </div>
@@ -1361,7 +1583,7 @@ export default function Edit({ course, module, assessments }) {
                                                 disabled={lessonSaving}
                                                 className="px-6 py-3 text-sm font-bold text-white bg-[#111827] hover:bg-gray-800 rounded-md transition-colors disabled:opacity-50"
                                             >
-                                                {lessonSaving ? 'Adding...' : 'Add Subtopic'}
+                                                {lessonSaving ? t('topic.adding') : t('topic.addSubtopic')}
                                             </button>
                                         </div>
                                     </form>
@@ -1376,13 +1598,13 @@ export default function Edit({ course, module, assessments }) {
                     <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6">
                         <div>
                             <div className="flex items-center gap-2.5">
-                                <h2 className="text-xl font-extrabold text-[#111827] font-display">Aktiviti Interaktif</h2>
+                                <h2 className="text-xl font-extrabold text-[#111827] font-display">{t('topic.tabInteractive')}</h2>
                                 <span className="bg-[#F3F4F6] border border-[#E5E7EB] text-xs font-bold uppercase px-2 py-0.5 rounded text-gray-700">
-                                    OPTIONAL
+                                    {t('topic.optional')}
                                 </span>
                             </div>
                             <p className="text-sm text-gray-500 font-semibold mt-1">
-                                Step 2 on the learner page. Choose whether this chapter has hands-on activities and which ones learners see.
+                                {t('topic.interactiveHelp')}
                             </p>
                         </div>
 
@@ -1394,9 +1616,9 @@ export default function Edit({ course, module, assessments }) {
                                 className="h-5 w-5 accent-[#10B981]"
                             />
                             <span>
-                                <span className="block font-extrabold text-sm text-[#111827]">Include Aktiviti Interaktif in this chapter</span>
+                                <span className="block font-extrabold text-sm text-[#111827]">{t('topic.includeTab', { label: t('topic.tabInteractive') })}</span>
                                 <span className="block text-xs text-gray-500 font-semibold">
-                                    Turn off to hide step 2 completely. Learners go from Video straight to Nota Ringkas.
+                                    {t('topic.interactiveOffHelp', { notes: t('topic.tabNotes') })}
                                 </span>
                             </span>
                         </label>
@@ -1404,7 +1626,7 @@ export default function Edit({ course, module, assessments }) {
                         {interactiveEnabled && (
                             <div className="space-y-5">
                                 <p className="text-xs font-bold text-gray-500">
-                                    Select the activities to offer. Leave all unticked to use the automatic activity for the course level.
+                                    {t('topic.interactiveSelectHelp')}
                                 </p>
                                 {Object.entries(YEAR_LEVEL_LABELS).map(([year, label]) => {
                                     const modes = MANIPULATIVE_MODES.filter((m) => String(m.year) === year);
@@ -1449,7 +1671,7 @@ export default function Edit({ course, module, assessments }) {
                                 disabled={interactiveSaving}
                                 className="px-5 py-2.5 rounded-md bg-[#10B981] hover:bg-[#059669] text-white transition-colors font-extrabold text-sm disabled:opacity-50"
                             >
-                                {interactiveSaving ? 'Saving...' : 'Save Activities'}
+                                {interactiveSaving ? t('assignment.saving') : t('topic.saveActivities')}
                             </button>
                         </div>
                     </div>
@@ -1460,23 +1682,22 @@ export default function Edit({ course, module, assessments }) {
                     <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6">
                         <div>
                             <div className="flex items-center gap-2.5">
-                                <h2 className="text-xl font-extrabold text-[#111827] font-display">Nota Ringkas</h2>
+                                <h2 className="text-xl font-extrabold text-[#111827] font-display">{t('topic.tabNotes')}</h2>
                                 <span className="bg-[#F3F4F6] border border-[#E5E7EB] text-xs font-bold uppercase px-2 py-0.5 rounded text-gray-700">
-                                    OPTIONAL
+                                    {t('topic.optional')}
                                 </span>
                             </div>
                             <p className="text-sm text-gray-500 font-semibold mt-1">
-                                Short study notes learners read after the video. Each subtopic has its own notes, shown when
-                                that subtopic is selected. Chapter notes appear when a subtopic has none.
+                                {t('topic.notesHelp')}
                             </p>
                         </div>
 
-                        {renderTabVisibilityToggle('notes_enabled', notesEnabled, setNotesEnabled, 'Nota Ringkas', 'Turn off to hide this tab. Learners will not see the study notes step for this chapter.')}
+                        {renderTabVisibilityToggle('notes_enabled', notesEnabled, setNotesEnabled, t('topic.tabNotes'), t('topic.notesOffHelp'))}
 
                         {noteLessons.length === 0 ? (
                             <div className="text-center py-8 bg-[#F9FAFB] rounded-md border-2 border-dashed border-[#E5E7EB]">
                                 <p className="text-sm font-semibold text-gray-500">
-                                    No subtopics yet. Add one under Chapter Setting, then write its notes here.
+                                    {t('topic.noNotesSubtopics')}
                                 </p>
                             </div>
                         ) : (
@@ -1492,7 +1713,7 @@ export default function Edit({ course, module, assessments }) {
                                             rows={5}
                                             value={notesDraft[l.id] ?? ''}
                                             onChange={(e) => setNotesDraft((prev) => ({ ...prev, [l.id]: e.target.value }))}
-                                            placeholder="Key points learners should remember. Start a line with - for a bullet."
+                                            placeholder={t('topic.notesPh')}
                                             className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] resize-y focus:bg-white focus:border-[#10B981] focus:outline-none"
                                         />
                                         <div className="flex justify-end">
@@ -1502,7 +1723,7 @@ export default function Edit({ course, module, assessments }) {
                                                 disabled={!dirty || notesSavingId === l.id}
                                                 className="px-4 py-2 rounded-md bg-[#10B981] hover:bg-[#059669] text-white font-extrabold text-xs disabled:bg-[#9CA3AF]"
                                             >
-                                                {notesSavingId === l.id ? 'Saving...' : 'Save Notes'}
+                                                {notesSavingId === l.id ? t('assignment.saving') : t('topic.saveNotes')}
                                             </button>
                                         </div>
                                     </div>
@@ -1512,14 +1733,14 @@ export default function Edit({ course, module, assessments }) {
 
                         <div className="space-y-2 pt-5 border-t-2 border-[#E5E7EB]">
                             <label htmlFor="chapter-notes" className="block text-sm font-extrabold text-[#111827]">
-                                Chapter notes (fallback)
+                                {t('topic.chapterNotesFallback')}
                             </label>
                             <textarea
                                 id="chapter-notes"
                                 rows={4}
                                 value={chapterNotes}
                                 onChange={(e) => setChapterNotes(e.target.value)}
-                                placeholder="Shown when the selected subtopic has no notes of its own."
+                                placeholder={t('topic.chapterNotesPh')}
                                 className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] resize-y focus:bg-white focus:border-[#10B981] focus:outline-none"
                             />
                             <div className="flex justify-end">
@@ -1529,58 +1750,34 @@ export default function Edit({ course, module, assessments }) {
                                     disabled={chapterNotes === (module.transcript || '') || notesSavingId === 'chapter'}
                                     className="px-4 py-2 rounded-md bg-[#10B981] hover:bg-[#059669] text-white font-extrabold text-xs disabled:bg-[#9CA3AF]"
                                 >
-                                    {notesSavingId === 'chapter' ? 'Saving...' : 'Save Chapter Notes'}
+                                    {notesSavingId === 'chapter' ? t('assignment.saving') : t('topic.saveChapterNotes')}
                                 </button>
                             </div>
                         </div>
                     </div>
                 )}
 
-                {!isForumModule && activeTab === 'quizzes' && (
+                {!isForumModule && !focusedQuiz && (activeTab === 'quizzes' || activeTab === 'paper') && (
                     <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8">
-                        {renderTabVisibilityToggle('quizzes_enabled', quizzesEnabled, setQuizzesEnabled, 'Latihan Kertas & Kuiz', 'Turn off to hide this tab. Learners will not see the paper worksheet or quick quiz for this chapter.')}
-                    </div>
-                )}
-
-                {/* TAB 4: sub-tabs, same as the learner (Kuiz Pantas | Imbasan Kertas) */}
-                {!isForumModule && activeTab === 'quizzes' && (
-                    <div className="flex flex-wrap gap-2">
-                        {[
-                            { key: 'mini', label: `Kuiz Pantas (${quizzes.length})` },
-                            { key: 'paper', label: 'Imbasan Kertas' },
-                        ].map((sub) => (
-                            <button
-                                key={sub.key}
-                                type="button"
-                                onClick={() => setQuizSubTab(sub.key)}
-                                className={`px-4 py-2 rounded-md text-xs font-extrabold border-2 transition-colors cursor-pointer ${
-                                    quizSubTab === sub.key
-                                        ? 'bg-[#EFF6FF] border-[#2563EB] text-[#1E40AF]'
-                                        : 'bg-white border-[#CBD5E1] text-[#334155] hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#1E40AF]'
-                                }`}
-                            >
-                                {sub.label}
-                            </button>
-                        ))}
+                        {renderTabVisibilityToggle('quizzes_enabled', quizzesEnabled, setQuizzesEnabled, t('topic.subPaper'), t('topic.paperOffHelp'))}
                     </div>
                 )}
 
                 {/* TAB 4b: IMBASAN KERTAS (PAPER WORKSHEET) */}
-                {!isForumModule && activeTab === 'quizzes' && quizSubTab === 'paper' && (
+                {!isForumModule && activeTab === 'paper' && (
                     <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6">
                         <div>
-                            <h2 className="text-xl font-extrabold text-[#111827] font-display">Imbasan Kertas</h2>
+                            <h2 className="text-xl font-extrabold text-[#111827] font-display">{t('topic.subPaper')}</h2>
                             <p className="text-sm text-gray-500 font-semibold mt-1">
-                                A written task learners solve on paper, then type the final answer and upload a photo of their working.
-                                Shown on school courses under 4. Latihan Kertas & Kuiz.
+                                {t('topic.paperHelp', { tab: t('topic.tabQuizzes') })}
                             </p>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="Worksheet mode">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label={t('topic.wsModeAria')}>
                             {[
-                                { key: 'auto', title: 'Automatic', hint: 'Use the built-in task for the course level.' },
-                                { key: 'custom', title: 'My own task', hint: 'Write the question and accepted answers.' },
-                                { key: 'off', title: 'Off', hint: 'Hide Imbasan Kertas in this chapter.' },
+                                { key: 'auto', title: t('topic.wsAuto'), hint: t('topic.wsAutoHint') },
+                                { key: 'custom', title: t('topic.wsCustom'), hint: t('topic.wsCustomHint') },
+                                { key: 'off', title: t('topic.wsOff'), hint: t('topic.wsOffHint', { tab: t('topic.subPaper') }) },
                             ].map((opt) => (
                                 <label
                                     key={opt.key}
@@ -1607,7 +1804,7 @@ export default function Edit({ course, module, assessments }) {
                             <div className="space-y-5">
                                 <div>
                                     <label htmlFor="worksheet-instruction" className="block text-sm font-extrabold text-[#111827] mb-1">
-                                        Question for learners
+                                        {t('topic.wsQuestion')}
                                     </label>
                                     <textarea
                                         id="worksheet-instruction"
@@ -1615,7 +1812,7 @@ export default function Edit({ course, module, assessments }) {
                                         maxLength={1000}
                                         value={worksheetDraft.instruction}
                                         onChange={(e) => setWorksheetField('instruction', e.target.value)}
-                                        placeholder="e.g. Solve on paper: RM90.00 - RM54.60 - RM27.00 = ___"
+                                        placeholder={t('topic.wsQuestionPh')}
                                         className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] resize-y focus:bg-white focus:border-[#10B981] focus:outline-none"
                                     />
                                     {worksheetErrors['worksheet.instruction'] && (
@@ -1624,9 +1821,9 @@ export default function Edit({ course, module, assessments }) {
                                 </div>
 
                                 <div>
-                                    <span className="block text-sm font-extrabold text-[#111827]">Accepted answers</span>
+                                    <span className="block text-sm font-extrabold text-[#111827]">{t('topic.acceptedAnswers')}</span>
                                     <p className="text-xs font-semibold text-gray-500 mb-2">
-                                        A learner's final answer is correct if it contains any of these (spaces and capital letters are ignored). Up to 5.
+                                        {t('topic.acceptedHelp')}
                                     </p>
                                     <div className="space-y-2">
                                         {worksheetDraft.accepted_answers.map((answer, i) => (
@@ -1635,9 +1832,9 @@ export default function Edit({ course, module, assessments }) {
                                                     type="text"
                                                     maxLength={100}
                                                     value={answer}
-                                                    aria-label={`Accepted answer ${i + 1}`}
+                                                    aria-label={t('topic.acceptedAnswerN', { n: i + 1 })}
                                                     onChange={(e) => setWorksheetAnswer(i, e.target.value)}
-                                                    placeholder="e.g. RM8.40"
+                                                    placeholder={t('topic.answerPh')}
                                                     className="block w-full px-4 py-2.5 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none"
                                                 />
                                                 {worksheetDraft.accepted_answers.length > 1 && (
@@ -1648,7 +1845,7 @@ export default function Edit({ course, module, assessments }) {
                                                         }
                                                         className="text-xs font-bold text-red-600 hover:text-red-700 shrink-0"
                                                     >
-                                                        Remove
+                                                        {t('assignment.remove')}
                                                     </button>
                                                 )}
                                             </div>
@@ -1665,7 +1862,7 @@ export default function Edit({ course, module, assessments }) {
                                             onClick={() => setWorksheetField('accepted_answers', [...worksheetDraft.accepted_answers, ''])}
                                             className="mt-2 text-xs font-bold text-[#111827] hover:underline"
                                         >
-                                            + Add another accepted answer
+                                            {t('topic.addAnswer')}
                                         </button>
                                     )}
                                 </div>
@@ -1673,7 +1870,7 @@ export default function Edit({ course, module, assessments }) {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label htmlFor="worksheet-placeholder" className="block text-sm font-extrabold text-[#111827] mb-1">
-                                            Answer box hint (optional)
+                                            {t('topic.answerHint')}
                                         </label>
                                         <input
                                             id="worksheet-placeholder"
@@ -1681,13 +1878,13 @@ export default function Edit({ course, module, assessments }) {
                                             maxLength={100}
                                             value={worksheetDraft.placeholder}
                                             onChange={(e) => setWorksheetField('placeholder', e.target.value)}
-                                            placeholder="e.g. Contoh: RM8.40"
+                                            placeholder={t('topic.answerHintPh')}
                                             className="block w-full px-4 py-2.5 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none"
                                         />
                                     </div>
                                     <div>
                                         <label htmlFor="worksheet-reference" className="block text-sm font-extrabold text-[#111827] mb-1">
-                                            Reference worksheet link (optional)
+                                            {t('topic.refLink')}
                                         </label>
                                         <input
                                             id="worksheet-reference"
@@ -1712,101 +1909,138 @@ export default function Edit({ course, module, assessments }) {
                                 disabled={worksheetSaving}
                                 className="px-5 py-2.5 rounded-md bg-[#10B981] hover:bg-[#059669] text-white font-extrabold text-sm disabled:bg-[#9CA3AF]"
                             >
-                                {worksheetSaving ? 'Saving...' : 'Save Imbasan Kertas'}
+                                {worksheetSaving ? t('assignment.saving') : t('topic.saveWorksheet', { tab: t('topic.subPaper') })}
                             </button>
                         </div>
                     </div>
                 )}
 
-                {/* TAB 4a: KUIZ PANTAS (MINI-QUIZ) */}
-                {!isForumModule && activeTab === 'quizzes' && quizSubTab === 'mini' && (
-                    <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-                            <div>
-                                <div className="flex items-center gap-2.5">
-                                    <h2 className="text-2xl font-extrabold text-[#111827] font-display">Module Practice Quiz</h2>
-                                    <span className="bg-[#F3F4F6] border border-[#E5E7EB] text-xs font-bold uppercase px-2 py-0.5 rounded text-gray-700">
-                                        OPTIONAL
-                                    </span>
-                                </div>
-                                <p className="text-sm text-gray-500 mt-1">
-                                    Optional · Leave empty for lecture-only or introductory modules. Questions provide instant self-test feedback to learners without blocking course progression.
-                                </p>
-                            </div>
-                        </div>
-
-                        {!showQuizSection && quizzes.length === 0 ? (
-                            <div className="text-center py-12 px-6 bg-[#F9FAFB] rounded-md border-2 border-[#E5E7EB] border-dashed">
-                                <p className="text-[#111827] font-bold text-sm mb-1">No Practice Quiz For This Module</p>
-                                <p className="text-xs text-gray-500 max-w-md mx-auto mb-5">
-                                    Practice mini-quizzes are completely optional. If this unit is an introductory chapter or lecture without questions, you can leave this blank.
-                                </p>
+                {/* TAB 4a: KUIZ PANTAS (MINI-QUIZ): one block per quiz */}
+                {!isForumModule && activeTab === 'quizzes' && (
+                    <div className="space-y-6">
+                        {quizGroups.length === 0 && (
+                            <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-8 text-center space-y-3">
+                                <p className="text-[#111827] font-bold text-sm">{t('topic.noPractice')}</p>
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        setShowQuizSection(true);
-                                        setShowAddQuiz(true);
-                                    }}
-                                    className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold text-[#111827] bg-white border-2 border-[#E5E7EB] hover:border-[#10B981] rounded-md transition-colors"
+                                    onClick={() => router.post(route('staff.courses.modules.quizzes.store', [course.id, module.id]))}
+                                    className="px-5 py-2.5 text-xs font-bold text-white bg-[#10B981] hover:bg-[#059669] rounded-md"
                                 >
-                                    <span>+ Add Optional Practice Quiz for This Module</span>
+                                    {t('topic.addPractice')}
                                 </button>
                             </div>
-                        ) : (
-                            <>
-                                <div className="space-y-3 mb-8">
-                                    {quizzes.length > 0 ? (
-                                        quizzes.map((q, qIdx) => (
-                                            editingId === q.id ? (
-                                                <QuestionEditForm
-                                                    key={q.id}
-                                                    initial={q}
-                                                    saving={editSaving}
-                                                    errors={editErrors}
-                                                    onCancel={() => setEditingId(null)}
-                                                    onSave={(data) => saveEdit(q, data)}
-                                                />
+                        )}
+                        {quizGroups.filter((quiz) => !requestedQuizId || quiz.id === requestedQuizId).map((quiz) => {
+                            const questions = quiz.assessments || [];
+                            const quizName = quiz.title || (quizGroups.length > 1 ? `${t('topic.practiceQuiz')} ${quizGroups.findIndex((item) => item.id === quiz.id) + 1}` : t('topic.practiceQuiz'));
+
+                            return (
+                                <div key={quiz.id} id={`quiz-${quiz.id}`} className="bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8">
+                                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-6">
+                                        <div className="min-w-0 flex-1">
+                                            {renamingQuizId === quiz.id ? (
+                                                <form onSubmit={(e) => saveQuizTitle(e, quiz.id)} className="flex flex-wrap items-center gap-2">
+                                                    <input
+                                                        type="text"
+                                                        value={quizTitleDraft}
+                                                        onChange={(e) => setQuizTitleDraft(e.target.value)}
+                                                        maxLength={255}
+                                                        autoFocus
+                                                        placeholder={t('topic.practiceQuiz')}
+                                                        className="min-w-[16rem] px-3 py-2 bg-[#F3F4F6] border-2 border-transparent rounded-md text-base font-bold text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none"
+                                                    />
+                                                    <button
+                                                        type="submit"
+                                                        disabled={quizTitleSaving}
+                                                        className="px-3 py-2 text-xs font-bold text-white bg-[#10B981] hover:bg-[#059669] rounded-md disabled:opacity-50"
+                                                    >
+                                                        {quizTitleSaving ? t('assignment.saving') : t('common.save')}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setRenamingQuizId(null)}
+                                                        className="px-3 py-2 text-xs font-bold text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded-md"
+                                                    >
+                                                        {t('common.cancel')}
+                                                    </button>
+                                                </form>
                                             ) : (
-                                                <QuestionCard
-                                                    key={q.id}
-                                                    q={q}
-                                                    index={qIdx}
-                                                    onEdit={() => { setEditingId(q.id); setEditErrors({}); }}
-                                                    onDelete={() => deleteQuiz(q)}
-                                                />
-                                            )
-                                        ))
-                                    ) : (
-                                        <div className="text-center py-8 bg-[#F9FAFB] rounded-md border-2 border-[#E5E7EB] border-dashed">
-                                            <p className="text-gray-500 font-medium text-xs">
-                                                No questions created yet. Click Add Question below to add the first one.
-                                            </p>
+                                                <h2 className="text-2xl font-extrabold text-[#111827] font-display">
+                                                    {quizName}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setQuizTitleDraft(quiz.title || '');
+                                                            setRenamingQuizId(quiz.id);
+                                                        }}
+                                                        className="relative -top-0.5 ml-3 align-middle px-2.5 py-1 text-xs font-semibold font-sans text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors"
+                                                    >
+                                                        {t('topic.rename')}
+                                                    </button>
+                                                </h2>
+                                            )}
+                                            <p className="text-sm text-gray-500 mt-1">{t('topic.practiceHelp')}</p>
                                         </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => deleteQuizGroup(quiz)}
+                                            className="shrink-0 px-3 py-1.5 text-xs font-bold text-red-600 bg-white border border-red-300 hover:bg-red-50 rounded-md"
+                                        >
+                                            {t('topic.deleteQuiz')}
+                                        </button>
+                                    </div>
+
+                                    <div className="space-y-3 mb-6">
+                                        {questions.length > 0 ? (
+                                            questions.map((q, qIdx) => (
+                                                editingId === q.id ? (
+                                                    <QuestionEditForm
+                                                        key={q.id}
+                                                        initial={q}
+                                                        saving={editSaving}
+                                                        errors={editErrors}
+                                                        onCancel={() => setEditingId(null)}
+                                                        onSave={(data) => saveEdit(q, data)}
+                                                    />
+                                                ) : (
+                                                    <QuestionCard
+                                                        key={q.id}
+                                                        q={q}
+                                                        index={qIdx}
+                                                        onEdit={() => { setEditingId(q.id); setEditErrors({}); }}
+                                                        onDelete={() => deleteQuiz(q)}
+                                                    />
+                                                )
+                                            ))
+                                        ) : (
+                                            <div className="text-center py-8 bg-[#F9FAFB] rounded-md border-2 border-[#E5E7EB] border-dashed">
+                                                <p className="text-gray-500 font-medium text-xs">{t('topic.noQuestions')}</p>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {addingToQuizId === quiz.id ? (
+                                        <QuestionForm
+                                            course={course}
+                                            moduleId={module.id}
+                                            quizId={quiz.id}
+                                            allowAddAnother
+                                            onDone={() => setAddingToQuizId(null)}
+                                            onSaved={() => pop(t('topic.miniSaved'))}
+                                            title={t('topic.addMiniTitle')}
+                                        />
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => setAddingToQuizId(quiz.id)}
+                                            className="px-4 py-2 text-xs font-bold text-white bg-[#111827] hover:bg-gray-800 rounded-md transition-colors"
+                                        >
+                                            {t('topic.addQuestion')}
+                                        </button>
                                     )}
                                 </div>
-
-                                {(quizzes.length > 0 || showQuizSection) && !showAddQuiz && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowAddQuiz((v) => !v)}
-                                        className="mb-6 px-4 py-2 text-xs font-bold text-white bg-[#111827] hover:bg-gray-800 rounded-md transition-colors"
-                                    >
-                                        + Add Question
-                                    </button>
-                                )}
-
-                                {showAddQuiz && (
-                                    <QuestionForm
-                                        course={course}
-                                        moduleId={module.id}
-                                        allowAddAnother
-                                        onDone={() => setShowAddQuiz(false)}
-                                        onSaved={() => pop('Mini-quiz question saved.')}
-                                        title="Add Mini-Quiz Question (Optional)"
-                                    />
-                                )}
-                            </>
-                        )}
+                            );
+                        })}
                     </div>
                 )}
             </div>
@@ -1825,15 +2059,15 @@ export default function Edit({ course, module, assessments }) {
                                     const isPdf = isPdfFile(url, previewMaterial.contentType);
                                     const isVid = isVideoUrl(url, previewMaterial.contentType);
                                     if (isPdf) {
-                                        return <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-rose-50 text-rose-700 border border-rose-200 shrink-0">PDF DOCUMENT</span>;
+                                        return <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-rose-50 text-rose-700 border border-rose-200 shrink-0">{t('topic.badgePdf')}</span>;
                                     }
                                     if (isVid) {
-                                        return <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-200 shrink-0">VIDEO EMBED</span>;
+                                        return <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-200 shrink-0">{t('topic.badgeVideo')}</span>;
                                     }
-                                    return <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-50 text-amber-700 border border-amber-200 shrink-0">EXTERNAL LINK</span>;
+                                    return <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-50 text-amber-700 border border-amber-200 shrink-0">{t('topic.badgeLink')}</span>;
                                 })()}
                                 <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-white text-[#111827] border border-gray-300 shrink-0">
-                                    Preview
+                                    {t('topic.preview')}
                                 </span>
                             </div>
                             <button
@@ -1852,11 +2086,15 @@ export default function Edit({ course, module, assessments }) {
                                 const isPdf = isPdfFile(url, previewMaterial.contentType);
                                 const isVid = isVideoUrl(url, previewMaterial.contentType);
 
+                                if (getOfficeFileKind(url)) {
+                                    return <OfficePreview url={url} title={previewMaterial.title} kind={getOfficeFileKind(url)} />;
+                                }
+
                                 if (isPdf) {
                                     return (
                                         <div className="space-y-3">
                                             <div className="p-3 bg-white border-2 border-[#E5E7EB] rounded-md flex items-center justify-between gap-3">
-                                                <span className="text-xs font-bold text-gray-700">PDF Document Preview</span>
+                                                <span className="text-xs font-bold text-gray-700">{t('topic.pdfPreview')}</span>
                                                 <a
                                                     href={url}
                                                     download
@@ -1864,7 +2102,7 @@ export default function Edit({ course, module, assessments }) {
                                                     rel="noopener noreferrer"
                                                     className="px-4 py-2 bg-[#111827] hover:bg-gray-800 text-white font-extrabold text-xs rounded transition-colors inline-flex items-center gap-1.5"
                                                 >
-                                                    <span>⬇ Download PDF Document</span>
+                                                    <span>⬇ {t('topic.downloadPdf')}</span>
                                                 </a>
                                             </div>
                                             <div className="border-2 border-[#E5E7EB] rounded-md overflow-hidden bg-white">
@@ -1890,8 +2128,8 @@ export default function Edit({ course, module, assessments }) {
 
                                 return (
                                     <div className="bg-white border-2 border-[#E5E7EB] rounded-md p-8 text-center space-y-4">
-                                        <p className="text-sm font-bold text-[#111827]">External Resource Link</p>
-                                        <p className="text-xs text-gray-600 break-all">{url || 'No URL provided'}</p>
+                                        <p className="text-sm font-bold text-[#111827]">{t('topic.externalResource')}</p>
+                                        <p className="text-xs text-gray-600 break-all">{url || t('topic.noUrl')}</p>
                                         {url && (
                                             <a
                                                 href={url}
@@ -1899,7 +2137,7 @@ export default function Edit({ course, module, assessments }) {
                                                 rel="noopener noreferrer"
                                                 className="inline-block px-5 py-2.5 bg-[#111827] hover:bg-gray-800 text-white font-bold text-xs rounded transition-colors"
                                             >
-                                                Open Link in New Tab ↗
+                                                {t('topic.openLink')} ↗
                                             </a>
                                         )}
                                     </div>
@@ -1914,7 +2152,7 @@ export default function Edit({ course, module, assessments }) {
                                 onClick={() => setPreviewMaterial(null)}
                                 className="px-4 py-2 bg-[#F3F4F6] hover:bg-gray-200 text-[#111827] font-bold text-xs rounded transition-colors"
                             >
-                                Close Preview
+                                {t('topic.closePreview')}
                             </button>
                         </div>
                     </div>

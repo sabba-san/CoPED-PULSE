@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import CourseLogoBadge, { LOGO_CONFIG } from '@/Components/flat/CourseLogoBadge';
+import { useT, usePreferences } from '@/i18n/Preferences';
 
 export default function CourseRow({
     course,
@@ -11,6 +12,8 @@ export default function CourseRow({
     isCoordinator = false,
     instructors = [],
 }) {
+    const t = useT();
+    const { lang } = usePreferences();
     const { unreadChatSummary } = usePage().props;
     const unreadCount = unreadChatSummary?.by_course?.[course.id] || 0;
 
@@ -116,16 +119,16 @@ export default function CourseRow({
     // Price formatting
     const priceFormatted =
         course.billing_type === 'free' || Number(course.price) === 0
-            ? 'Free'
+            ? t('crow.free')
             : course.billing_type === 'subscription'
-                ? `RM${Number(course.price).toFixed(2)}/mo`
+                ? `RM${Number(course.price).toFixed(2)}/${t('crow.perMonth')}`
                 : `RM${Number(course.price).toFixed(2)}`;
 
     // Format created date
     const formatDate = (dateString) => {
         if (!dateString) return '-';
         const d = new Date(dateString);
-        return d.toLocaleDateString('en-US', {
+        return d.toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-US', {
             month: 'short',
             day: 'numeric',
             year: 'numeric',
@@ -146,20 +149,20 @@ export default function CourseRow({
                         id={`delete-title-${course.id}`}
                         className="font-display text-lg font-extrabold text-[#111827] leading-snug"
                     >
-                        Delete &ldquo;{course.title}&rdquo;?
+                        {t('crow.deleteTitle', { title: course.title })}
                     </h3>
                     <button
                         type="button"
                         onClick={() => setShowDeleteModal(false)}
                         className="text-gray-400 hover:text-[#111827] font-bold text-lg leading-none"
-                        aria-label="Close dialog"
+                        aria-label={t('crow.closeDialog')}
                     >
                         &times;
                     </button>
                 </div>
 
                 <p className="text-sm text-gray-600 leading-relaxed">
-                    This will permanently remove &ldquo;{course.title}&rdquo; and its curriculum modules. This action cannot be undone.
+                    {t('crow.deleteWarn', { title: course.title })}
                 </p>
 
                 <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E2E8F0]">
@@ -169,7 +172,7 @@ export default function CourseRow({
                         disabled={isDeleting}
                         className="border border-[#E2E8F0] hover:bg-[#F3F4F6] text-[#111827] font-bold text-xs px-4 py-2 rounded-lg transition-colors"
                     >
-                        Cancel
+                        {t('common.cancel')}
                     </button>
                     <button
                         type="button"
@@ -177,7 +180,7 @@ export default function CourseRow({
                         disabled={isDeleting}
                         className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
                     >
-                        {isDeleting ? 'Deleting...' : 'Confirm Delete'}
+                        {isDeleting ? t('crow.deleting') : t('crow.confirmDelete')}
                     </button>
                 </div>
             </div>
@@ -196,33 +199,33 @@ export default function CourseRow({
                 <div className="flex items-start justify-between gap-3">
                     <div>
                         <span className="text-[10px] uppercase font-black px-2 py-0.5 bg-amber-500 text-white rounded">
-                            Coordinator Action
+                            {t('crow.coordAction')}
                         </span>
                         <h3
                             id={`assign-title-${course.id}`}
                             className="font-display text-lg font-extrabold text-[#111827] leading-snug mt-1"
                         >
-                            Assign Subject Instructor
+                            {t('crow.assignTitle')}
                         </h3>
                     </div>
                     <button
                         type="button"
                         onClick={() => setShowAssignModal(false)}
                         className="text-gray-400 hover:text-[#111827] font-bold text-lg leading-none"
-                        aria-label="Close dialog"
+                        aria-label={t('crow.closeDialog')}
                     >
                         &times;
                     </button>
                 </div>
 
                 <p className="text-xs text-gray-600">
-                    Subject: <span className="font-bold text-[#111827]">&ldquo;{course.title}&rdquo;</span>
+                    {t('crow.subject')} <span className="font-bold text-[#111827]">&ldquo;{course.title}&rdquo;</span>
                 </p>
 
                 <form onSubmit={handleAssign} className="space-y-4">
                     <div>
                         <label htmlFor={`instructor-select-${course.id}`} className="block text-xs font-bold text-[#111827] mb-1">
-                            Select Faculty Instructor
+                            {t('crow.selectInstructor')}
                         </label>
                         <select
                             id={`instructor-select-${course.id}`}
@@ -231,7 +234,7 @@ export default function CourseRow({
                             required
                             className="block w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-lg text-sm text-[#111827] focus:border-[#111827] focus:outline-none"
                         >
-                            <option value="">-- Choose Instructor --</option>
+                            <option value="">{t('crow.chooseInstructor')}</option>
                             {instructors.map((ins) => (
                                 <option key={ins.id} value={ins.id}>
                                     {ins.name} ({ins.email})
@@ -247,14 +250,14 @@ export default function CourseRow({
                             disabled={isAssigning}
                             className="border border-[#E2E8F0] hover:bg-[#F3F4F6] text-[#111827] font-bold text-xs px-4 py-2 rounded-lg transition-colors"
                         >
-                            Cancel
+                            {t('common.cancel')}
                         </button>
                         <button
                             type="submit"
                             disabled={isAssigning || !selectedInstructorId}
                             className="bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
                         >
-                            {isAssigning ? 'Assigning...' : 'Confirm Assignment'}
+                            {isAssigning ? t('crow.assigning') : t('crow.confirmAssign')}
                         </button>
                     </div>
                 </form>
@@ -267,18 +270,18 @@ export default function CourseRow({
         <div className="absolute right-0 top-full mt-1.5 bg-white border border-[#E2E8F0] rounded-xl py-1 z-50 min-w-[180px] divide-y divide-gray-100 text-left">
             <div className="py-1">
                 <Link
-                    href={route('staff.courses.show', course.id)}
+                    href={route('staff.courses.edit', { course: course.id, tab: 'participants' })}
                     className="block px-3.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-[#F3F4F6] transition-colors"
                     onClick={closeMenu}
                 >
-                    Preview as Learner
+                    {t('crow.participants')}
                 </Link>
                 <Link
-                    href={route('staff.courses.assessments.index', course.id)}
+                    href={route('staff.courses.edit', { course: course.id, tab: 'grades' })}
                     className="block px-3.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-[#F3F4F6] transition-colors"
                     onClick={closeMenu}
                 >
-                    Manage Final Quiz
+                    {t('crow.grades')}
                 </Link>
                 {isCoordinator && (
                     <button
@@ -289,7 +292,7 @@ export default function CourseRow({
                         }}
                         className="w-full text-left px-3.5 py-1.5 text-xs font-bold text-amber-700 hover:bg-amber-50 transition-colors"
                     >
-                        Assign Instructor
+                        {t('crow.assignInstructor')}
                     </button>
                 )}
             </div>
@@ -302,7 +305,7 @@ export default function CourseRow({
                     }}
                     className="w-full text-left px-3.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 transition-colors"
                 >
-                    Delete Course
+                    {t('crow.deleteCourse')}
                 </button>
             </div>
         </div>
@@ -317,7 +320,7 @@ export default function CourseRow({
                 <tr
                     onClick={(e) => {
                         if (e.target.closest('button, a, select, input, [data-dropdown-container]')) return;
-                        router.visit(route('staff.courses.edit', course.id));
+                        router.visit(route('staff.courses.edit', { course: course.id, tab: 'settings' }));
                     }}
                     className="hover:bg-[#F9FAFB] transition-colors border-b border-[#E2E8F0] cursor-pointer"
                 >
@@ -325,7 +328,7 @@ export default function CourseRow({
                     <td className="px-5 py-4 min-w-0 max-w-sm">
                         <div className="flex items-center gap-2">
                             <Link
-                                href={route('staff.courses.edit', course.id)}
+                                href={route('staff.courses.edit', { course: course.id, tab: 'settings' })}
                                 className="font-display font-bold text-sm sm:text-base text-[#111827] hover:text-[#2563EB] transition-colors block truncate"
                                 title={course.title}
                             >
@@ -333,13 +336,13 @@ export default function CourseRow({
                             </Link>
                             {unreadCount > 0 && (
                                 <Link
-                                    href={route('staff.courses.edit', course.id) + '?tab=chat'}
+                                    href={route('staff.courses.edit', { course: course.id, tab: 'chat' })}
                                     onClick={(e) => e.stopPropagation()}
                                     className="bg-[#D1FAE5] border border-[#10B981] text-[#065F46] hover:bg-[#10B981] hover:text-white transition-colors text-[10px] font-bold px-2 py-0.5 rounded flex items-center gap-1 shrink-0"
-                                    title={`${unreadCount} unread message(s)`}
+                                    title={t('crow.unreadMessages', { count: unreadCount })}
                                 >
                                     <span>💬</span>
-                                    <span>{unreadCount} new</span>
+                                    <span>{t('crow.newCount', { count: unreadCount })}</span>
                                 </Link>
                             )}
                         </div>
@@ -352,12 +355,12 @@ export default function CourseRow({
                             <span>·</span>
                             <span>{priceFormatted}</span>
                             <span>·</span>
-                            <span>{modulesCount} {modulesCount === 1 ? 'topic' : 'topics'}</span>
+                            <span>{modulesCount} {modulesCount === 1 ? t('crow.topic') : t('crow.topics')}</span>
                             {course.instructor?.name && (
                                 <>
                                     <span>·</span>
                                     <span className="font-medium text-gray-700">
-                                        Lecturer: {course.instructor.name}
+                                        {t('crow.lecturer')} {course.instructor.name}
                                     </span>
                                 </>
                             )}
@@ -368,11 +371,11 @@ export default function CourseRow({
                     <td className="px-5 py-4 whitespace-nowrap">
                         {isPublished ? (
                             <span className="bg-[#D1FAE5] border border-[#10B981] text-[#065F46] text-[11px] font-bold px-2 py-0.5 rounded-md">
-                                Published
+                                {t('crow.published')}
                             </span>
                         ) : (
                             <span className="bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E] text-[11px] font-bold px-2 py-0.5 rounded-md">
-                                Draft
+                                {t('crow.draft')}
                             </span>
                         )}
                     </td>
@@ -419,10 +422,10 @@ export default function CourseRow({
                                         <button
                                             type="button"
                                             disabled
-                                            title="Add at least one topic first"
+                                            title={t('crow.addTopicFirst')}
                                             className="bg-[#F3F4F6] border border-[#D1D5DB] text-gray-400 cursor-not-allowed px-3 py-1.5 rounded-lg text-xs font-semibold"
                                         >
-                                            Publish
+                                            {t('crow.publish')}
                                         </button>
                                     ) : (
                                         <button
@@ -430,23 +433,23 @@ export default function CourseRow({
                                             onClick={() => router.post(route('staff.courses.deploy', course.id), {}, { preserveScroll: true })}
                                             className="bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition-transform active:scale-[0.98]"
                                         >
-                                            Publish
+                                            {t('crow.publish')}
                                         </button>
                                     )}
 
                                     <Link
-                                        href={route('staff.courses.edit', course.id)}
+                                        href={route('staff.courses.edit', { course: course.id, tab: 'settings' })}
                                         className="border border-[#CBD5E1] bg-white text-[#111827] hover:bg-[#F3F4F6] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors"
                                     >
-                                        Manage
+                                        {t('crow.manage')}
                                     </Link>
                                 </>
                             ) : (
                                 <Link
-                                    href={route('staff.courses.edit', course.id)}
+                                    href={route('staff.courses.edit', { course: course.id, tab: 'settings' })}
                                     className="border border-[#111827] bg-[#111827] hover:bg-gray-800 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg transition-transform active:scale-[0.98]"
                                 >
-                                    Open Studio
+                                    {t('crow.openStudio')}
                                 </Link>
                             )}
 
@@ -454,7 +457,7 @@ export default function CourseRow({
                                 <button
                                     type="button"
                                     onClick={toggleMenu}
-                                    aria-label={`More actions for ${course.title}`}
+                                    aria-label={t('crow.moreActions', { title: course.title })}
                                     aria-expanded={isMenuOpen}
                                     className={`w-8 h-8 rounded-lg border border-[#CBD5E1] hover:bg-[#F3F4F6] flex items-center justify-center font-bold text-sm transition-colors ${
                                         isMenuOpen ? 'bg-gray-200 text-[#111827]' : 'text-gray-700'
@@ -492,7 +495,7 @@ export default function CourseRow({
                     <CourseLogoBadge
                         category={course.category_logo}
                         size="tile"
-                        subtitle={hasStudents ? `${avg}% Avg. Progress` : isPublished ? 'No learners yet' : 'Draft Course'}
+                        subtitle={hasStudents ? t('crow.avgProgress', { pct: avg }) : isPublished ? t('crow.noLearners') : t('crow.draftCourse')}
                         courseId={course.id}
                         coverImage={course.cover_image_url}
                         coverZoom={course.cover_zoom}
@@ -510,21 +513,21 @@ export default function CourseRow({
                             <div className="mb-1.5 flex flex-wrap items-center gap-2">
                                 {isPublished ? (
                                     <span className="rounded-md border border-[#10B981] bg-[#D1FAE5] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#065F46]">
-                                        Published
+                                        {t('crow.published')}
                                     </span>
                                 ) : (
                                     <span className="rounded-md border border-[#F59E0B] bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#92400E]">
-                                        Draft
+                                        {t('crow.draft')}
                                     </span>
                                 )}
 
                                 {isSchoolMode ? (
                                     <span className="rounded-md border border-sky-300 bg-sky-50 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-sky-800">
-                                        School · KSSR
+                                        {t('crow.school')}
                                     </span>
                                 ) : (
                                     <span className="rounded-md border border-gray-300 bg-gray-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-gray-700">
-                                        Certification
+                                        {t('crow.certification')}
                                     </span>
                                 )}
 
@@ -534,13 +537,13 @@ export default function CourseRow({
 
                                 {unreadCount > 0 && (
                                     <Link
-                                        href={route('staff.courses.edit', course.id) + '?tab=chat'}
+                                        href={route('staff.courses.edit', { course: course.id, tab: 'chat' })}
                                         onClick={(e) => e.stopPropagation()}
                                         className="flex shrink-0 items-center gap-1 rounded border border-[#10B981] bg-[#D1FAE5] px-2 py-0.5 text-[10px] font-black text-[#065F46] transition-colors hover:bg-[#10B981] hover:text-white"
-                                        title={`${unreadCount} unread message(s)`}
+                                        title={t('crow.unreadMessages', { count: unreadCount })}
                                     >
                                         <span>💬</span>
-                                        <span>{unreadCount} new</span>
+                                        <span>{t('crow.newCount', { count: unreadCount })}</span>
                                     </Link>
                                 )}
                             </div>
@@ -556,16 +559,16 @@ export default function CourseRow({
 
                             {/* Meta details */}
                             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-gray-600">
-                                <span>{modulesCount} {modulesCount === 1 ? 'topic' : 'topics'}</span>
+                                <span>{modulesCount} {modulesCount === 1 ? t('crow.topic') : t('crow.topics')}</span>
                                 <span>·</span>
-                                <span>{enrollmentsCount} {enrollmentsCount === 1 ? 'enrolled learner' : 'enrolled learners'}</span>
+                                <span>{enrollmentsCount} {enrollmentsCount === 1 ? t('crow.enrolledOne') : t('crow.enrolledMany')}</span>
                                 <span>·</span>
                                 <span>{priceFormatted}</span>
                                 {isCoordinator && course.instructor?.name && (
                                     <>
                                         <span>·</span>
                                         <span className="font-semibold text-gray-800">
-                                            Lecturer: {course.instructor.name}
+                                            {t('crow.lecturer')} {course.instructor.name}
                                         </span>
                                     </>
                                 )}
@@ -580,7 +583,7 @@ export default function CourseRow({
                                     onClick={() => router.post(route('staff.courses.deploy', course.id), {}, { preserveScroll: true })}
                                     className="rounded-lg bg-[#10B981] px-3.5 py-2 text-xs font-bold text-white transition-transform hover:bg-emerald-600 active:scale-[0.98]"
                                 >
-                                    Publish
+                                    {t('crow.publish')}
                                 </button>
                             )}
 
@@ -588,14 +591,14 @@ export default function CourseRow({
                                 href={route('staff.courses.edit', course.id)}
                                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#111827] px-4 py-2 text-xs font-bold text-white transition-transform hover:bg-gray-800 active:scale-[0.98]"
                             >
-                                Open Studio
+                                {t('crow.openStudio')}
                             </Link>
 
                             <div className="relative">
                                 <button
                                     type="button"
                                     onClick={toggleMenu}
-                                    aria-label={`More actions for ${course.title}`}
+                                    aria-label={t('crow.moreActions', { title: course.title })}
                                     aria-expanded={isMenuOpen}
                                     className={`flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] text-sm font-bold transition-colors hover:bg-[#F3F4F6] ${
                                         isMenuOpen ? 'bg-gray-200 text-[#111827]' : 'text-gray-700'
@@ -612,10 +615,10 @@ export default function CourseRow({
                 {/* Bottom Telemetry Strip */}
                 <div className="bg-[#F8FAFC] border-t-2 border-[#E5E7EB] px-5 py-2.5 flex items-center justify-between gap-3 text-xs font-semibold text-[#111827] rounded-b-lg">
                     <div className="flex items-center gap-2 text-gray-600">
-                        <span>{hasStudents ? 'Cohort Average Progress:' : 'No learners enrolled yet'}</span>
+                        <span>{hasStudents ? t('crow.cohortAvg') : t('crow.noEnrolled')}</span>
                         {isCoordinator && !course.instructor_id && (
                             <span className="text-amber-800 font-bold bg-amber-50 px-2 py-0.5 rounded border border-amber-200 text-[10px]">
-                                Unassigned Lecturer
+                                {t('crow.unassigned')}
                             </span>
                         )}
                     </div>
@@ -627,7 +630,7 @@ export default function CourseRow({
                                 aria-valuenow={avg}
                                 aria-valuemin={0}
                                 aria-valuemax={100}
-                                aria-label={`Average progress for ${course.title}`}
+                                aria-label={t('crow.avgFor', { title: course.title })}
                             >
                                 <div
                                     className="h-full bg-[#10B981] rounded-full transition-all"
@@ -639,7 +642,7 @@ export default function CourseRow({
                             </span>
                         </div>
                     ) : (
-                        <span className="text-gray-400 font-normal text-xs">Self-paced cohort</span>
+                        <span className="text-gray-400 font-normal text-xs">{t('crow.selfPaced')}</span>
                     )}
                 </div>
             </div>

@@ -62,6 +62,37 @@ class Module extends Model
         return $this->hasMany(Assessment::class);
     }
 
+    public function quizzes(): HasMany
+    {
+        return $this->hasMany(ModuleQuiz::class)->orderBy('order')->orderBy('id');
+    }
+
+    /**
+     * Remove quizzes that never got a question, so abandoned "new quiz" clicks do not pile up.
+     */
+    public function pruneEmptyQuizzes(?int $keepQuizId = null): void
+    {
+        $this->quizzes()
+            ->doesntHave('assessments')
+            ->when($keepQuizId, fn ($query) => $query->where('id', '!=', $keepQuizId))
+            ->delete();
+    }
+
+    /**
+     * Questions saved without a quiz are grouped into the module's first quiz.
+     */
+    public function adoptOrphanAssessments(): void
+    {
+        $orphans = $this->assessments()->whereNull('module_quiz_id');
+
+        if (! $orphans->exists()) {
+            return;
+        }
+
+        $quiz = $this->quizzes()->first() ?? $this->quizzes()->create(['order' => 1]);
+        $this->assessments()->whereNull('module_quiz_id')->update(['module_quiz_id' => $quiz->id]);
+    }
+
     public function completions(): HasMany
     {
         return $this->hasMany(ModuleCompletion::class);

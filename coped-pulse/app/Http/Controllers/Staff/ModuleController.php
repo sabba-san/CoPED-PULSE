@@ -184,7 +184,10 @@ class ModuleController extends Controller
         $this->authorize('update', $module);
 
         $course->load('instructor:id,name');
+        $module->adoptOrphanAssessments();
+        $module->pruneEmptyQuizzes(request()->integer('quiz') ?: null);
         $assessments = $course->assessments()->forModule($module->id)->get();
+        $quizzes = $module->quizzes()->with('assessments')->get();
         $finalAssessments = $course->assessments()->final()->get();
         $course->load('assessments');
         $module->load('lessons.materials');
@@ -193,6 +196,7 @@ class ModuleController extends Controller
             'course' => $course,
             'module' => $module,
             'assessments' => $assessments,
+            'quizzes' => $quizzes,
             'finalAssessments' => $finalAssessments,
         ]);
     }

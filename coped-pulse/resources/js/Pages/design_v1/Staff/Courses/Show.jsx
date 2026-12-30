@@ -11,8 +11,10 @@ import {
     safeUrl,
 } from '@/Utils/mediaUtils';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
+import { useT } from '@/i18n/Preferences';
 
 export default function Show({ course, initialMode = 'preview', enrolledCount = 0 }) {
+    const t = useT();
     const { flash } = usePage().props;
     const modules = course.modules || [];
     const assessments = course.assessments || [];
@@ -52,7 +54,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
 
     const addModule = () => {
         router.post(route('staff.courses.modules.store', course.id), {
-            title: 'Untitled Module',
+            title: 'Untitled Topic',
             content_type: 'link',
         });
     };
@@ -71,7 +73,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
 
     return (
         <StaffLayout>
-            <Head title={`${course.title} · Instructor Studio`} />
+            <Head title={`${course.title} · ${t('cs.instructorStudio')}`} />
 
             {/* Top Workspace Mode Bar */}
             <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-4 sm:p-5 mb-8">
@@ -82,11 +84,11 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                 href={route('staff.courses.index')}
                                 className="text-xs font-bold text-gray-500 hover:text-[#10B981] flex items-center gap-1 transition-colors"
                             >
-                                <span>← Back to Courses</span>
+                                <span>{t('cs.backCourses')}</span>
                             </Link>
                             <span className="text-gray-300">·</span>
                             <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                UUM CoPED Studio
+                                {t('cs.studio')}
                             </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
@@ -101,22 +103,22 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                     ? 'bg-gray-100 text-gray-800 border-gray-300'
                                     : 'bg-amber-100 text-amber-800 border-amber-300'
                             }`}>
-                                {course.status ? course.status.toUpperCase() : 'DRAFT'}
+                                {t('cc.status_' + (course.status || 'draft')).toUpperCase()}
                             </span>
                             <span className="inline-flex items-center gap-1 bg-[#F3F4F6] border border-[#E5E7EB] text-xs font-bold text-gray-700 px-2.5 py-0.5 rounded">
                                 📅 {course.academic_year || '2026 / 2027'}
                             </span>
                             {course.billing_type === 'subscription' ? (
                                 <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-extrabold border bg-amber-50 text-amber-800 border-amber-300">
-                                    RM {Number(course.price || 0).toFixed(2)}/mo · CoPED PASS
+                                    RM {Number(course.price || 0).toFixed(2)}/mo · {t('cs.copedPass')}
                                 </span>
                             ) : course.billing_type === 'one_time' ? (
                                 <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-extrabold border bg-blue-50 text-blue-800 border-blue-300">
-                                    RM {Number(course.price || 0).toFixed(2)} · ONE-TIME
+                                    RM {Number(course.price || 0).toFixed(2)} · {t('cs.oneTime')}
                                 </span>
                             ) : (
                                 <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-extrabold border bg-emerald-50 text-emerald-800 border-emerald-300">
-                                    FREE ACCESS
+                                    {t('cc.freeAccess')}
                                 </span>
                             )}
                         </div>
@@ -131,11 +133,11 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                 className="px-4 py-2 bg-[#10B981] hover:bg-emerald-600 text-white font-extrabold text-xs rounded-md flex items-center gap-1.5 transition-transform active:scale-[0.98] shrink-0"
                             >
                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-                                <span>🚀 Deploy & Publish Subject</span>
+                                <span>🚀 {t('cs.deploy')}</span>
                             </button>
                         ) : (
                             <span className="px-3 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-300 font-extrabold text-xs rounded-md flex items-center gap-1 shrink-0">
-                                <span>✓ Deployed · Live in Catalog</span>
+                                <span>{t('cs.deployed')}</span>
                             </span>
                         )}
 
@@ -150,7 +152,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                 }`}
                             >
                                 <svg className="w-4 h-4 text-[#10B981]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                                <span>Learner Preview Mode</span>
+                                <span>{t('cs.previewMode')}</span>
                             </button>
                             <button
                                 type="button"
@@ -162,7 +164,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                 }`}
                             >
                                 <svg className="w-4 h-4 text-[#10B981]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                                <span>Curriculum & Studio Editor</span>
+                                <span>{t('cs.editorMode')}</span>
                             </button>
                         </div>
                     </div>
@@ -180,10 +182,10 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                             </span>
                             <div>
                                 <p className="text-sm font-bold">
-                                    Learner Preview Mode · Active Unit: <span className="text-[#10B981]">{activeModule?.title || 'No Unit Selected'}</span>
+                                    {t('cs.previewMode')} · {t('cs.activeUnit')} <span className="text-[#10B981]">{activeModule?.title || t('cs.noUnit')}</span>
                                 </p>
                                 <p className="text-xs text-gray-400">
-                                    Previewing courseware exactly as enrolled students experience it.
+                                    {t('cs.previewing')}
                                 </p>
                             </div>
                         </div>
@@ -193,7 +195,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                     href={route('staff.courses.modules.edit', [course.id, activeModule.id])}
                                     className="px-3.5 py-1.5 bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs rounded transition-colors"
                                 >
-                                    Edit This Unit
+                                    {t('cs.editUnit')}
                                 </Link>
                             )}
                             <button
@@ -201,7 +203,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                 onClick={() => setMode('editor')}
                                 className="px-3.5 py-1.5 bg-gray-800 hover:bg-gray-700 text-white font-bold text-xs rounded transition-colors"
                             >
-                                Switch to Studio Editor
+                                {t('cs.switchEditor')}
                             </button>
                         </div>
                     </div>
@@ -222,7 +224,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                                 {getYouTubeId(activeSafeUrl) && (
                                                     <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#111827]/90 border border-gray-700 text-[11px] font-bold text-white uppercase tracking-wider">
                                                         <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse-dot" />
-                                                        <span>Live YouTube Preview</span>
+                                                        <span>{t('cs.liveYoutube')}</span>
                                                     </div>
                                                 )}
                                                 <iframe
@@ -239,7 +241,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                                 controls
                                                 className="w-full h-full bg-black"
                                             >
-                                                Your browser does not support the video tag.
+                                                {t('cs.noVideoTag')}
                                             </video>
                                         ) : activeSafeUrl ? (
                                             <div className="p-8 text-center text-white space-y-4">
@@ -248,7 +250,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                                 </div>
                                                 <div>
                                                     <p className="font-bold text-lg">{selectedMediaTitle || activeModule.title}</p>
-                                                    <p className="text-xs text-gray-400 mt-1">Uploaded document or external resource link</p>
+                                                    <p className="text-xs text-gray-400 mt-1">{t('cs.uploadedDoc')}</p>
                                                 </div>
                                                 <a
                                                     href={activeSafeUrl}
@@ -256,14 +258,14 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                                     rel="noopener noreferrer"
                                                     className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs rounded transition-transform active:scale-95"
                                                 >
-                                                    Open Attached Material ↗
+                                                    {t('cs.openMaterial')}
                                                 </a>
                                             </div>
                                         ) : (
                                             <div className="text-center p-8 text-gray-400 space-y-3">
                                                 <span className="text-4xl block">🎬</span>
-                                                <p className="text-sm font-bold text-gray-300">No media uploaded for this unit yet.</p>
-                                                <p className="text-xs text-gray-500">Instructors can attach videos, slides, or links via the Studio Editor.</p>
+                                                <p className="text-sm font-bold text-gray-300">{t('cs.noMedia')}</p>
+                                                <p className="text-xs text-gray-500">{t('cs.attachHint')}</p>
                                             </div>
                                         )}
                                     </div>
@@ -276,10 +278,10 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                             onClick={() => prevModule && handleSelectModule(prevModule.id)}
                                             className="px-3 py-1.5 text-xs font-bold bg-white border-2 border-[#E5E7EB] text-[#111827] rounded hover:border-[#111827] disabled:opacity-30 disabled:pointer-events-none transition-colors"
                                         >
-                                            ← Previous Unit
+                                            {t('cs.prevUnit')}
                                         </button>
                                         <span className="text-xs font-bold text-gray-500">
-                                            Unit {activeIndex + 1} of {modules.length}
+                                            {t('cs.unitOf', { n: activeIndex + 1, total: modules.length })}
                                         </span>
                                         <button
                                             type="button"
@@ -287,7 +289,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                             onClick={() => nextModule && handleSelectModule(nextModule.id)}
                                             className="px-3 py-1.5 text-xs font-bold bg-[#111827] text-white rounded hover:bg-gray-800 disabled:opacity-30 disabled:pointer-events-none transition-colors"
                                         >
-                                            Next Unit →
+                                            {t('cs.nextUnit')}
                                         </button>
                                     </div>
 
@@ -295,11 +297,11 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                     <div className="p-6 sm:p-8 space-y-4">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded bg-[#10B981] text-white">
-                                                Module {activeIndex + 1}
+                                                {t('cs.moduleN', { n: activeIndex + 1 })}
                                             </span>
                                             {activeModule.duration && (
                                                 <span className="text-xs font-bold text-gray-500">
-                                                    · {Math.round(activeModule.duration / 60)} minutes
+                                                    · {t('cs.minutes', { n: Math.round(activeModule.duration / 60) })}
                                                 </span>
                                             )}
                                         </div>
@@ -312,7 +314,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                             </p>
                                         ) : (
                                             <p className="text-gray-400 text-sm italic">
-                                                No module description added yet.
+                                                {t('cs.noDesc')}
                                             </p>
                                         )}
 
@@ -320,7 +322,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                         {activeModule.lessons && activeModule.lessons.length > 0 && (
                                             <div className="pt-4 border-t-2 border-[#E5E7EB] space-y-2">
                                                 <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-                                                    Subtopic Lectures & Materials:
+                                                    {t('cs.subtopicMaterials')}
                                                 </p>
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                                     {activeModule.lessons.map((lesson, lIdx) => {
@@ -346,7 +348,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                                                     <span className={`text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded mr-1.5 ${
                                                                         isCurrent ? 'bg-[#10B981] text-white' : 'bg-gray-200 text-gray-700'
                                                                     }`}>
-                                                                        Lesson {lIdx + 1}
+                                                                        {t('cs.lessonN', { n: lIdx + 1 })}
                                                                     </span>
                                                                     <span className="text-xs font-bold truncate">
                                                                         {lesson.title}
@@ -370,7 +372,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                                     onClick={() => setShowTranscript((v) => !v)}
                                                     className="flex items-center gap-2 text-xs font-bold text-[#10B981] hover:text-emerald-700"
                                                 >
-                                                    <span>{showTranscript ? '▼ Hide Transcript & Notes' : '▶ Show Lecture Transcript & Reading'}</span>
+                                                    <span>{showTranscript ? t('cs.hideTranscript') : t('cs.showTranscript')}</span>
                                                 </button>
                                                 {showTranscript && (
                                                     <div className="mt-3 p-4 bg-[#F9FAFB] border-2 border-[#E5E7EB] rounded text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
@@ -383,14 +385,14 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                 </div>
                             ) : (
                                 <div className="bg-white rounded-lg border-2 border-dashed border-[#E5E7EB] p-12 text-center">
-                                    <p className="text-base font-bold text-[#111827]">No modules created yet.</p>
-                                    <p className="text-xs text-gray-500 mt-1 mb-4">Switch to the Studio Editor to add your first module.</p>
+                                    <p className="text-base font-bold text-[#111827]">{t('cs.noModules')}</p>
+                                    <p className="text-xs text-gray-500 mt-1 mb-4">{t('cs.switchAddFirst')}</p>
                                     <button
                                         type="button"
                                         onClick={() => setMode('editor')}
                                         className="px-4 py-2 bg-[#10B981] text-white font-bold text-xs rounded"
                                     >
-                                        Open Studio Editor
+                                        {t('cs.openEditor')}
                                     </button>
                                 </div>
                             )}
@@ -400,10 +402,10 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                         <div className="lg:col-span-4 space-y-6">
                             <div className="bg-white rounded-lg border-2 border-[#E5E7EB] p-5">
                                 <h3 className="text-lg font-bold text-[#111827] font-display mb-1">
-                                    Course Curriculum
+                                    {t('cs.curriculum')}
                                 </h3>
                                 <p className="text-xs text-gray-500 mb-4">
-                                    Click any unit to jump and preview its learner stage.
+                                    {t('cs.curriculumHint')}
                                 </p>
 
                                 <div className="space-y-2.5">
@@ -427,11 +429,11 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                                         <span className={`text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded ${
                                                             isActive ? 'bg-[#10B981] text-white' : 'bg-gray-200 text-gray-700'
                                                         }`}>
-                                                            Unit {idx + 1}
+                                                            {t('cs.unitN', { n: idx + 1 })}
                                                         </span>
                                                         {qCount > 0 && (
                                                             <span className={`text-[10px] font-bold ${isActive ? 'text-gray-300' : 'text-gray-500'}`}>
-                                                                · {qCount} quiz
+                                                                · {t('cs.quizCount', { n: qCount })}
                                                             </span>
                                                         )}
                                                     </div>
@@ -452,20 +454,20 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                             <div className="bg-white rounded-lg border-2 border-[#E5E7EB] p-5">
                                 <div className="flex items-start justify-between gap-2 mb-2">
                                     <h4 className="font-display font-bold text-sm text-[#111827]">
-                                        Final Course Assessment
+                                        {t('cs.finalAssessment')}
                                     </h4>
                                     <span className="bg-[#10B981] text-white text-[10px] font-black uppercase px-2 py-0.5 rounded shrink-0">
-                                        100% Required
+                                        {t('cs.required100')}
                                     </span>
                                 </div>
                                 <p className="text-xs text-gray-600 mb-4">
-                                    Comprehensive exam ({finalAssessments.length} questions) required for learners to earn their certificate.
+                                    {t('cs.examHint', { n: finalAssessments.length })}
                                 </p>
                                 <Link
                                     href={route('staff.courses.assessments.index', course.id)}
                                     className="block text-center w-full py-2 bg-[#F3F4F6] hover:bg-gray-200 text-[#111827] font-bold text-xs rounded border border-[#E5E7EB] transition-colors"
                                 >
-                                    Manage Final Quiz Questions ({finalAssessments.length}) →
+                                    {t('cs.manageFinal', { n: finalAssessments.length })}
                                 </Link>
                             </div>
                         </div>
@@ -479,10 +481,10 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                     {/* Action Hub Shortcuts */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                         {[
-                            { icon: '📚', title: 'Modules', desc: `${modules.length} module${modules.length === 1 ? '' : 's'}` },
-                            { icon: '📝', title: 'Quizzes', desc: 'Optional mini-quizzes' },
-                            { icon: '🎯', title: 'Final Assessment', desc: 'Manage exam questions' },
-                            { icon: '⚙️', title: 'Settings', desc: 'Identity, pricing, cert' },
+                            { icon: '📚', title: t('cs.hubModules'), desc: modules.length === 1 ? t('cs.moduleOne') : t('cs.moduleMany', { n: modules.length }) },
+                            { icon: '📝', title: t('cs.hubQuizzes'), desc: t('cs.hubQuizzesDesc') },
+                            { icon: '🎯', title: t('cs.hubFinal'), desc: t('cs.hubFinalDesc') },
+                            { icon: '⚙️', title: t('cs.hubSettings'), desc: t('cs.hubSettingsDesc') },
                         ].map((card) => (
                             <Link
                                 key={card.title}
@@ -501,10 +503,10 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                         <div className="flex items-center justify-between mb-4">
                             <div>
                                 <h2 className="text-xl font-extrabold text-[#111827] font-display">
-                                    Course Details & Publication
+                                    {t('cs.details')}
                                 </h2>
                                 <p className="text-xs text-gray-500 mt-0.5">
-                                    Title, description, and visibility settings for learners.
+                                    {t('cs.detailsHint')}
                                 </p>
                             </div>
                             <button
@@ -512,7 +514,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                 onClick={() => setShowCourseSettings((v) => !v)}
                                 className="px-3.5 py-1.5 text-xs font-bold text-[#111827] bg-[#F3F4F6] hover:bg-gray-200 rounded border border-[#E5E7EB] transition-colors"
                             >
-                                {showCourseSettings ? 'Collapse Settings' : 'Edit Course Info'}
+                                {showCourseSettings ? t('cs.collapse') : t('cs.editInfo')}
                             </button>
                         </div>
 
@@ -520,7 +522,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                             <form onSubmit={submitCourse} className="space-y-5 pt-4 border-t-2 border-[#E5E7EB]">
                                 <div>
                                     <label htmlFor="title" className="block text-sm font-bold text-[#111827] mb-2">
-                                        Course Title
+                                        {t('cc.courseTitle')}
                                     </label>
                                     <input
                                         id="title"
@@ -535,7 +537,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
 
                                 <div>
                                     <label htmlFor="description" className="block text-sm font-bold text-[#111827] mb-2">
-                                        Course Description
+                                        {t('cc.courseDescription')}
                                     </label>
                                     <textarea
                                         id="description"
@@ -549,7 +551,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
 
                                 <div>
                                     <label htmlFor="status" className="block text-sm font-bold text-[#111827] mb-2">
-                                        Publication Status
+                                        {t('cs.pubStatus')}
                                     </label>
                                     <select
                                         id="status"
@@ -557,9 +559,9 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                         onChange={(e) => setData('status', e.target.value)}
                                         className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none transition-colors"
                                     >
-                                        <option value="draft">Draft - Hidden from learners</option>
-                                        <option value="published">Published - Visible to everyone</option>
-                                        <option value="archived">Archived - Read only</option>
+                                        <option value="draft">{t('cs.optDraft')}</option>
+                                        <option value="published">{t('cs.optPublished')}</option>
+                                        <option value="archived">{t('cc.statusArchived')}</option>
                                     </select>
                                     {errors.status && <p className="mt-2 text-red-600 text-sm font-medium">{errors.status}</p>}
                                 </div>
@@ -570,20 +572,20 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                         onClick={() => setShowCourseSettings(false)}
                                         className="px-5 py-2.5 text-xs font-bold text-gray-600 bg-white border-2 border-[#E5E7EB] hover:bg-gray-100 rounded-md transition-colors"
                                     >
-                                        Cancel
+                                        {t('common.cancel')}
                                     </button>
                                     <button
                                         type="submit"
                                         disabled={processing}
                                         className="px-6 py-2.5 text-xs font-bold text-white bg-[#10B981] hover:bg-emerald-600 rounded-md transition-colors disabled:opacity-50"
                                     >
-                                        {processing ? 'Saving...' : 'Save Course Details'}
+                                        {processing ? t('profile.saving') : t('cs.saveDetails')}
                                     </button>
                                 </div>
                             </form>
                         ) : (
                             <p className="text-sm text-gray-700 leading-relaxed">
-                                {course.description || 'No description added yet. Click "Edit Course Info" to add details.'}
+                                {course.description || t('cs.noCourseDesc')}
                             </p>
                         )}
                     </div>
@@ -593,10 +595,10 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
                             <div>
                                 <h2 className="text-2xl font-extrabold text-[#111827] font-display">
-                                    Curriculum Outline & Modules
+                                    {t('cs.outline')}
                                 </h2>
                                 <p className="text-sm text-gray-500 mt-0.5">
-                                    Sequential edX Studio outline · Modules appear to learners in this exact order.
+                                    {t('cs.outlineHint')}
                                 </p>
                             </div>
                             <button
@@ -604,7 +606,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                 onClick={addModule}
                                 className="px-5 py-2.5 text-xs font-bold text-white bg-[#10B981] hover:bg-emerald-600 rounded-md transition-colors shrink-0"
                             >
-                                + Add Module
+                                {t('cs.addModule')}
                             </button>
                         </div>
 
@@ -613,10 +615,10 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                             <div className="bg-[#F9FAFB] border-2 border-[#E5E7EB] rounded-md p-5 mb-6">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                                     <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
-                                        Module Completion & Telemetry ({enrolledCount} Enrolled Learners)
+                                        {t('cs.telemetry', { n: enrolledCount })}
                                     </h4>
                                     <span className="text-[11px] font-semibold text-gray-500">
-                                        Live learner unit completion rates
+                                        {t('cs.liveRates')}
                                     </span>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -626,7 +628,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                         return (
                                             <div key={m.id} className="bg-white border-2 border-[#E5E7EB] rounded p-3">
                                                 <div className="flex items-center justify-between text-xs mb-1">
-                                                    <span className="font-bold text-[#111827] truncate">Unit {idx + 1}</span>
+                                                    <span className="font-bold text-[#111827] truncate">{t('cs.unitN', { n: idx + 1 })}</span>
                                                     <span className="font-extrabold text-[#10B981]">{pct}%</span>
                                                 </div>
                                                 <p className="text-[11px] text-gray-600 truncate mb-2">{m.title}</p>
@@ -637,7 +639,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                                     />
                                                 </div>
                                                 <span className="text-[10px] text-gray-500 font-medium mt-1.5 block">
-                                                    {completed} / {enrolledCount} completed
+                                                    {t('cs.completedOf', { done: completed, total: enrolledCount })}
                                                 </span>
                                             </div>
                                         );
@@ -660,14 +662,14 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                 ))
                             ) : (
                                 <div className="text-center py-12 bg-[#F9FAFB] rounded-md border-2 border-[#E5E7EB] border-dashed">
-                                    <p className="text-gray-700 font-bold text-sm mb-1">No modules created yet.</p>
-                                    <p className="text-xs text-gray-500 mb-4">Add your first chapter to begin building lessons and practice units.</p>
+                                    <p className="text-gray-700 font-bold text-sm mb-1">{t('cs.noModules')}</p>
+                                    <p className="text-xs text-gray-500 mb-4">{t('cs.addFirstChapter')}</p>
                                     <button
                                         type="button"
                                         onClick={addModule}
                                         className="px-5 py-2.5 text-xs font-bold text-white bg-[#111827] hover:bg-gray-800 rounded-md"
                                     >
-                                        + Create First Module
+                                        {t('cs.createFirst')}
                                     </button>
                                 </div>
                             )}
@@ -680,7 +682,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                     onClick={addModule}
                                     className="px-6 py-3 text-sm font-bold text-white bg-[#111827] hover:bg-gray-800 rounded-md transition-colors"
                                 >
-                                    + Add Next Module
+                                    {t('cs.addNext')}
                                 </button>
                             </div>
                         )}
@@ -697,17 +699,17 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                             </span>
                             <span className="flex-1 min-w-0">
                                 <span className="block font-bold text-[#111827] text-base sm:text-lg">
-                                    Final Course Assessment / Exam
+                                    {t('cs.finalExam')}
                                 </span>
                                 <span className="block text-sm text-gray-600 mt-1">
-                                    Course-wide final exam questions required to achieve 100% and earn certificate.
+                                    {t('cs.finalExamHint')}
                                 </span>
                                 <span className="mt-2 flex flex-wrap gap-2 text-xs font-bold">
                                     <span className="px-2.5 py-1 rounded-md bg-[#F3F4F6] text-[#111827]">
-                                        {finalAssessments.length} questions
+                                        {t('cs.questionsN', { n: finalAssessments.length })}
                                     </span>
                                     <span className="px-2.5 py-1 rounded-md bg-[#F3F4F6] text-[#111827]">
-                                        100% passing threshold
+                                        {t('cs.passThreshold')}
                                     </span>
                                 </span>
                             </span>

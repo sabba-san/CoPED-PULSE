@@ -1,24 +1,26 @@
 import { Head, Link } from '@inertiajs/react';
 import StaffLayout from '@/Layouts/design_v1/StaffLayout';
+import { useT } from '@/i18n/Preferences';
 
 export default function Show({ organization = null, courses = [], members = [] }) {
+    const t = useT();
     const published = courses.filter((c) => c.status === 'published').length;
 
     return (
         <StaffLayout>
-            <Head title={organization ? organization.name : 'Organization'} />
+            <Head title={organization ? organization.name : t('org.organization')} />
 
             <div className="max-w-4xl mx-auto space-y-8">
                 {!organization ? (
                     <div className="text-center py-20 bg-[#F9FAFB] rounded-md border-2 border-[#E5E7EB] border-dashed">
-                        <p className="text-xl font-bold text-[#111827] font-display">No partner organization</p>
-                        <p className="mt-2 text-gray-600 text-sm">You are platform staff - partner profiles appear here for organization members.</p>
+                        <p className="text-xl font-bold text-[#111827] font-display">{t('org.noPartner')}</p>
+                        <p className="mt-2 text-gray-600 text-sm">{t('org.platformStaff')}</p>
                         <Link
                             href={route('dashboard')}
                             className="mt-6 inline-flex items-center text-sm font-semibold text-[#10B981] hover:text-emerald-700 transition-colors"
                         >
                             <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
-                            Back to Main page
+                            {t('org.back')}
                         </Link>
                     </div>
                 ) : (
@@ -36,21 +38,21 @@ export default function Show({ organization = null, courses = [], members = [] }
                             <div className="sm:ml-auto flex gap-6 shrink-0 text-center">
                                 <div>
                                     <p className="text-2xl font-black text-[#111827]">{courses.length}</p>
-                                    <p className="text-xs font-bold text-gray-500">Courses</p>
+                                    <p className="text-xs font-bold text-gray-500">{t('org.courses')}</p>
                                 </div>
                                 <div>
                                     <p className="text-2xl font-black text-[#10B981]">{published}</p>
-                                    <p className="text-xs font-bold text-gray-500">Published</p>
+                                    <p className="text-xs font-bold text-gray-500">{t('crow.published')}</p>
                                 </div>
                                 <div>
                                     <p className="text-2xl font-black text-[#111827]">{members.length}</p>
-                                    <p className="text-xs font-bold text-gray-500">Members</p>
+                                    <p className="text-xs font-bold text-gray-500">{t('org.members')}</p>
                                 </div>
                             </div>
                         </div>
 
                         <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-6">
-                            <h2 className="font-extrabold text-[#111827] text-lg font-display mb-4">Company Courses</h2>
+                            <h2 className="font-extrabold text-[#111827] text-lg font-display mb-4">{t('org.companyCourses')}</h2>
                             {courses.length > 0 ? (
                                 <ul className="divide-y-2 divide-[#E5E7EB]">
                                     {courses.map((c) => (
@@ -60,24 +62,24 @@ export default function Show({ organization = null, courses = [], members = [] }
                                             </Link>
                                             <span className="flex items-center gap-2 shrink-0">
                                                 <span className="text-[11px] font-bold text-gray-500">
-                                                    {c.modules_count} modules · {c.enrollments_count} learners
+                                                    {t('org.modulesLearners', { modules: c.modules_count, learners: c.enrollments_count })}
                                                 </span>
                                                 <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${
                                                     c.status === 'published' ? 'bg-emerald-100 text-emerald-800' : 'bg-yellow-100 text-yellow-800'
                                                 }`}>
-                                                    {c.status.toUpperCase()}
+                                                    {t('cc.status_' + c.status).toUpperCase()}
                                                 </span>
                                             </span>
                                         </li>
                                     ))}
                                 </ul>
                             ) : (
-                                <p className="text-sm text-gray-400">No courses published by your company yet.</p>
+                                <p className="text-sm text-gray-400">{t('org.noCourses')}</p>
                             )}
                         </div>
 
                         <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-6">
-                            <h2 className="font-extrabold text-[#111827] text-lg font-display mb-4">Team Members</h2>
+                            <h2 className="font-extrabold text-[#111827] text-lg font-display mb-4">{t('org.teamMembers')}</h2>
                             {members.length > 0 ? (
                                 <ul className="divide-y-2 divide-[#E5E7EB]">
                                     {members.map((m) => (
@@ -96,7 +98,7 @@ export default function Show({ organization = null, courses = [], members = [] }
                                     ))}
                                 </ul>
                             ) : (
-                                <p className="text-sm text-gray-400">No team members yet.</p>
+                                <p className="text-sm text-gray-400">{t('org.noMembers')}</p>
                             )}
                         </div>
                     </>

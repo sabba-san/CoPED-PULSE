@@ -1,3 +1,5 @@
+import { useT } from '@/i18n/Preferences';
+
 const fileNameFromUrl = (url) => {
     try {
         const raw = decodeURIComponent(String(url).split('?')[0].split('/').pop() || '');
@@ -13,6 +15,7 @@ const fileNameFromUrl = (url) => {
  * Clicking the name opens the file in a new tab.
  */
 export default function CurrentFileCard({ mediaUrl, contentType = 'file' }) {
+    const t = useT();
     if (!mediaUrl) return null;
 
     const name = contentType === 'file' ? fileNameFromUrl(mediaUrl) : mediaUrl;
@@ -22,7 +25,7 @@ export default function CurrentFileCard({ mediaUrl, contentType = 'file' }) {
             href={mediaUrl}
             target="_blank"
             rel="noreferrer"
-            title={`Open ${name} in a new tab`}
+            title={t('qf.openNewTab', { name })}
             className="mt-3 flex items-center gap-3 rounded-md border-2 border-[#E5E7EB] bg-white px-4 py-3 transition-colors hover:border-[#10B981] hover:bg-emerald-50"
         >
             <svg className="h-5 w-5 shrink-0 text-[#10B981]" fill="none" stroke="currentColor" viewBox="0 0 24 24">

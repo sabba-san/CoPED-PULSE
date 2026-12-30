@@ -204,6 +204,7 @@ class CourseController extends Controller
             'isCoordinator' => auth()->user()->isCoordinator(),
             'chatMessages' => $chatMessages,
             'reviews' => $reviews,
+            'courseDates' => $course->dates()->get(['id', 'title', 'description', 'due_on']),
         ]);
     }
 
@@ -217,9 +218,11 @@ class CourseController extends Controller
             'status' => ['required', 'in:draft,published,archived'],
             'course_mode' => ['nullable', 'string', 'in:certification,school'],
             'academic_year' => ['nullable', 'string', 'max:100'],
+            'badge' => ['nullable', 'string', 'in:none,mod_ceria,new,popular,featured,beginner,advanced'],
             'category_logo' => ['nullable', 'string', 'max:50'],
             'billing_type' => ['nullable', 'string', 'in:free,one_time,subscription'],
             'price' => ['nullable', 'numeric', 'min:0'],
+            'free_modules' => ['nullable', 'integer', 'min:0', 'max:100'],
             'cert_title' => ['nullable', 'string', 'max:255'],
             'cert_url' => ['nullable', 'url', 'max:500'],
             'bundle_title' => ['nullable', 'string', 'max:255'],
@@ -241,6 +244,11 @@ class CourseController extends Controller
         }
         if (array_key_exists('price', $validated)) {
             $validated['price'] = isset($validated['price']) && $validated['price'] !== '' ? $validated['price'] : 0.00;
+        }
+        if (array_key_exists('free_modules', $validated)) {
+            $validated['free_modules'] = ($validated['billing_type'] ?? $course->billing_type) === 'free'
+                ? 0
+                : (int) ($validated['free_modules'] ?? 0);
         }
 
         if ($request->user()->isCoordinator() && $request->has('instructor_id')) {
@@ -280,6 +288,15 @@ class CourseController extends Controller
         ]);
 
         return back()->with('success', 'Buku teks PDF uploaded successfully.');
+    }
+
+    public function removeBundle(Course $course): RedirectResponse
+    {
+        $this->authorize('update', $course);
+
+        $course->update(['bundle_title' => null, 'bundle_url' => null]);
+
+        return back()->with('success', 'Buku teks PDF removed.');
     }
 
     public function uploadCover(Request $request, Course $course): RedirectResponse

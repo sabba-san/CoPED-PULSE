@@ -24,6 +24,11 @@ class AssessmentController extends Controller
             ->where('course_id', $course->id)
             ->firstOrFail();
 
+        if ($course->hasFreePreview() && ! $enrollment->has_full_access) {
+            return redirect()->route('learner.payment.create', $course)
+                ->with('error', 'Subscribe to continue learning this course.');
+        }
+
         $validated = $request->validate([
             'answers' => ['required', 'array'],
             'answers.*' => ['required', 'string', 'in:a,b,c,d,A,B,C,D'],
