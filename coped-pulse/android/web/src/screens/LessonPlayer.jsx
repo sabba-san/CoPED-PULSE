@@ -26,6 +26,7 @@ import { KidsLessonCards } from '../components/KidsLessonCards';
 import { SwipeCard } from '../components/SwipeCard';
 import { MarkdownContent } from '../components/MarkdownContent';
 import { splitLessonCards } from '../data/lessonCards';
+import { MaterialsCard } from '../components/MaterialsCard';
 import { PaperScanCard } from '../components/PaperScanCard';
 import { SchoolActivity } from '../components/SchoolActivity';
 import { CapmLab } from '../components/labs/CapmLabs';
@@ -1210,6 +1211,7 @@ export function LessonPlayer({
             </div>
             </SwipeCard>
             )}
+            {activeModule?.materials?.length > 0 && <MaterialsCard key={activeModule.id} materials={activeModule.materials} />}
           </section>
         )}
 

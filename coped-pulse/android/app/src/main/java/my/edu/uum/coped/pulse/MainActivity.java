@@ -2,6 +2,7 @@ package my.edu.uum.coped.pulse;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -72,6 +73,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Main Android WebView host for CoPED PULSE with:
@@ -95,6 +98,9 @@ public class MainActivity extends AppCompatActivity {
         "ytimg.com",
         "googlevideo.com"
     );
+
+    /** The files an instructor can upload; nothing else is ever handed to another app. */
+    private static final List<String> MATERIAL_TYPES = Arrays.asList("pdf", "doc", "docx", "ppt", "pptx");
 
     private FrameLayout rootContainer;
     private WebView webView;
@@ -145,6 +151,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState == null) {
+            deleteAll(sharedDir().listFiles());
+        }
 
         rootContainer = new FrameLayout(this);
         rootContainer.setLayoutParams(new FrameLayout.LayoutParams(
@@ -423,6 +432,21 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** Copies handed to other apps (certificates, materials). Emptied when the app starts. */
+    private File sharedDir() {
+        File dir = new File(getCacheDir(), "shared");
+        dir.mkdirs();
+        return dir;
+    }
+
+    private static void deleteAll(File[] files) {
+        if (files != null) {
+            for (File file : files) {
+                file.delete();
+            }
+        }
+    }
+
     private void launchFileChooser() {
         List<Intent> extraIntents = new ArrayList<>();
 
@@ -430,6 +454,7 @@ public class MainActivity extends AppCompatActivity {
             && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
             == PackageManager.PERMISSION_GRANTED) {
             Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            deleteAll(getCacheDir().listFiles((dir, name) -> name.startsWith("worksheet_")));
             try {
                 File photoFile = File.createTempFile("worksheet_", ".jpg", getCacheDir());
                 cameraImageUri = FileProvider.getUriForFile(
@@ -451,7 +476,7 @@ public class MainActivity extends AppCompatActivity {
             contentIntent.putExtra(Intent.EXTRA_MIME_TYPES, pendingMimeTypes);
         }
 
-        Intent chooser = Intent.createChooser(contentIntent, "Select Worksheet or Take Photo");
+        Intent chooser = Intent.createChooser(contentIntent, pendingCaptureEnabled ? "Take a photo or choose a file" : "Choose a file");
         if (!extraIntents.isEmpty()) {
             chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, extraIntents.toArray(new Intent[0]));
         }
@@ -550,14 +575,87 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        /** Puts the certificate image (drawn by the web app) on one A4 landscape PDF page and saves it. */
         @JavascriptInterface
         public boolean saveCertificatePdf(String base64Png, String rawFileName) {
-            if (!isAppOrigin()) {
+            byte[] pdfBytes = isAppOrigin() ? certificatePdf(base64Png) : null;
+            return pdfBytes != null
+                && saveToDownloads(pdfBytes, pdfFileName(rawFileName), "application/pdf", "Save or Share Certificate", true);
+        }
+
+        /** Opens the phone's share sheet (WhatsApp, Gmail, Drive...) with the certificate PDF attached. */
+        @JavascriptInterface
+        public boolean shareCertificatePdf(String base64Png, String rawFileName) {
+            byte[] pdfBytes = isAppOrigin() ? certificatePdf(base64Png) : null;
+            return pdfBytes != null
+                && shareFile(pdfBytes, pdfFileName(rawFileName), "application/pdf", "Share Certificate");
+        }
+
+        /**
+         * Receives a course material in pieces, because one string for a 15 MB file could run out of memory.
+         * Call with isFirst for the first piece, then openMaterial with the same name.
+         */
+        @JavascriptInterface
+        public boolean writeMaterial(String rawFileName, String base64, boolean isFirst) {
+            if (!isAppOrigin() || base64 == null || materialMime(rawFileName) == null) {
                 return false;
             }
-            if (base64Png == null || base64Png.isEmpty() || base64Png.length() > 6_000_000) {
+            try (FileOutputStream out = new FileOutputStream(new File(sharedDir(), safeName(rawFileName)), !isFirst)) {
+                out.write(Base64.decode(base64, Base64.DEFAULT));
+                return true;
+            } catch (IOException | IllegalArgumentException e) {
                 return false;
+            }
+        }
+
+        /** Opens the material in the phone's PDF, Word or PowerPoint app. False when no app can open it. */
+        @JavascriptInterface
+        public boolean openMaterial(String rawFileName) {
+            String mime = materialMime(rawFileName);
+            if (!isAppOrigin() || mime == null) {
+                return false;
+            }
+            FutureTask<Boolean> open = new FutureTask<>(() -> {
+                Intent view = new Intent(Intent.ACTION_VIEW);
+                view.setDataAndType(sharedUri(new File(sharedDir(), safeName(rawFileName))), mime);
+                view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(view);
+                return true;
+            });
+            runOnUiThread(open);
+            try {
+                return open.get(5, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        private String safeName(String rawFileName) {
+            return rawFileName.trim().replaceAll("[^A-Za-z0-9._-]", "_");
+        }
+
+        private String materialMime(String rawFileName) {
+            String name = rawFileName == null ? "" : safeName(rawFileName).toLowerCase(Locale.ROOT);
+            String extension = name.substring(name.lastIndexOf('.') + 1);
+            return MATERIAL_TYPES.contains(extension)
+                ? MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
+                : null;
+        }
+
+        private Uri sharedUri(File file) {
+            return FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", file);
+        }
+
+        private String pdfFileName(String rawFileName) {
+            String name = (rawFileName == null || rawFileName.trim().isEmpty())
+                ? "CoPED-PULSE-Certificate.pdf"
+                : safeName(rawFileName);
+            return name.toLowerCase(Locale.ROOT).endsWith(".pdf") ? name : name + ".pdf";
+        }
+
+        /** Puts the certificate image (drawn by the web app) on one A4 landscape PDF page. Null when it fails. */
+        private byte[] certificatePdf(String base64Png) {
+            if (base64Png == null || base64Png.isEmpty() || base64Png.length() > 6_000_000) {
+                return null;
             }
             String cleanBase64 = base64Png;
             int commaIdx = cleanBase64.indexOf(',');
@@ -568,17 +666,16 @@ public class MainActivity extends AppCompatActivity {
             try {
                 pngBytes = Base64.decode(cleanBase64, Base64.DEFAULT);
             } catch (IllegalArgumentException e) {
-                return false;
+                return null;
             }
             if (pngBytes == null || pngBytes.length == 0) {
-                return false;
+                return null;
             }
             Bitmap bitmap = BitmapFactory.decodeByteArray(pngBytes, 0, pngBytes.length);
             if (bitmap == null) {
-                return false;
+                return null;
             }
 
-            byte[] pdfBytes;
             PdfDocument pdf = new PdfDocument();
             try {
                 // A4 landscape in points; the 1600x1130 canvas has the same ratio.
@@ -592,21 +689,13 @@ public class MainActivity extends AppCompatActivity {
                 pdf.finishPage(page);
                 ByteArrayOutputStream buffer = new ByteArrayOutputStream();
                 pdf.writeTo(buffer);
-                pdfBytes = buffer.toByteArray();
+                return buffer.toByteArray();
             } catch (Exception e) {
-                return false;
+                return null;
             } finally {
                 pdf.close();
                 bitmap.recycle();
             }
-
-            String safeName = (rawFileName == null || rawFileName.trim().isEmpty())
-                ? "CoPED-PULSE-Certificate.pdf"
-                : rawFileName.trim().replaceAll("[^A-Za-z0-9._-]", "_");
-            if (!safeName.toLowerCase().endsWith(".pdf")) {
-                safeName = safeName + ".pdf";
-            }
-            return saveToDownloads(pdfBytes, safeName, "application/pdf", "Save or Share Certificate", true);
         }
 
         /** Saves an offline chapter study guide (HTML/TXT) to Downloads/CoPED-PULSE or share sheet. */
@@ -669,31 +758,30 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
 
-            try {
-                File outFile = new File(getCacheDir(), safeName);
-                try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                    fos.write(bytes);
-                    fos.flush();
-                }
-                Uri contentUri = FileProvider.getUriForFile(
-                    MainActivity.this,
-                    getPackageName() + ".fileprovider",
-                    outFile
-                );
-                runOnUiThread(() -> {
-                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                    shareIntent.setType(mime);
-                    shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
-                    shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    try {
-                        startActivity(Intent.createChooser(shareIntent, chooserTitle));
-                    } catch (Exception ignored) {
-                    }
-                });
-                return true;
-            } catch (Exception e) {
+            return shareFile(bytes, safeName, mime, chooserTitle);
+        }
+
+        private boolean shareFile(byte[] bytes, String safeName, String mime, String chooserTitle) {
+            File outFile = new File(sharedDir(), safeName);
+            try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                fos.write(bytes);
+            } catch (IOException e) {
                 return false;
             }
+            Uri contentUri = sharedUri(outFile);
+            runOnUiThread(() -> {
+                Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                shareIntent.setType(mime);
+                shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                // The share sheet only passes the read permission on (and previews the file) through ClipData.
+                shareIntent.setClipData(ClipData.newRawUri(safeName, contentUri));
+                shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try {
+                    startActivity(Intent.createChooser(shareIntent, chooserTitle));
+                } catch (Exception ignored) {
+                }
+            });
+            return true;
         }
 
         /** Reports whether a Google Web OAuth Client ID has been configured in strings.xml. */

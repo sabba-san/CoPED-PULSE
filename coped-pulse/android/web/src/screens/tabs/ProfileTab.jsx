@@ -30,6 +30,127 @@ function isSchoolCertRecord(cert) {
   );
 }
 
+/** The certificate as { dataUrl, fileName }: the PNG that Android puts on one A4 page. */
+function drawCertificate(cert, learnerName) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1600;
+  canvas.height = 1130;
+  const ctx = canvas.getContext('2d');
+
+  // Background & double-line official UUM Navy + Gold border
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.strokeStyle = '#003087';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(42, 42, canvas.width - 84, canvas.height - 84);
+
+  ctx.strokeStyle = '#c59b27';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(68, 68, canvas.width - 136, canvas.height - 136);
+
+  // Top accent ribbon (UUM Navy + Gold underline)
+  ctx.fillStyle = '#003087';
+  ctx.fillRect(68, 68, canvas.width - 136, 12);
+  ctx.fillStyle = '#c59b27';
+  ctx.fillRect(68, 80, canvas.width - 136, 3);
+
+  const isSchoolCert = isSchoolCertRecord(cert);
+
+  // Header institution
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#003087';
+  ctx.font = '700 32px sans-serif';
+  ctx.fillText(
+    isSchoolCert ? 'CoPED PULSE · PROGRAM MATEMATIK SEKOLAH' : 'UNIVERSITI UTARA MALAYSIA · CoPED PULSE',
+    800,
+    175
+  );
+
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 22px sans-serif';
+  ctx.fillText(
+    isSchoolCert ? 'SIJIL TAMAT KURSUS' : 'SIJIL PENYERTAAN & TAMAT KURSUS',
+    800,
+    222
+  );
+
+  // Divider (UUM Heritage Gold)
+  ctx.fillStyle = '#c59b27';
+  ctx.fillRect(680, 255, 240, 4);
+
+  // Awarded to
+  ctx.fillStyle = '#64748b';
+  ctx.font = '500 24px sans-serif';
+  ctx.fillText('This certifies that', 800, 340);
+
+  ctx.fillStyle = '#131b2e';
+  ctx.font = '700 56px sans-serif';
+  ctx.fillText(learnerName || 'CoPED PULSE Learner', 800, 420);
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = '500 24px sans-serif';
+  ctx.fillText('has successfully completed all required modules and assessments for', 800, 495);
+
+  // Wrap course title neatly up to 2 lines
+  ctx.fillStyle = '#003087';
+  ctx.font = '700 40px sans-serif';
+  const words = String(cert.title || '').split(' ');
+  const lines = [];
+  let current = '';
+  for (const word of words) {
+    const next = current ? `${current} ${word}` : word;
+    if (ctx.measureText(next).width > 1220 && current) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = next;
+    }
+  }
+  if (current) lines.push(current);
+  const displayLines = lines.slice(0, 2);
+  displayLines.forEach((line, idx) => {
+    ctx.fillText(line, 800, 575 + idx * 54);
+  });
+
+  // Metadata card box
+  const boxY = 740;
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(220, boxY, 1160, 150);
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(220, boxY, 1160, 150);
+
+  const cols = [
+    { label: 'ID SIJIL', value: cert.verifyCode || 'CP-LOCAL' },
+    { label: 'TARIKH TAMAT', value: cert.completedAt || '' },
+    { label: 'STATUS', value: cert.grade || 'Lulus' },
+  ];
+  cols.forEach((col, i) => {
+    const cx = 413 + i * 387;
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 18px sans-serif';
+    ctx.fillText(col.label, cx, boxY + 55);
+    ctx.fillStyle = i === 2 ? '#006948' : '#131b2e';
+    ctx.font = '700 26px monospace';
+    ctx.fillText(col.value, cx, boxY + 102);
+  });
+
+  // Footer (no "Verified Digital Credential" claim until web LMS verifies IDs)
+  ctx.fillStyle = '#434655';
+  ctx.font = '500 20px sans-serif';
+  ctx.fillText(
+    isSchoolCert
+      ? 'Sijil Tamat Kursus · CoPED PULSE'
+      : `${cert.issuer || 'Universiti Utara Malaysia · CoPED PULSE'} · ID Sijil Dijana Peranti`,
+    800,
+    990
+  );
+
+  const safeCode = String(cert.verifyCode || 'certificate').replace(/[^A-Za-z0-9_-]/g, '_');
+  return { dataUrl: canvas.toDataURL('image/png'), fileName: `CoPED_PULSE_${safeCode}.pdf` };
+}
+
 export function ProfileTab({
   isAuthenticated = false,
   user = null,
@@ -60,14 +181,25 @@ export function ProfileTab({
     onPreviewCertShown?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewCertCourseId, certificates]);
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState(null); // { msg, failed }
 
-  const showToast = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 2500);
+  const showToast = (msg, failed = false) => {
+    setToast({ msg, failed });
+    setTimeout(() => setToast(null), 2500);
   };
 
   const handleShare = async (cert) => {
+    if (typeof window.CopedNative?.shareCertificatePdf === 'function') {
+      let shared = false;
+      try {
+        const { dataUrl, fileName } = drawCertificate(cert, user?.name);
+        shared = window.CopedNative.shareCertificatePdf(dataUrl, fileName);
+      } catch {
+        // falls through to the message below
+      }
+      if (!shared) showToast(t('profile.toastPdfFailed'), true);
+      return;
+    }
     const shareText = `${cert.title} (${cert.issuer}) · ID: ${cert.verifyCode}`;
     try {
       if (typeof navigator.share === 'function') {
@@ -87,150 +219,25 @@ export function ProfileTab({
 
   const handleDownloadCertificate = (cert) => {
     try {
-      const canvas = document.createElement('canvas');
-      canvas.width = 1600;
-      canvas.height = 1130;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        showToast(t('profile.toastPdf'));
-        return;
-      }
-
-      // Background & double-line official UUM Navy + Gold border
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      ctx.strokeStyle = '#003087';
-      ctx.lineWidth = 14;
-      ctx.strokeRect(42, 42, canvas.width - 84, canvas.height - 84);
-
-      ctx.strokeStyle = '#c59b27';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(68, 68, canvas.width - 136, canvas.height - 136);
-
-      // Top accent ribbon (UUM Navy + Gold underline)
-      ctx.fillStyle = '#003087';
-      ctx.fillRect(68, 68, canvas.width - 136, 12);
-      ctx.fillStyle = '#c59b27';
-      ctx.fillRect(68, 80, canvas.width - 136, 3);
-
-      const isSchoolCert = isSchoolCertRecord(cert);
-
-      // Header institution
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#003087';
-      ctx.font = '700 32px sans-serif';
-      ctx.fillText(
-        isSchoolCert ? 'CoPED PULSE · PROGRAM MATEMATIK SEKOLAH' : 'UNIVERSITI UTARA MALAYSIA · CoPED PULSE',
-        800,
-        175
-      );
-
-      ctx.fillStyle = '#475569';
-      ctx.font = '600 22px sans-serif';
-      ctx.fillText(
-        isSchoolCert ? 'SIJIL TAMAT KURSUS' : 'SIJIL PENYERTAAN & TAMAT KURSUS',
-        800,
-        222
-      );
-
-      // Divider (UUM Heritage Gold)
-      ctx.fillStyle = '#c59b27';
-      ctx.fillRect(680, 255, 240, 4);
-
-      // Awarded to
-      ctx.fillStyle = '#64748b';
-      ctx.font = '500 24px sans-serif';
-      ctx.fillText('This certifies that', 800, 340);
-
-      ctx.fillStyle = '#131b2e';
-      ctx.font = '700 56px sans-serif';
-      ctx.fillText(user?.name || 'CoPED PULSE Learner', 800, 420);
-
-      ctx.fillStyle = '#64748b';
-      ctx.font = '500 24px sans-serif';
-      ctx.fillText('has successfully completed all required modules and assessments for', 800, 495);
-
-      // Wrap course title neatly up to 2 lines
-      ctx.fillStyle = '#003087';
-      ctx.font = '700 40px sans-serif';
-      const words = String(cert.title || '').split(' ');
-      const lines = [];
-      let current = '';
-      for (const word of words) {
-        const next = current ? `${current} ${word}` : word;
-        if (ctx.measureText(next).width > 1220 && current) {
-          lines.push(current);
-          current = word;
-        } else {
-          current = next;
-        }
-      }
-      if (current) lines.push(current);
-      const displayLines = lines.slice(0, 2);
-      displayLines.forEach((line, idx) => {
-        ctx.fillText(line, 800, 575 + idx * 54);
-      });
-
-      // Metadata card box
-      const boxY = 740;
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(220, boxY, 1160, 150);
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(220, boxY, 1160, 150);
-
-      const cols = [
-        { label: 'ID SIJIL', value: cert.verifyCode || 'CP-LOCAL' },
-        { label: 'TARIKH TAMAT', value: cert.completedAt || '' },
-        { label: 'STATUS', value: cert.grade || 'Lulus' },
-      ];
-      cols.forEach((col, i) => {
-        const cx = 413 + i * 387;
-        ctx.fillStyle = '#64748b';
-        ctx.font = '600 18px sans-serif';
-        ctx.fillText(col.label, cx, boxY + 55);
-        ctx.fillStyle = i === 2 ? '#006948' : '#131b2e';
-        ctx.font = '700 26px monospace';
-        ctx.fillText(col.value, cx, boxY + 102);
-      });
-
-      // Footer (no "Verified Digital Credential" claim until web LMS verifies IDs)
-      ctx.fillStyle = '#434655';
-      ctx.font = '500 20px sans-serif';
-      ctx.fillText(
-        isSchoolCert
-          ? 'Sijil Tamat Kursus · CoPED PULSE'
-          : `${cert.issuer || 'Universiti Utara Malaysia · CoPED PULSE'} · ID Sijil Dijana Peranti`,
-        800,
-        990
-      );
-
-      const dataUrl = canvas.toDataURL('image/png');
-      const safeCode = String(cert.verifyCode || 'certificate').replace(/[^A-Za-z0-9_-]/g, '_');
-      const fileName = `CoPED_PULSE_${safeCode}.pdf`;
-
-      if (window.CopedNative && typeof window.CopedNative.saveCertificatePdf === 'function') {
-        const ok = window.CopedNative.saveCertificatePdf(dataUrl, fileName);
-        if (ok) {
-          showToast(t('profile.toastPdf'));
-          setTimeout(() => setPreviewCert(null), 900);
+      const { dataUrl, fileName } = drawCertificate(cert, user?.name);
+      if (typeof window.CopedNative?.saveCertificatePdf === 'function') {
+        if (!window.CopedNative.saveCertificatePdf(dataUrl, fileName)) {
+          showToast(t('profile.toastPdfFailed'), true);
           return;
         }
+      } else {
+        // shortcut: outside the APK (browser dev only) the certificate still downloads as PNG; add a PDF builder if the web build ships.
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = fileName.replace(/\.pdf$/, '.png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
       }
-
-      // shortcut: outside the APK (browser dev only) the certificate still downloads as PNG; add a PDF builder if the web build ships.
-      const link = document.createElement('a');
-      link.href = dataUrl;
-      link.download = fileName.replace(/\.pdf$/, '.png');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
       showToast(t('profile.toastPdf'));
       setTimeout(() => setPreviewCert(null), 900);
     } catch {
-      showToast(t('profile.toastPdf'));
-      setTimeout(() => setPreviewCert(null), 900);
+      showToast(t('profile.toastPdfFailed'), true);
     }
   };
 
@@ -457,11 +464,12 @@ export function ProfileTab({
                       </button>
                       <button
                         type="button"
-                        aria-label={t('profile.shareCertAria')}
+                        data-action="share-certificate"
                         onClick={() => handleShare(cert)}
-                        className="pressable w-10 h-10 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] text-[var(--text-primary)] flex items-center justify-center shrink-0"
+                        className="pressable h-10 px-3.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-container)] text-[var(--text-primary)] font-display text-[13px] font-medium flex items-center justify-center gap-1.5 shrink-0"
                       >
-                        <ShareNetwork size={18} weight="regular" aria-hidden="true" />
+                        <ShareNetwork size={17} weight="bold" aria-hidden="true" />
+                        <span>{t('profile.sharePdf')}</span>
                       </button>
                     </div>
                   </article>
@@ -565,8 +573,8 @@ export function ProfileTab({
           role="status"
           className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-[var(--inverse-surface)] text-[var(--inverse-on-surface)] text-[13px] px-4 py-2 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap"
         >
-          <CheckCircle size={17} weight="fill" className="text-[#68dba9]" aria-hidden="true" />
-          <span>{toast}</span>
+          {!toast.failed && <CheckCircle size={17} weight="fill" className="text-[#68dba9]" aria-hidden="true" />}
+          <span>{toast.msg}</span>
         </div>
       )}
     </div>

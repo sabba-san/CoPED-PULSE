@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { COURSES, SEARCHABLE_TOPICS } from './curriculum';
 import { CONTENT_VERSION, inferCategoryId, keepOwnLabel, refreshBundledContent } from './courseRefresh';
+import { deleteFiles, materialError, saveFile } from './fileStore';
 import { localizeCourse } from './kssrEnglish';
 import { paperFromForm, paperToForm } from './paperScan';
 import { cleanQuestion } from './quizForm';
@@ -228,8 +229,10 @@ function persist(courses) {
     localStorage.setItem(STORE_KEY, JSON.stringify({ courses, contentVersion: CONTENT_VERSION }));
     localStorage.removeItem(PREV_STORE_KEY);
     localStorage.removeItem(LEGACY_STORE_KEY);
+    return true;
   } catch {
     // quota errors: keep in-memory state so the session still works
+    return false;
   }
 }
 
@@ -269,10 +272,11 @@ function syncLearnerArrays() {
 
 function commit(nextCourses) {
   allCourses = nextCourses;
-  persist(allCourses);
+  const saved = persist(allCourses);
   syncLearnerArrays();
   version += 1;
   listeners.forEach((fn) => fn());
+  return saved;
 }
 
 allCourses = loadCourses();
@@ -311,7 +315,7 @@ export function getCourseById(id) {
 }
 
 function mapCourse(id, fn) {
-  commit(allCourses.map((c) => (c.id === id ? fn(c) : c)));
+  return commit(allCourses.map((c) => (c.id === id ? fn(c) : c)));
 }
 
 function courseFieldsFromForm(form) {
@@ -403,7 +407,10 @@ export function setCoursePublished(id, published) {
   mapCourse(id, (c) => ({ ...c, published }));
 }
 
+const materialIds = (modules) => (modules || []).flatMap((m) => m.materials || []).map((f) => f.id);
+
 export function deleteCourse(id) {
+  deleteFiles(materialIds(getCourseById(id)?.syllabusModules));
   commit(allCourses.filter((c) => c.id !== id));
 }
 
@@ -427,6 +434,7 @@ export function updateModule(courseId, moduleId, form) {
 }
 
 export function deleteModule(courseId, moduleId) {
+  deleteFiles(materialIds(getCourseById(courseId)?.syllabusModules?.filter((m) => m.id === moduleId)));
   mapCourse(courseId, (c) =>
     withSyncedModules(c, (c.syllabusModules || []).filter((m) => m.id !== moduleId))
   );
@@ -475,6 +483,36 @@ export function updateReadingPage(courseId, moduleId, lessonId, form) {
 
 export function deleteReadingPage(courseId, moduleId, lessonId) {
   mapModuleLessons(courseId, moduleId, (lessons) => lessons.filter((l) => l.id !== lessonId));
+}
+
+function mapMaterials(courseId, moduleId, fn) {
+  return mapCourse(courseId, (c) => ({
+    ...c,
+    syllabusModules: c.syllabusModules.map((m) => (m.id === moduleId ? { ...m, materials: fn(m.materials || []) } : m)),
+  }));
+}
+
+/**
+ * The file itself goes to fileStore; the module keeps its name and size.
+ * @returns {Promise<'type'|'size'|'empty'|'storage'|null>} why it was not uploaded
+ */
+export async function uploadMaterial(courseId, moduleId, file) {
+  const refused = materialError(file);
+  if (refused) return refused;
+  const id = `mat-${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+  try {
+    await saveFile(id, file);
+  } catch {
+    return 'storage';
+  }
+  if (mapMaterials(courseId, moduleId, (list) => [...list, { id, fileName: file.name, size: file.size }])) return null;
+  deleteMaterial(courseId, moduleId, id);
+  return 'storage';
+}
+
+export function deleteMaterial(courseId, moduleId, materialId) {
+  mapMaterials(courseId, moduleId, (list) => list.filter((f) => f.id !== materialId));
+  deleteFiles([materialId]);
 }
 
 /** Reading Pages of a module (lessons added as contentType 'page'). */

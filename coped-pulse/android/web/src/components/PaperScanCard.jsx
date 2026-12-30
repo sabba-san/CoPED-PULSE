@@ -86,7 +86,7 @@ export function PaperScanCard({ task }) {
 
         <div className="space-y-1.5">
           <p className={stepCls}>{t('paper.step2')}</p>
-          <label className="pressable w-full min-h-11 px-3 py-2 rounded-xl bg-[var(--bg-subtle)] text-[var(--accent-text)] font-display text-[13px] font-semibold flex items-center justify-center gap-2 text-center cursor-pointer focus-within:ring-2 focus-within:ring-[var(--accent-primary)]">
+          <label className="pressable relative w-full min-h-11 px-3 py-2 rounded-xl bg-[var(--bg-subtle)] text-[var(--accent-text)] font-display text-[13px] font-semibold flex items-center justify-center gap-2 text-center cursor-pointer focus-within:ring-2 focus-within:ring-[var(--accent-primary)]">
             <Camera size={18} weight="bold" className="shrink-0" aria-hidden="true" />
             {t('paper.photoCta')}
             <input type="file" accept="image/*,.pdf" capture="environment" onChange={pickPhoto} className="sr-only" data-testid="paper-photo" />

@@ -1,22 +1,26 @@
 import React, { useEffect, useState } from 'react';
-import { Article, BookOpenText, PencilSimple, Plus, Stack, Trash, VideoCamera } from '@phosphor-icons/react';
+import { Article, BookOpenText, PencilSimple, Plus, Stack, Trash, UploadSimple, VideoCamera } from '@phosphor-icons/react';
 import { BottomSheet } from '../../components/BottomSheet';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { MaterialIcon } from '../../components/MaterialsCard';
 import { freeModuleSetting, isModCeria, trialModuleCount } from '../../config/learningConfig';
 import {
   COURSE_CATEGORIES,
   CUSTOM_CATEGORY,
   COURSE_MODES,
   createCourse,
+  deleteMaterial,
   deleteModule,
   deleteReadingPage,
   getReadingPages,
   updateCourse,
+  uploadMaterial,
 } from '../../data/courseStore';
+import { MATERIAL_ACCEPT, MAX_MATERIAL_BYTES } from '../../data/fileStore';
 import { detachForumsFromModule, getDiscussionForums, useForumVersion } from '../../data/forumStore';
 import { useI18n } from '../../i18n/I18nContext';
 import { deleteAssignmentsForModule, getAssignmentsForCourse, useAssignmentVersion } from '../../data/assignmentStore';
-import { AssignmentManager } from './AssignmentManager';
+import { AssignmentManager, formatFileSize } from './AssignmentManager';
 import { ForumManager } from './ForumManager';
 import { ChipGroup, FieldError, inputCls, labelCls, SegmentedTabs, ToggleSwitch } from './instructorUi';
 import { ModuleFormSheet } from './ModuleFormSheet';
@@ -54,8 +58,21 @@ function formFromCourse(course) {
   };
 }
 
-function ModuleManager({ course, onAddModule, onEditModule, onDeleteModule, onAddPage, onEditPage, onDeletePage }) {
+function ModuleManager({ course, onAddModule, onEditModule, onDeleteModule, onAddPage, onEditPage, onDeletePage, onDeleteMaterial, onNotify }) {
   const { t } = useI18n();
+  const [upload, setUpload] = useState(null); // { moduleId, error } — no error while the file is being saved
+  const isUploading = Boolean(upload && !upload.error);
+
+  const pickMaterial = async (e, mod) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUpload({ moduleId: mod.id });
+    const problem = await uploadMaterial(course.id, mod.id, file);
+    setUpload(problem && { moduleId: mod.id, error: t(`material.err.${problem}`, { size: formatFileSize(MAX_MATERIAL_BYTES) }) });
+    if (!problem) onNotify?.(t('material.toastAdded'));
+  };
+
   const modules = course.syllabusModules || [];
 
   return (
@@ -138,15 +155,46 @@ function ModuleManager({ course, onAddModule, onEditModule, onDeleteModule, onAd
                 </ul>
               )}
 
+              {mod.materials?.length > 0 && (
+                <ul className="space-y-1.5 pl-10" aria-label={t('material.listAria', { title: mod.title })}>
+                  {mod.materials.map((material) => (
+                    <li key={material.id} data-material-id={material.id} className="flex items-center gap-2">
+                      <MaterialIcon fileName={material.fileName} size={16} />
+                      <span className="min-w-0 flex-1 text-[12.5px] text-[var(--text-primary)] truncate">{material.fileName}</span>
+                      <span className="shrink-0 text-[11.5px] text-[var(--text-secondary)]">{formatFileSize(material.size)}</span>
+                      <button
+                        type="button"
+                        data-action="delete-material"
+                        onClick={() => onDeleteMaterial(mod, material)}
+                        aria-label={t('material.deleteAria', { name: material.fileName })}
+                        className="pressable w-8 h-8 rounded-lg bg-[var(--bg-surface)] text-[var(--danger)] flex items-center justify-center shrink-0"
+                      >
+                        <Trash size={14} weight="bold" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className="ml-10 flex flex-wrap gap-2">
               <button
                 type="button"
                 data-action="add-page"
                 onClick={() => onAddPage(mod)}
-                className="pressable ml-10 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] text-[12px] font-display font-semibold text-[var(--accent-text)]"
+                className="pressable inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] text-[12px] font-display font-semibold text-[var(--accent-text)]"
               >
                 <Plus size={13} weight="bold" aria-hidden="true" />
                 <span>{t('page.add')}</span>
               </button>
+              <label
+                className={`pressable relative inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] text-[12px] font-display font-semibold text-[var(--accent-text)] cursor-pointer focus-within:ring-2 focus-within:ring-[var(--accent-primary)] ${isUploading ? 'opacity-60' : ''}`}
+              >
+                <UploadSimple size={13} weight="bold" aria-hidden="true" />
+                <span>{isUploading && upload.moduleId === mod.id ? t('material.uploading') : t('material.upload')}</span>
+                <input type="file" accept={MATERIAL_ACCEPT} disabled={isUploading} onChange={(e) => pickMaterial(e, mod)} className="sr-only" data-testid="upload-material" />
+              </label>
+              </div>
+              {upload?.moduleId === mod.id && <div className="ml-10"><FieldError message={upload.error} /></div>}
             </li>
           ))}
         </ol>
@@ -189,6 +237,7 @@ export function CourseEditorSheet({
   const [pendingDelete, setPendingDelete] = useState(null);
   const [pageForm, setPageForm] = useState({ open: false, moduleId: null, pageId: null });
   const [pendingPageDelete, setPendingPageDelete] = useState(null);
+  const [pendingMaterialDelete, setPendingMaterialDelete] = useState(null);
   useForumVersion();
   useAssignmentVersion();
   const modules = course?.syllabusModules || [];
@@ -208,6 +257,7 @@ export function CourseEditorSheet({
       setPendingDelete(null);
       setPageForm({ open: false, moduleId: null, pageId: null });
       setPendingPageDelete(null);
+      setPendingMaterialDelete(null);
     }
   }, [open]);
 
@@ -286,6 +336,8 @@ export function CourseEditorSheet({
             onAddPage={(mod) => setPageForm({ open: true, moduleId: mod.id, pageId: null })}
             onEditPage={(mod, page) => setPageForm({ open: true, moduleId: mod.id, pageId: page.id })}
             onDeletePage={(mod, page) => setPendingPageDelete({ moduleId: mod.id, page })}
+            onDeleteMaterial={(mod, material) => setPendingMaterialDelete({ moduleId: mod.id, material })}
+            onNotify={onNotify}
           />
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
@@ -505,6 +557,19 @@ export function CourseEditorSheet({
         if (!pendingPageDelete || !course) return;
         deleteReadingPage(course.id, pendingPageDelete.moduleId, pendingPageDelete.page.id);
         onNotify?.(t('page.toastDeleted'));
+      }}
+    />
+
+    <ConfirmDialog
+      open={Boolean(pendingMaterialDelete)}
+      title={t('material.deleteTitle')}
+      message={t('material.deleteMsg', { name: pendingMaterialDelete?.material?.fileName || '' })}
+      confirmLabel={t('common.delete')}
+      onClose={() => setPendingMaterialDelete(null)}
+      onConfirm={() => {
+        if (!pendingMaterialDelete || !course) return;
+        deleteMaterial(course.id, pendingMaterialDelete.moduleId, pendingMaterialDelete.material.id);
+        onNotify?.(t('material.toastDeleted'));
       }}
     />
     </>

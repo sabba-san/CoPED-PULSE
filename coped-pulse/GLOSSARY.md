@@ -26,6 +26,10 @@ _Avoid_: Live payment, billing integration
 The interactive learning layer of KSSR and KSSM Math **Courses** (picture cards, activities, topic tiles). It always comes with the **Course**; the fun look on top of it is **Mod Ceria**.
 _Avoid_: Kids mode, child theme (when referring to both primary and secondary school **Courses**)
 
+**Material**:
+A PDF, Word or PowerPoint file an instructor uploads to a **Module** for learners to open. Malay: Bahan.
+_Avoid_: Attachment, resource, handout
+
 **Paper Scan**:
 Optional practice in a **Module**: the learner works on paper, types the final answer and attaches a photo. Only the typed answer is checked. Malay: Imbasan Kertas.
 _Avoid_: Photo check, AI marking, scan verification
