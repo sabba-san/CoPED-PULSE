@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@inertiajs/react';
+import { useT, usePreferences } from '@/i18n/Preferences';
 import { CheckIcon, TargetIcon, TrophyIcon } from '@/Components/flat/icons';
 
-const formatDate = (dateString) => {
+const formatDate = (dateString, locale) => {
     if (!dateString) return '';
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString(locale, {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
@@ -12,6 +13,9 @@ const formatDate = (dateString) => {
 };
 
 export default function LearnerDashboard({ stats = {}, completedEnrollments = [] }) {
+    const t = useT();
+    const { lang } = usePreferences();
+    const locale = lang === 'ms' ? 'ms-MY' : 'en-US';
     const [weeklyGoal, setWeeklyGoal] = useState('regular');
     const [goalReminder, setGoalReminder] = useState(false);
 
@@ -36,10 +40,10 @@ export default function LearnerDashboard({ stats = {}, completedEnrollments = []
         <div className="space-y-5">
             <div>
                 <h2 className="font-display font-extrabold text-2xl text-[#0F172A]">
-                    Learner Dashboard
+                    {t('learner.dashTitle')}
                 </h2>
                 <p className="mt-1 text-xs text-[#64748B]">
-                    Manage your weekly learning goal and learner records.
+                    {t('learner.dashSubtitle')}
                 </p>
             </div>
 
@@ -49,19 +53,19 @@ export default function LearnerDashboard({ stats = {}, completedEnrollments = []
                         <div className="flex items-center gap-2 mb-1">
                             <TargetIcon className="w-5 h-5 text-[#3B82F6]" />
                             <h3 className="font-display font-extrabold text-lg text-[#111827]">
-                                Set a weekly learning goal
+                                {t('learner.goalTitle')}
                             </h3>
                         </div>
                         <p className="text-xs text-gray-600">
-                            Learners who set a goal are 75% more likely to finish.
+                            {t('learner.goalHint')}
                         </p>
                     </div>
 
                     <div className="space-y-2.5">
                         {[
-                            { id: 'casual', title: 'Casual', subtitle: '1 day a week' },
-                            { id: 'regular', title: 'Regular', subtitle: '3 days a week' },
-                            { id: 'intense', title: 'Intense', subtitle: '5 days a week' },
+                            { id: 'casual', title: t('learner.goalCasual'), subtitle: t('learner.goalCasualSub') },
+                            { id: 'regular', title: t('learner.goalRegular'), subtitle: t('learner.goalRegularSub') },
+                            { id: 'intense', title: t('learner.goalIntense'), subtitle: t('learner.goalIntenseSub') },
                         ].map((goal) => {
                             const active = weeklyGoal === goal.id;
                             return (
@@ -103,7 +107,7 @@ export default function LearnerDashboard({ stats = {}, completedEnrollments = []
                             className="w-4 h-4 rounded border-2 border-[#E5E7EB] text-[#111827] focus:ring-0 focus:outline-none cursor-pointer"
                         />
                         <span className="text-xs font-semibold text-gray-700">
-                            Set a goal reminder
+                            {t('learner.goalReminder')}
                         </span>
                     </label>
                 </section>
@@ -113,7 +117,7 @@ export default function LearnerDashboard({ stats = {}, completedEnrollments = []
                         <div className="flex items-center gap-2">
                             <TrophyIcon className="w-5 h-5 text-[#10B981]" />
                             <h3 className="font-display font-extrabold text-lg text-[#111827]">
-                                My Learner Records
+                                {t('learner.recordsTitle')}
                             </h3>
                         </div>
                         <span className="bg-[#10B981] text-white text-xs font-black px-2 py-0.5 rounded">
@@ -122,7 +126,7 @@ export default function LearnerDashboard({ stats = {}, completedEnrollments = []
                     </div>
 
                     <p className="text-xs text-gray-600">
-                        Official verifiable records earned upon passing with 100%.
+                        {t('learner.recordsHint')}
                     </p>
 
                     {completedEnrollments.length > 0 ? (
@@ -137,23 +141,23 @@ export default function LearnerDashboard({ stats = {}, completedEnrollments = []
                                             {item.course?.title}
                                         </h4>
                                         <span className="bg-emerald-50 text-[#059669] border border-[#10B981] text-[9px] font-black uppercase px-2 py-0.5 rounded shrink-0">
-                                            VERIFIED RECORD
+                                            {t('learner.verifiedRecord')}
                                         </span>
                                     </div>
                                     <div className="flex items-center justify-between gap-2 text-xs text-gray-500">
-                                        <span>Passed on {formatDate(item.completed_at)}</span>
+                                        <span>{t('learner.passedOn', { date: formatDate(item.completed_at, locale) })}</span>
                                         <div className="flex items-center gap-3">
                                             <Link
                                                 href={route('learner.course.learn', item.course?.id)}
                                                 className="font-bold text-[#111827] hover:underline"
                                             >
-                                                Review
+                                                {t('learner.review')}
                                             </Link>
                                             <Link
                                                 href={route('learner.course.certificate', item.course?.id)}
                                                 className="font-bold text-[#065F46] hover:underline"
                                             >
-                                                🎓 Certificate
+                                                🎓 {t('learner.certificate')}
                                             </Link>
                                         </div>
                                     </div>
@@ -163,7 +167,7 @@ export default function LearnerDashboard({ stats = {}, completedEnrollments = []
                     ) : (
                         <div className="py-8 px-4 text-center border-2 border-dashed border-[#E5E7EB] rounded-md bg-[#F9FAFB]">
                             <p className="text-xs text-gray-500 leading-relaxed">
-                                No records yet. Course records are created once you pass the Final Assessment with 100%.
+                                {t('learner.noRecords')}
                             </p>
                         </div>
                     )}

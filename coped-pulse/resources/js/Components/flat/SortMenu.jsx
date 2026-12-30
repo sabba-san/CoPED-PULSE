@@ -1,11 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { CheckIcon } from '@/Components/flat/icons';
+import { useT } from '@/i18n/Preferences';
 
 /**
  * Single "Sort" button that opens a panel of option groups.
  * groups: [{ id, label, value, defaultValue, onChange, options: [{ value, label }] }]
  */
-export default function SortMenu({ groups = [], label = 'Sort' }) {
+export default function SortMenu({ groups = [], label }) {
+    const t = useT();
+    const buttonLabel = label ?? t('learner.sort');
     const [open, setOpen] = useState(false);
     const rootRef = useRef(null);
     const panelId = useId();
@@ -40,7 +43,7 @@ export default function SortMenu({ groups = [], label = 'Sort' }) {
                         : 'bg-white text-[#111827] border-[#E5E7EB] hover:border-[#111827]'
                 }`}
             >
-                <span>{label}</span>
+                <span>{buttonLabel}</span>
                 {isCustomized && <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />}
                 <span aria-hidden="true" className="text-[10px]">▾</span>
             </button>

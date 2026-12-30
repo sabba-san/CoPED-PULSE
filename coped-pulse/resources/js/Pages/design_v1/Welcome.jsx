@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import logo from '@/images/logo.png';
+import { useT } from '@/i18n/Preferences';
 import FlatButton from '@/Components/flat/FlatButton';
 import FlatCard, { FlatIconBadge } from '@/Components/flat/FlatCard';
 import FlatSection from '@/Components/flat/FlatSection';
@@ -15,16 +16,17 @@ import {
 } from '@/Components/flat/icons';
 
 export default function Welcome() {
+    const t = useT();
     return (
         <>
-            <Head title="Welcome" />
+            <Head title={t('wel.title')} />
 
             <div className="min-h-[100dvh] bg-white font-sans text-[#111827] antialiased">
                 {/* Navigation: solid white, single line, max 80px */}
                 <header className="sticky top-0 z-40 border-b-2 border-[#E5E7EB] bg-white">
                     <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 sm:gap-4 px-4 sm:px-6 lg:px-8">
-                        <Link href={route('home')} className="flex shrink-0 items-center gap-2" aria-label="CoPED PULSE Home">
-                            <img src={logo} alt="CoPED PULSE Logo" className="h-7 sm:h-8 w-auto" />
+                        <Link href={route('home')} className="flex shrink-0 items-center gap-2" aria-label={t('auth.home')}>
+                            <img src={logo} alt={t('auth.logoAlt')} className="h-7 sm:h-8 w-auto" />
                             <span className="font-display text-base sm:text-2xl font-extrabold tracking-tight text-[#111827]">
                                 CoPED PULSE
                             </span>
@@ -34,13 +36,13 @@ export default function Welcome() {
                                 href={route('login')}
                                 className="rounded-md px-3 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#111827] transition-all duration-200 hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                             >
-                                Sign In
+                                {t('auth.signIn')}
                             </Link>
                             <Link
                                 href={route('register')}
                                 className="rounded-md bg-[#3B82F6] px-3 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white transition-all duration-200 hover:scale-105 hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                             >
-                                Start free
+                                {t('as.startFree')}
                             </Link>
                         </div>
                     </nav>
@@ -56,18 +58,18 @@ export default function Welcome() {
                     <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-2 lg:px-8 lg:pt-24">
                         <div className="overflow-hidden break-words">
                             <h1 className="font-display text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold leading-tight sm:leading-none tracking-tight break-words">
-                                Publish courses. Enroll in seconds. Prove completion.
+                                {t('as.s1')}
                             </h1>
                             <p className="mt-4 sm:mt-5 max-w-[65ch] text-sm sm:text-base leading-relaxed text-blue-50 break-words">
-                                Instructors publish modules and quizzes. Learners enroll, learn, and complete at 100%.
+                                {t('as.s2')}
                             </p>
                             <div className="mt-8 flex flex-wrap gap-3">
                                 <FlatButton href={route('register')} variant="onBlue">
-                                    Start free
+                                    {t('as.startFree')}
                                     <ArrowRightIcon className="h-4 w-4" />
                                 </FlatButton>
                                 <FlatButton href={route('login')} variant="outlineWhite">
-                                    Sign In
+                                    {t('auth.signIn')}
                                 </FlatButton>
                             </div>
                         </div>
@@ -117,10 +119,10 @@ export default function Welcome() {
                 {/* Learners: white section, 3 tinted color-block cards */}
                 <FlatSection bg="white">
                     <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
-                        How it works for learners
+                        {t('as.s3')}
                     </h2>
                     <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-gray-600">
-                        Three moves from discovery to a verifiable completion.
+                        {t('as.s4')}
                     </p>
 
                     <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -128,27 +130,27 @@ export default function Welcome() {
                             <FlatIconBadge>
                                 <BookOpenIcon className="h-6 w-6" />
                             </FlatIconBadge>
-                            <h3 className="mt-5 font-display text-xl font-bold">Browse catalog</h3>
+                            <h3 className="mt-5 font-display text-xl font-bold">{t('as.s5')}</h3>
                             <p className="mt-2 text-sm leading-relaxed text-blue-50">
-                                Explore published courses only. Drafts and archived content stay hidden.
+                                {t('as.s6')}
                             </p>
                         </FlatCard>
                         <FlatCard tone="blue">
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#3B82F6] text-white transition-transform duration-200 group-hover:scale-110">
                                 <ArrowRightIcon className="h-6 w-6" />
                             </div>
-                            <h3 className="mt-5 font-display text-xl font-bold">One-click enroll</h3>
+                            <h3 className="mt-5 font-display text-xl font-bold">{t('as.s7')}</h3>
                             <p className="mt-2 text-sm leading-relaxed text-gray-600">
-                                Enroll instantly. Your portal tracks enrolled and completed with a live bar.
+                                {t('as.s8')}
                             </p>
                         </FlatCard>
                         <FlatCard tone="green">
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#10B981] text-white transition-transform duration-200 group-hover:scale-110">
                                 <ClipboardCheckIcon className="h-6 w-6" />
                             </div>
-                            <h3 className="mt-5 font-display text-xl font-bold">Learn and pass quiz</h3>
+                            <h3 className="mt-5 font-display text-xl font-bold">{t('as.s9')}</h3>
                             <p className="mt-2 text-sm leading-relaxed text-gray-600">
-                                Study embeds or links, take the final assessment, and finish at 100%.
+                                {t('as.s10')}
                             </p>
                         </FlatCard>
                     </div>
@@ -159,14 +161,14 @@ export default function Welcome() {
                     <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2">
                         <div>
                             <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
-                                How it works for instructors
+                                {t('as.s11')}
                             </h2>
                             <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-gray-300">
-                                Publish training, attach content, add a quiz, then watch completions land.
+                                {t('as.s12')}
                             </p>
                             <div className="mt-6">
                                 <FlatButton href={route('register')} variant="accent">
-                                    Teach on CoPED PULSE
+                                    {t('as.teach')}
                                     <ArrowRightIcon className="h-4 w-4" />
                                 </FlatButton>
                             </div>
@@ -177,9 +179,9 @@ export default function Welcome() {
                                     1
                                 </div>
                                 <div>
-                                    <h3 className="font-display font-bold">Create course</h3>
+                                    <h3 className="font-display font-bold">{t('as.s13')}</h3>
                                     <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                                        Move through draft, published, and archived. Only published appears in the catalog.
+                                        {t('as.s14')}
                                     </p>
                                 </div>
                             </div>
@@ -188,9 +190,9 @@ export default function Welcome() {
                                     2
                                 </div>
                                 <div>
-                                    <h3 className="font-display font-bold">Add modules and quiz</h3>
+                                    <h3 className="font-display font-bold">{t('as.s15')}</h3>
                                     <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                                        Attach each module as a link or an embed, then write quiz questions with four options.
+                                        {t('as.s16')}
                                     </p>
                                 </div>
                             </div>
@@ -199,9 +201,9 @@ export default function Welcome() {
                                     3
                                 </div>
                                 <div>
-                                    <h3 className="font-display font-bold">Track progress</h3>
+                                    <h3 className="font-display font-bold">{t('as.s17')}</h3>
                                     <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                                        Enrollments carry progress to 100 with timestamps for every learner.
+                                        {t('as.s18')}
                                     </p>
                                 </div>
                             </div>
@@ -212,43 +214,43 @@ export default function Welcome() {
                 {/* Capabilities: muted section, 2-col card grid with visual diversity */}
                 <FlatSection bg="muted">
                     <h2 className="font-display text-2xl font-extrabold tracking-tight md:text-3xl">
-                        Built for accountable training
+                        {t('as.s19')}
                     </h2>
                     <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
                         <FlatCard tone="white">
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#3B82F6] text-white transition-transform duration-200 group-hover:scale-110">
                                 <ShieldCheckIcon className="h-6 w-6" />
                             </div>
-                            <h3 className="mt-4 font-display text-lg font-bold">Role gating</h3>
+                            <h3 className="mt-4 font-display text-lg font-bold">{t('as.s20')}</h3>
                             <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                                Staff and learner areas stay separate by role.
+                                {t('as.s21')}
                             </p>
                         </FlatCard>
                         <FlatCard tone="blue">
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#3B82F6] transition-transform duration-200 group-hover:scale-110">
                                 <LinkIcon className="h-6 w-6" />
                             </div>
-                            <h3 className="mt-4 font-display text-lg font-bold">Embed vs Link</h3>
+                            <h3 className="mt-4 font-display text-lg font-bold">{t('as.s22')}</h3>
                             <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                                Show slides inline or open media in a new tab.
+                                {t('as.s23')}
                             </p>
                         </FlatCard>
                         <FlatCard tone="green">
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#10B981] transition-transform duration-200 group-hover:scale-110">
                                 <ClipboardCheckIcon className="h-6 w-6" />
                             </div>
-                            <h3 className="mt-4 font-display text-lg font-bold">Quiz-gated completion</h3>
+                            <h3 className="mt-4 font-display text-lg font-bold">{t('as.s24')}</h3>
                             <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                                Completion unlocks at a 100% quiz score.
+                                {t('as.s25')}
                             </p>
                         </FlatCard>
                         <FlatCard tone="amber">
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#D97706] transition-transform duration-200 group-hover:scale-110">
                                 <ChartColumnIcon className="h-6 w-6" />
                             </div>
-                            <h3 className="mt-4 font-display text-lg font-bold">Progress bars</h3>
+                            <h3 className="mt-4 font-display text-lg font-bold">{t('as.s26')}</h3>
                             <p className="mt-1 text-sm leading-relaxed text-gray-700">
-                                Every enrollment shows live progress to completion.
+                                {t('as.s27')}
                             </p>
                         </FlatCard>
                     </div>
@@ -262,11 +264,11 @@ export default function Welcome() {
                                 <GraduationCapIcon className="h-8 w-8" />
                             </div>
                             <h2 className="max-w-md font-display text-2xl font-extrabold tracking-tight md:text-3xl">
-                                Start teaching or start learning today.
+                                {t('as.s28')}
                             </h2>
                         </div>
                         <FlatButton href={route('register')} variant="dark">
-                            Start free
+                            {t('as.startFree')}
                             <ArrowRightIcon className="h-4 w-4" />
                         </FlatButton>
                     </div>
@@ -277,25 +279,25 @@ export default function Welcome() {
                     <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 lg:px-8 overflow-hidden">
                         <div className="min-w-0 break-words">
                             <span className="flex items-center gap-2 font-display text-xl font-extrabold tracking-tight">
-                                <img src={logo} alt="CoPED PULSE Logo" className="h-7 w-auto" />
+                                <img src={logo} alt={t('auth.logoAlt')} className="h-7 w-auto" />
                                 CoPED PULSE
                             </span>
                             <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-gray-300 break-words">
-                                A lightweight LMS where instructors publish courses and learners prove completion.
+                                {t('as.s29')}
                             </p>
                         </div>
                         <div className="rounded-lg bg-[#F3F4F6] p-5 text-[#111827] min-w-0 break-words overflow-hidden">
                             <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                                For Local Dev Demo
+                                {t('wel.demo')}
                             </p>
                             <p className="mt-2 text-sm break-all">
-                                Instructor: <span className="font-mono font-bold">instruct@gmail.com</span>
+                                {t('as.instructor')} <span className="font-mono font-bold">instruct@gmail.com</span>
                             </p>
                             <p className="mt-1 text-sm break-all">
-                                Learner: <span className="font-mono font-bold">learn@gmail.com</span>
+                                {t('as.learner')} <span className="font-mono font-bold">learn@gmail.com</span>
                             </p>
                             <p className="mt-1 text-sm text-gray-600">
-                                Password: <span className="font-mono font-bold">password</span>
+                                {t('auth.passwordLabel')} <span className="font-mono font-bold">password</span>
                             </p>
                         </div>
                     </div>

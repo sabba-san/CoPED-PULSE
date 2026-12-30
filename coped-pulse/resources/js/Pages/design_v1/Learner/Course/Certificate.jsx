@@ -2,6 +2,7 @@ import { Head, usePage } from '@inertiajs/react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
 import CourseLogoBadge, { LOGO_CONFIG } from '@/Components/flat/CourseLogoBadge';
+import { useT, usePreferences } from '@/i18n/Preferences';
 
 const PRINT_CSS = `
 @page { size: A4 landscape; margin: 0; }
@@ -16,11 +17,11 @@ const PRINT_CSS = `
 }
 `;
 
-function formatDate(value) {
+function formatDate(value, locale = 'en-GB') {
     if (!value) return '';
     const d = new Date(value);
     if (Number.isNaN(d.getTime())) return '';
-    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+    return d.toLocaleDateString(locale, { day: '2-digit', month: 'long', year: 'numeric' });
 }
 
 function escapePdfText(str) {
@@ -47,14 +48,14 @@ function estimateTextWidth(text, fontSize) {
     return width;
 }
 
-function generateCertificatePdf({ learnerName, courseTitle, completedOn, verificationId, academicYear, instructorName }) {
+function generateCertificatePdf({ learnerName, courseTitle, completedOn, verificationId, academicYear, instructorName, labels }) {
     const width = 842;
     const height = 595;
 
-    const certTitle = 'CERTIFICATE OF ACHIEVEMENT';
-    const subTitle1 = 'This is proudly presented to';
-    const subTitle2 = 'for successfully completing the self-paced program';
-    const masteryBadge = 'FINAL ASSESSMENT PASSED WITH 100% MASTERY';
+    const certTitle = labels.title;
+    const subTitle1 = labels.presented;
+    const subTitle2 = labels.completing;
+    const masteryBadge = labels.mastery;
 
     const certTitleX = Math.max(50, Math.round((width - estimateTextWidth(certTitle, 26)) / 2));
     const subTitle1X = Math.max(50, Math.round((width - estimateTextWidth(subTitle1, 13)) / 2));
@@ -101,7 +102,7 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
         '/F2 12 Tf',
         '0.06 0.73 0.51 rg',
         '645 520 Td',
-        `(${escapePdfText('OFFICIAL CREDENTIAL')}) Tj`,
+        `(${escapePdfText(labels.credential)}) Tj`,
         'ET',
         // Main certificate titles
         'BT',
@@ -152,7 +153,7 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
         '/F2 9 Tf',
         '0.4 0.45 0.52 rg',
         '70 155 Td',
-        `(${escapePdfText('ACADEMIC YEAR')}) Tj`,
+        `(${escapePdfText(labels.academicYear)}) Tj`,
         '/F2 11 Tf',
         '0.07 0.09 0.15 rg',
         '0 -18 Td',
@@ -162,7 +163,7 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
         '/F2 9 Tf',
         '0.4 0.45 0.52 rg',
         '250 155 Td',
-        `(${escapePdfText('COMPLETED ON')}) Tj`,
+        `(${escapePdfText(labels.completedOn)}) Tj`,
         '/F2 11 Tf',
         '0.07 0.09 0.15 rg',
         '0 -18 Td',
@@ -172,7 +173,7 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
         '/F2 9 Tf',
         '0.4 0.45 0.52 rg',
         '440 155 Td',
-        `(${escapePdfText('INSTRUCTOR')}) Tj`,
+        `(${escapePdfText(labels.instructor)}) Tj`,
         '/F2 11 Tf',
         '0.07 0.09 0.15 rg',
         '0 -18 Td',
@@ -182,7 +183,7 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
         '/F2 9 Tf',
         '0.4 0.45 0.52 rg',
         '630 155 Td',
-        `(${escapePdfText('VERIFICATION ID')}) Tj`,
+        `(${escapePdfText(labels.verificationId)}) Tj`,
         '/F2 10 Tf',
         '0.06 0.73 0.51 rg',
         '0 -18 Td',
@@ -193,7 +194,7 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
         '/F1 9 Tf',
         '0.5 0.55 0.62 rg',
         '170 65 Td',
-        `(${escapePdfText('Official verification record issued by Centre for Professional & Executive Development (CoPED), Universiti Utara Malaysia.')}) Tj`,
+        `(${escapePdfText(labels.footer)}) Tj`,
         'ET'
     ];
 
@@ -230,22 +231,36 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
 }
 
 export default function Certificate({ course, enrollment }) {
+    const t = useT();
+    const { lang } = usePreferences();
     const { auth } = usePage().props;
-    const learnerName = auth?.user?.name || 'CoPED Learner';
+    const learnerName = auth?.user?.name || t('lp.cert.learnerFallback');
     const config = LOGO_CONFIG[course.category_logo] || LOGO_CONFIG.general;
     const Emblem = config.icon;
 
-    const completedOn = formatDate(enrollment.completed_at || enrollment.updated_at);
+    const completedOn = formatDate(enrollment.completed_at || enrollment.updated_at, lang === 'ms' ? 'ms-MY' : 'en-GB');
     const verificationId = `COPED-${enrollment.id}-${course.id}`;
-    const instructorName = course.instructor?.name || 'Faculty Instructor';
+    const instructorName = course.instructor?.name || t('lp.intro.facultyInstructor');
     const academicYear = course.academic_year || '2026 / 2027';
 
     const handleDownloadPdf = () => {
         const sanitizedTitle = (course.title || 'Course').replace(/[^a-zA-Z0-9_-]/g, '_');
         const pdfString = generateCertificatePdf({
             learnerName,
-            courseTitle: course.title || 'Course',
+            courseTitle: course.title || t('lp.intro.course'),
             completedOn: completedOn || 'N/A',
+            labels: {
+                title: t('lp.cert.title').toUpperCase(),
+                presented: t('lp.cert.presented'),
+                completing: t('lp.cert.completing'),
+                mastery: t('lp.cert.mastery'),
+                credential: t('lp.cert.credential'),
+                academicYear: t('lp.cert.academicYear').toUpperCase(),
+                completedOn: t('lp.cert.completedOn').toUpperCase(),
+                instructor: t('role.instructor').toUpperCase(),
+                verificationId: t('lp.cert.verificationId').toUpperCase(),
+                footer: t('lp.cert.footer'),
+            },
             verificationId,
             academicYear,
             instructorName
@@ -274,7 +289,7 @@ export default function Certificate({ course, enrollment }) {
 
     return (
         <LearnerLayout>
-            <Head title={`Certificate: ${course.title}`} />
+            <Head title={t('lp.cert.headTitle', { title: course.title })} />
             <style>{PRINT_CSS}</style>
 
             <div className="max-w-5xl mx-auto space-y-5 print:space-y-0 print:max-w-none print:p-8">
@@ -288,7 +303,7 @@ export default function Certificate({ course, enrollment }) {
                             className="inline-flex items-center justify-center gap-2 bg-[#10B981] hover:bg-[#059669] text-white font-bold text-sm px-5 py-2.5 rounded-xl border border-[#059669] transition-colors duration-200"
                         >
                             <span>&#11015;</span>
-                            <span>Download Official Certificate (PDF)</span>
+                            <span>{t('lp.cert.download')}</span>
                         </button>
                         <button
                             type="button"
@@ -296,14 +311,14 @@ export default function Certificate({ course, enrollment }) {
                             className="inline-flex items-center justify-center gap-2 bg-white hover:bg-[#F8FAFC] text-[#111827] font-bold text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] transition-colors duration-200"
                         >
                             <span>&#128438;</span>
-                            <span>Print / Browser Copy</span>
+                            <span>{t('lp.cert.print')}</span>
                         </button>
                     </div>
                 </div>
 
                 {/* Official CoPED PULSE Certificate Frame */}
                 <section
-                    aria-label="Certificate of Achievement"
+                    aria-label={t('lp.cert.title')}
                     className="relative bg-white border border-[#111827] rounded-xl p-8 print:border-4 print:p-6 break-inside-avoid"
                 >
                     <div className="border border-[#E2E8F0] rounded-lg p-6 print:p-4 text-center space-y-5 print:space-y-3">
@@ -327,39 +342,39 @@ export default function Certificate({ course, enrollment }) {
 
                         <div className="border-t-2 border-[#111827] pt-5 print:pt-3 space-y-2">
                             <p className="text-xs font-black uppercase tracking-[0.3em] text-gray-500">
-                                Certificate of Achievement
+                                {t('lp.cert.title')}
                             </p>
-                            <p className="text-sm text-gray-600">This is proudly presented to</p>
+                            <p className="text-sm text-gray-600">{t('lp.cert.presented')}</p>
                             <h1 className="font-display text-4xl print:text-3xl font-black text-[#111827] break-words">
                                 {learnerName}
                             </h1>
                             <p className="text-sm text-gray-600">
-                                for successfully completing the self-paced program
+                                {t('lp.cert.completing')}
                             </p>
                             <h2 className="font-display text-2xl print:text-xl font-extrabold text-[#111827] break-words">
                                 {course.title}
                             </h2>
                             <p className="text-xs font-bold text-gray-600">
-                                Final Assessment passed with 100%
+                                {t('lp.cert.passed')}
                             </p>
                         </div>
 
                         {/* Metadata strip */}
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-t-2 border-[#E5E7EB] pt-4 print:pt-3 text-left">
                             <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Academic Year</p>
+                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('lp.cert.academicYear')}</p>
                                 <p className="text-sm font-bold text-[#111827]">{course.academic_year || '2026 / 2027'}</p>
                             </div>
                             <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Completed On</p>
+                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('lp.cert.completedOn')}</p>
                                 <p className="text-sm font-bold text-[#111827]">{completedOn || 'N/A'}</p>
                             </div>
                             <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Instructor</p>
+                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('role.instructor')}</p>
                                 <p className="text-sm font-bold text-[#111827] break-words">{instructorName}</p>
                             </div>
                             <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Verification ID</p>
+                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('lp.cert.verificationId')}</p>
                                 <p className="text-sm font-black text-[#111827] font-mono break-all">{verificationId}</p>
                             </div>
                         </div>
@@ -369,17 +384,17 @@ export default function Certificate({ course, enrollment }) {
                 {/* Industry Certification Next-Step Card */}
                 {course.cert_title && (
                     <section
-                        aria-label="Industry certification pathway"
+                        aria-label={t('lp.cert.pathway')}
                         className="bg-[#FEF3C7] border border-[#F59E0B] rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden"
                     >
                         <div className="flex items-start gap-3">
                             <span className="text-2xl shrink-0 print:text-xl">&#127891;</span>
                             <div>
                                 <h3 className="font-display font-extrabold text-base print:text-sm text-[#111827]">
-                                    Official Industry Certification Pathway: {course.cert_title}
+                                    {t('lp.cert.pathwayTitle', { title: course.cert_title })}
                                 </h3>
                                 <p className="text-xs text-gray-700 mt-0.5">
-                                    You have completed the CoPED preparation curriculum. Use the official affiliation link below to register for your external certification exam.
+                                    {t('lp.cert.pathwayText')}
                                 </p>
                                 {course.cert_url && (
                                     <p className="hidden print:block text-[10px] font-bold text-gray-700 mt-1 break-all">
@@ -395,7 +410,7 @@ export default function Certificate({ course, enrollment }) {
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center justify-center gap-1.5 bg-[#111827] hover:bg-[#3B82F6] text-white font-bold text-xs px-5 py-2.5 rounded shrink-0 transition-colors duration-200 print:hidden"
                             >
-                                <span>Register at Official {course.cert_title} Portal</span>
+                                <span>{t('lp.cert.register', { title: course.cert_title })}</span>
                                 <span>&#8599;</span>
                             </a>
                         )}

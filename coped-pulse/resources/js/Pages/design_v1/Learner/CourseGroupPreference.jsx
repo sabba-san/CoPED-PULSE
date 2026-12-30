@@ -8,32 +8,34 @@ import {
     ClipboardCheckIcon,
     GraduationCapIcon,
 } from '@/Components/flat/icons';
+import { useT } from '@/i18n/Preferences';
 import { COURSE_GROUPS } from '@/Utils/courseGroups';
 
 const GROUP_DETAILS = {
     professional: {
-        description: 'Career-focused learning and professional certifications.',
+        descriptionKey: 'learner.groupDesc.professional',
         Icon: GraduationCapIcon,
         iconStyle: 'bg-blue-50 text-blue-700',
     },
     primary: {
-        description: 'KSSR learning for primary school pupils.',
+        descriptionKey: 'learner.groupDesc.primary',
         Icon: BookOpenIcon,
         iconStyle: 'bg-emerald-50 text-emerald-700',
     },
     secondary: {
-        description: 'KSSM learning for secondary school students.',
+        descriptionKey: 'learner.groupDesc.secondary',
         Icon: ClipboardCheckIcon,
         iconStyle: 'bg-amber-50 text-amber-700',
     },
     all: {
-        description: 'Explore every course available in the catalog.',
+        descriptionKey: 'learner.groupDesc.all',
         Icon: ChartColumnIcon,
         iconStyle: 'bg-violet-50 text-violet-700',
     },
 };
 
 export default function CourseGroupPreference({ preferredCourseGroup }) {
+    const t = useT();
     const form = useForm({ preferred_course_group: preferredCourseGroup || '' });
 
     const submit = (event) => {
@@ -43,7 +45,7 @@ export default function CourseGroupPreference({ preferredCourseGroup }) {
 
     return (
         <LearnerLayout wide>
-            <Head title="Choose Your Course Group" />
+            <Head title={t('learner.pref.head')} />
 
             <div className="relative mx-auto flex min-h-[calc(100dvh-13rem)] max-w-5xl items-center py-6">
                 <div
@@ -66,33 +68,33 @@ export default function CourseGroupPreference({ preferredCourseGroup }) {
                                 </span>
                                 <div className="space-y-2">
                                     <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-blue-700">
-                                        Welcome to CoPED PULSE
+                                        {t('learner.pref.welcome')}
                                     </p>
                                     <h1 className="font-display text-2xl font-extrabold leading-tight tracking-tight text-[#111827] sm:text-3xl">
-                                        Choose your learning path
+                                        {t('learner.pref.title')}
                                     </h1>
                                 </div>
                             </div>
                             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-bold text-[#64748B]">
                                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                                STEP 1 OF 1
+                                {t('learner.pref.step')}
                             </span>
                         </header>
 
                         <div className="mt-5 space-y-1">
                             <p className="text-sm leading-relaxed text-[#64748B] sm:text-base">
-                                What type of courses are you looking for? Choose a group to personalize your catalog.
+                                {t('learner.pref.question')}
                             </p>
                             <p className="text-xs leading-relaxed text-[#94A3B8]">
-                                Your selection will be used as the default catalog filter.
+                                {t('learner.pref.note')}
                             </p>
                         </div>
 
                         <form onSubmit={submit} className="mt-7 space-y-6">
-                            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Course group">
+                            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t('learner.courseGroup')}>
                                 {COURSE_GROUPS.map((group) => {
                                     const selected = form.data.preferred_course_group === group.value;
-                                    const { description, Icon, iconStyle } = GROUP_DETAILS[group.value];
+                                    const { descriptionKey, Icon, iconStyle } = GROUP_DETAILS[group.value];
 
                                     return (
                                         <button
@@ -112,10 +114,10 @@ export default function CourseGroupPreference({ preferredCourseGroup }) {
                                             </span>
                                             <span className="min-w-0 flex-1 space-y-1.5 pt-0.5">
                                                 <span className="block text-sm font-extrabold text-[#111827]">
-                                                    {group.label}
+                                                    {t(`learner.group.${group.value}`)}
                                                 </span>
                                                 <span className="block text-xs leading-relaxed text-[#64748B]">
-                                                    {description}
+                                                    {t(descriptionKey)}
                                                 </span>
                                             </span>
                                             <span
@@ -144,14 +146,14 @@ export default function CourseGroupPreference({ preferredCourseGroup }) {
                                     href={route('portal')}
                                     className="text-sm font-medium text-[#64748B] underline-offset-2 hover:text-[#111827] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                                 >
-                                    Skip for now
+                                    {t('learner.pref.skip')}
                                 </Link>
                                 <button
                                     type="submit"
                                     disabled={form.processing || !form.data.preferred_course_group}
                                     className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#111827] px-6 py-3 text-sm font-bold text-white transition-all hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45"
                                 >
-                                    {form.processing ? 'Saving your choice...' : 'Continue'}
+                                    {form.processing ? t('learner.pref.saving') : t('learner.continue')}
                                     {!form.processing && <ArrowRightIcon className="h-4 w-4" />}
                                 </button>
                             </div>

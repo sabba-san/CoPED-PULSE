@@ -1,10 +1,13 @@
 import { Link } from '@inertiajs/react';
 import { ArrowRightIcon } from '@/Components/flat/icons';
+import { useT } from '@/i18n/Preferences';
 
 export default function CourseBackLink({
     href = route('portal'),
-    label = 'Back to My Courses',
+    label,
 }) {
+    const t = useT();
+    label = label ?? t('learner.backToCourses');
     return (
         <Link
             href={href}

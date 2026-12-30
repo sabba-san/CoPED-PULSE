@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { EyeIcon, EyeOffIcon } from './icons';
+import { useT } from '@/i18n/Preferences';
 
 // Flat Design input: gray block idle, hard primary border on focus. No shadow, no glow.
 // Label above, error below. Matches inputs section of the Flat system.
@@ -13,6 +14,7 @@ export default function FlatInput({
     ...props
 }) {
     const [showPassword, setShowPassword] = useState(false);
+    const t = useT();
     const isPassword = type === 'password';
     const computedType = isPassword ? (showPassword ? 'text' : 'password') : type;
     const describedBy = error ? `${id}-error` : undefined;
@@ -42,8 +44,8 @@ export default function FlatInput({
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-[#111827] focus:outline-none focus:text-[#3B82F6] p-1 rounded transition-colors"
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        title={showPassword ? 'Hide password' : 'Show password'}
+                        aria-label={showPassword ? t('learner.hidePassword') : t('learner.showPassword')}
+                        title={showPassword ? t('learner.hidePassword') : t('learner.showPassword')}
                         tabIndex={-1}
                     >
                         {showPassword ? (

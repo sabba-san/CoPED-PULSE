@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, usePage } from '@inertiajs/react';
+import { useT } from '@/i18n/Preferences';
+import PreferenceToggles from '@/Components/PreferenceToggles';
 
 export default function UserProfileDropdown() {
+    const t = useT();
     const { auth } = usePage().props;
     const user = auth?.user;
     const [isOpen, setIsOpen] = useState(false);
@@ -52,15 +55,15 @@ export default function UserProfileDropdown() {
 
     const roleConfig = {
         coordinator: {
-            label: 'COORDINATOR',
+            label: 'role.coordinator',
             badgeBg: 'bg-amber-100 text-amber-900 border-amber-300',
         },
         staff: {
-            label: 'INSTRUCTOR',
+            label: 'role.instructor',
             badgeBg: 'bg-emerald-100 text-emerald-900 border-emerald-300',
         },
         learner: {
-            label: 'LEARNER',
+            label: 'role.learner',
             badgeBg: 'bg-blue-100 text-blue-900 border-blue-300',
         },
     };
@@ -98,12 +101,12 @@ export default function UserProfileDropdown() {
                 {/* Name & Role */}
                 <div className="text-left flex items-center gap-1.5">
                     <span className="text-xs sm:text-sm font-bold text-[#111827] truncate max-w-[90px] sm:max-w-[130px]">
-                        Hi, {firstName}
+                        {t('menu.hi', { name: firstName })}
                     </span>
                     <span
-                        className={`hidden md:inline-block px-1.5 py-0.2 text-[9px] font-black uppercase rounded border ${currentRole.badgeBg}`}
+                        data-role-badge className={`hidden md:inline-block px-1.5 py-0.2 text-[9px] font-black uppercase rounded border ${currentRole.badgeBg}`}
                     >
-                        {currentRole.label}
+                        {t(currentRole.label)}
                     </span>
                 </div>
 
@@ -144,9 +147,9 @@ export default function UserProfileDropdown() {
                                 </p>
                                 <div className="mt-1 flex items-center gap-1.5">
                                     <span
-                                        className={`inline-block px-1.5 py-0.5 text-[9px] font-black uppercase rounded border ${currentRole.badgeBg}`}
+                                        data-role-badge className={`inline-block px-1.5 py-0.5 text-[9px] font-black uppercase rounded border ${currentRole.badgeBg}`}
                                     >
-                                        {currentRole.label}
+                                        {t(currentRole.label)}
                                     </span>
                                     {user.phone && (
                                         <span className="text-[10px] text-gray-500 truncate">
@@ -166,7 +169,7 @@ export default function UserProfileDropdown() {
                             role="menuitem"
                             className="flex items-center justify-between px-3 py-2 text-xs font-bold text-gray-700 hover:text-[#111827] hover:bg-[#F3F4F6] rounded-md transition-colors"
                         >
-                            <span>Account Settings &amp; Profile</span>
+                            <span>{t('menu.account')}</span>
                         </Link>
 
                         <Link
@@ -175,11 +178,14 @@ export default function UserProfileDropdown() {
                             role="menuitem"
                             className="flex items-center justify-between px-3 py-2 text-xs font-bold text-gray-700 hover:text-[#111827] hover:bg-[#F3F4F6] rounded-md transition-colors"
                         >
-                            <span>Change Password</span>
+                            <span>{t('menu.password')}</span>
                         </Link>
                     </div>
 
-                    {/* Divider */}
+                    <div className="border-t-2 border-[#E5E7EB]" />
+
+                    <PreferenceToggles className="p-1.5" />
+
                     <div className="border-t-2 border-[#E5E7EB]" />
 
                     {/* Logout Button */}
@@ -192,7 +198,7 @@ export default function UserProfileDropdown() {
                             role="menuitem"
                             className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 hover:text-red-700 rounded-md transition-colors"
                         >
-                            <span>Log Out</span>
+                            <span>{t('menu.logout')}</span>
                         </Link>
                     </div>
                 </div>

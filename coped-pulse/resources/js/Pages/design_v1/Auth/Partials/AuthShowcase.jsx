@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import logo from '@/images/logo.png';
+import { useT } from '@/i18n/Preferences';
 import {
     ArrowRightIcon,
     BookOpenIcon,
@@ -70,34 +71,34 @@ const SHOWCASE_THEMES = {
 
 const SHOWCASE_SLIDES = [
     {
-        title: 'Publish courses. Enroll in seconds. Prove completion.',
-        description: 'Instructors publish modules and quizzes. Learners enroll, learn, and complete at 100%.',
+        title: 'as.s1',
+        description: 'as.s2',
         kind: 'hero',
         theme: 'blue',
     },
     {
-        title: 'How it works for learners',
-        description: 'Three moves from discovery to a verifiable completion.',
+        title: 'as.s3',
+        description: 'as.s4',
         theme: 'white',
         items: [
             {
-                title: 'Browse catalog',
-                description: 'Explore published courses only. Drafts and archived content stay hidden.',
+                title: 'as.s5',
+                description: 'as.s6',
                 Icon: BookOpenIcon,
                 iconStyle: 'bg-[#3B82F6] text-white',
                 cardStyle: 'bg-[#3B82F6] text-white',
                 bodyStyle: 'text-blue-50',
             },
             {
-                title: 'One-click enroll',
-                description: 'Enroll instantly. Your portal tracks enrolled and completed with a live bar.',
+                title: 'as.s7',
+                description: 'as.s8',
                 Icon: ArrowRightIcon,
                 iconStyle: 'bg-[#3B82F6] text-white',
                 cardStyle: 'bg-[#EFF6FF] text-[#111827]',
             },
             {
-                title: 'Learn and pass quiz',
-                description: 'Study embeds or links, take the final assessment, and finish at 100%.',
+                title: 'as.s9',
+                description: 'as.s10',
                 Icon: ClipboardCheckIcon,
                 iconStyle: 'bg-[#10B981] text-white',
                 cardStyle: 'bg-[#F0FDF4] text-[#111827]',
@@ -105,28 +106,28 @@ const SHOWCASE_SLIDES = [
         ],
     },
     {
-        title: 'How it works for instructors',
-        description: 'Publish training, attach content, add a quiz, then watch completions land.',
+        title: 'as.s11',
+        description: 'as.s12',
         kind: 'instructors',
         theme: 'ink',
         items: [
             {
-                title: 'Create course',
-                description: 'Move through draft, published, and archived. Only published appears in the catalog.',
+                title: 'as.s13',
+                description: 'as.s14',
                 Icon: BookOpenIcon,
                 iconStyle: 'bg-[#3B82F6] text-white',
                 cardStyle: 'bg-white text-[#111827]',
             },
             {
-                title: 'Add modules and quiz',
-                description: 'Attach each module as a link or an embed, then write quiz questions with four options.',
+                title: 'as.s15',
+                description: 'as.s16',
                 Icon: ClipboardCheckIcon,
                 iconStyle: 'bg-[#10B981] text-white',
                 cardStyle: 'bg-white text-[#111827]',
             },
             {
-                title: 'Track progress',
-                description: 'Enrollments carry progress to 100 with timestamps for every learner.',
+                title: 'as.s17',
+                description: 'as.s18',
                 Icon: ChartColumnIcon,
                 iconStyle: 'bg-[#F59E0B] text-[#111827]',
                 cardStyle: 'bg-white text-[#111827]',
@@ -134,33 +135,33 @@ const SHOWCASE_SLIDES = [
         ],
     },
     {
-        title: 'Built for accountable training',
+        title: 'as.s19',
         theme: 'muted',
         items: [
             {
-                title: 'Role gating',
-                description: 'Staff and learner areas stay separate by role.',
+                title: 'as.s20',
+                description: 'as.s21',
                 Icon: ShieldCheckIcon,
                 iconStyle: 'bg-[#3B82F6] text-white',
                 cardStyle: 'bg-white text-[#111827]',
             },
             {
-                title: 'Embed vs Link',
-                description: 'Show slides inline or open media in a new tab.',
+                title: 'as.s22',
+                description: 'as.s23',
                 Icon: LinkIcon,
                 iconStyle: 'bg-[#EFF6FF] text-[#3B82F6]',
                 cardStyle: 'bg-[#EFF6FF] text-[#111827]',
             },
             {
-                title: 'Quiz-gated completion',
-                description: 'Completion unlocks at a 100% quiz score.',
+                title: 'as.s24',
+                description: 'as.s25',
                 Icon: ClipboardCheckIcon,
                 iconStyle: 'bg-[#ECFDF5] text-[#10B981]',
                 cardStyle: 'bg-[#F0FDF4] text-[#111827]',
             },
             {
-                title: 'Progress bars',
-                description: 'Every enrollment shows live progress to completion.',
+                title: 'as.s26',
+                description: 'as.s27',
                 Icon: ChartColumnIcon,
                 iconStyle: 'bg-[#FFFBEB] text-[#D97706]',
                 cardStyle: 'bg-[#FFFBEB] text-[#111827]',
@@ -168,27 +169,27 @@ const SHOWCASE_SLIDES = [
         ],
     },
     {
-        title: 'Start teaching or start learning today.',
-        description: 'A lightweight LMS where instructors publish courses and learners prove completion.',
+        title: 'as.s28',
+        description: 'as.s29',
         kind: 'cta',
         theme: 'amber',
     },
     {
-        title: 'Welcome back.',
-        description: 'Sign in to keep learning or to manage your courses.',
+        title: 'as.s30',
+        description: 'as.s31',
         kind: 'welcome',
         theme: 'blue',
         items: [
             {
-                title: 'Learners',
-                description: 'Enroll in seconds and track progress to completion.',
+                title: 'as.s32',
+                description: 'as.s33',
                 Icon: BookOpenIcon,
                 iconStyle: 'bg-[#3B82F6] text-white',
                 cardStyle: 'bg-white text-[#111827]',
             },
             {
-                title: 'Instructors',
-                description: 'Publish courses and watch completions land.',
+                title: 'as.s34',
+                description: 'as.s35',
                 Icon: GraduationCapIcon,
                 iconStyle: 'bg-[#10B981] text-white',
                 cardStyle: 'bg-white text-[#111827]',
@@ -198,6 +199,7 @@ const SHOWCASE_SLIDES = [
 ];
 
 export default function AuthShowcase() {
+    const t = useT();
     const [activeSlide, setActiveSlide] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const [isFocusWithin, setIsFocusWithin] = useState(false);
@@ -266,7 +268,7 @@ export default function AuthShowcase() {
         <div
             className={`hidden lg:flex relative min-h-[100dvh] overflow-hidden flex-col transition-colors duration-700 ${activeTheme.background} ${activeTheme.foreground} cursor-pointer`}
             role="region"
-            aria-label="CoPED PULSE highlights. Click the left or right side to navigate, or the center to pause or play."
+            aria-label={t('as.region')}
             aria-roledescription="carousel"
             tabIndex={0}
             onClick={handleShowcaseClick}
@@ -285,8 +287,8 @@ export default function AuthShowcase() {
             />
 
             <div className="relative mx-auto flex min-h-[100dvh] w-full max-w-xl flex-col gap-7 px-4 py-8 sm:px-8 lg:px-12 lg:py-10">
-                <Link href={route('home')} className="flex items-center gap-2" aria-label="CoPED PULSE home">
-                    <img src={logo} alt="CoPED PULSE logo" className="h-9 w-auto rounded-md bg-white p-0.5" />
+                <Link href={route('home')} className="flex items-center gap-2" aria-label={t('auth.home')}>
+                    <img src={logo} alt={t('auth.logoAlt')} className="h-9 w-auto rounded-md bg-white p-0.5" />
                     <span className="font-display text-2xl font-extrabold tracking-tight">CoPED PULSE</span>
                 </Link>
 
@@ -300,7 +302,7 @@ export default function AuthShowcase() {
                                 <section
                                     key={slide.title}
                                     className="w-full shrink-0"
-                                    aria-label={`${index + 1} of ${SHOWCASE_SLIDES.length}: ${slide.title}`}
+                                    aria-label={t('as.slideOf', { n: index + 1, total: SHOWCASE_SLIDES.length, title: t(slide.title) })}
                                     aria-hidden={activeSlide !== index}
                                 >
                                     <h1
@@ -310,18 +312,18 @@ export default function AuthShowcase() {
                                                 : 'text-3xl leading-tight md:text-4xl'
                                         }`}
                                     >
-                                        {slide.title}
+                                        {t(slide.title)}
                                     </h1>
                                     {slide.description && (
                                         <p className={`mt-4 max-w-[65ch] text-sm leading-relaxed sm:text-base ${activeTheme.description}`}>
-                                            {slide.description}
+                                            {t(slide.description)}
                                         </p>
                                     )}
 
                                     {slide.kind === 'hero' && (
                                         <div className="mt-7 rounded-lg bg-white p-4 text-[#111827]">
                                             <div className="flex items-center justify-between gap-3">
-                                                <span className="font-display text-sm font-bold">Your course journey</span>
+                                                <span className="font-display text-sm font-bold">{t('as.journey')}</span>
                                                 <CircleCheckIcon className="h-6 w-6 text-[#10B981]" />
                                             </div>
                                             <div className="mt-4 flex items-center gap-3">
@@ -353,8 +355,8 @@ export default function AuthShowcase() {
                                                         <Icon className="h-5 w-5" />
                                                     </div>
                                                     <div>
-                                                        <h2 className="font-display text-sm font-bold">{title}</h2>
-                                                        <p className={`mt-1 text-xs leading-relaxed ${bodyStyle || 'text-gray-600'}`}>{description}</p>
+                                                        <h2 className="font-display text-sm font-bold">{t(title)}</h2>
+                                                        <p className={`mt-1 text-xs leading-relaxed ${bodyStyle || 'text-gray-600'}`}>{t(description)}</p>
                                                     </div>
                                                 </div>
                                             ))}
@@ -363,11 +365,11 @@ export default function AuthShowcase() {
 
                                     {slide.kind === 'welcome' && (
                                         <div className="mt-6 rounded-lg bg-white p-4 text-[#111827]">
-                                            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Demo accounts</p>
-                                            <p className="mt-2 text-sm">Coordinator: <span className="font-mono font-bold">coordinator@coped.org</span></p>
-                                            <p className="mt-1 text-sm">Instructor: <span className="font-mono font-bold">instruct@gmail.com</span></p>
-                                            <p className="mt-1 text-sm">Learner: <span className="font-mono font-bold">learn@gmail.com</span></p>
-                                            <p className="mt-1 text-sm text-gray-600">Password: <span className="font-mono font-bold">password</span></p>
+                                            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{t('as.demoAccounts')}</p>
+                                            <p className="mt-2 text-sm">{t('as.coordinator')} <span className="font-mono font-bold">coordinator@coped.org</span></p>
+                                            <p className="mt-1 text-sm">{t('as.instructor')} <span className="font-mono font-bold">instruct@gmail.com</span></p>
+                                            <p className="mt-1 text-sm">{t('as.learner')} <span className="font-mono font-bold">learn@gmail.com</span></p>
+                                            <p className="mt-1 text-sm text-gray-600">{t('auth.passwordLabel')} <span className="font-mono font-bold">password</span></p>
                                         </div>
                                     )}
 
@@ -377,7 +379,7 @@ export default function AuthShowcase() {
                                             tabIndex={activeSlide === index ? 0 : -1}
                                             className={`mt-5 inline-flex w-fit items-center gap-2 rounded-md bg-[#F59E0B] px-4 py-2.5 text-sm font-bold text-[#111827] transition-colors hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 ${activeTheme.focus}`}
                                         >
-                                            Teach on CoPED PULSE
+                                            {t('as.teach')}
                                             <ArrowRightIcon className="h-4 w-4" />
                                         </Link>
                                     )}
@@ -389,7 +391,7 @@ export default function AuthShowcase() {
                                                 tabIndex={activeSlide === index ? 0 : -1}
                                                 className="inline-flex w-fit items-center gap-2 rounded-md bg-[#111827] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#F59E0B]"
                                             >
-                                                Start free
+                                                {t('as.startFree')}
                                                 <ArrowRightIcon className="h-4 w-4" />
                                             </Link>
                                         </div>
@@ -401,13 +403,13 @@ export default function AuthShowcase() {
                 </div>
 
                 <div className={`flex items-center justify-between gap-4 border-t pt-4 ${activeTheme.foreground} border-current/20`}>
-                    <div className="flex items-center gap-2" role="group" aria-label="Choose a highlight slide">
+                    <div className="flex items-center gap-2" role="group" aria-label={t('as.chooseSlide')}>
                         {SHOWCASE_SLIDES.map((slide, index) => (
                             <button
                                 key={slide.title}
                                 type="button"
                                 onClick={() => setActiveSlide(index)}
-                                aria-label={`Show slide ${index + 1}: ${slide.title}`}
+                                aria-label={t('as.showSlide', { n: index + 1, title: t(slide.title) })}
                                 aria-current={activeSlide === index ? 'true' : undefined}
                                 className={`h-2.5 rounded-full transition-all ${
                                     activeSlide === index
@@ -421,7 +423,7 @@ export default function AuthShowcase() {
                         href={route('home')}
                         className={`rounded-md px-3 py-2 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${activeTheme.foreground} ${activeTheme.hover} ${activeTheme.focus}`}
                     >
-                        Back to home
+                        {t('as.backHome')}
                     </Link>
                 </div>
             </div>

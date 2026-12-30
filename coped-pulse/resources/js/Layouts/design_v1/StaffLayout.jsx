@@ -2,18 +2,24 @@ import { Link, usePage } from '@inertiajs/react';
 import logo from '@/images/logo.png';
 import ChatNotificationBell from '@/Components/ChatNotificationBell';
 import UserProfileDropdown from '@/Components/UserProfileDropdown';
+import { useT } from '@/i18n/Preferences';
 
 export default function StaffLayout({ children }) {
+    const t = useT();
     const { url } = usePage();
     const { auth, flash } = usePage().props;
 
     const isCoordinator = auth?.user?.role === 'coordinator';
+    // Participants and Grades are opened from the dashboard, so Dashboard stays highlighted there.
+    const isPeopleView = /^\/staff\/courses\/\d+\/edit\?(.*&)?tab=(participants|grades)(&|$)/.test(url);
+    const isDashboardActive = url === '/dashboard' || isPeopleView;
+    const isCoursesActive = url.startsWith('/staff/courses') && !url.includes('/create') && !isPeopleView;
 
     const navLinks = [
-        { name: 'Dashboard', href: route('dashboard'), active: url === '/dashboard' },
-        { name: 'My Courses', href: route('staff.courses.index'), active: url.startsWith('/staff/courses') && !url.includes('/create') },
+        { name: t('nav.dashboard'), href: route('dashboard'), active: isDashboardActive },
+        { name: t('nav.myCourses'), href: route('staff.courses.index'), active: isCoursesActive },
         ...(auth?.user?.organization_id
-            ? [{ name: 'Site administration', href: route('staff.organization.show'), active: url.startsWith('/staff/organization') }]
+            ? [{ name: t('nav.siteAdmin'), href: route('staff.organization.show'), active: url.startsWith('/staff/organization') }]
             : []),
     ];
 
@@ -24,8 +30,8 @@ export default function StaffLayout({ children }) {
                 <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex justify-between h-14 sm:h-16 items-center w-full max-w-full gap-2">
                         <div className="flex items-center space-x-3 sm:space-x-8">
-                            <Link href={route('dashboard')} className="flex items-center space-x-2 sm:space-x-3 shrink-0" aria-label="CoPED PULSE Home">
-                                <img src={logo} alt="CoPED PULSE Logo" className="h-7 sm:h-8 w-auto" />
+                            <Link href={route('dashboard')} className="flex items-center space-x-2 sm:space-x-3 shrink-0" aria-label={t('auth.home')}>
+                                <img src={logo} alt={t('auth.logoAlt')} className="h-7 sm:h-8 w-auto" />
                                 <span className="text-sm sm:text-xl font-display font-black tracking-tight text-[#111827]">
                                     CoPED PULSE
                                 </span>
@@ -34,7 +40,7 @@ export default function StaffLayout({ children }) {
                                         ? 'bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]'
                                         : 'bg-[#111827] text-white'
                                 }`}>
-                                    {isCoordinator ? 'Coordinator' : 'Instructor'}
+                                    {isCoordinator ? t('role.coordinator') : t('role.instructor')}
                                 </span>
                             </Link>
 
@@ -92,32 +98,32 @@ export default function StaffLayout({ children }) {
 
             {/* Mobile Bottom Navigation Bar */}
             <nav
-                aria-label="Mobile Bottom Navigation"
+                aria-label={t('lay.mobileNav')}
                 className="md:hidden fixed bottom-0 inset-x-0 z-40 w-full max-w-full bg-white border-t-2 border-[#111827] print:hidden"
             >
                 <div className="grid grid-cols-4 w-full max-w-full divide-x-2 divide-gray-200">
                     <Link
                         href={route('dashboard')}
                         className={`min-h-[56px] w-full flex flex-col items-center justify-center py-1.5 px-0.5 text-center transition-colors min-w-0 ${
-                            url === '/dashboard'
+                            isDashboardActive
                                 ? 'bg-[#111827] text-white font-black'
                                 : 'text-gray-700 hover:bg-[#F3F4F6] font-bold'
                         }`}
                     >
                         <span className="text-base leading-none mb-1 shrink-0">📊</span>
-                        <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">Dashboard</span>
+                        <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">{t('nav.dashboard')}</span>
                     </Link>
 
                     <Link
                         href={route('staff.courses.index')}
                         className={`min-h-[56px] w-full flex flex-col items-center justify-center py-1.5 px-0.5 text-center transition-colors min-w-0 ${
-                            url.startsWith('/staff/courses') && !url.includes('/create')
+                            isCoursesActive
                                 ? 'bg-[#111827] text-white font-black'
                                 : 'text-gray-700 hover:bg-[#F3F4F6] font-bold'
                         }`}
                     >
                         <span className="text-base leading-none mb-1 shrink-0">📚</span>
-                        <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">Courses</span>
+                        <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">{t('nav.courses')}</span>
                     </Link>
 
                     <Link
@@ -129,7 +135,7 @@ export default function StaffLayout({ children }) {
                         }`}
                     >
                         <span className="text-base leading-none mb-1 shrink-0">➕</span>
-                        <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">New</span>
+                        <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">{t('nav.new')}</span>
                     </Link>
 
                     <Link
@@ -141,7 +147,7 @@ export default function StaffLayout({ children }) {
                         }`}
                     >
                         <span className="text-base leading-none mb-1 shrink-0">👤</span>
-                        <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">Profile</span>
+                        <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">{t('nav.profile')}</span>
                     </Link>
                 </div>
             </nav>

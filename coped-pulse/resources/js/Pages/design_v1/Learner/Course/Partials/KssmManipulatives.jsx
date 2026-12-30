@@ -1,4 +1,6 @@
 import { useMemo, useState, useRef, useEffect } from 'react';
+import { useT } from '@/i18n/Preferences';
+import { translateMathText } from '@/Utils/mathTypography';
 
 // KSSM (secondary) manipulatives for MathPlayground. Each problem has a `kind`; the
 // kind decides its state shape (kssmInit), its answer check (isKssmCorrect) and its UI.
@@ -349,6 +351,8 @@ function webglSupported() {
 const iconBtn = 'w-10 h-10 sm:w-8 sm:h-8 rounded-lg border border-[#E2E8F0] bg-white text-sm font-black text-[#0F172A] hover:bg-[#F1F5F9] touch-manipulation active:scale-95 flex items-center justify-center';
 
 function WebglLinearBalanceCanvas({ value, onUnsupported }) {
+    const t = useT();
+    const tx = (text) => translateMathText(t, text);
     const { a, b, r } = value;
     const canvasRef = useRef(null);
     const leftBadgeRef = useRef(null);
@@ -517,7 +521,7 @@ function WebglLinearBalanceCanvas({ value, onUnsupported }) {
                 <canvas
                     ref={canvasRef}
                     role="img"
-                    aria-label={`Timbangan persamaan linear 3D: ${linearSide(a, b)} = ${r}`}
+                    aria-label={t('mathtools.balance3dAria', { eq: `${linearSide(a, b)} = ${r}` })}
                     className="block w-full h-64 sm:h-80 touch-none select-none cursor-grab active:cursor-grabbing"
                     onPointerDown={onPointerDown}
                     onPointerMove={onPointerMove}
@@ -531,21 +535,21 @@ function WebglLinearBalanceCanvas({ value, onUnsupported }) {
                     {r}
                 </div>
                 <div className="absolute right-2 top-2 flex gap-1">
-                    <button type="button" onClick={() => zoom(-1)} className={iconBtn} aria-label="Zum masuk">+</button>
-                    <button type="button" onClick={() => zoom(1)} className={iconBtn} aria-label="Zum keluar">−</button>
+                    <button type="button" onClick={() => zoom(-1)} className={iconBtn} aria-label={t('mathtools.zoomIn')}>+</button>
+                    <button type="button" onClick={() => zoom(1)} className={iconBtn} aria-label={t('mathtools.zoomOut')}>−</button>
                 </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[#64748B]">🖱️ Klik & seret kanvas 3D untuk memutar pandangan 360°</p>
+                <p className="text-xs font-bold text-[#64748B]">{t('mathtools.dragHint')}</p>
                 <button type="button" onClick={resetCamera} className="text-xs font-extrabold text-[#2563EB] hover:underline">
-                    🔄 Reset Sudut 3D
+                    {t('mathtools.resetAngle')}
                 </button>
             </div>
             <p className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-bold text-[#475569]">
                 <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-[#4F46E5] align-middle" /> x</span>
                 <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-[#F59E0B] align-middle" /> +1</span>
                 <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-[#F43F5E] align-middle" /> -1</span>
-                <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-[#10B981] align-middle" /> 1 (kanan)</span>
+                <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-[#10B981] align-middle" /> {t('mathtools.rightUnitLabel')}</span>
             </p>
         </div>
     );
@@ -556,6 +560,8 @@ function WebglLinearBalanceCanvas({ value, onUnsupported }) {
 // ---------------------------------------------------------------------------
 
 function Arcade2DBalanceScale({ value, onIsolateConstant, onDivideCoefficient }) {
+    const t = useT();
+    const tx = (text) => translateMathText(t, text);
     const { a, b, r } = value;
     const prevRef = useRef(value);
     const [animTime, setAnimTime] = useState(0);
@@ -742,9 +748,9 @@ function Arcade2DBalanceScale({ value, onIsolateConstant, onDivideCoefficient })
 
     // Physics calculations
     const tilt = tiltRef.current;
-    const t = (animTime - tilt.start) / 1000;
-    const theta = tilt.amp > 0 && t < 1.6
-        ? tilt.amp * Math.exp(-4 * t) * Math.sin(12 * t) * tilt.dir
+    const tiltElapsed = (animTime - tilt.start) / 1000;
+    const theta = tilt.amp > 0 && tiltElapsed < 1.6
+        ? tilt.amp * Math.exp(-4 * tiltElapsed) * Math.sin(12 * tiltElapsed) * tilt.dir
         : 0;
     const thetaDeg = (theta * 180) / Math.PI;
 
@@ -785,7 +791,7 @@ function Arcade2DBalanceScale({ value, onIsolateConstant, onDivideCoefficient })
                     viewBox="0 0 640 330"
                     className="w-full h-auto block select-none"
                     role="img"
-                    aria-label={`Timbangan persamaan linear 2D: ${linearSide(a, b)} = ${r}`}
+                    aria-label={t('mathtools.balance2dAria', { eq: `${linearSide(a, b)} = ${r}` })}
                 >
                     {/* Sky & Horizon */}
                     <rect x="0" y="0" width="640" height="330" fill="#E0F2FE" />
@@ -875,7 +881,7 @@ function Arcade2DBalanceScale({ value, onIsolateConstant, onDivideCoefficient })
                         onClick={canDivide ? onDivideCoefficient : undefined}
                         className={canDivide ? 'cursor-pointer' : undefined}
                         role={canDivide ? 'button' : undefined}
-                        aria-label={canDivide ? `Bahagi ${xVal} pada kedua-dua belah` : undefined}
+                        aria-label={canDivide ? t('mathtools.divideBoth', { n: xVal }) : undefined}
                     >
                         {canDivide && xCount > 0 && (
                             <rect
@@ -914,7 +920,7 @@ function Arcade2DBalanceScale({ value, onIsolateConstant, onDivideCoefficient })
                         onClick={canIsolate ? onIsolateConstant : undefined}
                         className={canIsolate ? 'cursor-pointer' : undefined}
                         role={canIsolate ? 'button' : undefined}
-                        aria-label={canIsolate ? (bVal > 0 ? `Tolak ${bVal} pada kedua-dua belah` : `Tambah ${-bVal} pada kedua-dua belah`) : undefined}
+                        aria-label={canIsolate ? (bVal > 0 ? t('mathtools.subtractBoth', { n: bVal }) : t('mathtools.addBoth', { n: -bVal })) : undefined}
                     >
                         {canIsolate && bCount > 0 && (
                             <rect
@@ -1043,15 +1049,15 @@ function Arcade2DBalanceScale({ value, onIsolateConstant, onDivideCoefficient })
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-bold text-[#475569]">
                     <span className="flex items-center gap-1.5">
                         <span className="inline-block w-3.5 h-3.5 rounded-sm bg-[#F59E0B] border border-[#B45309] text-[9px] font-black text-[#78350F] text-center leading-3 font-math">x</span>
-                        <span>Pemboleh ubah x</span>
+                        <span>{t('mathtools.variableX')}</span>
                     </span>
                     <span className="flex items-center gap-1.5">
                         <span className="inline-block w-3 h-3 rounded-sm bg-[#EA580C] border border-[#9A3412]" />
-                        <span>Unit (+1)</span>
+                        <span>{t('mathtools.unitPlus')}</span>
                     </span>
                     <span className="flex items-center gap-1.5">
                         <span className="inline-block w-3 h-3 rounded-sm bg-[#10B981] border border-[#047857]" />
-                        <span>Unit Kanan</span>
+                        <span>{t('mathtools.unitRight')}</span>
                     </span>
                 </div>
                 <button
@@ -1059,12 +1065,12 @@ function Arcade2DBalanceScale({ value, onIsolateConstant, onDivideCoefficient })
                     onClick={replay}
                     className="px-2.5 py-1 rounded-lg border border-[#E2E8F0] bg-white text-xs font-extrabold text-[#2563EB] hover:bg-[#F8FAFC] touch-manipulation active:scale-95"
                 >
-                    💥 Ulang Animasi
+                    {t('mathtools.replay')}
                 </button>
             </div>
             {(canIsolate || canDivide) && (
                 <p className="text-[11px] font-bold text-[#2563EB]">
-                    👆 Tap blok bertanda biru pada timbangan atau tekan butang langkah di bawah.
+                    {t('mathtools.tapHint')}
                 </p>
             )}
         </div>
@@ -1076,9 +1082,11 @@ const pillOn = 'bg-white text-[#0F172A] border-[#E2E8F0]';
 const pillOff = 'text-[#64748B] border-transparent hover:text-[#0F172A] disabled:opacity-40 disabled:cursor-not-allowed';
 
 function BalanceScale({ problem, value, onChange }) {
+    const t = useT();
+    const tx = (text) => translateMathText(t, text);
     const val = (value && typeof value === 'object' && typeof value.a === 'number') ? value : kssmInit(problem);
     const { a, b, r } = val;
-    const stepLabel = b > 0 ? `Tolak ${b} pada kedua-dua belah` : `Tambah ${-b} pada kedua-dua belah`;
+    const stepLabel = b > 0 ? t('mathtools.subtractBoth', { n: b }) : t('mathtools.addBoth', { n: -b });
     const [canWebgl, setCanWebgl] = useState(webglSupported);
     const [mode, setMode] = useState('2d');
     const handleUnsupported = () => {
@@ -1089,15 +1097,15 @@ function BalanceScale({ problem, value, onChange }) {
     return (
         <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[#475569]">Timbangan Persamaan Linear</span>
-                <div role="group" aria-label="Mod paparan timbangan" className="inline-flex gap-1 p-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-[#475569]">{t('mathtools.balanceTitle')}</span>
+                <div role="group" aria-label={t('mathtools.balanceViewMode')} className="inline-flex gap-1 p-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]">
                     <button
                         type="button"
                         aria-pressed={mode === '2d'}
                         onClick={() => setMode('2d')}
                         className={`${pillBase} ${mode === '2d' ? pillOn : pillOff}`}
                     >
-                        🎮 Mod 2D Arked
+                        {t('mathtools.mode2d')}
                     </button>
                     <button
                         type="button"
@@ -1106,7 +1114,7 @@ function BalanceScale({ problem, value, onChange }) {
                         onClick={() => setMode('3d')}
                         className={`${pillBase} ${mode === '3d' ? pillOn : pillOff}`}
                     >
-                        🧊 Mod 3D WebGL
+                        {t('mathtools.mode3d')}
                     </button>
                 </div>
             </div>
@@ -1119,7 +1127,7 @@ function BalanceScale({ problem, value, onChange }) {
                     onDivideCoefficient={() => b === 0 && a !== 1 && onChange({ a: 1, b, r: r / a })}
                 />
             )}
-            <p className="text-center text-xs font-extrabold text-[#047857]">⚖️ Timbangan sentiasa seimbang</p>
+            <p className="text-center text-xs font-extrabold text-[#047857]">{t('mathtools.alwaysBalanced')}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                     type="button"
@@ -1127,7 +1135,7 @@ function BalanceScale({ problem, value, onChange }) {
                     onClick={() => onChange({ a, b: 0, r: r - b })}
                     className={`${cardBase} ${cardOff} disabled:opacity-40 disabled:cursor-not-allowed`}
                 >
-                    {b === 0 ? 'Pemalar sudah diasingkan' : stepLabel}
+                    {b === 0 ? t('mathtools.constantIsolated') : stepLabel}
                 </button>
                 <button
                     type="button"
@@ -1135,18 +1143,20 @@ function BalanceScale({ problem, value, onChange }) {
                     onClick={() => onChange({ a: 1, b, r: r / a })}
                     className={`${cardBase} ${cardOff} disabled:opacity-40 disabled:cursor-not-allowed`}
                 >
-                    {a === 1 ? 'x sudah diasingkan' : `Bahagi ${a} pada kedua-dua belah`}
+                    {a === 1 ? t('mathtools.xIsolated') : t('mathtools.divideBoth', { n: a })}
                 </button>
             </div>
-            {b !== 0 && a !== 1 && <p className="text-xs font-bold text-[#64748B]">Asingkan sebutan pemalar dahulu, kemudian bahagi.</p>}
+            {b !== 0 && a !== 1 && <p className="text-xs font-bold text-[#64748B]">{t('mathtools.isolateFirst')}</p>}
             <button type="button" onClick={() => onChange(kssmInit(problem))} className="text-xs font-extrabold text-[#2563EB] hover:underline">
-                ↺ Mula semula
+                {t('mathtools.restart')}
             </button>
         </div>
     );
 }
 
 function StepSequencer({ problem, value, onChange }) {
+    const t = useT();
+    const tx = (text) => translateMathText(t, text);
     const list = Array.isArray(value) ? value : [];
     const toggle = (idx) => onChange(list.includes(idx) ? list.filter((v) => v !== idx) : [...list, idx]);
     const undoLast = () => list.length > 0 && onChange(list.slice(0, -1));
@@ -1156,7 +1166,7 @@ function StepSequencer({ problem, value, onChange }) {
             <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#475569]">
-                        Langkah Penyelesaian Anda ({list.length}/{problem.steps.length})
+                        {t('mathtools.yourSteps', { n: list.length, total: problem.steps.length })}
                     </span>
                     {list.length > 0 && (
                         <button
@@ -1164,13 +1174,13 @@ function StepSequencer({ problem, value, onChange }) {
                             onClick={undoLast}
                             className="px-2 py-1 rounded-lg border border-[#CBD5E1] bg-white text-[11px] font-extrabold text-[#334155] hover:bg-[#F1F5F9] touch-manipulation active:scale-95"
                         >
-                            ↶ Undur
+                            {t('mathtools.undo')}
                         </button>
                     )}
                 </div>
                 {list.length === 0 ? (
                     <p className="text-xs font-bold text-[#64748B]">
-                        Tap langkah di bawah mengikut urutan betul (1 → {problem.steps.length}).
+                        {t('mathtools.tapSteps', { total: problem.steps.length })}
                     </p>
                 ) : (
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1182,14 +1192,14 @@ function StepSequencer({ problem, value, onChange }) {
                                 <span className="w-4 h-4 rounded-full bg-[#2563EB] text-white text-[10px] font-black flex items-center justify-center">
                                     {orderIdx + 1}
                                 </span>
-                                <span>{problem.steps[stepIdx]}</span>
+                                <span>{tx(problem.steps[stepIdx])}</span>
                             </span>
                         ))}
                     </div>
                 )}
             </div>
 
-            <p className="text-xs font-extrabold uppercase tracking-wider text-[#475569]">Klik mengikut urutan betul</p>
+            <p className="text-xs font-extrabold uppercase tracking-wider text-[#475569]">{t('mathtools.clickInOrder')}</p>
             <div className="grid grid-cols-1 gap-2">
                 {problem.shuffle.map((idx) => {
                     const pos = list.indexOf(idx);
@@ -1198,30 +1208,32 @@ function StepSequencer({ problem, value, onChange }) {
                             <span className={`w-7 h-7 rounded-full text-xs font-black flex items-center justify-center shrink-0 border ${pos >= 0 ? 'bg-white text-[#2563EB] border-white' : 'bg-[#F1F5F9] text-[#94A3B8] border-[#CBD5E1]'}`}>
                                 {pos >= 0 ? pos + 1 : '?'}
                             </span>
-                            <span className="font-math">{problem.steps[idx]}</span>
+                            <span className="font-math">{tx(problem.steps[idx])}</span>
                         </button>
                     );
                 })}
             </div>
             <button type="button" onClick={() => onChange([])} className="text-xs font-extrabold text-[#2563EB] hover:underline py-1 touch-manipulation">
-                ↺ Mula semula
+                {t('mathtools.restart')}
             </button>
         </div>
     );
 }
 
 function ChoiceList({ problem, value, onChange }) {
+    const t = useT();
+    const tx = (text) => translateMathText(t, text);
     const list = Array.isArray(value) ? value : [];
     const set = (i, opt) => onChange(list.map((v, j) => (j === i ? opt : v)));
     return (
         <div className="space-y-2">
             {problem.items.map((item, i) => (
                 <div key={item.label} className={`${panel} flex flex-col sm:flex-row sm:items-center justify-between gap-2`}>
-                    <span className="text-sm sm:text-base font-extrabold text-[#0F172A] font-math">{item.label}</span>
+                    <span className="text-sm sm:text-base font-extrabold text-[#0F172A] font-math">{tx(item.label)}</span>
                     <div className="flex flex-wrap gap-1.5">
                         {(item.options || problem.options).map((opt) => (
                             <button key={opt} type="button" onClick={() => set(i, opt)} className={`${cardBase} ${list[i] === opt ? cardOn : cardOff} font-math`}>
-                                {opt}
+                                {tx(opt)}
                             </button>
                         ))}
                     </div>
@@ -1245,6 +1257,8 @@ const yFromPx = (py) => Y_MAX - py / PY;
 const RANGES = { a: [-3, 3], b: [-8, 8], c: [-15, 15] };
 
 function QuadraticGraph({ value, onChange }) {
+    const t = useT();
+    const tx = (text) => translateMathText(t, text);
     const { a, b, c } = value;
     const f = (x) => a * x * x + b * x + c;
     const h = -b / (2 * a);
@@ -1340,7 +1354,7 @@ function QuadraticGraph({ value, onChange }) {
                 viewBox="0 0 320 320"
                 className="w-full max-w-md mx-auto bg-white border border-[#E2E8F0] rounded-xl overflow-hidden touch-none select-none cursor-default"
                 role="img"
-                aria-label="Graf fungsi kuadratik"
+                aria-label={t('mathtools.quadraticGraphAria')}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
                 onPointerCancel={handlePointerUp}
@@ -1411,32 +1425,34 @@ function QuadraticGraph({ value, onChange }) {
             </svg>
 
             <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] font-bold text-[#475569]">
-                <span><span className="text-[#7C3AED]">●</span> Titik pusingan (seret)</span>
-                <span><span className="text-[#F59E0B]">┆</span> Paksi simetri</span>
-                <span><span className="text-[#EF4444]">●</span> Pintasan-y (seret)</span>
-                <span><span className="text-[#10B981]">●</span> Punca</span>
+                <span><span className="text-[#7C3AED]">●</span> {t('mathtools.legendVertex')}</span>
+                <span><span className="text-[#F59E0B]">┆</span> {t('mathtools.legendAxis')}</span>
+                <span><span className="text-[#EF4444]">●</span> {t('mathtools.legendYIntercept')}</span>
+                <span><span className="text-[#10B981]">●</span> {t('mathtools.legendRoots')}</span>
             </div>
 
             <div className="grid grid-cols-3 gap-2">
                 {['a', 'b', 'c'].map((key) => (
                     <div key={key} className={`${panel} flex items-center justify-between gap-1 !p-1.5 sm:!p-2`}>
-                        <button type="button" onClick={() => step(key, -1)} className={`${cardBase} ${cardOff} !px-0 !py-0 min-w-[38px] min-h-[38px] flex items-center justify-center`} aria-label={`Kurangkan ${key}`}>-</button>
+                        <button type="button" onClick={() => step(key, -1)} className={`${cardBase} ${cardOff} !px-0 !py-0 min-w-[38px] min-h-[38px] flex items-center justify-center`} aria-label={t('mathtools.decrease', { name: key })}>-</button>
                         <span className="text-xs sm:text-sm font-black text-[#0F172A] font-math">{key} = {value[key]}</span>
-                        <button type="button" onClick={() => step(key, 1)} className={`${cardBase} ${cardOff} !px-0 !py-0 min-w-[38px] min-h-[38px] flex items-center justify-center`} aria-label={`Tambah ${key}`}>+</button>
+                        <button type="button" onClick={() => step(key, 1)} className={`${cardBase} ${cardOff} !px-0 !py-0 min-w-[38px] min-h-[38px] flex items-center justify-center`} aria-label={t('mathtools.increase', { name: key })}>+</button>
                     </div>
                 ))}
             </div>
 
             <div className={`${panel} text-xs sm:text-sm font-bold text-[#0F172A] space-y-0.5`}>
                 <p className="font-black font-math text-sm sm:text-base">{quadraticText(value)}</p>
-                <p>Titik {a > 0 ? 'minimum' : 'maksimum'}: ({num(h)}, {num(k)}) | Paksi simetri: x = {num(h)}</p>
-                <p>Pintasan-y: {c} | {roots.length ? `Punca: x = ${roots.map(num).join(' dan x = ')}` : 'Tiada punca nyata'}</p>
+                <p>{t(a > 0 ? 'mathtools.minPoint' : 'mathtools.maxPoint', { h: num(h), k: num(k) })}</p>
+                <p>{t('mathtools.yIntercept', { c })} | {roots.length ? t('mathtools.rootsLine', { roots: roots.map(num).join(t('mathtools.andX')) }) : t('mathtools.noRealRoots')}</p>
             </div>
         </div>
     );
 }
 
 function BitSwitcher({ value, onChange, problem }) {
+    const t = useT();
+    const tx = (text) => translateMathText(t, text);
     const list = Array.isArray(value) ? value : [0, 0, 0, 0, 0];
     const total = bitsValue(list);
     const toggle = (i) => onChange(list.map((bit, j) => (j === i ? 1 - bit : bit)));
@@ -1451,9 +1467,9 @@ function BitSwitcher({ value, onChange, problem }) {
                 ))}
             </div>
             <div className={`${panel} text-sm font-bold text-[#0F172A] space-y-0.5`}>
-                <p>Asas dua: <span className="font-black">{list.join('')}</span>{toSub(2)}</p>
-                <p>Kira: {BIT_VALUES.map((v, i) => `${list[i]}×${v}`).join(' + ')} = <span className="font-black">{total}</span>{toSub(10)}</p>
-                <p className="text-[#64748B]">Sasaran: {problem.target}{toSub(10)}</p>
+                <p>{t('mathtools.baseTwo')} <span className="font-black">{list.join('')}</span>{toSub(2)}</p>
+                <p>{t('mathtools.calculate')} {BIT_VALUES.map((v, i) => `${list[i]}×${v}`).join(' + ')} = <span className="font-black">{total}</span>{toSub(10)}</p>
+                <p className="text-[#64748B]">{t('mathtools.targetLabel')} {problem.target}{toSub(10)}</p>
             </div>
         </div>
     );

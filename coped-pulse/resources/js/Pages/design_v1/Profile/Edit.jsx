@@ -4,8 +4,12 @@ import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
 import StaffLayout from '@/Layouts/design_v1/StaffLayout';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
 import { EyeIcon, EyeOffIcon } from '@/Components/flat/icons';
+import PreferenceToggles from '@/Components/PreferenceToggles';
+import { useT, usePreferences } from '@/i18n/Preferences';
 
 export default function Edit({ user, stats = {} }) {
+    const t = useT();
+    const { lang } = usePreferences();
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -39,7 +43,7 @@ export default function Edit({ user, stats = {} }) {
     const formatDate = (dateString) => {
         if (!dateString) return '-';
         const d = new Date(dateString);
-        return d.toLocaleDateString('en-US', {
+        return d.toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-US', {
             month: 'long',
             day: 'numeric',
             year: 'numeric',
@@ -49,15 +53,15 @@ export default function Edit({ user, stats = {} }) {
     // Role configuration
     const roleConfig = {
         coordinator: {
-            label: 'Subject Coordinator',
+            label: t('profile.roleCoordinator'),
             badgeBg: 'bg-amber-100 text-amber-900 border-amber-300',
         },
         staff: {
-            label: 'Faculty Instructor',
+            label: t('profile.roleStaff'),
             badgeBg: 'bg-emerald-100 text-emerald-900 border-emerald-300',
         },
         learner: {
-            label: 'Enrolled Learner',
+            label: t('profile.roleLearner'),
             badgeBg: 'bg-blue-100 text-blue-900 border-blue-300',
         },
     };
@@ -183,7 +187,7 @@ export default function Edit({ user, stats = {} }) {
         const context = canvas.getContext('2d');
 
         if (!context) {
-            setCropError('Could not prepare this photo. Please choose another image.');
+            setCropError(t('profile.cropErr1'));
             return;
         }
 
@@ -200,7 +204,7 @@ export default function Edit({ user, stats = {} }) {
         );
         canvas.toBlob((blob) => {
             if (!blob) {
-                setCropError('Could not prepare this photo. Please try again.');
+                setCropError(t('profile.cropErr2'));
                 return;
             }
 
@@ -236,7 +240,7 @@ export default function Edit({ user, stats = {} }) {
 
     return (
         <Layout>
-            <Head title="Account Settings & Profile" />
+            <Head title={t('menu.account')} />
 
             <div className="space-y-6">
                 {cropSource && (
@@ -254,10 +258,10 @@ export default function Edit({ user, stats = {} }) {
                             className="w-full max-w-md rounded-xl border border-[#E2E8F0] bg-white p-5 sm:p-6"
                         >
                             <h2 id="profile-photo-crop-title" className="font-display text-xl font-extrabold text-[#0F172A]">
-                                Move and scale
+                                {t('profile.moveScale')}
                             </h2>
                             <p className="mt-1 text-sm text-[#64748B]">
-                                Drag the photo to position it, then adjust the zoom.
+                                {t('profile.dragHint')}
                             </p>
 
                             <div className="my-5 flex justify-center">
@@ -273,7 +277,7 @@ export default function Edit({ user, stats = {} }) {
                                         <img
                                             ref={cropImageRef}
                                             src={cropImageUrl}
-                                            alt="Adjust the crop of your profile picture"
+                                            alt={t('profile.cropAlt')}
                                             draggable="false"
                                             onLoad={(event) => {
                                                 setCropImageSize({
@@ -294,7 +298,7 @@ export default function Edit({ user, stats = {} }) {
                             </div>
 
                             <label htmlFor="profile-photo-zoom" className="block text-xs font-bold text-[#334155]">
-                                Zoom
+                                {t('profile.zoom')}
                             </label>
                             <input
                                 id="profile-photo-zoom"
@@ -318,7 +322,7 @@ export default function Edit({ user, stats = {} }) {
                                     onClick={() => setCropSource(null)}
                                     className="min-h-10 rounded-md border border-[#D1D5DB] px-4 text-sm font-bold text-[#334155] hover:bg-[#F8FAFC]"
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="button"
@@ -326,7 +330,7 @@ export default function Edit({ user, stats = {} }) {
                                     onClick={applyPhotoCrop}
                                     className="min-h-10 rounded-md bg-[#111827] px-4 text-sm font-bold text-white hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-50"
                                 >
-                                    Use Photo
+                                    {t('profile.usePhoto')}
                                 </button>
                             </div>
                         </section>
@@ -337,17 +341,17 @@ export default function Edit({ user, stats = {} }) {
                 <div>
                     <CourseBackLink
                         href={isStaffOrCoord ? route('dashboard') : route('portal')}
-                        label={isStaffOrCoord ? 'Back to Studio Dashboard' : 'Back to My Courses'}
+                        label={isStaffOrCoord ? t('profile.backStudio') : t('profile.backCourses')}
                     />
                 </div>
 
                 {/* Page Title & Subtitle */}
                 <div className="border-b-2 border-[#E5E7EB] pb-5">
                     <h1 className="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight font-display">
-                        Account Settings &amp; Profile
+                        {t('menu.account')}
                     </h1>
                     <p className="mt-1 text-sm sm:text-base text-gray-600">
-                        Manage your personal credentials, contact details, and account security.
+                        {t('profile.subtitle')}
                     </p>
                 </div>
 
@@ -360,11 +364,11 @@ export default function Edit({ user, stats = {} }) {
                             {/* Card Header with Identity Block */}
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b-2 border-[#E5E7EB]">
                                 <div className="flex items-center gap-3.5">
-                                    <label className="group relative block h-14 w-14 shrink-0 cursor-pointer rounded-md focus-within:ring-2 focus-within:ring-[#3B82F6] focus-within:ring-offset-2" title="Change profile picture">
+                                    <label className="group relative block h-14 w-14 shrink-0 cursor-pointer rounded-md focus-within:ring-2 focus-within:ring-[#3B82F6] focus-within:ring-offset-2" title={t('profile.changePhoto')}>
                                         {photoPreview || user?.profile_photo_url ? (
                                             <img
                                                 src={photoPreview || user.profile_photo_url}
-                                                alt={`${user?.name || 'User'} profile`}
+                                                alt={t('profile.photoAlt', { name: user?.name || t('profile.user') })}
                                                 className="h-14 w-14 rounded-md border border-[#E5E7EB] object-cover"
                                             />
                                         ) : (
@@ -373,13 +377,13 @@ export default function Edit({ user, stats = {} }) {
                                             </span>
                                         )}
                                         <span className="absolute inset-0 flex items-end justify-center rounded-md bg-black/0 pb-1 text-[9px] font-bold text-white opacity-0 transition-opacity group-hover:bg-black/40 group-hover:opacity-100">
-                                            Edit
+                                            {t('profile.edit')}
                                         </span>
                                         <input
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp"
                                             className="sr-only"
-                                            aria-label="Change profile picture"
+                                            aria-label={t('profile.changePhoto')}
                                             onChange={(event) => {
                                                 beginPhotoCrop(event.target.files?.[0]);
                                                 event.target.value = '';
@@ -398,7 +402,7 @@ export default function Edit({ user, stats = {} }) {
                                             </span>
                                         </div>
                                         <p className="text-xs text-gray-500 mt-0.5">
-                                            Member since {formatDate(user?.created_at)} · User ID #{user?.id}
+                                            {t('profile.memberSince', { date: formatDate(user?.created_at), id: user?.id })}
                                         </p>
                                     </div>
                                 </div>
@@ -411,7 +415,7 @@ export default function Edit({ user, stats = {} }) {
                             {profileSuccess && (
                                 <div className="p-3 bg-emerald-50 border-2 border-[#10B981] rounded text-xs font-bold text-[#065F46] flex items-center gap-2">
                                     <span className="w-4 h-4 bg-[#10B981] text-white rounded-full flex items-center justify-center text-[10px]">✓</span>
-                                    <span>Profile details updated successfully.</span>
+                                    <span>{t('profile.profileUpdated')}</span>
                                 </div>
                             )}
 
@@ -419,7 +423,7 @@ export default function Edit({ user, stats = {} }) {
                             <form onSubmit={submitProfile} className="space-y-4">
                                 <div>
                                     <label htmlFor="name" className="block text-xs font-bold text-[#111827] mb-1">
-                                        Full Name
+                                        {t('profile.fullName')}
                                     </label>
                                     <input
                                         id="name"
@@ -428,7 +432,7 @@ export default function Edit({ user, stats = {} }) {
                                         value={profileData.name}
                                         onChange={(e) => setProfileData('name', e.target.value)}
                                         className="w-full text-xs font-medium border-2 border-[#E5E7EB] rounded-md px-3.5 py-2.5 min-h-[44px] text-[#111827] placeholder-gray-400 focus:outline-none focus:border-[#111827] bg-[#F9FAFB] focus:bg-white transition-colors"
-                                        placeholder="e.g. John Doe"
+                                        placeholder={t('profile.namePlaceholder')}
                                     />
                                     {profileErrors.name && (
                                         <p className="mt-1 text-xs font-bold text-red-600">{profileErrors.name}</p>
@@ -437,7 +441,7 @@ export default function Edit({ user, stats = {} }) {
 
                                 <div>
                                     <label htmlFor="email" className="block text-xs font-bold text-[#111827] mb-1">
-                                        Email Address
+                                        {t('profile.email')}
                                     </label>
                                     <input
                                         id="email"
@@ -456,7 +460,7 @@ export default function Edit({ user, stats = {} }) {
                                 <div>
                                     <div className="flex items-center justify-between mb-1">
                                         <label htmlFor="phone" className="block text-xs font-bold text-[#111827]">
-                                            Phone Number (Optional)
+                                            {t('profile.phoneOptional')}
                                         </label>
                                     </div>
                                     <input
@@ -469,8 +473,8 @@ export default function Edit({ user, stats = {} }) {
                                     />
                                     <p className="mt-1 text-[11px] text-gray-500">
                                         {user?.role === 'learner'
-                                            ? 'Optional contact phone number for official CoPED program verification and certificate records.'
-                                            : 'Used for official course cohort announcements and faculty directory records.'}
+                                            ? t('profile.phoneHintLearner')
+                                            : t('profile.phoneHintStaff')}
                                     </p>
                                     {profileErrors.phone && (
                                         <p className="mt-1 text-xs font-bold text-red-600">{profileErrors.phone}</p>
@@ -483,7 +487,7 @@ export default function Edit({ user, stats = {} }) {
                                         disabled={profileProcessing}
                                         className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs px-6 py-2.5 rounded-md min-h-[44px] transition-transform active:scale-[0.98] disabled:opacity-50"
                                     >
-                                        <span>{profileProcessing ? 'Saving...' : 'Save Changes'}</span>
+                                        <span>{profileProcessing ? t('profile.saving') : t('profile.saveChanges')}</span>
                                     </button>
                                 </div>
                             </form>
@@ -494,11 +498,11 @@ export default function Edit({ user, stats = {} }) {
                             <div className="pb-4 border-b-2 border-[#E5E7EB]">
                                 <div className="flex items-center gap-2">
                                     <h2 className="font-display font-extrabold text-xl text-[#111827]">
-                                        Change Password
+                                        {t('menu.password')}
                                     </h2>
                                 </div>
                                 <p className="text-xs text-gray-600 mt-1">
-                                    Ensure your account is using a long, random password to stay secure.
+                                    {t('profile.passwordHint')}
                                 </p>
                             </div>
 
@@ -506,7 +510,7 @@ export default function Edit({ user, stats = {} }) {
                             {passwordSuccess && (
                                 <div className="p-3 bg-emerald-50 border-2 border-[#10B981] rounded text-xs font-bold text-[#065F46] flex items-center gap-2">
                                     <span className="w-4 h-4 bg-[#10B981] text-white rounded-full flex items-center justify-center text-[10px]">✓</span>
-                                    <span>Password updated successfully.</span>
+                                    <span>{t('profile.passwordUpdated')}</span>
                                 </div>
                             )}
 
@@ -514,7 +518,7 @@ export default function Edit({ user, stats = {} }) {
                             <form onSubmit={submitPassword} className="space-y-4">
                                 <div>
                                     <label htmlFor="current_password" className="block text-xs font-bold text-[#111827] mb-1">
-                                        Current Password
+                                        {t('profile.currentPassword')}
                                     </label>
                                     <div className="relative w-full">
                                         <input
@@ -530,7 +534,7 @@ export default function Edit({ user, stats = {} }) {
                                             type="button"
                                             onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                                             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#111827] p-1 rounded transition-colors"
-                                            aria-label={showCurrentPassword ? 'Hide password' : 'Show password'}
+                                            aria-label={showCurrentPassword ? t('profile.hidePassword') : t('profile.showPassword')}
                                             tabIndex={-1}
                                         >
                                             {showCurrentPassword ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
@@ -543,7 +547,7 @@ export default function Edit({ user, stats = {} }) {
 
                                 <div>
                                     <label htmlFor="password_new" className="block text-xs font-bold text-[#111827] mb-1">
-                                        New Password
+                                        {t('profile.newPassword')}
                                     </label>
                                     <div className="relative w-full">
                                         <input
@@ -553,13 +557,13 @@ export default function Edit({ user, stats = {} }) {
                                             value={passwordData.password}
                                             onChange={(e) => setPasswordData('password', e.target.value)}
                                             className="w-full text-xs font-medium border-2 border-[#E5E7EB] rounded-md pl-3.5 pr-11 py-2.5 min-h-[44px] text-[#111827] placeholder-gray-400 focus:outline-none focus:border-[#111827] bg-[#F9FAFB] focus:bg-white transition-colors"
-                                            placeholder="Minimum 8 characters"
+                                            placeholder={t('profile.minChars')}
                                         />
                                         <button
                                             type="button"
                                             onClick={() => setShowNewPassword(!showNewPassword)}
                                             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#111827] p-1 rounded transition-colors"
-                                            aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                                            aria-label={showNewPassword ? t('profile.hidePassword') : t('profile.showPassword')}
                                             tabIndex={-1}
                                         >
                                             {showNewPassword ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
@@ -572,7 +576,7 @@ export default function Edit({ user, stats = {} }) {
 
                                 <div>
                                     <label htmlFor="password_confirmation" className="block text-xs font-bold text-[#111827] mb-1">
-                                        Confirm New Password
+                                        {t('profile.confirmNew')}
                                     </label>
                                     <div className="relative w-full">
                                         <input
@@ -582,13 +586,13 @@ export default function Edit({ user, stats = {} }) {
                                             value={passwordData.password_confirmation}
                                             onChange={(e) => setPasswordData('password_confirmation', e.target.value)}
                                             className="w-full text-xs font-medium border-2 border-[#E5E7EB] rounded-md pl-3.5 pr-11 py-2.5 min-h-[44px] text-[#111827] placeholder-gray-400 focus:outline-none focus:border-[#111827] bg-[#F9FAFB] focus:bg-white transition-colors"
-                                            placeholder="Re-type new password"
+                                            placeholder={t('profile.retype')}
                                         />
                                         <button
                                             type="button"
                                             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                                             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#111827] p-1 rounded transition-colors"
-                                            aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                                            aria-label={showConfirmPassword ? t('profile.hidePassword') : t('profile.showPassword')}
                                             tabIndex={-1}
                                         >
                                             {showConfirmPassword ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
@@ -605,7 +609,7 @@ export default function Edit({ user, stats = {} }) {
                                         disabled={passwordProcessing}
                                         className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs px-6 py-2.5 rounded-md min-h-[44px] transition-transform active:scale-[0.98] disabled:opacity-50"
                                     >
-                                        <span>{passwordProcessing ? 'Updating...' : 'Update Password'}</span>
+                                        <span>{passwordProcessing ? t('profile.updating') : t('profile.updatePassword')}</span>
                                     </button>
                                 </div>
                             </form>
@@ -617,14 +621,14 @@ export default function Edit({ user, stats = {} }) {
                         {/* Card 3: Learning / Teaching Summary */}
                         <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-5 sm:p-6 space-y-4">
                             <h3 className="font-display font-extrabold text-base text-[#111827] uppercase tracking-wider pb-3 border-b-2 border-[#E5E7EB]">
-                                {isStaffOrCoord ? 'Teaching & Studio Overview' : 'My Learning Summary'}
+                                {isStaffOrCoord ? t('profile.teachingOverview') : t('profile.learningSummary')}
                             </h3>
 
                             {!isStaffOrCoord ? (
                                 <div className="space-y-3">
                                     <div className="p-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-md flex items-center justify-between">
                                         <div className="flex items-center gap-2.5">
-                                            <span className="text-xs font-bold text-gray-700">Enrolled Courses</span>
+                                            <span className="text-xs font-bold text-gray-700">{t('profile.enrolledCourses')}</span>
                                         </div>
                                         <span className="font-display font-black text-base text-[#111827]">
                                             {stats?.courses_enrolled ?? 0}
@@ -633,7 +637,7 @@ export default function Edit({ user, stats = {} }) {
 
                                     <div className="p-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-md flex items-center justify-between">
                                         <div className="flex items-center gap-2.5">
-                                            <span className="text-xs font-bold text-gray-700">Completed Courses</span>
+                                            <span className="text-xs font-bold text-gray-700">{t('profile.completedCourses')}</span>
                                         </div>
                                         <span className="font-display font-black text-base text-[#111827]">
                                             {stats?.courses_completed ?? 0}
@@ -642,7 +646,7 @@ export default function Edit({ user, stats = {} }) {
 
                                     <div className="p-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-md flex items-center justify-between">
                                         <div className="flex items-center gap-2.5">
-                                            <span className="text-xs font-bold text-gray-700">Verified Certificates</span>
+                                            <span className="text-xs font-bold text-gray-700">{t('profile.verifiedCerts')}</span>
                                         </div>
                                         <span className="font-display font-black text-base text-[#111827]">
                                             {stats?.certificates_earned ?? 0}
@@ -654,13 +658,13 @@ export default function Edit({ user, stats = {} }) {
                                             href={route('portal')}
                                             className="w-full inline-flex cursor-pointer items-center justify-center bg-[#111827] hover:bg-gray-800 hover:shadow-md active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 text-white font-bold text-xs py-2.5 px-3 rounded-md min-h-[44px] transition-all"
                                         >
-                                            Go to My Courses
+                                            {t('profile.goCourses')}
                                         </Link>
                                         <Link
                                             href={route('learner.catalog')}
                                             className="w-full inline-flex cursor-pointer items-center justify-center bg-white hover:bg-[#F3F4F6] hover:shadow-md active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 text-[#111827] border-2 border-[#E5E7EB] hover:border-[#111827] font-bold text-xs py-2.5 px-3 rounded-md min-h-[44px] transition-all"
                                         >
-                                            Browse Course Catalog
+                                            {t('alerts.browse')}
                                         </Link>
                                     </div>
                                 </div>
@@ -669,7 +673,7 @@ export default function Edit({ user, stats = {} }) {
                                     <div className="p-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-md flex items-center justify-between">
                                         <div className="flex items-center gap-2.5">
                                             <span className="text-lg">📁</span>
-                                            <span className="text-xs font-bold text-gray-700">Curricula Managed</span>
+                                            <span className="text-xs font-bold text-gray-700">{t('profile.curriculaManaged')}</span>
                                         </div>
                                         <span className="font-display font-black text-base text-[#111827]">
                                             {stats?.courses_managed ?? 0}
@@ -679,7 +683,7 @@ export default function Edit({ user, stats = {} }) {
                                     <div className="p-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-md flex items-center justify-between">
                                         <div className="flex items-center gap-2.5">
                                             <span className="text-lg">👥</span>
-                                            <span className="text-xs font-bold text-gray-700">Enrolled Students</span>
+                                            <span className="text-xs font-bold text-gray-700">{t('profile.enrolledStudents')}</span>
                                         </div>
                                         <span className="font-display font-black text-base text-blue-600">
                                             {stats?.total_students ?? 0}
@@ -691,14 +695,14 @@ export default function Edit({ user, stats = {} }) {
                                             href={route('staff.courses.index')}
                                             className="w-full inline-flex items-center justify-center gap-2 bg-[#111827] hover:bg-black text-white font-bold text-xs py-2.5 px-3 rounded-md min-h-[44px] transition-colors"
                                         >
-                                            <span>Manage All Courses</span>
+                                            <span>{t('profile.manageAll')}</span>
                                             <span>→</span>
                                         </Link>
                                         <Link
                                             href={route('dashboard')}
                                             className="w-full inline-flex items-center justify-center gap-2 bg-white hover:bg-[#F3F4F6] text-[#111827] border-2 border-[#E5E7EB] hover:border-[#111827] font-bold text-xs py-2.5 px-3 rounded-md min-h-[44px] transition-colors"
                                         >
-                                            <span>View Studio Dashboard</span>
+                                            <span>{t('profile.viewStudio')}</span>
                                             <span>↗</span>
                                         </Link>
                                     </div>
@@ -711,15 +715,15 @@ export default function Edit({ user, stats = {} }) {
                             <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-5 sm:p-6 space-y-4">
                                 <div className="pb-3 border-b-2 border-[#E5E7EB]">
                                     <h3 className="font-display font-extrabold text-base text-[#111827]">
-                                        Course Preferences
+                                        {t('profile.coursePrefs')}
                                     </h3>
                                     <p className="text-xs text-gray-600 mt-1">
-                                        Choose which courses you want to see first in Browse Catalog.
+                                        {t('profile.coursePrefsHint')}
                                     </p>
                                 </div>
                                 <div>
                                     <label htmlFor="preferred_course_group" className="block text-xs font-bold text-[#111827] mb-1">
-                                        Preferred Course Group
+                                        {t('profile.preferredGroup')}
                                     </label>
                                     <select
                                         id="preferred_course_group"
@@ -727,13 +731,13 @@ export default function Edit({ user, stats = {} }) {
                                         onChange={(e) => setProfileData('preferred_course_group', e.target.value)}
                                         className="w-full text-xs font-medium border-2 border-[#E5E7EB] rounded-md px-3.5 py-2.5 min-h-[44px] text-[#111827] focus:outline-none focus:border-[#111827] bg-[#F9FAFB] focus:bg-white transition-colors"
                                     >
-                                        <option value="professional">Professional Certificate</option>
-                                        <option value="primary">Primary School</option>
-                                        <option value="secondary">Secondary School</option>
-                                        <option value="all">All</option>
+                                        <option value="professional">{t('profile.groupProfessional')}</option>
+                                        <option value="primary">{t('profile.groupPrimary')}</option>
+                                        <option value="secondary">{t('profile.groupSecondary')}</option>
+                                        <option value="all">{t('common.all')}</option>
                                     </select>
                                     <p className="mt-1 text-[11px] text-gray-500">
-                                        Save your selection with the profile’s Save Changes button.
+                                        {t('profile.saveSelectionHint')}
                                     </p>
                                     {profileErrors.preferred_course_group && (
                                         <p className="mt-1 text-xs font-bold text-red-600">
@@ -744,14 +748,20 @@ export default function Edit({ user, stats = {} }) {
                             </div>
                         )}
 
+                        {/* Preferences: language and theme */}
+                        <div className="bg-white border-2 border-[#E5E7EB] rounded-lg p-4">
+                            <h3 className="text-xs font-black uppercase tracking-wider text-[#111827] px-3 pb-1">{t('pref.title')}</h3>
+                            <PreferenceToggles />
+                        </div>
+
                         {/* Card 4: Security Advisory Notice */}
                         <div className="bg-[#FEF3C7] border-2 border-[#F59E0B] p-4 rounded-lg space-y-2 text-xs text-[#111827]">
                             <div className="flex items-center gap-2 font-black text-[#92400E]">
                                 <span className="text-base">ⓘ</span>
-                                <span>Security Advisory</span>
+                                <span>{t('profile.securityAdvisory')}</span>
                             </div>
                             <p className="leading-relaxed">
-                                CoPED PULSE instructors and system coordinators will never request your password via email or direct message. Always keep your credentials safe.
+                                {t('profile.securityText')}
                             </p>
                         </div>
                     </div>

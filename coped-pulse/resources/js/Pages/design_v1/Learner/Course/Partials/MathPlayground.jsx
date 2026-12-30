@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import KssmManipulative, { KSSM_PROBLEMS, KSSM_MODE_IDS, kssmInit, isKssmCorrect, kssmDemo } from './KssmManipulatives';
-import { renderMathText } from '@/Utils/mathTypography';
+import { renderMathText, translateMathText } from '@/Utils/mathTypography';
+import { useT } from '@/i18n/Preferences';
 import { MANIPULATIVE_MODES } from '@/Utils/interactiveModes';
 
 
@@ -284,6 +285,8 @@ export default function MathPlayground({
     onCompleteStep = null,
     allowedModes = null,
 }) {
+    const t = useT();
+    const tx = (text) => translateMathText(t, text);
     // 'F1' / 'F4' / 'F4_ADD' are KSSM secondary levels; check them before any Number() coercion (would be NaN).
     const currentYear = ['F1', 'F4', 'F4_ADD'].includes(yearLevel) ? yearLevel : Number(yearLevel) || 1;
     const availableModes = useMemo(() => {
@@ -510,9 +513,9 @@ export default function MathPlayground({
                     type="button"
                     onClick={fillCorrectAnswerDemo}
                     className="px-2.5 py-1 rounded-lg bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] border border-[#FCD34D] text-[11px] font-extrabold transition-colors shrink-0"
-                    title="Isi jawapan contoh secara automatik untuk demonstrasi"
+                    title={t('mathtools.autoFillTitle')}
                 >
-                    ⚡ Auto-Isi Jawapan (Demo)
+                    {t('mathtools.autoFill')}
                 </button>
             </div>
 
@@ -522,11 +525,11 @@ export default function MathPlayground({
                     {/* Question Prompt Banner */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
                         <h3 className="font-display font-extrabold text-base sm:text-xl text-[#0F172A] leading-snug">
-                            {renderMathText(currentProblem.prompt, isKssmMode)}
+                            {renderMathText(tx(currentProblem.prompt), isKssmMode)}
                         </h3>
                         {modeCompletedSet.has(currentProblem.id) && (
                             <span className="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0] text-[11px] font-extrabold shrink-0">
-                                ✓ Selesai
+                                {t('mathtools.doneBadge')}
                             </span>
                         )}
                     </div>
@@ -550,7 +553,7 @@ export default function MathPlayground({
                         {/* Left: Object Supply Buttons */}
                         <div className="md:col-span-5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4 space-y-3">
                             <span className="text-xs font-extrabold uppercase tracking-wider text-[#475569] block">
-                                Pilih Objek:
+                                {t('mathtools.chooseObject')}
                             </span>
                             <div className="grid grid-cols-2 gap-2">
                                 <button
@@ -562,7 +565,7 @@ export default function MathPlayground({
                                     className="p-2.5 rounded-xl bg-white hover:bg-[#EFF6FF] border border-[#CBD5E1] hover:border-[#2563EB] flex flex-col items-center gap-1 transition-transform active:scale-95"
                                 >
                                     <span className="text-xl">{currentProblem.icon}</span>
-                                    <span className="text-xs font-extrabold text-[#0F172A]">+1 {currentProblem.unitLabel}</span>
+                                    <span className="text-xs font-extrabold text-[#0F172A]">+1 {tx(currentProblem.unitLabel)}</span>
                                 </button>
 
                                 <button
@@ -574,7 +577,7 @@ export default function MathPlayground({
                                     className="p-2.5 rounded-xl bg-white hover:bg-[#EFF6FF] border border-[#CBD5E1] hover:border-[#2563EB] flex flex-col items-center gap-1 transition-transform active:scale-95"
                                 >
                                     <span className="text-xl">{currentProblem.icon}{currentProblem.icon}</span>
-                                    <span className="text-xs font-extrabold text-[#2563EB]">+5 Sekaligus</span>
+                                    <span className="text-xs font-extrabold text-[#2563EB]">{t('mathtools.plusFiveAtOnce')}</span>
                                 </button>
 
                                 <button
@@ -587,7 +590,7 @@ export default function MathPlayground({
                                 >
                                     <span className="text-base">📦</span>
                                     <span className="text-xs font-extrabold text-[#92400E]">
-                                        +10 (1 Puluh)
+                                        {t('mathtools.plusTenOneTen')}
                                     </span>
                                 </button>
                             </div>
@@ -602,7 +605,7 @@ export default function MathPlayground({
                                     }}
                                     className="flex-1 py-1.5 px-3 rounded-lg bg-white border border-[#CBD5E1] text-xs font-bold text-[#334155] hover:bg-gray-50 disabled:opacity-40"
                                 >
-                                    -1 Keluarkan
+                                    {t('mathtools.removeOne')}
                                 </button>
                                 <button
                                     type="button"
@@ -613,7 +616,7 @@ export default function MathPlayground({
                                     }}
                                     className="py-1.5 px-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-40"
                                 >
-                                    Kosongkan
+                                    {t('mathtools.clear')}
                                 </button>
                             </div>
                         </div>
@@ -622,16 +625,16 @@ export default function MathPlayground({
                         <div className="md:col-span-7 bg-[#FFFBEB] border border-[#FCD34D] rounded-xl p-4 min-h-[210px] flex flex-col justify-between">
                             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#FDE68A]">
                                 <span className="text-xs font-extrabold uppercase tracking-wider text-[#92400E]">
-                                    Kotak Sasaran:
+                                    {t('mathtools.targetBox')}
                                 </span>
                                 <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#F59E0B] text-xs font-black text-[#0F172A]">
-                                    Jumlah: {boxCount} ({Math.floor(boxCount / 10)} puluh {boxCount % 10} sa)
+                                    {t('mathtools.boxTotal', { n: boxCount, tens: Math.floor(boxCount / 10), ones: boxCount % 10 })}
                                 </span>
                             </div>
 
                             {boxCount === 0 ? (
                                 <div className="my-auto py-6 text-center text-xs font-bold text-[#92400E]/70">
-                                    Kotak kosong (0). Klik butang di sebelah kiri untuk memasukkan {currentProblem.unitLabel}!
+                                    {t('mathtools.boxEmpty', { unit: tx(currentProblem.unitLabel) })}
                                 </div>
                             ) : (
                                 <div className="py-2 space-y-2">
@@ -648,7 +651,7 @@ export default function MathPlayground({
                                                 }`}
                                             >
                                                 <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-white border border-[#CBD5E1] text-[#334155] inline-block">
-                                                    {isFullTen ? `1 Puluh (Kumpulan ${tenIdx + 1})` : `${countInTen} Sa`}
+                                                    {isFullTen ? t('mathtools.tenGroup', { n: tenIdx + 1 }) : t('mathtools.onesCount', { n: countInTen })}
                                                 </span>
                                                 <div className="grid grid-cols-5 gap-1.5 max-w-[210px]">
                                                     {Array.from({ length: countInTen }, (__, itemIdx) => (
@@ -659,7 +662,7 @@ export default function MathPlayground({
                                                                 setBoxCount((c) => Math.max(0, c - 1));
                                                                 setCheckStatus(null);
                                                             }}
-                                                            title="Klik untuk keluarkan 1"
+                                                            title={t('mathtools.removeOneItem')}
                                                             className="w-8 h-8 rounded-lg bg-white border border-[#E2E8F0] hover:border-rose-400 flex items-center justify-center text-base transition-transform hover:scale-105"
                                                         >
                                                             {currentProblem.icon}
@@ -684,7 +687,7 @@ export default function MathPlayground({
                                 <div className="flex items-center justify-between">
                                     <div>
                                         <span className="text-xs font-black uppercase tracking-wider text-[#C2410C] block">
-                                            Puluh (10)
+                                            {t('mathtools.tensHeader')}
                                         </span>
                                         <span className="text-base font-black text-[#0F172A]">
                                             {tensCount * 10}
@@ -711,7 +714,7 @@ export default function MathPlayground({
                                             }}
                                             className="px-2.5 py-1 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-extrabold transition-colors"
                                         >
-                                            +1 Puluh
+                                            {t('mathtools.plusOneTen')}
                                         </button>
                                     </div>
                                 </div>
@@ -720,7 +723,7 @@ export default function MathPlayground({
                                 <div className="min-h-[130px] p-2.5 rounded-lg bg-white border border-[#FFEDD5] flex items-end justify-center gap-1.5 overflow-x-auto">
                                     {tensCount === 0 ? (
                                         <span className="text-xs font-semibold text-gray-400 m-auto text-center">
-                                            Tiada blok Puluh (0).<br />Klik [+1 Puluh].
+                                            {t('mathtools.noTens')}<br />{t('mathtools.clickPlusTen')}
                                         </span>
                                     ) : (
                                         Array.from({ length: tensCount }, (_, idx) => (
@@ -730,7 +733,7 @@ export default function MathPlayground({
                                                     setTensCount((t) => Math.max(0, t - 1));
                                                     setCheckStatus(null);
                                                 }}
-                                                title="Klik untuk keluarkan 1 blok Puluh"
+                                                title={t('mathtools.removeTenBlock')}
                                                 className="cursor-pointer flex flex-col border border-[#C2410C] rounded overflow-hidden hover:opacity-80 shrink-0"
                                             >
                                                 {Array.from({ length: 10 }, (__, seg) => (
@@ -750,7 +753,7 @@ export default function MathPlayground({
                                 <div className="flex items-center justify-between">
                                     <div>
                                         <span className="text-xs font-black uppercase tracking-wider text-[#15803D] block">
-                                            Sa (1)
+                                            {t('mathtools.onesHeader')}
                                         </span>
                                         <span className="text-base font-black text-[#0F172A]">
                                             {onesCount}
@@ -777,7 +780,7 @@ export default function MathPlayground({
                                             }}
                                             className="px-2.5 py-1 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-extrabold transition-colors"
                                         >
-                                            +1 Sa
+                                            {t('mathtools.plusOneOne')}
                                         </button>
                                     </div>
                                 </div>
@@ -785,7 +788,7 @@ export default function MathPlayground({
                                 <div className="min-h-[130px] p-2.5 rounded-lg bg-white border border-[#DCFCE7] flex flex-wrap items-end justify-center content-end gap-1.5">
                                     {onesCount === 0 ? (
                                         <span className="text-xs font-semibold text-gray-400 m-auto text-center">
-                                            Tiada blok Sa (0).<br />Klik [+1 Sa].
+                                            {t('mathtools.noOnes')}<br />{t('mathtools.clickPlusOne')}
                                         </span>
                                     ) : (
                                         Array.from({ length: onesCount }, (_, idx) => (
@@ -796,7 +799,7 @@ export default function MathPlayground({
                                                     setOnesCount((o) => Math.max(0, o - 1));
                                                     setCheckStatus(null);
                                                 }}
-                                                title="Klik untuk keluarkan 1 blok Sa"
+                                                title={t('mathtools.removeOneBlock')}
                                                 className="w-6 h-6 rounded bg-[#22C55E] border border-[#15803D] text-white text-xs font-black flex items-center justify-center hover:opacity-80 shrink-0"
                                             >
                                                 1
@@ -810,7 +813,7 @@ export default function MathPlayground({
                         {/* Live Equation Summary Bar */}
                         <div className="px-3.5 py-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
                             <span className="text-xs font-bold text-[#475569]">
-                                Nilai Dibina:
+                                {t('mathtools.builtValue')}
                             </span>
                             <span className="text-sm sm:text-base font-black text-[#0F172A]">
                                 {tensCount * 10} + {onesCount} ={' '}
@@ -828,15 +831,15 @@ export default function MathPlayground({
                         <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-xs font-extrabold uppercase tracking-wider text-[#475569]">
-                                    Pilih Bahagian:
+                                    {t('mathtools.chooseParts')}
                                 </span>
                                 <div className="flex items-center gap-1.5">
                                     <span className="px-2.5 py-0.5 rounded-lg bg-white border border-[#CBD5E1] text-xs font-black text-[#0F172A]">
-                                        Pecahan: {shadedIndices.length} / {currentProblem.total}
+                                        {t('mathtools.fractionLabel')} {shadedIndices.length} / {currentProblem.total}
                                     </span>
                                     {currentProblem.total === 10 && (
                                         <span className="px-2.5 py-0.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-black text-[#047857]">
-                                            Perpuluhan: {(shadedIndices.length / 10).toFixed(1)}
+                                            {t('mathtools.decimalLabel')} {(shadedIndices.length / 10).toFixed(1)}
                                         </span>
                                     )}
                                 </div>
@@ -900,7 +903,7 @@ export default function MathPlayground({
                                     }}
                                     className="px-3 py-1.5 rounded-lg bg-[#2563EB] text-white text-xs font-extrabold"
                                 >
-                                    + Warnakan 1 Bahagian
+                                    {t('mathtools.shadeOnePart')}
                                 </button>
                                 <button
                                     type="button"
@@ -910,7 +913,7 @@ export default function MathPlayground({
                                     }}
                                     className="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold"
                                 >
-                                    Kosongkan
+                                    {t('mathtools.clear')}
                                 </button>
                             </div>
                         </div>
@@ -925,7 +928,7 @@ export default function MathPlayground({
                                 {/* Left: Malaysian Banknotes & Coins */}
                                 <div className="md:col-span-6 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3.5 space-y-2.5">
                                     <span className="text-xs font-extrabold uppercase tracking-wider text-[#475569] block">
-                                        Pilih Wang:
+                                        {t('mathtools.chooseMoney')}
                                     </span>
                                     <div className="grid grid-cols-4 gap-1.5">
                                         {[
@@ -961,7 +964,7 @@ export default function MathPlayground({
                                             }}
                                             className="text-xs font-bold text-rose-600 hover:underline disabled:opacity-40"
                                         >
-                                            Kosongkan Dulang
+                                            {t('mathtools.clearTray')}
                                         </button>
                                     </div>
                                 </div>
@@ -970,10 +973,10 @@ export default function MathPlayground({
                                 <div className="md:col-span-6 bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl p-3.5 flex flex-col justify-between space-y-2.5">
                                     <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#A7F3D0]">
                                         <span className="text-xs font-extrabold text-[#065F46] truncate">
-                                            {currentProblem.itemTitle || 'Dulang Bayaran:'}
+                                            {tx(currentProblem.itemTitle) || t('mathtools.paymentTray')}
                                         </span>
                                         <span className="px-2.5 py-0.5 rounded-lg bg-white border border-[#10B981] text-xs font-black text-[#065F46]">
-                                            RM{(moneyTotalCents / 100).toFixed(2)} / Sasaran: RM
+                                            RM{(moneyTotalCents / 100).toFixed(2)} / {t('mathtools.targetLabel')} RM
                                             {(currentProblem.targetCents / 100).toFixed(2)}
                                         </span>
                                     </div>
@@ -981,7 +984,7 @@ export default function MathPlayground({
                                     <div className="min-h-[110px] flex flex-wrap items-center content-start gap-1.5">
                                         {moneyTray.length === 0 ? (
                                             <span className="text-xs font-semibold text-[#047857]/70 m-auto text-center">
-                                                Dulang kosong (RM0.00).<br />Klik wang di sebelah kiri.
+                                                {t('mathtools.trayEmpty')}<br />{t('mathtools.clickMoneyLeft')}
                                             </span>
                                         ) : (
                                             moneyTray.map((item, idx) => (
@@ -992,7 +995,7 @@ export default function MathPlayground({
                                                         setCheckStatus(null);
                                                         setMoneyTray((prev) => prev.filter((_, i) => i !== idx));
                                                     }}
-                                                    title="Klik untuk keluarkan"
+                                                    title={t('mathtools.removeItem')}
                                                     className={`px-2 py-1 rounded-lg border border-[#0F172A]/20 text-xs font-black ${item.bg}`}
                                                 >
                                                     {item.label} ✕
@@ -1082,15 +1085,14 @@ export default function MathPlayground({
                                 <div className="md:col-span-7 space-y-2.5">
                                     <div className="p-3 rounded-xl bg-white border border-[#E2E8F0] flex items-center justify-between">
                                         <span className="text-xs font-extrabold uppercase text-[#475569]">
-                                            Waktu Jam:
+                                            {t('mathtools.clockTime')}
                                         </span>
                                         <span className="text-lg font-black text-[#2563EB]">
-                                            Pukul {currentProblem.hour}:{String(clockMinutes).padStart(2, '0')} (
-                                            {clockMinutes}m)
+                                            {t('mathtools.clockReading', { time: `${currentProblem.hour}:${String(clockMinutes).padStart(2, '0')}`, mins: clockMinutes })}
                                         </span>
                                     </div>
                                     <span className="text-xs font-semibold text-[#475569] block">
-                                        Pusing Jarum Jam:
+                                        {t('mathtools.turnClockHand')}
                                     </span>
                                     <div className="flex flex-wrap gap-1.5">
                                         <button
@@ -1101,7 +1103,7 @@ export default function MathPlayground({
                                             }}
                                             className="px-3 py-1.5 rounded-lg bg-white border border-[#CBD5E1] text-xs font-extrabold text-[#0F172A]"
                                         >
-                                            -5 Minit
+                                            {t('mathtools.minus5Min')}
                                         </button>
                                         <button
                                             type="button"
@@ -1111,7 +1113,7 @@ export default function MathPlayground({
                                             }}
                                             className="px-3 py-1.5 rounded-lg bg-[#2563EB] text-white text-xs font-extrabold"
                                         >
-                                            +5 Minit
+                                            {t('mathtools.plus5Min')}
                                         </button>
                                         <button
                                             type="button"
@@ -1121,7 +1123,7 @@ export default function MathPlayground({
                                             }}
                                             className="px-3 py-1.5 rounded-lg bg-[#FEF3C7] border border-[#F59E0B] text-xs font-extrabold text-[#92400E]"
                                         >
-                                            Suku Jam (15m)
+                                            {t('mathtools.quarterHour')}
                                         </button>
                                         <button
                                             type="button"
@@ -1131,7 +1133,7 @@ export default function MathPlayground({
                                             }}
                                             className="px-3 py-1.5 rounded-lg bg-[#ECFDF5] border border-[#10B981] text-xs font-extrabold text-[#065F46]"
                                         >
-                                            Setengah Jam (30m)
+                                            {t('mathtools.halfHour')}
                                         </button>
                                     </div>
                                 </div>
@@ -1205,10 +1207,10 @@ export default function MathPlayground({
                             <div className="sm:col-span-6 space-y-2.5">
                                 <div className="p-3 rounded-xl bg-white border border-[#E2E8F0] space-y-1">
                                     <span className="text-xs font-extrabold uppercase text-[#475569] block">
-                                        Poligon: {currentProblem.shapeName}
+                                        {t('mathtools.polygonLabel')} {tx(currentProblem.shapeName)}
                                     </span>
                                     <span className="text-base font-black text-[#0F172A] block">
-                                        Bucu: {litVertices.length} / {currentProblem.sides}
+                                        {t('mathtools.verticesLabel')} {litVertices.length} / {currentProblem.sides}
                                     </span>
                                 </div>
 
@@ -1218,7 +1220,7 @@ export default function MathPlayground({
                                         onClick={() => setShowSymmetryAxis((v) => !v)}
                                         className="px-2.5 py-1.5 rounded-lg bg-[#FEF3C7] border border-[#F59E0B] text-xs font-extrabold text-[#92400E]"
                                     >
-                                        {showSymmetryAxis ? '✓ Simetri Aktif' : 'Paksi Simetri'}
+                                        {showSymmetryAxis ? t('mathtools.symmetryActive') : t('mathtools.symmetryAxis')}
                                     </button>
                                     <button
                                         type="button"
@@ -1230,7 +1232,7 @@ export default function MathPlayground({
                                         }}
                                         className="px-2.5 py-1.5 rounded-lg bg-[#2563EB] text-white text-xs font-extrabold"
                                     >
-                                        Nyalakan Semua
+                                        {t('mathtools.lightAll')}
                                     </button>
                                     <button
                                         type="button"
@@ -1240,7 +1242,7 @@ export default function MathPlayground({
                                         }}
                                         className="px-2.5 py-1.5 rounded-lg bg-white border border-[#CBD5E1] text-xs font-bold text-[#334155]"
                                     >
-                                        Kosongkan
+                                        {t('mathtools.clear')}
                                     </button>
                                 </div>
                             </div>
@@ -1257,7 +1259,7 @@ export default function MathPlayground({
                                 {/* Left Side: Pouring Jug Buttons */}
                                 <div className="md:col-span-6 space-y-2.5">
                                     <span className="text-xs font-extrabold uppercase tracking-wider text-[#475569] block">
-                                        Pilih Jug:
+                                        {t('mathtools.chooseJug')}
                                     </span>
                                     <div className="grid grid-cols-2 gap-2">
                                         <button
@@ -1319,7 +1321,7 @@ export default function MathPlayground({
                                             }}
                                             className="col-span-2 p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs hover:bg-rose-100 disabled:opacity-40"
                                         >
-                                            Kosongkan
+                                            {t('mathtools.clear')}
                                         </button>
                                     </div>
                                 </div>
@@ -1380,7 +1382,7 @@ export default function MathPlayground({
                                                 }}
                                             >
                                                 <span className="text-[9px] font-black text-[#92400E] bg-[#FEF3C7] border border-[#FCD34D] px-1 rounded -translate-y-1/2">
-                                                    Sasaran: {currentProblem.targetVal.toLocaleString()} ml
+                                                    {t('mathtools.targetLabel')} {currentProblem.targetVal.toLocaleString()} ml
                                                 </span>
                                             </div>
                                         )}
@@ -1406,7 +1408,7 @@ export default function MathPlayground({
                                 {/* Left Side: Measure Buttons */}
                                 <div className="md:col-span-6 space-y-2.5">
                                     <span className="text-xs font-extrabold uppercase tracking-wider text-[#475569] block">
-                                        Pilih Ukuran:
+                                        {t('mathtools.chooseLength')}
                                     </span>
                                     <div className="grid grid-cols-2 gap-2">
                                         <button
@@ -1468,7 +1470,7 @@ export default function MathPlayground({
                                             }}
                                             className="col-span-2 p-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs hover:bg-rose-100 disabled:opacity-40"
                                         >
-                                            Kosongkan
+                                            {t('mathtools.clear')}
                                         </button>
                                     </div>
                                 </div>
@@ -1521,7 +1523,7 @@ export default function MathPlayground({
                                                 }}
                                             >
                                                 <span className="text-[9px] font-black text-[#991B1B] bg-white border border-[#FCA5A5] px-1 rounded -translate-y-1/2">
-                                                    Sasaran: {currentProblem.targetVal} cm
+                                                    {t('mathtools.targetLabel')} {currentProblem.targetVal} cm
                                                 </span>
                                             </div>
                                         )}
@@ -1550,16 +1552,16 @@ export default function MathPlayground({
                     <div className="p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FCD34D] text-xs sm:text-sm font-bold text-[#92400E] flex items-start justify-between gap-3">
                         <div>
                             <span className="font-black uppercase tracking-wider block text-[11px] text-[#B45309]">
-                                💡 Penerangan Langkah Demi Langkah (Buku Teks KPM):
+                                {t('mathtools.stepByStep')}
                             </span>
-                            <p className="mt-0.5">{currentProblem.hint}</p>
+                            <p className="mt-0.5">{tx(currentProblem.hint)}</p>
                         </div>
                         <button
                             type="button"
                             onClick={() => setShowHint(false)}
                             className="text-xs font-black text-[#92400E] hover:underline shrink-0"
                         >
-                            Tutup
+                            {t('mathtools.close')}
                         </button>
                     </div>
                 )}
@@ -1567,14 +1569,14 @@ export default function MathPlayground({
                 {checkStatus === 'wrong' && (
                     <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs sm:text-sm font-bold text-[#991B1B] flex items-center justify-between gap-2">
                         <span>
-                            ✗ Belum tepat lagi. Cuba laraskan semula nilai pada aktiviti di atas atau klik [💡 Tunjuk Cara Kira].
+                            {t('mathtools.notYet')}
                         </span>
                         <button
                             type="button"
                             onClick={() => setShowHint(true)}
                             className="px-2.5 py-1 rounded bg-white border border-[#FCA5A5] text-xs font-extrabold text-[#991B1B] shrink-0"
                         >
-                            Lihat Petunjuk
+                            {t('mathtools.seeHint')}
                         </button>
                     </div>
                 )}
@@ -1589,13 +1591,13 @@ export default function MathPlayground({
                         onClick={() => setShowHint((h) => !h)}
                         className="px-3 py-2 min-h-[40px] rounded-lg bg-white hover:bg-[#F1F5F9] border border-[#CBD5E1] text-xs font-extrabold text-[#334155] transition-colors touch-manipulation active:scale-[0.99] shrink-0"
                     >
-                        💡 {showHint ? 'Sembunyi' : 'Petunjuk'}
+                        {showHint ? t('mathtools.hideHint') : t('mathtools.showHint')}
                     </button>
 
                     {/* Center: Selesaikan 5 aktiviti: ✓ ● ○ ○ ○ */}
                     <div className="flex items-center gap-2">
                         <span className="text-xs font-bold text-[#475569] hidden md:inline">
-                            Selesaikan {problems.length} aktiviti:
+                            {t('mathtools.completeActivities', { n: problems.length })}
                         </span>
                         <div className="flex items-center gap-1.5">
                             {problems.map((p, idx) => {
@@ -1606,7 +1608,7 @@ export default function MathPlayground({
                                         key={p.id}
                                         type="button"
                                         onClick={() => setProblemIdx(idx)}
-                                        title={`Aktiviti ${idx + 1}`}
+                                        title={t('mathtools.activityN', { n: idx + 1 })}
                                         className={`w-8 h-8 rounded-full text-xs font-black flex items-center justify-center border transition-all touch-manipulation active:scale-95 ${
                                             isDone
                                                 ? 'bg-[#10B981] text-white border-[#10B981]'
@@ -1632,8 +1634,8 @@ export default function MathPlayground({
                             className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white font-extrabold text-sm transition-all touch-manipulation active:scale-[0.99] flex items-center justify-center"
                         >
                             {problemIdx < problems.length - 1
-                                ? 'Soalan Seterusnya →'
-                                : 'Selesai & Teruskan →'}
+                                ? t('mathtools.nextQuestion')
+                                : t('mathtools.finishContinue')}
                         </button>
                     ) : (
                         <button
@@ -1641,7 +1643,7 @@ export default function MathPlayground({
                             onClick={handleCheckAnswer}
                             className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-extrabold text-sm transition-all touch-manipulation active:scale-[0.99] flex items-center justify-center"
                         >
-                            Semak Jawapan
+                            {t('mathtools.checkAnswer')}
                         </button>
                     )}
                 </div>
@@ -1655,16 +1657,16 @@ export default function MathPlayground({
                     </span>
                     <div className="flex-1 min-w-0">
                         <p className="text-xs sm:text-sm font-extrabold text-[#065F46]">
-                            {celebrationPopup.title}
+                            {tx(celebrationPopup.title)}
                         </p>
-                        <p className="text-xs text-[#047857] mt-0.5">{celebrationPopup.sub}</p>
+                        <p className="text-xs text-[#047857] mt-0.5">{tx(celebrationPopup.sub)}</p>
                     </div>
                     <button
                         type="button"
                         onClick={handleNextProblem}
                         className="px-3 py-1.5 rounded-lg bg-[#10B981] hover:bg-[#059669] text-white text-xs font-extrabold shrink-0"
                     >
-                        Terus →
+                        {t('mathtools.continueArrow')}
                     </button>
                 </div>
             )}

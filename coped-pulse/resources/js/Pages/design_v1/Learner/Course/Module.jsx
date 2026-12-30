@@ -8,6 +8,7 @@ import VideoPlayer from './Partials/VideoPlayer';
 import DiveDeeper from './Partials/DiveDeeper';
 import FeedbackBar from './Partials/FeedbackBar';
 import FormattedGuide from '@/Components/FormattedGuide';
+import { useT } from '@/i18n/Preferences';
 
 import { safeUrl, isPdfFile } from '@/Utils/mediaUtils';
 
@@ -24,6 +25,7 @@ export default function Module({
     notes = {},
     feedback = {},
 }) {
+    const t = useT();
     const modules = course.modules || [];
     const allAssessments = course.assessments || [];
     const moduleQuizzes = allAssessments.filter((q) => q.module_id === module.id);
@@ -128,7 +130,7 @@ export default function Module({
                 <div>
                     <CourseBackLink />
                     <p className="mt-2 text-xs font-bold text-[#3B82F6] uppercase tracking-wider">
-                        Module {activeIndex + 1} of {modules.length}
+                        {t('lp.mod.topicOf', { n: activeIndex + 1, total: modules.length })}
                     </p>
                 </div>
 
@@ -155,7 +157,7 @@ export default function Module({
                         )}
                         {module.duration != null && (
                             <p className="mt-1 text-xs font-semibold text-gray-500">
-                                {Math.floor(module.duration / 60)}:{String(module.duration % 60).padStart(2, '0')} min
+                                {Math.floor(module.duration / 60)}:{String(module.duration % 60).padStart(2, '0')} {t('lp.mod.minShort')}
                             </p>
                         )}
 
@@ -167,10 +169,10 @@ export default function Module({
                                     </span>
                                     <div>
                                         <p className="font-extrabold text-sm text-white">
-                                            Module Completed!
+                                            {t('lp.mod.completedTitle')}
                                         </p>
                                         <p className="text-xs text-emerald-100 font-medium">
-                                            "{module.title}" has been ticked off. Progress updated in your records.
+                                            {t('lp.mod.completedMsg', { title: module.title })}
                                         </p>
                                     </div>
                                 </div>
@@ -194,18 +196,18 @@ export default function Module({
                                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E5E7EB]">
                                     <div className="flex items-center gap-2">
                                         <span className="text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-800 border border-blue-200 px-2 py-0.5 rounded">
-                                            📖 ARTICLE & STUDY GUIDE
+                                            📖 {t('lp.mod.article')}
                                         </span>
                                         <span className="text-xs font-bold text-gray-500">
-                                            ~{Math.max(1, Math.ceil(activeArticleContent.split(/\s+/).length / 180))} min read
+                                            {t('lp.mod.minRead', { n: Math.max(1, Math.ceil(activeArticleContent.split(/\s+/).length / 180)) })}
                                         </span>
                                     </div>
                                     <span className="text-[11px] font-semibold text-gray-500">
-                                        Verified Curriculum Reading Material
+                                        {t('lp.mod.reading')}
                                     </span>
                                 </div>
                                 <h3 className="font-display font-extrabold text-base text-[#111827]">
-                                    {selectedLesson ? `Article: ${selectedLesson.title}` : `Chapter Reading Guide: ${module.title}`}
+                                    {selectedLesson ? t('lp.mod.articleOf', { title: selectedLesson.title }) : t('lp.mod.guideOf', { title: module.title })}
                                 </h3>
                                 <FormattedGuide text={activeArticleContent} />
                             </div>
@@ -215,7 +217,7 @@ export default function Module({
                         <div className="mt-3 pt-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-t-2 border-[#E5E7EB]">
                             <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-600">
                                 <span className={`w-2 h-2 rounded-full ${isModuleDone ? 'bg-[#10B981]' : 'bg-gray-400'}`} />
-                                <span>Unit Completion Status: {isModuleDone ? 'Completed' : 'In Progress'}</span>
+                                <span>{t('lp.mod.status', { status: isModuleDone ? t('portal.filterCompleted') : t('lp.mod.inProgress') })}</span>
                             </div>
                             {isModuleDone ? (
                                 <button
@@ -223,7 +225,7 @@ export default function Module({
                                     disabled
                                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#10B981] text-white font-bold text-xs px-5 py-2.5 rounded-md cursor-default transition-all duration-200"
                                 >
-                                    <span>✓ Completed</span>
+                                    <span>✓ {t('portal.filterCompleted')}</span>
                                 </button>
                             ) : (
                                 <button
@@ -231,7 +233,7 @@ export default function Module({
                                     onClick={toggleComplete}
                                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs px-5 py-2.5 rounded-md transition-transform active:scale-[0.98]"
                                 >
-                                    <span>✓ Mark Module as Complete</span>
+                                    <span>✓ {t('lp.mod.markComplete')}</span>
                                 </button>
                             )}
                         </div>
@@ -240,7 +242,7 @@ export default function Module({
                         {module.lessons && module.lessons.length > 0 && (
                             <div className="mt-4 pt-3 border-t-2 border-[#E5E7EB] space-y-2">
                                 <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-                                    Subtopic Lectures & Materials:
+                                    {t('lp.mod.subtopics')}
                                 </p>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     {module.lessons.map((lesson, lIdx) => {
@@ -265,12 +267,12 @@ export default function Module({
                                                 }`}
                                             >
                                                 <div className="min-w-0">
-                                                    <span className="text-[10px] uppercase font-bold text-gray-500 block">Lesson {lIdx + 1}</span>
+                                                    <span className="text-[10px] uppercase font-bold text-gray-500 block">{t('lp.mod.lessonN', { n: lIdx + 1 })}</span>
                                                     <span className="text-xs truncate block">{lesson.title}</span>
                                                 </div>
                                                 {lessonSafe && (
                                                     <span className="shrink-0 text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-white border border-[#E5E7EB] text-[#3B82F6]">
-                                                        ▶ Play
+                                                        ▶ {t('lp.rs.play')}
                                                     </span>
                                                 )}
                                             </button>
@@ -286,7 +288,7 @@ export default function Module({
                                 onClick={goToNotes}
                                 className="px-4 py-2 text-xs font-bold text-[#111827] bg-[#F3F4F6] hover:bg-gray-200 rounded-md transition-colors"
                             >
-                                Save note
+                                {t('lp.mod.saveNote')}
                             </button>
                             <button
                                 type="button"
@@ -294,7 +296,7 @@ export default function Module({
                                 aria-expanded={deepOpen}
                                 className="px-4 py-2 text-xs font-bold text-[#111827] bg-[#F3F4F6] hover:bg-gray-200 rounded-md transition-colors"
                             >
-                                Dive deeper on this topic {deepOpen ? '▴' : '▾'}
+                                {t('lp.dive.title')} {deepOpen ? '▴' : '▾'}
                             </button>
                             <span className="flex-1" />
                             <FeedbackBar
@@ -317,7 +319,7 @@ export default function Module({
                         {moduleQuizzes.length > 0 && (
                             <div className="mt-5 rounded-md border-2 border-[#E5E7EB] bg-emerald-50/50 p-4">
                                 <p className="text-xs font-bold text-[#10B981] uppercase tracking-wider">
-                                    Mini-Quiz · {moduleQuizzes.length} {moduleQuizzes.length === 1 ? 'question' : 'questions'} (practice)
+                                    {t(moduleQuizzes.length === 1 ? 'lp.mod.miniOne' : 'lp.mod.miniMany', { count: moduleQuizzes.length })}
                                 </p>
                                 <div className="mt-3 space-y-3">
                                     {moduleQuizzes.map((q, qIdx) => {
@@ -326,11 +328,12 @@ export default function Module({
                                         return (
                                             <div key={q.id} className="bg-white rounded-md border-2 border-[#E5E7EB] p-4">
                                                 <p className="text-sm sm:text-base font-extrabold text-[#111827] leading-snug">
-                                                    <span className="text-[#10B981] mr-1">Q{qIdx + 1}.</span>
+                                                    <span className="text-[#10B981] mr-1">{t('lp.mod.q', { n: qIdx + 1 })}</span>
                                                     {q.question}
                                                 </p>
                                                 <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                                                     {OPTION_KEYS.map((key) => {
+                                                        if (!q[`option_${key}`]) return null;
                                                         const selected = picked === key;
                                                         let cls = 'bg-[#F9FAFB] border-[#E5E7EB] text-gray-700 hover:border-gray-400';
                                                         if (miniChecked && selected && isCorrect) cls = 'bg-emerald-50 border-emerald-500 text-emerald-900';
@@ -357,7 +360,7 @@ export default function Module({
                                                 </div>
                                                 {miniChecked && (
                                                     <p className={`mt-2 text-xs font-bold ${isCorrect ? 'text-emerald-700' : 'text-red-600'}`}>
-                                                        {isCorrect ? '✓ Correct' : '✕ Try again. Review the module content.'}
+                                                        {isCorrect ? `✓ ${t('lp.mod.correct')}` : `✕ ${t('lp.mod.tryAgain')}`}
                                                     </p>
                                                 )}
                                             </div>
@@ -368,14 +371,14 @@ export default function Module({
                                     {miniChecked ? (
                                         <>
                                             <span className="text-xs font-bold text-emerald-800">
-                                                Score: {miniChecked.correct}/{miniChecked.total} ({miniChecked.score}%)
+                                                {t('lp.mod.score', { correct: miniChecked.correct, total: miniChecked.total, pct: miniChecked.score })}
                                             </span>
                                             <button
                                                 type="button"
                                                 onClick={resetMiniQuiz}
                                                 className="px-3 py-1.5 text-xs font-bold text-[#111827] bg-white border-2 border-[#E5E7EB] hover:bg-[#F3F4F6] rounded-md transition-colors"
                                             >
-                                                Retry
+                                                {t('lp.mod.retry')}
                                             </button>
                                         </>
                                     ) : (
@@ -385,7 +388,7 @@ export default function Module({
                                             onClick={checkMiniQuiz}
                                             className="px-4 py-2 text-xs font-bold text-white bg-[#10B981] hover:bg-emerald-600 rounded-md transition-colors disabled:opacity-40"
                                         >
-                                            Check Answers
+                                            {t('lp.mod.check')}
                                         </button>
                                     )}
                                 </div>
@@ -398,10 +401,10 @@ export default function Module({
                                     href={route('learner.course.module.learn', [course.id, prev.id])}
                                     className="px-4 py-2.5 rounded-md bg-[#F3F4F6] font-bold text-sm text-[#111827] text-center hover:bg-gray-200 transition-colors"
                                 >
-                                    ← Previous
+                                    ← {t('lp.mod.previous')}
                                 </Link>
                             ) : (
-                                <span className="px-4 py-2.5 rounded-md bg-[#F9FAFB] font-bold text-sm text-gray-400 text-center">← Previous</span>
+                                <span className="px-4 py-2.5 rounded-md bg-[#F9FAFB] font-bold text-sm text-gray-400 text-center">← {t('lp.mod.previous')}</span>
                             )}
                             {isModuleDone ? (
                                 <button
@@ -409,7 +412,7 @@ export default function Module({
                                     disabled
                                     className="px-5 py-2.5 rounded-md font-bold text-sm bg-[#10B981] text-white cursor-default transition-all"
                                 >
-                                    ✓ Completed
+                                    ✓ {t('portal.filterCompleted')}
                                 </button>
                             ) : (
                                 <button
@@ -417,7 +420,7 @@ export default function Module({
                                     onClick={toggleComplete}
                                     className="px-5 py-2.5 rounded-md font-bold text-sm bg-[#10B981] hover:bg-emerald-600 text-white transition-transform active:scale-[0.98]"
                                 >
-                                    ✓ Mark Module as Complete
+                                    ✓ {t('lp.mod.markComplete')}
                                 </button>
                             )}
                             {next ? (
@@ -425,14 +428,14 @@ export default function Module({
                                     href={route('learner.course.module.learn', [course.id, next.id])}
                                     className="px-4 py-2.5 rounded-md bg-[#111827] text-white font-bold text-sm text-center hover:bg-gray-800 transition-colors"
                                 >
-                                    Next →
+                                    {t('lp.mod.next')} →
                                 </Link>
                             ) : (
                                 <Link
                                     href={route('learner.course.learn', course.id)}
                                     className="px-5 py-2.5 rounded-md bg-[#3B82F6] text-white font-bold text-sm text-center hover:bg-blue-600 transition-colors"
                                 >
-                                    Finish →
+                                    {t('lp.mod.finish')} →
                                 </Link>
                             )}
                         </div>

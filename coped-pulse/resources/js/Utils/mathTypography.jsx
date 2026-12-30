@@ -142,3 +142,20 @@ export function renderMathText(text, isSecondaryMath = true) {
 
 export default renderMathText;
 
+
+/**
+ * Translate generated exercise text. The Malay source text is the dictionary key
+ * (prefixed with "mt:"); text without an entry (pure maths) is returned unchanged.
+ *
+ * @param {(key: string, vars?: Record<string, string|number>) => string} t
+ * @param {string|undefined|null} text
+ * @returns {string|undefined|null}
+ */
+export function translateMathText(t, text) {
+    if (typeof text !== 'string' || text === '') {
+        return text;
+    }
+    const key = `mt:${text}`;
+    const translated = t(key);
+    return translated === key ? text : translated;
+}
