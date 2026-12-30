@@ -40,6 +40,7 @@ import ForumPanel from '@/Components/ForumPanel';
 import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
 import { safeUrl, formatEmbedUrl, getYouTubeId, isVideoUrl, isPdfFile } from '@/Utils/mediaUtils';
 import { renderMathText } from '@/Utils/mathTypography';
+import { containsAnswer, containsAllAnswers } from '@/Utils/paperAnswer';
 
 const CERT_CHAPTER_STEPS = [
     { key: 'watch', id: 'watch', label: '1. Watch & Materials', shortLabel: '1. Watch' },
@@ -1174,7 +1175,6 @@ export default function Learn({
     // Penilaian Hibrid (Paper Worksheet & Scan/Photo Upload) State
     const hybridTask = useMemo(() => {
         if (authoredWorksheet) {
-            const normalise = (value) => String(value || '').replace(/\s+/g, '').toLowerCase();
             return {
                 badge: activeModule?.title || '',
                 prompt: authoredWorksheet.instruction,
@@ -1182,11 +1182,7 @@ export default function Learn({
                 demoAnswer: '',
                 authored: true,
                 referenceUrl: authoredWorksheet.reference_url || null,
-                validate: (val) =>
-                    (authoredWorksheet.accepted_answers || []).some((answer) => {
-                        const expected = normalise(answer);
-                        return expected !== '' && normalise(val).includes(expected);
-                    }),
+                validate: (val) => (authoredWorksheet.accepted_answers || []).some((answer) => containsAnswer(val, answer)),
             };
         }
         if (kssrYearLevel === 'F4_ADD') {
@@ -1195,10 +1191,7 @@ export default function Learn({
                 prompt: 'Diberi f(x) = 2x - 3 dan g(x) = x + 4. Cari fg(x) dan f⁻¹(x) di atas kertas dengan menunjukkan semua langkah. Muat naik gambar kertas kerja anda.',
                 placeholder: 'Contoh: fg(x) = 2x + 5, f⁻¹(x) = (x + 3) / 2',
                 demoAnswer: 'fg(x) = 2x + 5, f⁻¹(x) = (x + 3) / 2',
-                validate: (val) => {
-                    const clean = String(val || '').replace(/\s+/g, '').toLowerCase();
-                    return clean.includes('2x+5') && clean.includes('(x+3)/2');
-                },
+                validate: (val) => containsAllAnswers(val, ['2x+5', '(x+3)/2']),
             };
         }
         if (kssrYearLevel === 'F1') {
@@ -1207,10 +1200,7 @@ export default function Learn({
                 prompt: 'Selesaikan persamaan berikut di atas kertas latihan dengan menunjukkan semua langkah pengiraan: (a) 3x - 4 = 11  (b) (y / 2) + 3 = 7. Tangkap gambar kertas kerja anda dan muat naik ke sistem.',
                 placeholder: 'Contoh: x = 5, y = 8',
                 demoAnswer: 'x = 5, y = 8',
-                validate: (val) => {
-                    const clean = String(val || '').replace(/\s+/g, '').toLowerCase();
-                    return clean.includes('x=5') && clean.includes('y=8');
-                },
+                validate: (val) => containsAllAnswers(val, ['x=5', 'y=8']),
             };
         }
         if (kssrYearLevel === 'F4') {
@@ -1219,10 +1209,7 @@ export default function Learn({
                 prompt: 'Selesaikan persamaan kuadratik x² + 2x - 15 = 0 menggunakan kaedah pemfaktoran di atas kertas, dan lakarkan bentuk graf f(x) = x² + 2x - 15. Muat naik gambar jalan kerja dan lakaran anda.',
                 placeholder: 'Contoh: x = 3, x = -5',
                 demoAnswer: 'x = 3, x = -5',
-                validate: (val) => {
-                    const clean = String(val || '').replace(/\s+/g, '').toLowerCase();
-                    return clean.includes('3') && clean.includes('-5');
-                },
+                validate: (val) => containsAllAnswers(val, ['3', '-5']),
             };
         }
         if (kssrYearLevel === 2) {
@@ -1231,7 +1218,7 @@ export default function Learn({
                 prompt: 'Tunjukkan jalan kerja pengiraan baki wang dalam bentuk lazim di atas kertas: RM90.00 - RM54.60 - RM27.00 = ___',
                 placeholder: 'Contoh: RM8.40',
                 demoAnswer: 'RM8.40',
-                validate: (val) => String(val || '').replace(/\s+/g, '').toLowerCase().includes('8.4'),
+                validate: (val) => containsAnswer(val, '8.4'),
             };
         }
         if (kssrYearLevel === 3) {
@@ -1240,10 +1227,7 @@ export default function Learn({
                 prompt: 'Tunjukkan langkah pertukaran unit dan jalan kerja darab di atas kertas: 6 x 6 m 80 cm = ___ m ___ cm',
                 placeholder: 'Contoh: 40 m 80 cm',
                 demoAnswer: '40 m 80 cm',
-                validate: (val) => {
-                    const clean = String(val || '').toLowerCase();
-                    return (clean.includes('40') && clean.includes('80')) || clean.includes('4080');
-                },
+                validate: (val) => containsAllAnswers(val, ['40', '80']) || containsAnswer(val, '4080') || containsAnswer(val, '40.8'),
             };
         }
         return {
@@ -1251,10 +1235,7 @@ export default function Learn({
             prompt: 'Selesaikan dalam bentuk lazim di atas kertas (tunjukkan langkah kumpul semula Puluh dan Sa): 39 + 47 = ___ dan 63 - 7 = ___',
             placeholder: 'Contoh: 86 dan 56',
             demoAnswer: '86 dan 56',
-            validate: (val) => {
-                const clean = String(val || '');
-                return clean.includes('86') || clean.includes('56');
-            },
+            validate: (val) => containsAllAnswers(val, ['86', '56']),
         };
     }, [kssrYearLevel, authoredWorksheet]);
 
@@ -1465,7 +1446,7 @@ export default function Learn({
             {/* Submit & Verify Button */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <span className="text-xs font-semibold text-gray-600">
-                    Sistem menyemak imbasan jalan kerja bentuk lazim dan ketepatan jawapan akhir.
+                    Sistem menyemak jawapan akhir yang anda taip. Gambar tidak disemak oleh sistem.
                 </span>
                 <button
                     type="button"
@@ -1480,10 +1461,10 @@ export default function Learn({
             {hybridSubmitted && (
                 <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#10B981] space-y-1">
                     <p className="text-xs font-black uppercase tracking-wider text-[#065F46]">
-                        <SparklesIcon className={INLINE_ICON} />Keputusan Penilaian Hibrid (Disahkan Sistem):
+                        <SparklesIcon className={INLINE_ICON} />Keputusan:
                     </p>
                     <p className="text-sm font-extrabold text-[#065F46]">
-                        ✓ Imbasan Kertas Kerja Diterima (Bentuk Lazim Disahkan)
+                        ✓ Jawapan akhir anda betul.
                     </p>
                 </div>
             )}
