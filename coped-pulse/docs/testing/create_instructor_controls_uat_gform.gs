@@ -4,7 +4,9 @@
  * How to use:
  * 1. Open https://script.new in your browser (signed into Google).
  * 2. Paste this entire file into Code.gs and click Save.
- * 3. Select `createInstructorControlsUatForm` in the toolbar and click Run.
+ * 3. Select a function in the toolbar and click Run:
+ *    - `updateInstructorControlsUatForm` changes the form made on 30 Dec 2026 and keeps its link.
+ *    - `createInstructorControlsUatForm` makes a new form with a new link.
  * 4. Authorize once when prompted, then check Execution Log for the
  *    Edit URL and the link for testers. Open the link yourself first.
  *
@@ -16,7 +18,30 @@
  */
 
 function createInstructorControlsUatForm() {
-  var form = FormApp.create('CoPED PULSE · UAT Test Form / Borang Ujian UAT', true);
+  fillUatForm(FormApp.create('CoPED PULSE · UAT Test Form / Borang Ujian UAT', true));
+}
+
+/** Rebuilds the questions in the existing form. Stops if anyone has answered, because deleting questions loses their answers. */
+function updateInstructorControlsUatForm() {
+  var form = FormApp.openById('1lIen1oCfUDQkAJqctEkWTzNM7ZaNutxbK91Dy7FgPoA');
+  var answers = form.getResponses().length;
+  if (answers > 0) {
+    throw new Error('Nothing was changed: this form already has ' + answers + ' answer(s). Run createInstructorControlsUatForm instead.');
+  }
+  // Remove the links between pages first, so no question points to a page that is being deleted.
+  form.getItems(FormApp.ItemType.MULTIPLE_CHOICE).forEach(function (item) {
+    item.asMultipleChoiceItem().setChoiceValues(['-']);
+  });
+  form.getItems(FormApp.ItemType.PAGE_BREAK).forEach(function (item) {
+    item.asPageBreakItem().setGoToPage(FormApp.PageNavigationType.CONTINUE);
+  });
+  for (var i = form.getItems().length - 1; i >= 0; i--) {
+    form.deleteItem(i);
+  }
+  fillUatForm(form);
+}
+
+function fillUatForm(form) {
   form.setDescription(
     'Thank you for testing CoPED PULSE. Follow each step, then choose Pass, Fail or Could not test. ' +
     'Choose Pass only if you did every step yourself. If you skipped a step, choose Could not test. That answer helps us too. ' +
