@@ -40,6 +40,7 @@ class CourseLearnController extends Controller
                 ? 'learner-dashboard'
                 : 'course',
             'enrollment' => $enrollment,
+            'finalUnlocked' => $enrollment->canTakeFinalAssessment(),
             ...$this->progressProps($user, $course),
             'chatMessages' => $this->chatMessages($user, $course, $enrollment),
             'stats' => [

@@ -8,7 +8,8 @@ An enrolled learner works through chapters (`modules`) and subtopics (`lessons`)
 - `hidden-content`: topics and subtopics the instructor hid (`is_hidden`) are left out of the page, and their URLs return 404.
 - `chapter-steps`: Watch / Interact (KSSR only) / Guide / Quiz tabs. Guide hides when `notes_enabled` is false, Quiz when `quizzes_enabled` is false. A forum chapter or subtopic (`content_type='forum'`) shows a discussion board instead.
 - `assessment`: final-assessment questions (`module_id` null) never carry `correct_option` to the browser. Module mini-quizzes **do**, on purpose, because they are checked in the browser.
-- `certificate-gate`: `/learner/courses/{course}/certificate` renders only when `enrollments.completed_at` is set or progress is 100. That needs every module done and the final assessment passed. Otherwise it redirects back to `/learn`. There is no certificates table. The page's button reads "Download Official Certificate (PDF)".
+- `final-lock`: the final stays locked until every visible module is done (`Enrollment::canTakeFinalAssessment()`, sent to the page as `finalUnlocked`). The page shows "Finish every chapter to open the Final Assessment." and how many are left. The server also refuses early answers.
+- `certificate-gate`: `/learner/courses/{course}/certificate` renders only when `enrollments.completed_at` is set or progress is 100. That needs every visible module done and the final assessment passed; hidden modules never count. Otherwise it redirects back to `/learn`. There is no certificates table. The page's button reads "Download Official Certificate (PDF)".
 
 ## How to get to it (user POV)
 
@@ -32,7 +33,8 @@ School courses (Tahun 2, both Tingkatan 5) proven on 2026-12-24 in `.verify-evid
 
 CAPM (course 2) proven on 2026-12-24 in `.verify-evidence/web-20261224-122748/` (w06–w15): lessons with notes and no video, module mini-quiz questions, one lesson completed, final assessment passed 10/10.
 
+Final lock and hidden module proven on 2026-12-28 on course 5 in `.verify-evidence/web-20261228-161749/` (c01 to c09): one module hidden in the studio, final locked, both visible chapters done, final failed, then passed, certificate opened.
+
 ## Gotchas
 
-- After the final is passed, the page says "Certificate Unlocked" even when lessons are unfinished. The certificate page still redirects to `/learn` until every module is done.
 - Inertia v3 keeps the page props in `<script data-page type="application/json">`, not in `#app`'s `data-page` attribute.
