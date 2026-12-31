@@ -53,6 +53,7 @@ class CourseLearnController extends Controller
                 ->with('course')
                 ->latest('completed_at')
                 ->get(),
+            'courseDates' => $course->dates()->get(['id', 'title', 'description', 'due_on']),
         ]);
     }
 

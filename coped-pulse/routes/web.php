@@ -18,6 +18,7 @@ use App\Http\Controllers\Learner\NoteController;
 use App\Http\Controllers\Learner\ProgressController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Staff\CourseController;
+use App\Http\Controllers\Staff\CourseDateController;
 use App\Http\Controllers\Staff\DashboardController;
 use App\Http\Controllers\Staff\LessonController;
 use App\Http\Controllers\Staff\LessonMaterialController;
@@ -148,6 +149,9 @@ Route::middleware('auth')->group(function () {
         Route::post('courses/{course}/cover', [CourseController::class, 'uploadCover'])->name('courses.cover.upload');
         Route::put('courses/{course}/cover', [CourseController::class, 'updateCover'])->name('courses.cover.update');
         Route::delete('courses/{course}/cover', [CourseController::class, 'removeCover'])->name('courses.cover.remove');
+        Route::post('courses/{course}/dates', [CourseDateController::class, 'store'])->name('courses.dates.store');
+        Route::put('courses/{course}/dates/{date}', [CourseDateController::class, 'update'])->name('courses.dates.update');
+        Route::delete('courses/{course}/dates/{date}', [CourseDateController::class, 'destroy'])->name('courses.dates.destroy');
         Route::post('courses/{course}/deploy', [CourseController::class, 'deploy'])->name('courses.deploy');
         Route::post('courses/{course}/assign-instructor', [CourseController::class, 'assignInstructor'])->name('courses.assign-instructor');
         Route::get('courses/{course}/modules/{module}/preview', [ModuleController::class, 'preview'])

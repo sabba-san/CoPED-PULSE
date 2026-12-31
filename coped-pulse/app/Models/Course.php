@@ -80,6 +80,11 @@ class Course extends Model
         return $this->hasMany(Module::class)->orderBy('order');
     }
 
+    public function dates(): HasMany
+    {
+        return $this->hasMany(CourseDate::class)->orderBy('due_on')->orderBy('id');
+    }
+
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class);

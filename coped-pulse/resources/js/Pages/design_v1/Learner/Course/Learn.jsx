@@ -39,6 +39,7 @@ import ModCeriaBadge from '@/Components/flat/ModCeriaBadge';
 import Confetti from '@/Components/flat/Confetti';
 import TestVersionNote from '@/Components/flat/TestVersionNote';
 import ForumPanel from '@/Components/ForumPanel';
+import { describeCourseDate } from '@/Utils/courseDates';
 import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
 import { safeUrl, formatEmbedUrl, getYouTubeId, isVideoUrl, isPdfFile } from '@/Utils/mediaUtils';
 import { renderMathText } from '@/Utils/mathTypography';
@@ -194,6 +195,7 @@ export default function Learn({
     chatMessages = [],
     stats = {},
     completedEnrollments = [],
+    courseDates = [],
     preview = false,
     previewModuleId = null,
     trial = null,
@@ -2719,6 +2721,31 @@ export default function Learn({
                                     </p>
                                 </div>
                             </div>
+
+                            {/* Instructor deadlines */}
+                            {courseDates.map((item) => {
+                                const { day, daysLeft, label, badgeClass } = describeCourseDate(item.due_on);
+                                return (
+                                    <div key={`course-date-${item.id}`} className="relative">
+                                        <span
+                                            className={`absolute -left-[31px] top-1.5 w-3.5 h-3.5 rounded-full border-2 border-white ${
+                                                daysLeft < 0 ? 'bg-gray-400' : 'bg-[#10B981]'
+                                            }`}
+                                        />
+                                        <div>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
+                                                    Deadline
+                                                </span>
+                                                <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded border ${badgeClass}`}>{label}</span>
+                                            </div>
+                                            <h3 className="font-display font-bold text-base text-[#0F172A]">{item.title}</h3>
+                                            <p className="text-xs font-semibold text-[#475569] mt-0.5">{formatDate(day)}</p>
+                                            {item.description && <p className="text-xs text-[#64748B] mt-0.5">{item.description}</p>}
+                                        </div>
+                                    </div>
+                                );
+                            })}
 
                             {/* Milestone 3: Final Assessment Gate */}
                             <div className="relative">

@@ -27,6 +27,7 @@ import {
     safeUrl,
 } from '@/Utils/mediaUtils';
 import { isModCeria } from '@/Utils/courseGroups';
+import CourseDatesPanel from './Partials/CourseDatesPanel';
 import CourseLogoBadge, { LOGO_CONFIG, COURSE_THEME_COLORS, RANDOM_THEME_KEYS } from '@/Components/flat/CourseLogoBadge';
 
 const timeAgo = (dateStr) => {
@@ -53,6 +54,7 @@ export default function Edit({
     isCoordinator = false,
     chatMessages = [],
     reviews = [],
+    courseDates = [],
 }) {
     const { flash } = usePage().props;
     const modules = course.modules || [];
@@ -579,6 +581,7 @@ export default function Edit({
                         {[
                             { id: 'settings', label: 'Course Settings' },
                             { id: 'curriculum', label: 'Topic Outline' },
+                            { id: 'dates', label: `Dates (${courseDates.length})` },
                             { id: 'participants', label: `Participants (${enrollments.length})` },
                             { id: 'grades', label: 'Grades' },
                             { id: 'chat', label: 'Chat with Learner' },
@@ -2143,6 +2146,8 @@ export default function Edit({
                             </div>
                         </div>
                     )}
+
+                    {courseTab === 'dates' && <CourseDatesPanel course={course} dates={courseDates} />}
 
                     {courseTab === 'reviews' && (
                         <section className="space-y-4" aria-labelledby="course-reviews-heading">

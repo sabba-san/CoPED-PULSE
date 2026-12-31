@@ -127,6 +127,7 @@ class CourseController extends Controller
                 ->with('user:id,name')
                 ->latest()
                 ->get(['id', 'user_id', 'course_id', 'rating', 'review', 'created_at']),
+            'courseDates' => $course->dates()->get(['id', 'title', 'description', 'due_on']),
         ]);
     }
 
