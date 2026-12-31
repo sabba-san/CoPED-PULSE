@@ -117,9 +117,36 @@ function fillUatForm(form) {
       'Buka tab "Imbasan Kertas". Pilih "Soalan saya sendiri". Soalan: 12 + 30 = ?  Jawapan yang diterima: 42. Ketik "Simpan perubahan".',
       'Log keluar. Buka "KSSR Tahun 1", kemudian langkah terakhir "Latihan & Kuiz". Buka "Imbasan Kertas" dan jawab 42 dengan sebarang gambar.'],
     'Soalan anda dipaparkan, dan 42 adalah betul.');
+  addTest(form, 'AI5', 'Add a checkpoint quiz to a video', 'Tambah kuiz titik semak pada video',
+    ['Sign in as the instructor. Open the Modules tab of "Matematik Tahun 1 KSSR" and tap the pencil on module 1.',
+      'Open the "Checkpoint quiz" tab. Tap "Add question". Time: 0:10. Question: 2 + 3 = ?  Option A: 5. Option B: 6. Mark A as correct. Tap "Save changes".',
+      'Sign out. Open "KSSR Year 1" → "Start free trial". Scroll down and tap "Tap to play video inside app". Choose 6, then 5, then tap "Continue video".'],
+    'The video stops at 0:10 and the question shows under it. 6 is not yet correct, 5 is correct, and the video goes on.',
+    ['Log masuk sebagai pengajar. Buka tab Modul bagi "Matematik Tahun 1 KSSR" dan ketik pensel pada modul 1.',
+      'Buka tab "Kuiz titik semak". Ketik "Tambah soalan". Masa: 0:10. Soalan: 2 + 3 = ?  Pilihan A: 5. Pilihan B: 6. Tandakan A sebagai jawapan betul. Ketik "Simpan perubahan".',
+      'Log keluar. Buka "KSSR Tahun 1" → "Mula percubaan percuma". Tatal ke bawah dan ketik "Ketik untuk mainkan video dalam aplikasi". Pilih 6, kemudian 5, kemudian ketik "Sambung video".'],
+    'Video berhenti pada 0:10 dan soalan dipaparkan di bawahnya. 6 belum betul, 5 betul, dan video bersambung.');
+  addTest(form, 'AI6', 'Give an assignment a start date and a due date', 'Tetapkan tarikh mula dan tarikh akhir tugasan',
+    ['Sign in as the instructor. Tap the pencil on the CAPM course. Open the Assignments tab and tap "New Assignment".',
+      'Type a title and instructions. Choose "Module 1". Set "Opens (optional)" to tomorrow and "Due (optional)" to next week. Tap "Create Assignment".',
+      'Sign out. Sign in with "Demo Quick Access" → Faizal Rosli. Open Courses → "Continue Learning" → "Assignments".'],
+    'The learner sees both dates and can read the task, but cannot submit it yet.',
+    ['Log masuk sebagai pengajar. Ketik pensel pada kursus CAPM. Buka tab Tugasan dan ketik "Tugasan Baharu".',
+      'Taip tajuk dan arahan. Pilih "Modul 1". Tetapkan "Dibuka (pilihan)" kepada esok dan "Tarikh akhir (pilihan)" kepada minggu depan. Ketik "Cipta Tugasan".',
+      'Log keluar. Log masuk melalui "Akses Pantas Demo" → Faizal Rosli. Buka Kursus → "Sambung Belajar" → "Tugasan".'],
+    'Pelajar nampak kedua-dua tarikh dan boleh membaca tugasan itu, tetapi belum boleh menghantarnya.');
+  addTest(form, 'AI7', 'Choose a type of discussion', 'Pilih jenis perbincangan',
+    ['Sign in as the instructor. Tap the pencil on the CAPM course. Open the "Discussion Forum" tab and tap "New Forum".',
+      'Read the three types. Choose "Q&A". Type a title and a question. Choose "Module 1". Tap "Create Forum".',
+      'Sign out. Sign in as Faizal Rosli. Open Courses → "Continue Learning" → "Assignments" → "Topic discussion". Open your discussion and answer it.'],
+    'Each type has a clear explanation and an example. Faizal is asked to answer first, before seeing classmates\' answers.',
+    ['Log masuk sebagai pengajar. Ketik pensel pada kursus CAPM. Buka tab "Forum Perbincangan" dan ketik "Forum Baharu".',
+      'Baca ketiga-tiga jenis. Pilih "S&J". Taip tajuk dan soalan. Pilih "Modul 1". Ketik "Cipta Forum".',
+      'Log keluar. Log masuk sebagai Faizal Rosli. Buka Kursus → "Sambung Belajar" → "Tugasan" → "Perbincangan topik". Buka perbincangan anda dan jawab soalan itu.'],
+    'Setiap jenis ada penerangan yang jelas dan contoh. Faizal diminta menjawab dahulu sebelum nampak jawapan rakan.');
   addNote(form,
-    'Last step: sign in as the instructor and set "Free modules" back to 3, so the learner tests work.',
-    'Langkah akhir: log masuk sebagai pengajar dan tetapkan semula "Modul percuma" kepada 3, supaya ujian pelajar berfungsi.');
+    'Last step: sign in as the instructor and set "Free modules" back to 3. Delete the checkpoint quiz question in module 1. The learner tests need this.',
+    'Langkah akhir: log masuk sebagai pengajar dan tetapkan semula "Modul percuma" kepada 3. Padam soalan kuiz titik semak dalam modul 1. Ujian pelajar memerlukan ini.');
   addProblems(form, 'AI3');
 
   // ---------------------------------------------------------------- App, learner
@@ -198,6 +225,13 @@ function fillUatForm(form) {
       'Bagi setiap 5 modul: ketik Kuiz → "Ujian: isi jawapan betul" → "Semak Jawapan" → "Modul Seterusnya". Pada modul terakhir, ketik "Tamat Kursus & Dapatkan Sijil".',
       'Buka Profil. Ketik "Kongsi PDF", pilih WhatsApp dan hantar kepada diri sendiri.'],
     'WhatsApp menerima sijil PDF dengan nama Faizal Rosli, bukan teks sahaja.');
+  addTest(form, 'AL9', 'See the CAPM topics', 'Lihat topik CAPM',
+    ['Open Catalog → "Professional · UUM" → the CAPM course.',
+      'Look at the names in the module list.'],
+    'The modules are called Topic 1 to Topic 4, not Domain.',
+    ['Buka Katalog → "Profesional · UUM" → kursus CAPM.',
+      'Lihat nama dalam senarai modul.'],
+    'Modul dinamakan Topic 1 hingga Topic 4, bukan Domain.');
   addProblems(form, 'AL3');
 
   // ---------------------------------------------------------------- Website, instructor
@@ -206,10 +240,10 @@ function fillUatForm(form) {
     .setHelpText(
       'Use the laptop of the test organiser. Ask them to sign in to the instructor account.\n' +
       'You also need your own learner account to check the result: click "Register", then choose "All" → "Continue". ' +
-      'Do not enroll in Tahun 1. Tip: keep the learner in an Incognito window, so you can use both accounts.\n\n' +
+      'Do not enroll in Tahun 1 before test WI5. Tip: keep the learner in an Incognito window, so you can use both accounts.\n\n' +
       'Guna komputer riba penganjur ujian. Minta penganjur log masuk ke akaun pengajar.\n' +
       'Anda juga perlu akaun pelajar sendiri untuk menyemak hasilnya: klik "Register", kemudian pilih "All" → "Continue". ' +
-      'Jangan daftar kursus Tahun 1. Petua: buka akaun pelajar dalam tetingkap Incognito, supaya anda boleh guna kedua-dua akaun.'
+      'Jangan daftar kursus Tahun 1 sebelum ujian WI5. Petua: buka akaun pelajar dalam tetingkap Incognito, supaya anda boleh guna kedua-dua akaun.'
     );
   addTest(form, 'WI1', 'Turn Mod Ceria off', 'Tutup Mod Ceria',
     ['On the Dashboard, find "Matematik Tahun 1 KSSR" and click "Open Studio".',
@@ -247,9 +281,18 @@ function fillUatForm(form) {
       'Soalan: 12 + 30 = ?  Jawapan yang diterima: 42. Klik "Save Imbasan Kertas".',
       'Sebagai pelajar, muat semula pelajaran itu. Buka "Latihan Kertas & Kuiz" → "Imbasan Kertas". Jawab 42 dengan sebarang gambar.'],
     'Soalan anda dipaparkan, dan 42 adalah betul.');
+  addTest(form, 'WI5', 'Add your own dates', 'Tambah tarikh anda sendiri',
+    ['On the Dashboard, click "Open Studio" on Tahun 1. Open "Dates".',
+      'Type a title, such as Quiz 1. Choose a date next week. Click "Add date".',
+      'As the learner, enroll in Tahun 1 now. Open the course, then "Dates".'],
+    'The learner sees your title and date, and how many days are left.',
+    ['Pada Dashboard, klik "Open Studio" pada Tahun 1. Buka "Dates".',
+      'Taip tajuk, seperti Kuiz 1. Pilih tarikh minggu depan. Klik "Add date".',
+      'Sebagai pelajar, daftar kursus Tahun 1 sekarang. Buka kursus itu, kemudian "Dates".'],
+    'Pelajar nampak tajuk dan tarikh anda, serta bilangan hari yang tinggal.');
   addNote(form,
-    'Last step: turn Mod Ceria on again and set "Free modules" back to 3 for Tahun 1. Delete the subtopic you added.',
-    'Langkah akhir: buka semula Mod Ceria dan tetapkan semula "Free modules" kepada 3 bagi Tahun 1. Padam subtopik yang anda tambah.');
+    'Last step: turn Mod Ceria on again and set "Free modules" back to 3 for Tahun 1. Delete the subtopic and the date you added.',
+    'Langkah akhir: buka semula Mod Ceria dan tetapkan semula "Free modules" kepada 3 bagi Tahun 1. Padam subtopik dan tarikh yang anda tambah.');
   addProblems(form, 'WI3');
 
   // ---------------------------------------------------------------- Website, learner
