@@ -58,7 +58,7 @@ const MIME = {
 
 const COURSES = JSON.parse(fs.readFileSync(COURSES_PATH, 'utf8'));
 const web20 = COURSES.find((c) => c.id === 'web-20'); // 5 Final Assessment questions (>= 5)
-const web23 = COURSES.find((c) => c.id === 'web-23'); // Tingkatan 4: a required assignment blocks the certificate here
+const web23 = COURSES.find((c) => c.id === 'web-23'); // Tingkatan 4: has an Assignments tab
 
 // Synthetic <5-question fixture course so T01 stays independent of live web-25 content
 const testLt5Course = {
@@ -391,7 +391,7 @@ const EMAIL = 'test.learner@example.test';
     });
     record('T02_5Q_FAILED_ASG_PASSED', r2.length === 0, `certs=${r2.length}`);
 
-    // 3. 5 questions, passed + assignment not yet passed = no certificate
+    // 3. 5 questions, passed + left waiting by an old required assignment = the certificate comes when the app opens
     const r3 = await seedAndBoot({
       course: web23,
       completedNodeIds: web23All,
@@ -401,7 +401,7 @@ const EMAIL = 'test.learner@example.test';
       hasAssignment: true,
       assignmentPassed: false,
     });
-    record('T03_5Q_PASSED_ASG_PENDING', r3.length === 0, `certs=${r3.length}`);
+    record('T03_5Q_PASSED_ASG_PENDING', r3.length === 1, `certs=${r3.length}`);
 
     // 4a. 5 questions, passed + assignment passed LAST (useEffect path) = 1 certificate
     const r4a = await seedAndBoot({
@@ -573,13 +573,12 @@ const EMAIL = 'test.learner@example.test';
     })()`);
     record('T16_NEXT_MODULE_OPENS', r16.done.includes(unit1.id) && r16.at === unit2.id && r16.titleShown && !r16.onQuiz && r16.drafts.length === 0, JSON.stringify(r16));
 
-    // 17. Last module passed while a required assignment is pending = lesson closes, no certificate yet
+    // 17. Last module passed while an old required assignment is pending = 1 certificate
     await seedAndBoot({ course: web23, completedNodeIds: web23All.slice(0, -1), moduleScores: {}, hasAssignment: true, assignmentPassed: false });
     const r17 = await takeFinalQuiz({ course: web23, shouldPass: true });
-    const r17Closed = await evalJs(`!document.querySelector('[data-testid="lesson-primary-cta"]')`);
-    record('T17_LAST_MODULE_ASG_PENDING', r17.length === 0 && r17Closed, `certs=${r17.length}, closed=${r17Closed}`);
+    record('T17_LAST_MODULE_ASG_PENDING', r17.length === 1, `certs=${r17.length}`);
 
-    // 19. Tahun 1-3 has no Tasks tab, so a pending required assignment never holds the certificate back
+    // 19. The same in Tahun 1-3, which has no Assignments tab
     await seedAndBoot({ course: web20, completedNodeIds: web20Prior, moduleScores: {}, hasAssignment: true, assignmentPassed: false });
     const r19 = await takeFinalQuiz({ shouldPass: true });
     record('T19_KIDS_ASG_NEVER_BLOCKS', r19.length === 1, `certs=${r19.length}`);

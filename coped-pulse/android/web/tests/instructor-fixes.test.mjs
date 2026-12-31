@@ -1,10 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanQuestion } from '../src/data/quizForm.js';
-import { createAssignment, getRequiredAssignmentStatus } from '../src/data/assignmentStore.js';
-
-// Node has no localStorage, and the store keeps nothing it cannot save.
-globalThis.localStorage = { getItem: () => null, setItem: () => {} };
 
 const saved = {
   id: 'q1',
@@ -49,12 +45,4 @@ test('a typed hint is saved, and an emptied one is removed', () => {
   const edited = { ...form(), conceptHint: '  Think of the work.  ' };
   assert.equal(cleanQuestion(edited, saved).conceptHint, 'Think of the work.');
   assert.equal('conceptHint' in cleanQuestion({ ...form(), conceptHint: ' ' }, saved), false);
-});
-
-test('a required assignment blocks the certificate, except in Tahun 1-3', () => {
-  const task = { title: 'Task', instructions: 'Do the task', moduleId: 'm', requiredForCompletion: true };
-  createAssignment('web-19', task);
-  createAssignment('web-22', task);
-  assert.equal(getRequiredAssignmentStatus({ id: 'web-19' }, 'a@b.c').passed, true);
-  assert.equal(getRequiredAssignmentStatus({ id: 'web-22' }, 'a@b.c').passed, false);
 });

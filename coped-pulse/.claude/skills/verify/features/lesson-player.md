@@ -30,7 +30,6 @@ An enrolled learner opens a chapter. The 4-stage lesson has a Lesson | Tasks | Q
 - **Trial proof:** 2026-12-28 in `.verify-evidence/20261228-220909/`: Year 1 guest then sign-in (02 to 09), CAPM with payment (10 to 17), Vibe Coding in Malay (20 to 23), search (24), Tingkatan 4 (26), instructor view (37).
 - `sections`: Lesson / Tasks (assignments + topic discussion, with a count badge) / Q&A (`[data-testid="lesson-qna"]`).
 - `back`: "Back to lesson" in the footer returns from Tasks or Q&A to the stage you were on.
-- `cert-pending-pill`: the header pill opens Tasks when only required assignments are left.
 
 ## How to get to it (user POV)
 

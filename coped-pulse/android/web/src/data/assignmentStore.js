@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react';
-import { getCourseLevel } from '../config/learningConfig.js';
 
 /**
  * Moodle-style assignments and learner submissions, kept on this device
  * (same pattern as qnaStore / forumStore).
  *
  * Assignment: { id, courseId, moduleId, title, instructions, submissionType: 'text'|'file'|'both',
- *               maxScore, passingScore, dueAt|null, allowLate, visible, requiredForCompletion, createdAt }
+ *               maxScore, passingScore, opensAt|null, dueAt|null, allowLate, visible, createdAt }
+ *             Older ones may still carry requiredForCompletion, from when an assignment could hold back the certificate.
  * Submission: { id, assignmentId, courseId, userEmail, userName, text, fileName, fileType, fileSize,
  *               fileDataUrl, status: 'submitted'|'graded', late, score|null, feedback,
  *               submittedAt, gradedAt|null, gradedBy }
@@ -139,9 +139,14 @@ export function isOverdue(assignment, at = new Date()) {
   return Boolean(assignment?.dueAt) && new Date(assignment.dueAt).getTime() < at.getTime();
 }
 
-/** Learners can submit while visible and before the due date, unless late work is allowed. */
+// shortcut: reads the device clock, so changing it changes what is open. Fix by asking a server for the time.
+export function isNotOpenYet(assignment, at = new Date()) {
+  return Boolean(assignment?.opensAt) && at.getTime() < new Date(assignment.opensAt).getTime();
+}
+
+/** Learners can submit while visible, from the opening date until the due date, or later if late work is allowed. */
 export function acceptsSubmissions(assignment, at = new Date()) {
-  if (!assignment || assignment.visible === false) return false;
+  if (!assignment || assignment.visible === false || isNotOpenYet(assignment, at)) return false;
   return !isOverdue(assignment, at) || Boolean(assignment.allowLate);
 }
 
@@ -182,15 +187,9 @@ export function canRetry(assignment, submission, at = new Date()) {
   return max === 0 || attemptNumber(submission) < max;
 }
 
-/**
- * Required-for-completion status for one learner in one course.
- * Only visible assignments with requiredForCompletion count. Tahun 1-3 learners have no Tasks tab,
- * so theirs are never pending. They stay in `total`, which gives a learner who was stuck the certificate.
- */
-export function getRequiredAssignmentStatus(course, email) {
-  const required = getAssignmentsForCourse(course.id).filter((a) => a.requiredForCompletion);
-  const pending = getCourseLevel(course) === 'kids' ? [] : required.filter((a) => !hasPassed(a, getSubmission(a.id, email)));
-  return { total: required.length, pending: pending.length, passed: pending.length === 0, pendingAssignments: pending };
+/** Whether an assignment of this course was saved as required for the certificate, before that rule was removed. */
+export function hadRequiredAssignment(courseId) {
+  return getAssignmentsForCourse(courseId, { includeHidden: true }).some((a) => a.requiredForCompletion);
 }
 
 /* ---------- Instructor: assignments ---------- */
@@ -204,10 +203,10 @@ function assignmentFields(form) {
     submissionType: SUBMISSION_TYPES.includes(form.submissionType) ? form.submissionType : 'both',
     maxScore,
     passingScore: Math.min(maxScore, Math.max(0, toInt(form.passingScore, Math.round(maxScore / 2)))),
+    opensAt: toIsoOrNull(form.opensAt),
     dueAt: toIsoOrNull(form.dueAt),
     allowLate: Boolean(form.allowLate),
     visible: form.visible !== false,
-    requiredForCompletion: Boolean(form.requiredForCompletion),
     maxAttempts: Math.min(10, Math.max(0, toInt(form.maxAttempts, 1))),
   };
 }
@@ -268,11 +267,12 @@ export function deleteAssignmentsForModule(courseId, moduleId) {
 /**
  * Create or replace the viewer's submission.
  * file: { name, type, size, dataUrl } | null (null keeps an earlier file unless removeFile).
- * @returns {{ ok: boolean, error?: 'closed'|'graded'|'empty'|'tooLarge'|'fileType'|'storage' }}
+ * @returns {{ ok: boolean, error?: 'closed'|'notOpen'|'graded'|'empty'|'tooLarge'|'fileType'|'storage' }}
  */
 export function submitAssignment(assignmentId, viewer, { text, file, removeFile = false }) {
   const assignment = getAssignmentById(assignmentId);
   const existing = getSubmission(assignmentId, viewer?.email);
+  if (isNotOpenYet(assignment)) return { ok: false, error: 'notOpen' };
   if (!assignment || !viewer?.email || !acceptsSubmissions(assignment)) return { ok: false, error: 'closed' };
   const retrying = existing?.status === 'graded';
   if (retrying && !canRetry(assignment, existing)) return { ok: false, error: 'graded' };

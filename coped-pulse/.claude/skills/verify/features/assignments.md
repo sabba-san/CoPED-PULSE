@@ -1,10 +1,11 @@
 # Assignments
 
-The instructor creates an assignment on a module. Learners submit text or a file, and the instructor grades it. If the learner fails and attempts remain, they can retry on their own; the highest grade counts.
+The instructor creates an assignment on a module. Learners submit text or a file, and the instructor grades it. If the learner fails and attempts remain, they can retry on their own; the highest grade counts. An assignment never holds back the certificate.
 
 ## Sub-features
 
-- `create`: the instructor sets max score, pass mark, due date, "Attempts allowed" (1/2/3/5/Unlimited), allow late, required, visible.
+- `create`: the instructor sets the maximum grade, pass mark, "Opens" and "Due" dates, "Attempts allowed" (1/2/3/5/Unlimited), allow late, visible.
+- `dates`: before "Opens" the learner can read the task but has no form (`[data-testid="assignment-not-open"]`). The form appears by itself when the time comes. "Due" must be after "Opens".
 - `submit`: the learner submits text or a file (`data-action="submit-assignment"`) and can edit it until it is graded.
 - `grade`: the instructor enters a score and feedback (`data-action="save-grade"`, `#score-<id>`, `#feedback-<id>`).
 - `retry`: after a failed grade, "Try again (attempt N of M)" appears (`data-action="retry-assignment"`). When the attempts run out, "No attempts left" shows.
@@ -34,7 +35,13 @@ Use the learner **`ai`** (course `web-18`, which the demo instructor owns). `t1`
 
 Proven on 2026-12-20 in `.verify-evidence/20261220-084835/` (a10–a30).
 
+**Dates.** `#asg-opens` and `#asg-due` are `datetime-local` fields, so `drive.mjs type` cannot fill them: focus the field and press the digits (`12312026`, ArrowRight, `0841A`). Set "Opens" about 100 seconds ahead, open the card as the learner, and wait for `[data-testid="assignment-submit-form"]`.
+
+Proven on 2026-12-31 in `.verify-evidence/20261231-083335/` (10 to 14): wrong order refused, not open yet, opens by itself, submitted on time.
+
 ## Gotchas
+
+- Demo sign-in rows slide in. Wait a second after "Demo Quick Access", or the click can land on the next account.
 
 - The demo instructor owns `web-14`…`web-21`. The learners `ai` (`web-18`) and `capm` (`web-16`) are enrolled in her courses; `t1` and `t4` are not.
 - Assignments created before attempts were added count as 1 attempt: no retry button, and no "No attempts left" line.

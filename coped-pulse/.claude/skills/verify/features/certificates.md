@@ -9,7 +9,7 @@ When a learner completes a course, the "Congratulations!" sheet appears. The cer
 - `share`: the APK opens the phone's share sheet with the PDF (`CopedNative.shareCertificatePdf`). A browser shares text only.
 - `download`: the preview → download button. The APK saves a PDF to Downloads/CoPED-PULSE and opens it. In Chrome it falls back to a PNG download.
 - `pass-mark`: the final quiz needs 5 questions and a 100% score. 4 out of 5 shows "Not Passed Yet (Need 100%)" and "Retry Quiz". Only Vibe Coding (`web-25`) passes at 80% (`passMarkFor` in `learningConfig.js`).
-- `gate`: required assignments must be passed (by best grade) before the certificate is issued.
+- `gate`: every module done and the quiz rules met. Assignments never hold it back. A learner left waiting by an old required assignment gets the certificate the next time the app opens.
 
 ## How to get to it (user POV)
 
@@ -21,7 +21,7 @@ When a learner completes a course, the "Congratulations!" sheet appears. The cer
 - No demo account starts with a certificate, so earn one. Shortest way: as `instructor`, delete modules 1-4 of `web-16`; as `capm`, open the quiz, `$D click '[data-action="demo-fill-quiz"]'`, Check Answer, Complete Course & Get Certificate.
 - Run `$D click-text '/^(Profile|Profil)$/'`, then `$D click-text '/View Certificate|Lihat Sijil/'`. The preview opens.
 - **Proof:** a screenshot of the preview, plus `coped_pulse_learner_state_v2.certificates` in a storage dump.
-- **Gate check:** for a course with a required assignment that isn't passed yet, finishing all chapters must **not** add a certificate. The header pill points to Tasks instead.
+- **Gate check:** `android/web/tests/certificate-gating.test.mjs` covers it in real Chrome, including old required assignments (T03, T17, T19). It reads the built bundle, so run `npx vite build` first.
 
 ## Gotchas
 

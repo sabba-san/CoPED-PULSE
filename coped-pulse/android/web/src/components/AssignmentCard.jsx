@@ -11,6 +11,7 @@ import {
   canRetry,
   getSubmission,
   hasPassed,
+  isNotOpenYet,
   isOverdue,
   MAX_FILE_BYTES,
   maxAttemptsOf,
@@ -72,11 +73,13 @@ export function AssignmentCard({ assignment, user }) {
   const fileRef = useRef(null);
   const [now, setNow] = useState(() => Date.now());
 
-  // Live countdown: every second inside the last day, every minute before that.
+  // Live clock until it opens, then until it is due: every second inside the last day, every minute before that.
+  const notOpenYet = isNotOpenYet(assignment);
   const dueMs = assignment.dueAt ? new Date(assignment.dueAt).getTime() : NaN;
+  const nextMs = notOpenYet ? new Date(assignment.opensAt).getTime() : dueMs;
   const retry = canRetry(assignment, submission);
-  const countdownActive = Number.isFinite(dueMs) && (submission?.status !== 'graded' || retry);
-  const tickMs = countdownActive && Math.abs(dueMs - now) < DAY_MS ? 1000 : 60000;
+  const countdownActive = Number.isFinite(nextMs) && (submission?.status !== 'graded' || retry);
+  const tickMs = countdownActive && Math.abs(nextMs - now) < DAY_MS ? 1000 : 60000;
   useEffect(() => {
     if (!countdownActive) return undefined;
     const id = setInterval(() => setNow(Date.now()), tickMs);
@@ -138,6 +141,7 @@ export function AssignmentCard({ assignment, user }) {
         tooLarge: 'assign.errTooLarge',
         fileType: 'assign.errFileType',
         closed: 'assign.errClosed',
+        notOpen: 'assign.errNotOpen',
         graded: 'assign.errGraded',
         storage: 'assign.errStorageLearner',
       }[result.error] || 'assign.errStorageLearner';
@@ -169,7 +173,6 @@ export function AssignmentCard({ assignment, user }) {
         <div className="min-w-0 space-y-0.5">
           <p className="text-[11px] font-display font-semibold text-[var(--accent-text)] uppercase">
             {t('assign.label')}
-            {assignment.requiredForCompletion ? ` · ${t('assign.requiredBadge')}` : ''}
           </p>
           <h3 className="font-display text-[15.5px] leading-6 font-bold text-[var(--text-primary)]">{assignment.title}</h3>
         </div>
@@ -184,6 +187,9 @@ export function AssignmentCard({ assignment, user }) {
         <StatusRow label={t('assign.rowGrading')} tone={graded ? 'success' : undefined}>
           {graded ? t('assign.statusGraded') : submission ? t('assign.statusAwaitingGrade') : t('assign.statusNotGraded')}
         </StatusRow>
+        {assignment.opensAt && (
+          <StatusRow label={t('assign.rowOpens')} tone={notOpenYet ? 'warm' : undefined}>{formatForumStamp(assignment.opensAt, lang)}</StatusRow>
+        )}
         <StatusRow label={t('assign.rowDue')}>{assignment.dueAt ? formatForumStamp(assignment.dueAt, lang) : t('assign.noDue')}</StatusRow>
         {maxAttempts !== 1 && (
           <StatusRow label={t('assign.rowAttempts')}>
@@ -194,7 +200,7 @@ export function AssignmentCard({ assignment, user }) {
                 : t('assign.attemptsUnlimited')}
           </StatusRow>
         )}
-        {assignment.dueAt && (!graded || retry) && (
+        {assignment.dueAt && !notOpenYet && (!graded || retry) && (
           <StatusRow label={t('assign.rowRemaining')} tone={dueMs - now < HOUR_MS ? 'warm' : undefined}>
             <span className="tabular-nums">{timeRemaining(assignment.dueAt, now, t)}</span>
             {isOverdue(assignment) && !assignment.allowLate ? ` · ${t('assign.closed')}` : ''}
@@ -339,6 +345,10 @@ export function AssignmentCard({ assignment, user }) {
         </button>
       ) : outOfAttempts ? (
         <p className="text-[12px] text-[var(--text-muted)]">{t('assign.noAttemptsLeft')}</p>
+      ) : notOpenYet ? (
+        <p data-testid="assignment-not-open" className="text-[12.5px] text-[var(--text-secondary)]">
+          {t('assign.notOpenYet', { date: formatForumStamp(assignment.opensAt, lang) })}
+        </p>
       ) : (
         !submission &&
         !open && <p className="text-[12px] text-[var(--text-muted)]">{t('assign.closedNoSubmission')}</p>

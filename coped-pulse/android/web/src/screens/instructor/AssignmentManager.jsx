@@ -11,7 +11,6 @@ import {
   Trash,
 } from '@phosphor-icons/react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { getCourseLevel } from '../../config/learningConfig';
 import { BackButton, formatForumStamp } from '../../components/ForumThreadView';
 import {
   attemptNumber,
@@ -92,10 +91,10 @@ function AssignmentForm({ course, assignment, onDone, onCancel }) {
     submissionType: assignment?.submissionType || 'both',
     maxScore: String(assignment?.maxScore ?? 100),
     passingScore: String(assignment?.passingScore ?? 50),
+    opensAt: toLocalInput(assignment?.opensAt),
     dueAt: toLocalInput(assignment?.dueAt),
     allowLate: assignment ? Boolean(assignment.allowLate) : true,
     maxAttempts: String(maxAttemptsOf(assignment)),
-    requiredForCompletion: Boolean(assignment?.requiredForCompletion),
     visible: assignment ? assignment.visible !== false : true,
   }));
   const [errors, setErrors] = useState({});
@@ -111,6 +110,7 @@ function AssignmentForm({ course, assignment, onDone, onCancel }) {
     if (!form.moduleId) next.moduleId = t('assign.errModule');
     if (!Number.isInteger(max) || max < 1 || max > 1000) next.maxScore = t('assign.errMax');
     else if (!Number.isInteger(pass) || pass < 0 || pass > max) next.passingScore = t('assign.errPass');
+    if (form.opensAt && form.dueAt && form.dueAt <= form.opensAt) next.dueAt = t('assign.errDue');
     setErrors(next);
     if (Object.keys(next).length) return;
     const ok = isEdit ? updateAssignment(assignment.id, form) : Boolean(createAssignment(course.id, form));
@@ -205,16 +205,20 @@ function AssignmentForm({ course, assignment, onDone, onCancel }) {
       </ChipGroup>
 
       <div>
+        <label htmlFor="asg-opens" className={labelCls}>{t('assign.fieldOpens')}</label>
+        <input id="asg-opens" type="datetime-local" className={inputCls} value={form.opensAt} onChange={(e) => update({ opensAt: e.target.value })} />
+        <p className="mt-1 text-[11.5px] text-[var(--text-muted)]">{t('assign.opensHint')}</p>
+      </div>
+
+      <div>
         <label htmlFor="asg-due" className={labelCls}>{t('assign.fieldDue')}</label>
         <input id="asg-due" type="datetime-local" className={inputCls} value={form.dueAt} onChange={(e) => update({ dueAt: e.target.value })} />
         <p className="mt-1 text-[11.5px] text-[var(--text-muted)]">{t('assign.dueHint')}</p>
+        <FieldError message={errors.dueAt} />
       </div>
 
       {[
         { key: 'allowLate', label: t('assign.fieldAllowLate'), hint: t('assign.allowLateHint') },
-        ...(getCourseLevel(course) !== 'kids'
-          ? [{ key: 'requiredForCompletion', label: t('assign.fieldRequired'), hint: t('assign.requiredHint') }]
-          : []),
         { key: 'visible', label: t('forum.fieldVisible'), hint: t('assign.visibleHint') },
       ].map((row) => (
         <div key={row.key} className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--bg-subtle)]">
@@ -459,13 +463,18 @@ export function AssignmentManager({ course, user, onNotify }) {
                       {moduleTitleOf(a.moduleId) || t('forum.courseWide')} · {t(TYPE_KEYS[a.submissionType])}
                     </p>
                     <div className="flex items-center gap-2 flex-wrap text-[11px] font-display font-semibold">
+                      {a.opensAt && (
+                        <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]">
+                          <CalendarBlank size={12} weight="bold" aria-hidden="true" />
+                          {t('assign.opensOn', { date: formatForumStamp(a.opensAt, lang) })}
+                        </span>
+                      )}
                       {a.dueAt && (
                         <span className={`inline-flex items-center gap-1 ${isOverdue(a) ? 'text-[var(--warm-text)]' : 'text-[var(--text-secondary)]'}`}>
                           <CalendarBlank size={12} weight="bold" aria-hidden="true" />
-                          {formatForumStamp(a.dueAt, lang)}
+                          {t('assign.dueOn', { date: formatForumStamp(a.dueAt, lang) })}
                         </span>
                       )}
-                      {a.requiredForCompletion && <span className="text-[var(--accent-text)]">{t('assign.requiredBadge')}</span>}
                       {a.visible === false && <span className="text-[var(--warm-text)]">{t('forum.hidden')}</span>}
                     </div>
                   </div>

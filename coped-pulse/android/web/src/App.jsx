@@ -43,7 +43,7 @@ import {
   countSubmissions,
   deleteAssignmentsForCourse,
   getAssignmentsForCourse,
-  getRequiredAssignmentStatus,
+  hadRequiredAssignment,
   useAssignmentVersion,
 } from './data/assignmentStore';
 import { DEMO_ACCOUNTS, DEMO_MODE, isInstructorRole } from './data/demoAccounts';
@@ -1182,8 +1182,7 @@ function AppShell() {
     node,
     forceTutorial = false,
     initialStage = undefined,
-    customTopicTitle = null,
-    initialSection = 'lesson'
+    customTopicTitle = null
   ) => {
     if (!course?.nodes?.length) {
       showNotice(t('toast.noModulesYet'));
@@ -1203,7 +1202,6 @@ function AppShell() {
       course,
       node,
       initialStage: resolvedStage,
-      initialSection,
       topicTitle,
     });
 
@@ -1318,20 +1316,18 @@ function AppShell() {
     setFtueActive(false);
   };
 
-  // Issue a certificate later when a required assignment is graded after every chapter was done.
+  // An assignment used to be able to hold back the certificate. Learners it left waiting get theirs here.
   useEffect(() => {
     if (!session?.authenticated || !user?.email) return;
     const earned = learnerState.certificates || [];
     const newlyEarned = COURSES.filter((course) => {
       const done = learnerState.completedNodeIds?.[course.id] || [];
-      const status = getRequiredAssignmentStatus(course, user.email);
       return (
-        status.total > 0 &&
+        hadRequiredAssignment(course.id) &&
         canIssueCourseCertificate({
           course,
           completedNodeIds: done,
           courseJourney: getCourseJourney(user.email, course.id),
-          requiredAssignmentPassed: status.passed,
           existingCertificates: earned,
         })
       );
@@ -1354,9 +1350,8 @@ function AppShell() {
       title: newlyEarned[0].title,
       isSchool: isSchoolCourse(newlyEarned[0]),
     });
-    // Re-check when grades change or another learner signs in on this device
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assignmentVersion, session?.email]);
+  }, [session?.email]);
 
   const handleCompleteNode = (courseId, nodeId) => {
     const course = COURSES.find((c) => c.id === courseId);
@@ -1373,13 +1368,10 @@ function AppShell() {
     const prevNodes = learnerState.completedNodeIds[courseId] || [];
     const nextNodes = Array.from(new Set([...prevNodes, nodeId]));
     const courseJourney = getCourseJourney(user?.email, course.id);
-    // Assignments marked "Required for completion" must be graded at or above their pass mark.
-    const requiredStatus = getRequiredAssignmentStatus(course, user?.email);
     const shouldIssueCert = canIssueCourseCertificate({
       course,
       completedNodeIds: nextNodes,
       courseJourney,
-      requiredAssignmentPassed: requiredStatus.passed,
       existingCertificates: learnerState.certificates || [],
     });
     if (shouldIssueCert && isModCeria(course)) setConfettiBurst((n) => n + 1);
@@ -1410,7 +1402,6 @@ function AppShell() {
           course,
           completedNodeIds: mergedNodes,
           courseJourney,
-          requiredAssignmentPassed: requiredStatus.passed,
           existingCertificates: nextCertificates,
         })
       ) {
@@ -1441,8 +1432,6 @@ function AppShell() {
           ? 'Semua modul selesai! Sijil memerlukan kuiz rasmi (5+ soalan).'
           : 'All modules completed! Certificate requires a 5+ question scored quiz.'
       );
-    } else if (allCompleted && !alreadyHasCert && !requiredStatus.passed) {
-      showNotice(t('assign.toastCertPending', { count: requiredStatus.pending }));
     } else if (!prevNodes.includes(nodeId)) {
       showNotice(
         t('toast.chapterCompleted', {
@@ -1812,7 +1801,6 @@ function AppShell() {
 
               {!instructorMode && activeTab === 'courses' && (
                 <LearnTab
-                  user={user}
                   isAuthenticated={isAuthenticated}
                   enrolledIds={visibleEnrolledIds}
                   savedIds={savedIds}
@@ -1826,14 +1814,13 @@ function AppShell() {
                   completedNodeIds={visibleCompletedNodeIds}
                   onGoCatalog={() => setActiveTab('catalog')}
                   onGoProfile={() => setActiveTab('profile')}
-                  onStartNode={(course, node, initialStage, topicTitle, initialSection) =>
+                  onStartNode={(course, node, initialStage, topicTitle) =>
                     openLessonWithOptionalFtue(
                       course,
                       node,
                       false,
                       initialStage,
-                      topicTitle,
-                      initialSection
+                      topicTitle
                     )
                   }
                   onReplayTutorial={(course) =>
@@ -2012,7 +1999,6 @@ function AppShell() {
                   course={COURSES.find((c) => c.id === activeLesson.course.id) || activeLesson.course}
                   node={activeLesson.node}
                   initialStage={activeLesson.initialStage}
-                  initialSection={activeLesson.initialSection}
                   completedNodeIds={
                     isAuthenticated
                       ? visibleCompletedNodeIds[activeLesson.course.id] || []
@@ -2209,7 +2195,6 @@ function canIssueCourseCertificate({
   course,
   completedNodeIds = [],
   courseJourney = null,
-  requiredAssignmentPassed = false,
   existingCertificates = [],
 }) {
   if (!course) return false;
@@ -2226,7 +2211,6 @@ function canIssueCourseCertificate({
 
   if (!courseMeetsCertificateQuizRequirement(course)) return false;
   if (!hasPassedCourseFinalAssessment(course, courseJourney, completedNodeIds)) return false;
-  if (!requiredAssignmentPassed) return false;
 
   return true;
 }

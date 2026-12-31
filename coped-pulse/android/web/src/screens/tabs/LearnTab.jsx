@@ -20,7 +20,6 @@ import {
 } from '@phosphor-icons/react';
 import { CourseActionsMenu } from '../../components/CourseActionsMenu';
 import { getPlanarTokens } from '../../components/PlanarCourseCard';
-import { getRequiredAssignmentStatus, useAssignmentVersion } from '../../data/assignmentStore';
 import { COURSES } from '../../data/curriculum';
 import { coursePriceLabel } from '../../config/learningConfig';
 import { useI18n } from '../../i18n/I18nContext';
@@ -32,48 +31,6 @@ function NodeKindIcon({ kind, completed }) {
   if (kind === 'notes') return <FileText size={14} weight="regular" />;
   if (kind === 'quiz') return <ListChecks size={14} weight="bold" />;
   return <Trophy size={14} weight="duotone" />;
-}
-
-// shortcut: falls back to the stored profile because App.jsx does not pass `user` yet; drop once it does
-function readStoredEmail() {
-  try {
-    return JSON.parse(localStorage.getItem('coped_pulse_profile_v2'))?.email || '';
-  } catch {
-    return '';
-  }
-}
-
-/** Chapters all done but required assignments not passed yet: certificate is still locked. */
-function PendingCertNote({ course, status, onOpenTask }) {
-  const { t } = useI18n();
-  const task = status.pendingAssignments[0];
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="px-2 py-0.5 rounded-full bg-[var(--success-tint)] text-[var(--success-text)] text-[11px] font-display font-semibold tabular-nums">
-          {t('myCourses.chaptersPill', { done: course.nodes.length, total: course.nodes.length })}
-        </span>
-        <span className="px-2 py-0.5 rounded-full bg-[var(--uum-gold-tint)] border border-[var(--uum-gold-border)] text-[var(--uum-gold-text)] text-[11px] font-display font-semibold">
-          {t('myCourses.assignPending', { count: status.pending })}
-        </span>
-      </div>
-      <div className="rounded-xl bg-[var(--uum-gold-tint)] p-3 flex items-start justify-between gap-2">
-        <p className="text-[12.5px] text-[var(--uum-gold-text)] leading-relaxed">
-          {task?.title
-            ? t('myCourses.certUnlocksOn', { title: task.title })
-            : t('assign.pendingForCert', { count: status.pending })}
-        </p>
-        <button
-          type="button"
-          onClick={() => onOpenTask(task)}
-          className="shrink-0 text-[12.5px] font-display font-semibold text-[var(--accent-text)] inline-flex items-center gap-0.5"
-        >
-          <span>{t('myCourses.viewTask')}</span>
-          <ArrowRight size={14} weight="bold" aria-hidden="true" />
-        </button>
-      </div>
-    </div>
-  );
 }
 
 export function LearnTab({
@@ -92,16 +49,10 @@ export function LearnTab({
   onGoProfile,
   onStartNode,
   onReplayTutorial,
-  user = null,
 }) {
   const { t, lang, len } = useI18n();
-  const assignmentVersion = useAssignmentVersion();
-  const learnerEmail = user?.email || readStoredEmail();
   const chaptersDone = (course) =>
     course.nodes.length > 0 && (completedNodeIds[course.id] || []).length >= course.nodes.length;
-  // Opens the lesson's Tasks section for the assignment's module
-  const openTask = (course, task) =>
-    onStartNode(course, course.nodes.find((n) => n.id === task?.moduleId) || course.nodes[0], 2, undefined, 'tasks');
   const [subTab, setSubTab] = useState('active'); // 'active' | 'completed' | 'saved'
   const [expandedCourses, setExpandedCourses] = useState({});
 
@@ -117,19 +68,19 @@ export function LearnTab({
   const activeCourses = useMemo(
     () =>
       enrolledCourses.filter(
-        (course) => !chaptersDone(course) || !getRequiredAssignmentStatus(course, learnerEmail).passed
+        (course) => !chaptersDone(course)
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [enrolledCourses, completedNodeIds, learnerEmail, assignmentVersion]
+    [enrolledCourses, completedNodeIds]
   );
 
   const completedCourses = useMemo(
     () =>
       enrolledCourses.filter(
-        (course) => chaptersDone(course) && getRequiredAssignmentStatus(course, learnerEmail).passed
+        chaptersDone
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [enrolledCourses, completedNodeIds, learnerEmail, assignmentVersion]
+    [enrolledCourses, completedNodeIds]
   );
 
   const savedCourses = useMemo(
@@ -317,13 +268,6 @@ export function LearnTab({
                         </p>
                       </div>
 
-                      {chaptersDone(heroCourse) && (
-                        <PendingCertNote
-                          course={heroCourse}
-                          status={getRequiredAssignmentStatus(heroCourse, learnerEmail)}
-                          onOpenTask={(task) => openTask(heroCourse, task)}
-                        />
-                      )}
 
                       <div
                         className="w-full h-2 rounded-full overflow-hidden"
@@ -434,13 +378,6 @@ export function LearnTab({
                               />
                             </div>
 
-                            {chaptersDone(course) && (
-                              <PendingCertNote
-                                course={course}
-                                status={getRequiredAssignmentStatus(course, learnerEmail)}
-                                onOpenTask={(task) => openTask(course, task)}
-                              />
-                            )}
 
                             <div className="flex items-center justify-between pt-0.5">
                               <span className="text-[13px] text-[var(--text-secondary)] tabular-nums">

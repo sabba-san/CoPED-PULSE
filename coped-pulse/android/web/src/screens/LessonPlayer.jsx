@@ -41,7 +41,7 @@ import { SCHOOL_ACTIVITIES } from '../data/schoolActivities';
 import { localizeKssr } from '../data/kssrEnglish';
 import { getDiscussionForums, useForumVersion } from '../data/forumStore';
 import { AssignmentCard } from '../components/AssignmentCard';
-import { getAssignmentsForCourse, getRequiredAssignmentStatus, getSubmission, useAssignmentVersion } from '../data/assignmentStore';
+import { getAssignmentsForCourse, getSubmission, isNotOpenYet, useAssignmentVersion } from '../data/assignmentStore';
 import { SegmentedTabs } from './instructor/instructorUi';
 import { Confetti } from '../components/Confetti';
 import {
@@ -93,7 +93,6 @@ export function LessonPlayer({
   course,
   node,
   initialStage,
-  initialSection = 'lesson',
   completedNodeIds = [],
   isAuthenticated = false,
   isEnrolled = true,
@@ -142,8 +141,7 @@ export function LessonPlayer({
   const moduleForums = course && activeModule ? getDiscussionForums(course.id, { moduleId: activeModule.id }) : [];
   useAssignmentVersion();
   const moduleAssignments = course && activeModule ? getAssignmentsForCourse(course.id, { moduleId: activeModule.id }) : [];
-  const pendingTaskCount = moduleAssignments.filter((a) => !getSubmission(a.id, user?.email || '')).length;
-  const requiredStatus = course && isEnrolled ? getRequiredAssignmentStatus(course, user?.email) : { pending: 0 };
+  const pendingTaskCount = moduleAssignments.filter((a) => !isNotOpenYet(a) && !getSubmission(a.id, user?.email || '')).length;
 
   // Real chapter completion tracking (certificate unlocks ONLY when all chapters are done)
   const completedSet = useMemo(() => new Set(completedNodeIds), [completedNodeIds]);
@@ -241,9 +239,7 @@ export function LessonPlayer({
   const [usedRemoveWrong, setUsedRemoveWrong] = useState(false);
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   // 'lesson' | 'tasks' | 'qna' (tasks/qna hidden for kids)
-  const [section, setSection] = useState(
-    isKidsOnly ? 'lesson' : initialSection || 'lesson'
-  );
+  const [section, setSection] = useState('lesson');
 
   const bodyRef = useRef(null);
   const activeLessonPillRef = useRef(null);
@@ -258,11 +254,11 @@ export function LessonPlayer({
     // stages here would send the learner back whenever they move to a module with other stages.
     const openedKeys = getStagesForCourse(course, 'en', modules[initialModuleIndex]).map((st) => st.key);
     setStage(openedKeys.includes(rawStage) ? rawStage : openedKeys[0]);
-    setSection(isKidsOnly ? 'lesson' : initialSection || 'lesson');
+    setSection('lesson');
     setShowTranscript(false);
     setShowCommercialConfirm(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [course?.id, initialModuleIndex, initialStage, node?.stage, initialSection, isKidsOnly]);
+  }, [course?.id, initialModuleIndex, initialStage, node?.stage, isKidsOnly]);
 
   // Persist mid-quiz draft on every change so Android Back & app close never lose answers.
   // Stays above the effect that loads the draft: when the module changes, this one still holds the previous module's
@@ -1030,12 +1026,7 @@ export function LessonPlayer({
           </button>
 
           {!comingSoon && (
-          <button
-            type="button"
-            disabled={!(isEnrolled && remainingCount === 0 && requiredStatus.pending > 0)}
-            onClick={() => setSection('tasks')}
-            className="text-[11px] font-medium text-[var(--text-secondary)] inline-flex items-center gap-1 min-w-0 disabled:cursor-default enabled:underline enabled:decoration-dotted"
-          >
+          <p className="text-[11px] font-medium text-[var(--text-secondary)] inline-flex items-center gap-1 min-w-0">
             <SealCheck
               size={15}
               weight={remainingCount === 0 ? 'fill' : 'duotone'}
@@ -1047,13 +1038,11 @@ export function LessonPlayer({
               aria-hidden="true"
             />
             <span className="truncate">
-              {remainingCount === 0 && requiredStatus.pending > 0
-                ? t('assign.pendingForCert', { count: requiredStatus.pending })
-                : remainingCount === 0
+              {remainingCount === 0
                 ? t('lesson.certUnlockedShort')
                 : t('lesson.chaptersLeftForCert', { count: remainingCount })}
             </span>
-          </button>
+          </p>
           )}
         </div>
         )}
