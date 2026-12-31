@@ -226,7 +226,7 @@ class NewCourseAssessmentTest extends TestCase
         $this->seed(CourseSeeder::class);
 
         $this->assertSame(5, $course->modules()->count());
-        $this->assertStringStartsWith('Domain 1:', $module->fresh()->title);
+        $this->assertStringStartsWith('Topic 1:', $module->fresh()->title);
         $this->assertNull($module->fresh()->media_url);
         $this->assertSame(10, $module->lessons()->count());
         $this->assertModelMissing($placeholder);
