@@ -35,7 +35,7 @@ const SEED_FORUMS = [
         authorEmail: '',
         authorRole: 'instructor',
         title: 'Welcome to CAPM® Exam Preparation',
-        body: 'Start with Domain 1 and work through the 4 PMI CAPM® exam domains. Each one has notes, worked examples and practice questions. Finish with the exam preparation module.',
+        body: 'Start with Topic 1 and work through the 4 PMI CAPM® exam topics. Each one has notes, worked examples and practice questions. Finish with the exam preparation module.',
         pinned: true,
         locked: false,
         endorsedPostId: null,
@@ -72,11 +72,21 @@ const SEED_FORUMS = [
   },
 ];
 
+const OLD_CAPM_WELCOME =
+  'Start with Domain 1 and work through the 4 PMI CAPM® exam domains. Each one has notes, worked examples and practice questions. Finish with the exam preparation module.';
+
+/** Devices keep the seeded welcome post, so it gets the new wording here unless someone edited it. */
+export function renameCapmWelcome(forum) {
+  if (forum.id !== 'forum-seed-ann-16') return forum;
+  const { body } = SEED_FORUMS[0].topics[0];
+  return { ...forum, topics: forum.topics.map((topic) => (topic.body === OLD_CAPM_WELCOME ? { ...topic, body } : topic)) };
+}
+
 function load() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
-    if (Array.isArray(parsed)) return parsed;
+    if (Array.isArray(parsed)) return parsed.map(renameCapmWelcome);
   } catch {
     // reseed below
   }

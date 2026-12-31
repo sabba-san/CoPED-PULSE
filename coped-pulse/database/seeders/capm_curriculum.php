@@ -10,19 +10,19 @@ use Database\Seeders\CourseSeeder;
 
 return [
     'title' => CourseSeeder::CAPM_TITLE,
-    'description' => 'Prepare for the Certified Associate in Project Management (CAPM)® exam. Covers the four domains of the 2023 PMI exam content outline, with worked examples, practice questions and exam technique.',
+    'description' => 'Prepare for the Certified Associate in Project Management (CAPM)® exam. Covers the four topics of the 2023 PMI exam content outline (PMI calls them domains), with worked examples, practice questions and exam technique.',
     'academic_year' => '2026 / 2027 · Cohort 1',
     'cert_title' => 'CAPM® · Certified Associate in Project Management',
     'outcomes' => [
-        'Explain project fundamentals: life cycles, roles, planning documents and ethics (Domain 1, 36%).',
-        'Plan and control predictive work with a WBS, the critical path and earned value (Domain 2, 17%).',
-        'Plan and track adaptive work with Scrum, Kanban and a prioritised backlog (Domain 3, 20%).',
-        'Gather, trace and validate requirements as a business analyst (Domain 4, 27%).',
+        'Explain project fundamentals: life cycles, roles, planning documents and ethics (Topic 1, 36%).',
+        'Plan and control predictive work with a WBS, the critical path and earned value (Topic 2, 17%).',
+        'Plan and track adaptive work with Scrum, Kanban and a prioritised backlog (Topic 3, 20%).',
+        'Gather, trace and validate requirements as a business analyst (Topic 4, 27%).',
     ],
-    'app' => ['id' => 'web-16', 'unitCode' => 'Domain 1 · UUM-CAPM201'],
+    'app' => ['id' => 'web-16', 'unitCode' => 'Topic 1 · UUM-CAPM201'],
     'chapters' => [
         ['id' => 'capm-1', 'dbId' => 101, 'lang' => 'en', 'minutes' => 30, 'modes' => [],
-            'title' => 'Domain 1: Project Management Fundamentals & Core Concepts',
+            'title' => 'Topic 1: Project Management Fundamentals & Core Concepts',
             'sub' => 'Life cycles, roles, planning documents, ethics and problem solving. 36% of the exam.',
             'notes' => [
                 'A project is **temporary** and creates something in a **unique** context. Operations are ongoing and repeat.',
@@ -195,7 +195,7 @@ return [
                     ['Correct. A clear purpose and recorded actions deal with both problems.', 'More time does not create decisions.', 'More people usually makes a decision harder.', 'Some topics need a live discussion.']],
             ]],
         ['id' => 'capm-2', 'dbId' => 102, 'lang' => 'en', 'minutes' => 30, 'modes' => [],
-            'title' => 'Domain 2: Predictive, Plan-Based Methodologies',
+            'title' => 'Topic 2: Predictive, Plan-Based Methodologies',
             'sub' => 'Scope, schedule, cost, quality, risk and change control in plan-driven projects. 17% of the exam.',
             'notes' => [
                 'Use a predictive approach when requirements are clear and stable and change is costly.',
@@ -371,7 +371,7 @@ return [
                     ['This uses the total of a similar past project.', 'This needs optimistic, most likely and pessimistic values.', 'Correct. 240 × RM 45 = RM 10,800.', 'This adds up estimates of each work package.']],
             ]],
         ['id' => 'capm-3', 'dbId' => 103, 'lang' => 'en', 'minutes' => 20, 'modes' => [],
-            'title' => 'Domain 3: Agile Frameworks & Methodologies',
+            'title' => 'Topic 3: Agile Frameworks & Methodologies',
             'sub' => 'Adaptive planning, Scrum, Kanban, tracking and prioritising. 20% of the exam.',
             'notes' => [
                 'Use an adaptive approach when requirements are unclear and feedback is frequent.',
@@ -487,7 +487,7 @@ return [
                     ['The design is fixed and changes are costly, so this suits a predictive approach.', 'Correct. The requirements will change as users respond.', 'The steps are known and stable.', 'The requirements are fixed by regulation.']],
             ]],
         ['id' => 'capm-4', 'dbId' => 104, 'lang' => 'en', 'minutes' => 25, 'modes' => [],
-            'title' => 'Domain 4: Business Analysis Frameworks',
+            'title' => 'Topic 4: Business Analysis Frameworks',
             'sub' => 'Stakeholders, communication, requirements, roadmaps and validation. 27% of the exam.',
             'notes' => [
                 'The business analyst finds the real need, then helps to define and check the solution.',
@@ -714,7 +714,7 @@ return [
                     'SV = EV - PV and SPI = EV ÷ PV. CV = EV - AC and CPI = EV ÷ AC.',
                     'EAC = BAC ÷ CPI. ETC = EAC - AC. VAC = BAC - EAC.',
                     'Float = LS - ES. PERT = (O + 4M + P) ÷ 6. EMV = probability × impact. Channels = n(n - 1) ÷ 2.',
-                    '**Weeks 1 to 4**: study one domain a week and write your own notes.',
+                    '**Weeks 1 to 4**: study one topic a week and write your own notes.',
                     '**Weeks 5 and 6**: practise mixed questions. For each wrong answer, write down why it was wrong.',
                     '**Weeks 7 and 8**: take full, timed mock exams. Aim for about 72 seconds per question.',
                     '**Last two days**: no new topics. Review your notes, check your ID and travel or computer setup, and sleep well.',

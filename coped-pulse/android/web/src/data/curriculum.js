@@ -71,14 +71,14 @@ export const PATHWAY_ROLES = [
     credentialLabel: 'Persediaan Peperiksaan CAPM® · UUM',
     durationLabel: '2 hrs',
     summary:
-      'Sediakan diri untuk pensijilan CAPM® merangkumi 4 domain rasmi PMI: asas pengurusan projek, prediktif, Agile, dan analisis perniagaan.',
+      'Sediakan diri untuk pensijilan CAPM® merangkumi 4 topik rasmi PMI: asas pengurusan projek, prediktif, Agile, dan analisis perniagaan.',
     starterCourseId: 'web-16',
     courseIds: ['web-16'],
     keywords: 'capm project management pmbok agile predictive business analysis pmi',
     en: {
       title: 'Professional Project Coordinator (CAPM®)',
       summary:
-        'Prepare for the CAPM® certification across the 4 official PMI domains: project fundamentals, predictive, Agile and business analysis.',
+        'Prepare for the CAPM® certification across the 4 official PMI topics: project fundamentals, predictive, Agile and business analysis.',
       credentialLabel: 'CAPM® Exam Prep · UUM',
     },
   },

@@ -3,7 +3,8 @@ export const ADDED_COURSE_IDS = ['web-26', 'web-27'];
 
 /**
  * Fingerprints of the lessons shipped before a course was rewritten, to recognise modules nobody edited.
- * `version` is the CONTENT_VERSION that brought the rewrite (1 when left out).
+ * `version` is the CONTENT_VERSION that brought the rewrite (1 when left out). A course rewritten more than
+ * once lists its rewrites oldest first; a device is matched against the first one it has not received.
  */
 export const RETIRED_CONTENT = {
   'web-25': {
@@ -11,11 +12,18 @@ export const RETIRED_CONTENT = {
     fields: { duration: '1mkgttc', unitTitle: 'esqiii', interactiveKind: 'c7vr9r' },
     modules: { 'm-vibe-1': 'e17at7', 'm-vibe-2': '15hyerp', 'm-vibe-3': '1rhvmz9', 'm-vibe-4': '19x43f0' },
   },
-  'web-16': {
-    version: 2,
-    fields: { title: 'tj7g6u', certTitle: '1huo3n', shortDesc: '1yjd9y4', outcomes: '6hpw2v', keywords: '1y5vhbx', finalAssessments: 'q3sh95', totalQuizzes: 'ezvv42' },
-    modules: { 'm-capm-1': '1c94azn', 'm-capm-2': '1vna5br', 'm-capm-3': '1ayo9ge', 'm-capm-4': '1k6behg' },
-  },
+  'web-16': [
+    {
+      version: 2,
+      fields: { title: 'tj7g6u', certTitle: '1huo3n', shortDesc: '1yjd9y4', outcomes: '6hpw2v', keywords: '1y5vhbx', finalAssessments: 'q3sh95', totalQuizzes: 'ezvv42', unitTitle: '1kw8bj0', unitCode: 'm3o2db' },
+      modules: { 'm-capm-1': '1c94azn', 'm-capm-2': '1vna5br', 'm-capm-3': '1ayo9ge', 'm-capm-4': '1k6behg' },
+    },
+    {
+      version: 4,
+      fields: { shortDesc: 'z2leyb', outcomes: '1max1vp', keywords: '9zk7p', unitTitle: '1kw8bj0', unitCode: 'm3o2db' },
+      modules: { 'm-capm-1': '16qji7z', 'm-capm-2': '1nfas13', 'm-capm-3': '18l23c2', 'm-capm-4': 'kwy4k7', 'm-capm-5': '1gbid1q' },
+    },
+  ],
   'web-23': {
     fields: { title: '1n3zu20', certTitle: '1rw9i0i', shortDesc: 'skgui', outcomes: '1vo4kuo', keywords: 'zsohsa', finalAssessments: 'zzj0it', totalQuizzes: '76w5r2' },
     modules: { 'm-48': 'hyg7yb', 'm-49': '17770am', 'm-50': '1y1gm1t', 'm-51': '1dfmfj9', 'm-52': 'd8v430', 'm-53': 'amy261', 'm-54': 'ih5h0b', 'm-55': '1r9cz2e', 'm-56': 'zwnhtg', 'm-57': '1nnvx4e' },

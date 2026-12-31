@@ -65,7 +65,7 @@ test('modules an instructor edited, added or deleted stay that way', () => {
 
 test('a device on version 1 gets the CAPM content, and maths it already refreshed stays as it is', () => {
   const placeholder = { ...shipped, id: 'm-capm-1' };
-  const { modules } = RETIRED_CONTENT['web-16'];
+  const [{ modules }] = RETIRED_CONTENT['web-16'];
   const real = modules['m-capm-1'];
   modules['m-capm-1'] = fingerprint(moduleContent(placeholder));
   try {
@@ -79,6 +79,34 @@ test('a device on version 1 gets the CAPM content, and maths it already refreshe
   } finally {
     modules['m-capm-1'] = real;
   }
+});
+
+/** The CAPM course as releases 2.9.5 and 2.9.6 shipped it, when its four topics were called domains. */
+function capmWithDomains() {
+  const back = (text) =>
+    text
+      .replace(/\bTopic ([1-4])(:|,| ·)/g, 'Domain $1$2')
+      .replace('Covers the four topics of the 2023 PMI exam content outline (PMI calls them domains), with', 'Covers the four domains of the 2023 PMI exam content outline, with')
+      .replace('study one topic a week', 'study one domain a week');
+  const course = JSON.parse(JSON.stringify(find(bundled, 'web-16')), (key, value) => (typeof value === 'string' ? back(value) : value));
+  return { ...course, keywords: [course.title, course.shortDesc, course.topic, course.badgeCode, course.courseCode, ...course.syllabusModules.map((m) => m.title)].join(' ').toLowerCase() };
+}
+
+test('a device on version 3 sees CAPM topics instead of domains, except where an instructor edited', () => {
+  const saved = capmWithDomains();
+  assert.equal(saved.syllabusModules[0].title, 'Domain 1: Project Management Fundamentals & Core Concepts');
+  const [updated] = refreshBundledContent([saved], bundled, 3);
+  const { nodes: _nodes, ...withoutNodes } = updated;
+  const { nodes: _fresh, ...expected } = find(bundled, 'web-16');
+  assert.deepEqual(withoutNodes, expected, 'callers rebuild nodes');
+
+  const edited = { ...saved.syllabusModules[1], title: 'Domain 2: My own title' };
+  const withEdit = { ...saved, shortDesc: 'My description', syllabusModules: [saved.syllabusModules[0], edited] };
+  const [kept] = refreshBundledContent([withEdit], bundled, 3);
+  assert.equal(kept.shortDesc, 'My description');
+  assert.match(kept.syllabusModules[0].title, /^Topic 1:/);
+  assert.deepEqual(kept.syllabusModules[1], edited);
+  assert.equal(kept.syllabusModules.length, 2, 'modules the instructor deleted stay deleted');
 });
 
 test('a device with the Vibe Coding placeholders gets Module 1 and loses the Python lab', () => {

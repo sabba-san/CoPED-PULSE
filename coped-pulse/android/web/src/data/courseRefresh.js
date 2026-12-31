@@ -1,7 +1,7 @@
 import { ADDED_COURSE_IDS, RETIRED_CONTENT } from './retiredContent.js';
 
 /** Raise this and regenerate retiredContent.js whenever bundled lessons change. */
-export const CONTENT_VERSION = 3;
+export const CONTENT_VERSION = 4;
 
 /** Short stable hash (FNV-1a), only used to tell "still as shipped" from "edited". */
 export function fingerprint(value) {
@@ -41,9 +41,9 @@ export const moduleContent = ({ title, desc, videoUrl, lessons, quizzes }) => [t
 export function refreshBundledContent(savedCourses, bundledCourses, savedVersion = 0) {
   const bundled = new Map(bundledCourses.map((course) => [course.id, course]));
   const refreshed = savedCourses.map((course) => {
-    const retired = RETIRED_CONTENT[course.id];
+    const retired = [RETIRED_CONTENT[course.id]].flat().find((step) => step && savedVersion < (step.version ?? 1));
     const fresh = bundled.get(course.id);
-    if (!retired || !fresh || savedVersion >= (retired.version ?? 1)) return course;
+    if (!retired || !fresh) return course;
 
     const mine = new Map((course.syllabusModules || []).map((mod) => [mod.id, mod]));
     const modules = fresh.syllabusModules.flatMap((mod) => {
