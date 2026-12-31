@@ -49,3 +49,7 @@ test('a replayed clip pauses at its end again', () => {
   assert.deepEqual(countPauses([205.1, 67, 150], 205), { pauses: 1, ended: false });
   assert.deepEqual(countPauses([205.1, 67, 150, 205.2], 205), { pauses: 2, ended: true });
 });
+
+test('a whole video with checkpoint questions gets the player API too', () => {
+  assert.match(buildYouTubeEmbedUrl(ID, { withApi: true }), /enablejsapi=1/);
+});

@@ -62,7 +62,7 @@ export function buildYouTubeWatchUrl(videoId, { start } = {}) {
   return `https://www.youtube.com/watch?v=${videoId}${start ? `&t=${start}s` : ''}`;
 }
 
-export function buildYouTubeEmbedUrl(videoId, { autoplay = false, start, end } = {}) {
+export function buildYouTubeEmbedUrl(videoId, { autoplay = false, start, end, withApi = Boolean(end) } = {}) {
   if (!videoId || !YT_ID_REGEX.test(videoId)) return '';
   const params = new URLSearchParams({
     rel: '0',
@@ -74,7 +74,7 @@ export function buildYouTubeEmbedUrl(videoId, { autoplay = false, start, end } =
   }
   if (start) params.set('start', start);
   // Not YouTube's own `end`: after it, Play restarts the whole video at 0:00. VideoLectureCard pauses the clip instead.
-  if (end) {
+  if (withApi) {
     params.set('enablejsapi', '1');
     params.set('origin', window.location.origin);
   }

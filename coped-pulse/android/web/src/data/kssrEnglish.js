@@ -56,11 +56,12 @@ export function localizeCourse(course, lang) {
   return {
     ...localizeKssr(rest, lang),
     finalAssessments: questions(finalAssessments),
-    syllabusModules: syllabusModules?.map(({ lessons, quizzes, worksheet, materials, ...module }) => ({
+    syllabusModules: syllabusModules?.map(({ lessons, quizzes, worksheet, materials, videoQuestions, ...module }) => ({
       ...localizeKssr(module, lang),
       // Written by the instructor. Translating an accepted answer would mark the right one wrong.
       worksheet,
       materials,
+      videoQuestions,
       lessons: lessons?.map((lesson) => (isKnown(lessonTexts(lesson)) ? { ...localizeKssr(lesson, lang), lang: 'en' } : lesson)),
       quizzes: questions(quizzes),
     })),

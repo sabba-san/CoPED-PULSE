@@ -6,6 +6,7 @@ import { localizeCourse } from './kssrEnglish';
 import { paperFromForm, paperToForm } from './paperScan';
 import { cleanQuestion } from './quizForm';
 import { replaceRetiredVideos } from './retiredVideos';
+import { moduleVideoUrl, videoQuestionsFromForm, videoQuestionsToForm } from './videoQuestions';
 import { LAB_KINDS } from '../config/learningConfig';
 
 /**
@@ -134,6 +135,7 @@ function newModuleFromForm(form, interactiveKind) {
     ],
     quizzes: f.quizzes,
     worksheet: f.worksheet,
+    videoQuestions: videoQuestionsFromForm(form.videoQuestions, `il-${stamp}`),
   };
 }
 
@@ -163,6 +165,7 @@ function patchModuleFromForm(mod, form) {
     takeaways: f.takeaways,
     quizzes: f.quizzes,
     worksheet: f.worksheet,
+    videoQuestions: videoQuestionsFromForm(form.videoQuestions, first.id),
   };
 }
 
@@ -172,12 +175,13 @@ export function moduleToForm(mod, defaultKind = 'none') {
     title: mod?.title || '',
     summary: mod?.desc || '',
     duration: mod?.duration || '15 min',
-    videoUrl: mod?.videoUrl || '',
+    videoUrl: moduleVideoUrl(mod),
     notes: mod?.lessons?.[0]?.content || '',
     interactiveKind: mod?.interactiveKind || defaultKind,
     takeaways: (mod?.takeaways || []).join('\n'),
     quizzes: (mod?.quizzes || []).map((q) => ({ ...q, options: q.options.map((o) => ({ ...o })) })),
     paper: paperToForm(mod?.worksheet),
+    videoQuestions: videoQuestionsToForm(mod?.videoQuestions),
   };
 }
 

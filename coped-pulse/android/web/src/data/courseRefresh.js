@@ -35,7 +35,7 @@ export const moduleContent = ({ title, desc, videoUrl, lessons, quizzes }) => [t
 /**
  * Devices keep the course list saved on first launch, so new bundled lessons never reach them by themselves.
  * Replaces what is still as shipped and adds new units and courses. Keeps anything an instructor
- * edited, added or deleted, and the Paper Scan task and materials they put on a module. Skips what the device already received at `savedVersion`.
+ * edited, added or deleted, and the Paper Scan task, materials and checkpoint quiz they put on a module. Skips what the device already received at `savedVersion`.
  * Callers must rebuild `nodes` afterwards.
  */
 export function refreshBundledContent(savedCourses, bundledCourses, savedVersion = 0) {
@@ -51,8 +51,8 @@ export function refreshBundledContent(savedCourses, bundledCourses, savedVersion
       mine.delete(mod.id);
       if (!saved) return retired.modules[mod.id] ? [] : [mod];
       if (fingerprint(moduleContent(saved)) !== retired.modules[mod.id]) return [saved];
-      const { worksheet, materials } = saved;
-      return [{ ...mod, ...(worksheet && { worksheet }), ...(materials && { materials }) }];
+      const { worksheet, materials, videoQuestions } = saved;
+      return [{ ...mod, ...(worksheet && { worksheet }), ...(materials && { materials }), ...(videoQuestions && { videoQuestions }) }];
     });
     const fields = Object.keys(retired.fields)
       .filter((key) => fingerprint(course[key]) === retired.fields[key])

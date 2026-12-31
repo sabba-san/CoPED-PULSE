@@ -69,6 +69,7 @@ import {
   KidsQuizHelperBar,
 } from '../components/KidsMascotBanner';
 import { extractYouTubeVideoId } from '../utils/youtube';
+import { questionsForLesson } from '../data/videoQuestions';
 import { pushBackHandler } from '../utils/backStack';
 import { CheckoutScreen } from '../components/CheckoutScreen';
 
@@ -780,6 +781,7 @@ export function LessonPlayer({
       url={subLessonVideoUrl}
       title={activeSubLesson?.title || activeModule?.title}
       duration={activeSubLesson?.duration}
+      questions={questionsForLesson(activeModule, activeSubLesson, subLessonVideoUrl)}
       onNext={handlePrimaryAction}
     />
   );

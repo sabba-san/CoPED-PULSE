@@ -17,7 +17,12 @@ import {
   isClipEnded,
   loadYouTubePlayerApi,
 } from '../utils/youtube';
+import { dueQuestion } from '../data/videoQuestions';
+import { VideoQuestion } from './VideoQuestion';
 import { useI18n } from '../i18n/I18nContext';
+
+const NO_QUESTIONS = [];
+const YT_PLAYING = 1;
 
 /**
  * In-app responsive 16:9 YouTube player (copedpulse23.apk).
@@ -25,14 +30,16 @@ import { useI18n } from '../i18n/I18nContext';
  * - Unmounts cleanly when the parent lesson stage or sub-lesson changes, stopping audio immediately.
  * - Detects offline state and shows a themed fallback card instead of a broken WebView error page.
  * - A link with an `end` time pauses once there, however the learner reached it, and offers Replay and Next under the player.
+ * - Checkpoint questions pause the video at their time and show under the player, never over it.
  * - Keeps a secondary "Open in YouTube" link for videos with third-party embedding disabled (Error 150).
  */
-export function VideoLectureCard({ url, title, duration, onNext }) {
+export function VideoLectureCard({ url, title, duration, questions = NO_QUESTIONS, onNext }) {
   const { t } = useI18n();
   const videoId = extractYouTubeVideoId(url);
   const clip = extractYouTubeClip(url);
   const watchUrl = videoId ? buildYouTubeWatchUrl(videoId, clip) : url;
-  const embedUrl = videoId ? buildYouTubeEmbedUrl(videoId, { autoplay: true, ...clip }) : '';
+  const needsApi = Boolean(clip.end) || questions.length > 0;
+  const embedUrl = videoId ? buildYouTubeEmbedUrl(videoId, { autoplay: true, ...clip, withApi: needsApi }) : '';
   const thumbUrl = videoId ? buildYouTubeThumbUrl(videoId) : '';
 
   const [isOnline, setIsOnline] = useState(() =>
@@ -42,9 +49,14 @@ export function VideoLectureCard({ url, title, duration, onNext }) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [thumbFailed, setThumbFailed] = useState(false);
   const [clipEnded, setClipEnded] = useState(false);
+  const [question, setQuestion] = useState(null);
   const playerFrameRef = useRef(null);
   const iframeRef = useRef(null);
   const playerRef = useRef(null);
+  const questionsRef = useRef(questions);
+  questionsRef.current = questions;
+  const askedRef = useRef(new Set());
+  const askedAtRef = useRef(null);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -68,10 +80,12 @@ export function VideoLectureCard({ url, title, duration, onNext }) {
   }, [videoId]);
 
   useEffect(() => {
-    if (!isPlaying || !clip.end) return undefined;
+    if (!isPlaying || !needsApi) return undefined;
     let cancelled = false;
     let timer = null;
     let ended = false;
+    askedRef.current.clear();
+    askedAtRef.current = null;
     loadYouTubePlayerApi()
       .then((YT) => {
         if (cancelled) return;
@@ -82,7 +96,25 @@ export function VideoLectureCard({ url, title, duration, onNext }) {
               playerRef.current = player;
               // The API has no event for playback time or for dragging, so the time is read four times a second.
               timer = setInterval(() => {
-                const nowEnded = isClipEnded(ended, player.getCurrentTime(), Number(clip.end));
+                const time = player.getCurrentTime();
+                if (askedAtRef.current !== null) {
+                  // Playing on from YouTube's own button skips the question.
+                  if (player.getPlayerState() !== YT_PLAYING || Math.abs(time - askedAtRef.current) < 1) return;
+                  askedAtRef.current = null;
+                  setQuestion(null);
+                }
+                const due = dueQuestion(questionsRef.current, askedRef.current, time);
+                if (due) {
+                  askedRef.current.add(due.id);
+                  askedAtRef.current = time;
+                  player.pauseVideo();
+                  // The question is under the player, so full screen would hide it.
+                  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+                  setQuestion(due);
+                  return;
+                }
+                if (!clip.end) return;
+                const nowEnded = isClipEnded(ended, time, Number(clip.end));
                 if (nowEnded === ended) return;
                 ended = nowEnded;
                 setClipEnded(nowEnded);
@@ -99,10 +131,18 @@ export function VideoLectureCard({ url, title, duration, onNext }) {
       playerRef.current?.destroy();
       playerRef.current = null;
       setClipEnded(false);
+      setQuestion(null);
     };
-  }, [isPlaying, videoId, clip.end]);
+  }, [isPlaying, videoId, clip.end, needsApi]);
+
+  const continueVideo = () => {
+    askedAtRef.current = null;
+    setQuestion(null);
+    playerRef.current?.playVideo();
+  };
 
   const replayClip = () => {
+    askedRef.current.clear();
     playerRef.current?.seekTo(Number(clip.start || 0), true);
     playerRef.current?.playVideo();
   };
@@ -255,7 +295,9 @@ export function VideoLectureCard({ url, title, duration, onNext }) {
         )}
       </div>
 
-      {clipEnded && (
+      {question && <VideoQuestion key={question.id} question={question} onContinue={continueVideo} />}
+
+      {clipEnded && !question && (
         <div data-testid="clip-ended" className="px-4 pt-3 flex flex-col gap-2.5">
           <p role="status" className="font-display text-[14px] font-semibold text-[var(--text-primary)]">
             {t('lesson.clipEnded')}

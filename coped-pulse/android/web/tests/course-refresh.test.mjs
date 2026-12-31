@@ -44,7 +44,7 @@ test('an unedited module gets the new lessons, and new units and courses appear'
 
 test('a refreshed module keeps the Paper Scan task and materials of the instructor', () => {
   withShippedModule(() => {
-    const extras = { worksheet: { enabled: false }, materials: [{ id: 'f1', title: 'Nota' }] };
+    const extras = { worksheet: { enabled: false }, materials: [{ id: 'f1', title: 'Nota' }], videoQuestions: [{ id: 'q1' }] };
     const saved = [{ id: 'web-19', title: 'x', syllabusModules: [{ ...shipped, ...extras }] }];
     const module = find(refreshBundledContent(saved, bundled), 'web-19').syllabusModules.find((m) => m.id === 'm-26');
     assert.deepEqual(module, { ...find(bundled, 'web-19').syllabusModules.find((m) => m.id === 'm-26'), ...extras });
