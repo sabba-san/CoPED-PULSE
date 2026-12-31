@@ -34,6 +34,14 @@ _Avoid_: Attachment, resource, handout
 Optional practice in a **Module**: the learner works on paper, types the final answer and attaches a photo. Only the typed answer is checked. Malay: Imbasan Kertas.
 _Avoid_: Photo check, AI marking, scan verification
 
+**Assignment**:
+Work an instructor sets in a **Course** or **Module**, with optional Opens and Due dates and a grade. It never affects the certificate. Malay: Tugasan.
+_Avoid_: Task, homework, required for certificate
+
+**Discussion Forum**:
+A place in a **Course** where learners and the instructor talk. Standard: anyone starts a discussion. Q&A: learners answer before they see classmates' answers. Single: one question, replies only. Malay: Forum Perbincangan.
+_Avoid_: Chat, Q&A (when meaning the **Module** questions to the instructor)
+
 **Mod Ceria**:
 The fun look of a **Course** (badge, rounder cards, confetti). The instructor switches it on or off for each **Course** and every learner in it gets it automatically. It starts on for school **Courses** and off for the others.
 _Avoid_: Playful mode, fun mode, learner setting

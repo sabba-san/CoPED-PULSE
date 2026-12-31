@@ -29,6 +29,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { getCourseRatingStats } from './tabs/DiscoverTab';
 import { KidsConceptCourseHome } from '../components/KidsMascotBanner';
 import { ModCeriaBadge } from '../components/ModCeriaBadge';
+import { useTabInView } from '../utils/useTabInView';
 
 
 export function CourseIntroductionScreen({
@@ -67,6 +68,7 @@ export function CourseIntroductionScreen({
   const [forumStartId, setForumStartId] = useState(null);
 
   const touchStartRef = useRef(null);
+  const tabBarRef = useTabInView(activeSection);
 
   useEffect(() => {
     if (initialOpenEnrollConfirm && isAuthenticated && !isEnrolled && course) {
@@ -359,10 +361,12 @@ export function CourseIntroductionScreen({
           </div>
         </section>
 
-        {/* Clean 5-Tab Bar */}
+        {/* Tab bar: scrolls sideways when the names do not fit. Its swipes must not change the tab. */}
         <nav
+          ref={tabBarRef}
+          onTouchStart={(e) => e.stopPropagation()}
           aria-label={t('detail.topTitle')}
-          className="flex items-center gap-1 p-1 bg-[var(--bg-subtle)] rounded-xl sticky top-2 z-20"
+          className="flex items-center gap-1 p-1 bg-[var(--bg-subtle)] rounded-xl sticky top-2 z-20 overflow-x-auto no-scrollbar"
         >
           {tabItems.map((tab) => {
             const active = activeSection === tab.id;
@@ -375,7 +379,7 @@ export function CourseIntroductionScreen({
                   if (tab.id === 'forum') setForumStartId(null);
                   setActiveSection(tab.id);
                 }}
-                className={`flex-1 min-w-0 px-0.5 truncate py-2 rounded-lg text-[12px] font-display text-center transition-colors ${
+                className={`flex-1 min-w-max px-2 whitespace-nowrap py-2 rounded-lg text-[12px] font-display text-center transition-colors ${
                   active
                     ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
                     : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'

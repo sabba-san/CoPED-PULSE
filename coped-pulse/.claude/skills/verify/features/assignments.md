@@ -15,16 +15,16 @@ The instructor creates an assignment on a module. Learners submit text or a file
 ## How to get to it (user POV)
 
 - **Instructor:** Courses tab → course → Edit (`data-action="edit-course"`) → Assignments → `data-action="add-assignment"`.
-- **Learner:** the lesson player's Tasks section (see lesson-player.md).
+- **Learner:** the lesson player's Assignments section (see lesson-player.md).
 
 ## Driving it with drive.mjs
 
 Use the learner **`ai`** (course `web-18`, which the demo instructor owns). `t1`'s course `web-22` isn't owned by the demo instructor, so it never shows in her course list. Switch user as described in SKILL.md.
 
-1. **Create (instructor).** Courses tab → the `web-18` card's `[data-action="edit-course"]` → the tab `/^(Tasks|Tugasan) · \d+$/` → `[data-action="add-assignment"]` → `[data-testid="assignment-form"]`.
+1. **Create (instructor).** Courses tab → the `web-18` card's `[data-action="edit-course"]` → the tab `/^(Assignments|Tugasan) · \d+$/` → `[data-action="add-assignment"]` → `[data-testid="assignment-form"]`.
    - Fields: `#asg-title`, `#asg-instructions`, then `click-text '/^Module 1$/'` and `'/^Online text$/'`. Max score `#asg-max` defaults to 100 and the pass mark `#asg-pass` to 50. For attempts allowed, run `click-text '/^3$/'`.
    - `click-text '/^Create Assignment$/'`. Proof: `coped_pulse_assignments_v1.assignments[]` has it with `courseId: 'web-18'` and `maxAttempts: 3`.
-2. **Submit (`ai`).** Courses → "Continue Learning" → `/^\d+\/\d+ Modules$/` → the chapter the assignment is on → Tasks. Type into `#asg-text-<assignmentId>` and click `[data-action="submit-assignment"]`.
+2. **Submit (`ai`).** Courses → "Continue Learning" → `/^\d+\/\d+ Modules$/` → the chapter the assignment is on → Assignments. Type into `#asg-text-<assignmentId>` and click `[data-action="submit-assignment"]`.
    - Proof: `coped_pulse_assignments_v1.submissions[]` (match `assignmentId` and `userEmail`) has `attempt: 1, status: 'submitted'`.
 3. **Grade 40 (instructor).** Use the shortcut in instructor-grading.md, then `[data-action="grade-assignment"]` → `[data-testid="grading-panel"]` → `#score-<submissionId>`, `#feedback-<submissionId>` → `[data-action="save-grade"]`.
 4. **Retry (`ai`).** The card shows "Grade 40 / 100 · Below pass mark (50)" and `[data-action="retry-assignment"]` reading "Try again (attempt 2 of 3)". Click it, clear and retype the text, then submit.

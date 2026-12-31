@@ -8,7 +8,7 @@ Each file explains one feature from the user's point of view: how to reach it, h
 |---|---|---|---|
 | First launch: intro steps, topic picker, "For you" list, screen transitions | [first-launch.md](first-launch.md) | guest, `t1` | yes, 2026-12-28 |
 | Sign in (demo, email, guest), sign out, switch user | [sign-in.md](sign-in.md) | `t1`, `ai`, `instructor` | demo sign-in, sign-out, switching user: yes, 2026-12-20. Email sign-in and sign-up: not yet |
-| Lesson player: Lesson / Tasks / Q&A | [lesson-player.md](lesson-player.md) | `t1`, `ai` | yes, 2026-12-20 |
+| Lesson player: Lesson / Assignments / Q&A | [lesson-player.md](lesson-player.md) | `t1`, `ai` | yes, 2026-12-20 |
 | Assignments: submit, grade, retry, best grade | [assignments.md](assignments.md) | `instructor` + `ai` | yes, 2026-12-20 (whole loop) |
 | Instructor "to grade" shortcut | [instructor-grading.md](instructor-grading.md) | `instructor` + `ai` | one-course auto-open: yes, 2026-12-20 |
 | Instructor course editing | [instructor-courses.md](instructor-courses.md) | `instructor` | yes, 2026-12-28 |

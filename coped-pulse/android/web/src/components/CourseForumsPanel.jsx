@@ -24,6 +24,13 @@ import { pushBackHandler } from '../utils/backStack';
 const fieldCls =
   'w-full px-3 py-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-outline)] resize-none focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/35';
 
+/** How each type works, for the learner. */
+const LEARNER_HINT_KEYS = {
+  standard: 'forum.standardHint',
+  qanda: 'forum.qandaHint',
+  single: 'forum.singleHint',
+};
+
 /** Inline form to start a discussion (or post an announcement). */
 export function TopicComposer({ forum, viewer, onDone, onCancel }) {
   const { t } = useI18n();
@@ -121,7 +128,7 @@ function ForumTopicList({ forum, viewer, onOpenTopic, onBack }) {
           <ForumStateChips locked={forum.locked} hidden={forum.visible === false} />
         </div>
         <h3 className="font-display text-[16px] font-bold text-[var(--text-primary)]">{forum.title}</h3>
-        {forum.description && forum.type !== 'single' && (
+        {forum.description && !topics.some((topic) => topic.body === forum.description) && (
           <p className="text-[12.5px] leading-relaxed text-[var(--text-secondary)] whitespace-pre-line">{forum.description}</p>
         )}
         {forum.type === 'qanda' && !isInstructor(viewer) && (
@@ -280,6 +287,9 @@ export function CourseForumsPanel({ course, viewer, moduleId, initialForumId = n
                       <ForumTypeBadge type={f.type} />
                       <ForumStateChips locked={f.locked} hidden={f.visible === false} />
                     </div>
+                    {!instructor && LEARNER_HINT_KEYS[f.type] && (
+                      <p className="text-[12px] leading-snug text-[var(--text-secondary)]">{t(LEARNER_HINT_KEYS[f.type])}</p>
+                    )}
                   </div>
                   <CaretRight size={16} weight="bold" className="text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                 </button>

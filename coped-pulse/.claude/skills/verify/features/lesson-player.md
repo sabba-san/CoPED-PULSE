@@ -1,6 +1,6 @@
 # Lesson player
 
-An enrolled learner opens a chapter. The 4-stage lesson has a Lesson | Tasks | Q&A switch above it.
+An enrolled learner opens a chapter. The 4-stage lesson has a Lesson | Assignments | Q&A switch above it.
 
 ## Sub-features
 
@@ -28,13 +28,13 @@ An enrolled learner opens a chapter. The 4-stage lesson has a Lesson | Tasks | Q
 - `video-clip`: a video link with `start` and `end` opens at the start and pauses once when playback passes the end, also after dragging past it or in full screen. `[data-testid="clip-ended"]` then shows under the player with `[data-action="replay-clip"]` and `[data-action="clip-next"]` (same as the main button). Pressing play goes on; going back into the clip hides the panel and the pause works again. "Open in YouTube" opens at the start time. Module 1, lesson 1 of `web-25` has one. Proven on 2026-12-29 in `.verify-evidence/20261229-142844/` (d02 to d06, e01 to e03, g01, m01).
 - `leave-rejoin`: ⋯ on a course card in My Courses → "Leave course" / "Tinggalkan kursus". A paid course keeps its payment and progress: its page then says "Already paid" / "Sudah dibayar" and "Rejoin Course" / "Sertai Semula", and rejoining never opens the payment page, also when a visitor signs in from "Enroll Now". A demo learner who never paid (`capm`) sees the price again. Finished courses have no ⋯ menu. Rules: `android/web/src/utils/enrollment.js`. Proof: `coped_pulse_learner_state_v2` → `enrolledIds`, and an unchanged `enrollmentMeta["web-16"].payment`. Proven on 2026-12-30 as `t4` and `capm`, English and Malay, in `.verify-evidence/20261230-100951/` (11 to 19). Also checked by hand by the user on a real phone the same day with test APK v12: pay, leave, rejoin free, and certificate PDF save as `t4`.
 - **Trial proof:** 2026-12-28 in `.verify-evidence/20261228-220909/`: Year 1 guest then sign-in (02 to 09), CAPM with payment (10 to 17), Vibe Coding in Malay (20 to 23), search (24), Tingkatan 4 (26), instructor view (37).
-- `sections`: Lesson / Tasks (assignments + topic discussion, with a count badge) / Q&A (`[data-testid="lesson-qna"]`).
-- `back`: "Back to lesson" in the footer returns from Tasks or Q&A to the stage you were on.
+- `sections`: Lesson / Assignments (assignments + topic discussion, with a count badge) / Q&A (`[data-testid="lesson-qna"]`).
+- `back`: "Back to lesson" in the footer returns from Assignments or Q&A to the stage you were on.
 
 ## How to get to it (user POV)
 
 - Courses tab → "Continue Learning" on the enrolled course card, which opens the player directly.
-- Or Courses tab → a task row, which opens the Tasks section directly.
+- Or Courses tab → a task row, which opens the Assignments section directly.
 
 ## Driving it with drive.mjs
 
@@ -42,7 +42,7 @@ Preconditions: signed in as `t1` (see sign-in.md). The seed data enrols `t1` in 
 
 - Run `$D click-text '/^(Courses|Kursus)$/'`, then `$D click-text '/^Continue Learning$/'` on the enrolled course card. This opens the player directly, on the next unfinished chapter.
 - **Other chapter:** run `$D click-text '/^\d+\/\d+ Modules$/'`, then click the chapter title, for example `'/^Modul 1: /'`.
-- Run `$D click-text '/^(Tasks|Tugasan)/'`. Expect `[data-testid="assignment-card"]`, or the empty text from `lesson.noTasks` ("No tasks for this module."). Tasks lists **only the current chapter's** assignments.
+- Run `$D click-text '/^(Assignments|Tugasan)/'`. Expect `[data-testid="assignment-card"]`, or the empty text from `lesson.noTasks` ("No assignments for this module."). It lists **only the current chapter's** assignments.
 - Run `$D click-text '/^(Q&A|S&J)$/'`, then `$D wait '[data-testid="lesson-qna"]'`.
 - Run `$D click-text '/Back to lesson|Kembali ke pelajaran/'`. The stage tabs are visible again.
 - **School activity:** close the first-open guide with `$D click-text '/Got it, Start Learning/'` (children's courses show a shorter "3 steps" text), then `$D click-text '/^(Activity|Aktiviti)$/'`. `$D click '[data-action="activity-check"]'` before answering shows "Not yet. Try again.". Answer with the steppers (`aria-label` "More: …" / "Less: …") or option buttons, check again, then `$D click '[data-action="activity-next"]'`.

@@ -1,6 +1,6 @@
 # Instructor course editing
 
-The Courses tab lists the instructor's own courses. Edit opens the course editor with Details, Modules, Discussions and Assignments.
+The Courses tab lists the instructor's own courses. Edit opens the course editor with Details, Modules, Discussion Forum and Assignments.
 
 ## Sub-features
 
@@ -8,7 +8,7 @@ The Courses tab lists the instructor's own courses. Edit opens the course editor
 - `quiz-hint`: the open question has a "Hint (optional)" box (`[id^="quiz-hint-"]`). Learners open it from "Concept Hint" in the quiz. An empty box removes the hint and its button.
 - `quiz-min-hint`: `[data-testid="quiz-min-hint"]` shows while a quiz has 1 to 4 questions and the course has no final assessment, because such a course can never give a certificate.
 - `publish-empty`: a course without modules cannot be published, from the list switch or from the editor.
-- `required-assignment`: Tahun 1-3 learners have no Tasks tab, so the "Required for certificate" switch is hidden there and an old required assignment does not block the certificate.
+- `discussion-types`: Discussion Forum → `[data-action="add-forum"]` → `[data-forum-type="standard|qanda|single"]`, each with an explanation and an example. Q&A and Single post the question (`#forum-desc`) as the first topic. Learner (`capm`): Continue Learning → Assignments → "Topic discussion". Only Standard has `[data-action="start-topic"]`; Q&A shows `[data-testid="qanda-gate"]` until the learner answers. Proven on 2026-12-31 in `.verify-evidence/20261231-083335/` (20 to 33).
 - `course-settings`: Details has "Free modules" (`#course-free-modules`, 0 = no free trial) and a "Mod Ceria" switch (`#course-mod-ceria`). Until the instructor changes them they show the starting value: 3 free modules and Mod Ceria on for school, 2 and off for the others. Saved as `freeModules` and `modCeria` on the course in `coped_pulse_courses_v3`. Proven on 2026-12-30 in `.verify-evidence/20261230-191019/` (b1-*).
 - `upload-material`: Modules tab → "Upload Material" (`$D upload '[data-module-id]:first-child [data-testid="upload-material"]' /abs/file.pdf`). PDF, Word or PowerPoint up to 15 MB. The module keeps `materials: [{ id, fileName, size }]`; the file is in IndexedDB `coped_pulse_files`. `[data-action="delete-material"]` removes both. Proven on 2026-12-30 in `.verify-evidence/20261230-191019/` (b3-01 to b3-03, b3-15 to b3-17).
 - `paper-task`: the module form has a "Paper Scan" tab (`[data-testid="paper-editor"]`): Automatic (the built-in task if the module has one), My own task (`#paper-instruction`, `#paper-answers` one per line up to 5, `#paper-placeholder`, `#paper-url`) or Off. Saved as `worksheet` on the module. Proven on 2026-12-30 in `.verify-evidence/20261230-191019/` (b2-05 to b2-08).

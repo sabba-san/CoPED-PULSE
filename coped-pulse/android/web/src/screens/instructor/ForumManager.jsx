@@ -25,6 +25,12 @@ const TYPE_HINT_KEYS = {
   single: 'forum.typeSingleHint',
 };
 
+const TYPE_EXAMPLE_KEYS = {
+  standard: 'forum.typeStandardEx',
+  qanda: 'forum.typeQandaEx',
+  single: 'forum.typeSingleEx',
+};
+
 const TYPE_KEYS = {
   standard: 'forum.typeStandard',
   qanda: 'forum.typeQanda',
@@ -68,7 +74,7 @@ function ForumForm({ course, forum, viewer, onDone, onCancel }) {
       {!isEdit && (
         <fieldset>
           <legend className={labelCls}>{t('forum.fieldType')}</legend>
-          <div className="flex gap-2" role="radiogroup">
+          <div className="flex flex-col gap-2" role="radiogroup">
             {FORUM_TYPES.map((type) => {
               const active = form.type === type;
               return (
@@ -79,18 +85,21 @@ function ForumForm({ course, forum, viewer, onDone, onCancel }) {
                   aria-checked={active}
                   data-forum-type={type}
                   onClick={() => update({ type })}
-                  className={`pressable flex-1 h-10 rounded-xl text-[12.5px] font-display border transition-colors ${
+                  className={`pressable w-full text-left p-3 rounded-xl border transition-colors space-y-0.5 ${
                     active
-                      ? 'bg-[var(--accent-tint)] border-[var(--accent-primary)] text-[var(--accent-text)] font-semibold'
-                      : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-secondary)] font-medium'
+                      ? 'bg-[var(--accent-tint)] border-[var(--accent-primary)]'
+                      : 'bg-[var(--bg-surface)] border-[var(--border-hairline)]'
                   }`}
                 >
-                  {t(TYPE_KEYS[type])}
+                  <span className={`block font-display text-[13.5px] font-semibold ${active ? 'text-[var(--accent-text)]' : 'text-[var(--text-primary)]'}`}>
+                    {t(TYPE_KEYS[type])}
+                  </span>
+                  <span className="block text-[12.5px] leading-snug text-[var(--text-secondary)]">{t(TYPE_HINT_KEYS[type])}</span>
+                  <span className="block text-[12px] leading-snug text-[var(--text-muted)]">{t(TYPE_EXAMPLE_KEYS[type])}</span>
                 </button>
               );
             })}
           </div>
-          <p className="mt-1.5 text-[11.5px] text-[var(--text-muted)]">{t(TYPE_HINT_KEYS[form.type])}</p>
         </fieldset>
       )}
 
@@ -162,7 +171,7 @@ function ForumForm({ course, forum, viewer, onDone, onCancel }) {
   );
 }
 
-/** Discussions tab of the course editor: announcements + discussion forums. */
+/** Discussion Forum tab of the course editor: announcements + discussion forums. */
 export function ForumManager({ course, user, onNotify }) {
   const { t } = useI18n();
   useForumVersion();

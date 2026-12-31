@@ -382,7 +382,7 @@ export function InstructorLearnersTab({ user, courses, enrollmentRows, feedbackT
           items={[
             { id: 'enrolled', label: t('instructor.tabEnrolled', { count: rows.length }) },
             { id: 'qna', label: t('instructor.tabQna', { count: qnaThreads.length }) },
-            { id: 'forums', label: t('forum.tabForumsShort', { count: discussionEntries.length }) },
+            { id: 'forums', label: t('forum.tabDiscussions', { count: discussionEntries.length }) },
             { id: 'reviews', label: t('instructor.tabReviews', { count: threads.length }) },
           ]}
         />

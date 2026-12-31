@@ -279,8 +279,8 @@ export function ensureAnnouncementsForum(courseId) {
 }
 
 /**
- * Create a discussion forum. A 'single' forum gets its one discussion
- * created from the forum title and description, like Moodle.
+ * Create a discussion forum. In a 'single' or 'qanda' forum the question is posted as its first
+ * discussion, because learners can only reply there.
  * @returns {string|null} the new forum id
  */
 export function createForum(courseId, { type, title, description, moduleId, visible }, viewer) {
@@ -300,7 +300,7 @@ export function createForum(courseId, { type, title, description, moduleId, visi
     visible: visible !== false,
     createdAt,
     topics:
-      forumType === 'single'
+      forumType !== 'standard'
         ? [
             {
               id: makeId('topic'),
@@ -331,9 +331,11 @@ export function updateForum(forumId, { title, description, moduleId, visible }) 
       moduleId: moduleId || null,
       visible: visible !== false,
     };
-    if (f.type === 'single' && next.topics?.[0]) {
-      next.topics = [{ ...next.topics[0], title: name, body: next.description || name }, ...next.topics.slice(1)];
-    }
+    // The question posted from this form follows its edits. Other questions in a Q&A forum stay.
+    const isFormQuestion = (topic, i) => (f.type === 'single' ? i === 0 : f.type === 'qanda' && topic.title === f.title && topic.body === (f.description || f.title));
+    next.topics = (f.topics || []).map((topic, i) =>
+      isFormQuestion(topic, i) ? { ...topic, title: name, body: next.description || name } : topic
+    );
     return next;
   });
 }

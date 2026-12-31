@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTabInView } from '../../utils/useTabInView';
 
 export const SCREEN_PADDING_STYLE = {
   paddingTop: 'calc(4.5rem + env(safe-area-inset-top, 0px))',
@@ -49,9 +50,11 @@ export function FilterPill({ active, onClick, children, ...rest }) {
   );
 }
 
+/** Equal tabs when they fit. When the labels are longer than the screen, the bar scrolls sideways instead of cutting them. */
 export function SegmentedTabs({ items, value, onChange, ariaLabel }) {
+  const barRef = useTabInView(value);
   return (
-    <div role="tablist" aria-label={ariaLabel} className="flex items-center gap-1 p-1 bg-[var(--bg-subtle)] rounded-xl">
+    <div ref={barRef} role="tablist" aria-label={ariaLabel} className="relative flex items-center gap-1 p-1 bg-[var(--bg-subtle)] rounded-xl overflow-x-auto no-scrollbar">
       {items.map((item) => {
         const active = value === item.id;
         return (
@@ -61,7 +64,7 @@ export function SegmentedTabs({ items, value, onChange, ariaLabel }) {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.id)}
-            className={`flex-1 py-2 px-2 rounded-lg text-[12.5px] font-display text-center transition-colors truncate ${
+            className={`flex-1 min-w-max py-2 px-2.5 rounded-lg text-[12.5px] font-display text-center whitespace-nowrap transition-colors ${
               active
                 ? 'bg-[var(--bg-surface)] text-[var(--accent-text)] font-semibold card-elevated'
                 : 'text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
