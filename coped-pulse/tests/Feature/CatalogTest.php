@@ -347,4 +347,31 @@ class CatalogTest extends TestCase
 
         $this->assertFalse($learner->enrollments()->exists());
     }
+
+    public function test_learner_pages_never_send_the_teachers_email_or_phone_to_the_browser(): void
+    {
+        $teacher = User::factory()->create(['role' => 'staff', 'email' => 'teacher@private.test', 'phone' => '0111111111']);
+        $course = Course::factory()->published()->forInstructor($teacher)->create();
+        $learner = $this->learner();
+        $learner->enrollments()->create(['course_id' => $course->id, 'progress' => 50]);
+
+        $pages = [
+            'learner.catalog' => 'courses.0.instructor',
+            'learner.catalog.show' => 'course.instructor',
+            'portal' => 'lastSession.course.instructor',
+            'learner.course.certificate' => 'course.instructor',
+        ];
+
+        foreach ($pages as $page => $instructor) {
+            if ($page === 'learner.course.certificate') {
+                $learner->enrollments()->update(['progress' => 100, 'completed_at' => now()]);
+            }
+
+            $response = $this->actingAs($learner)->get(route($page, $course))->assertOk()
+                ->assertInertia(fn (Assert $inertia) => $inertia->where("{$instructor}.name", $teacher->name)->etc());
+
+            $this->assertStringNotContainsString('teacher@private.test', $response->getContent(), $page);
+            $this->assertStringNotContainsString('0111111111', $response->getContent(), $page);
+        }
+    }
 }

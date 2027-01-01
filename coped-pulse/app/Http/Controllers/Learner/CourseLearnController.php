@@ -222,7 +222,7 @@ class CourseLearnController extends Controller
                     ->orWhere('sender_id', $user->id)
                     ->orWhere('recipient_id', $user->id);
             })
-            ->with(['sender:id,name,email,role,phone', 'recipient:id,name,email,role,phone'])
+            ->with(['sender:id,name,role', 'recipient:id,name,role'])
             ->orderBy('created_at', 'asc')
             ->limit(200)
             ->get();

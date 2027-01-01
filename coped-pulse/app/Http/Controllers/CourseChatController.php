@@ -74,7 +74,7 @@ class CourseChatController extends Controller
             $query->visibleToStaff([$course->instructor_id, $user->id]);
         }
 
-        $messages = $query->with(['sender:id,name,email,role,phone', 'recipient:id,name,email,role,phone'])
+        $messages = $query->with(['sender:id,name,role', 'recipient:id,name,role'])
             ->orderBy('created_at', 'asc')
             ->limit(200)
             ->get();
@@ -114,7 +114,7 @@ class CourseChatController extends Controller
 
         if ($request->wantsJson() && ! $request->header('X-Inertia')) {
             return response()->json(
-                $message->load(['sender:id,name,email,role,phone', 'recipient:id,name,email,role,phone']),
+                $message->load(['sender:id,name,role', 'recipient:id,name,role']),
                 201
             );
         }
