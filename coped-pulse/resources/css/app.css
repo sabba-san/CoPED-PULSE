@@ -181,3 +181,48 @@
         scale: none;
     }
 }
+
+/* Topic activities shared with the Android app. They keep the app's colour names; these are the website's values. */
+.topic-activity {
+    --bg-canvas: #F8FAFC;
+    --bg-subtle: #F8FAFC;
+    --bg-surface: #FFFFFF;
+    --border-hairline: #E2E8F0;
+    --border-strong: #94A3B8;
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: #64748B;
+    --accent-primary: #2563EB;
+    --accent-text: #1D4ED8;
+    --accent-tint: #EFF6FF;
+    --success: #10B981;
+    --success-tint: #ECFDF5;
+    --success-border: #A7F3D0;
+    --success-text: #065F46;
+    --danger: #B91C1C;
+    --danger-tint: #FEF2F2;
+    --warm-tint: #FFFBEB;
+    --warm-border: #FDE68A;
+    --warm-text: #92400E;
+}
+
+.dark .topic-activity {
+    --bg-canvas: #0F1729;
+    --bg-subtle: #0F1729;
+    --bg-surface: #162036;
+    --border-hairline: #2B3A57;
+    --border-strong: #64748B;
+    --text-primary: #F1F5F9;
+    --text-secondary: #CBD5E1;
+    --text-muted: #94A3B8;
+    --accent-text: #93C5FD;
+    --accent-tint: #172B4D;
+    --success-tint: #0F2E28;
+    --success-border: #1F5A4A;
+    --success-text: #6EE7B7;
+    --danger: #FCA5A5;
+    --danger-tint: #3A1A22;
+    --warm-tint: #33270F;
+    --warm-border: #5C4717;
+    --warm-text: #FCD34D;
+}

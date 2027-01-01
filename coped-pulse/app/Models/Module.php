@@ -39,6 +39,16 @@ class Module extends Model
         'is_hidden' => 'boolean',
     ];
 
+    /**
+     * A topic gets its own practice activity by title when it is created. Renaming it later keeps the activity.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Module $module): void {
+            $module->activity_key ??= config('topic_activities')[$module->title] ?? null;
+        });
+    }
+
     public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);

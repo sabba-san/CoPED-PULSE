@@ -33,6 +33,7 @@ import {
 
 import VideoPlayer from './Partials/VideoPlayer';
 import MathPlayground from './Partials/MathPlayground';
+import TopicActivity, { hasTopicActivity } from './Partials/TopicActivity';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
 import FormattedGuide from '@/Components/FormattedGuide';
 import ModCeriaBadge from '@/Components/flat/ModCeriaBadge';
@@ -51,6 +52,7 @@ import { useT } from '@/i18n/Preferences';
 const CERT_CHAPTER_STEPS = [
     { key: 'watch', label: 'Video' },
     { key: 'guide', label: 'Notes' },
+    { key: 'interact', label: 'Interactive Activity', shortLabel: 'Activity' },
     { key: 'quiz', label: 'Mini quiz' },
 ];
 
@@ -798,7 +800,10 @@ export default function Learn({
     const interactiveEnabled = !(
         Array.isArray(activeModule?.interactive_modes) && activeModule.interactive_modes.length === 0
     );
-    const hasInteractiveStep = isKssrCourse && interactiveEnabled;
+    const hasOwnActivity = hasTopicActivity(activeModule);
+    const hasInteractiveStep = interactiveEnabled && (isKssrCourse || hasOwnActivity);
+    // The general maths tools fill in for topics without their own activity. An instructor can also add them as extra practice.
+    const showMathTools = hasOwnActivity ? activeModule.interactive_modes?.length > 0 : isKssrCourse;
     // Forum chapters / subtopics replace the step-by-step stage with a shared discussion board.
     const forumViewBase =
         selectedLesson?.contentType === 'forum'
@@ -891,7 +896,7 @@ export default function Learn({
     // A step shows only when this topic has it. Notes and quiz can also be hidden per chapter.
     const hasStep = {
         watch: hasWatchStep,
-        interact: interactiveEnabled,
+        interact: hasInteractiveStep,
         guide:
             activeModule?.notes_enabled !== false &&
             Boolean(selectedLesson?.content || selectedLesson?.transcript || activeModule?.transcript || (!selectedLesson && activeModule?.description)),
@@ -926,11 +931,14 @@ export default function Learn({
             return [];
         }
     });
-    // The mini quiz belongs to the chapter, so its tick is shared by all topics in it.
-    const stepId = (key) => (key === 'quiz' || !selectedLesson?.id ? `m${activeModule?.id}:${key}` : `${selectedLesson.id}:${key}`);
+    // The activity and the mini quiz belong to the chapter, so their ticks are shared by all topics in it.
+    const isChapterStep = (key) => key === 'quiz' || key === 'interact';
+    const stepId = (key) => (isChapterStep(key) || !selectedLesson?.id ? `m${activeModule?.id}:${key}` : `${selectedLesson.id}:${key}`);
     const isStepFinished = (key) =>
         finishedSteps.includes(stepId(key)) ||
-        (isCurrentViewDone && !stepKeys.some((k) => k !== 'quiz' && finishedSteps.includes(stepId(k))));
+        // Activity ticks saved before they were shared.
+        (key === 'interact' && finishedSteps.includes(`${selectedLesson?.id}:interact`)) ||
+        (isCurrentViewDone && !stepKeys.some((k) => !isChapterStep(k) && finishedSteps.includes(stepId(k))));
     const finishStep = (key) => {
         if (isStepFinished(key)) return;
         const next = [...finishedSteps, stepId(key)];
@@ -971,7 +979,7 @@ export default function Learn({
         : t('Proceed to Final Assessment →');
     const nextStepLabel = (key) => (stepAfter(key) ? t('Next: :step →', { step: stepName(stepAfter(key)) }) : continueLabel);
 
-    // Step sequence: 'watch' | 'interact' (school) | 'guide' | 'quiz'
+    // Step sequence: 'watch' | 'interact' | 'guide' | 'quiz'
     const [chosenStep, setChapterStep] = useState(() => (openNotes && !forumViewBase && stepKeys.includes('guide') ? 'guide' : 'watch'));
     const noWatchStep = stepKeys.includes('guide') ? 'guide' : (stepKeys[0] ?? 'watch');
     const chapterStep = chosenStep === 'watch' && !hasWatchStep ? noWatchStep : chosenStep;
@@ -2303,26 +2311,42 @@ export default function Learn({
                                                 </div>
                                             )}
 
-                                            {/* STEP 2 (SCHOOL MODE): INTERACTIVE TEXTBOOK MANIPULATIVES */}
+                                            {/* INTERACTIVE ACTIVITY: THE TOPIC'S OWN, THEN THE GENERAL MATHS TOOLS */}
                                             {chapterStep === 'interact' && hasInteractiveStep && (
                                                 <div className="space-y-4">
                                                     <div className={coursePreview ? 'pointer-events-none select-none' : ''}>
-                                                    <MathPlayground
-                                                        yearLevel={kssrYearLevel}
-                                                        moduleIndex={activeIndex}
-                                                        moduleTitle={activeModule?.title || ''}
-                                                        allowedModes={activeModule?.interactive_modes}
-                                                        onCompleteStep={() => goToNextStep('interact')}
-                                                    />
+                                                    {hasOwnActivity && (
+                                                        <TopicActivity
+                                                            key={activeModule.id}
+                                                            module={activeModule}
+                                                            userId={preview ? null : currentUser?.id}
+                                                            kids={isKssrCourse && typeof kssrYearLevel === 'number'}
+                                                            modCeria={modCeria}
+                                                            onSolved={() => finishStep('interact')}
+                                                        />
+                                                    )}
+                                                    {hasOwnActivity && showMathTools && (
+                                                        <h3 className="pt-6 pb-3 text-sm font-extrabold text-[#0F172A] font-display">{t('Extra practice')}</h3>
+                                                    )}
+                                                    {showMathTools && (
+                                                        <MathPlayground
+                                                            yearLevel={kssrYearLevel}
+                                                            moduleIndex={activeIndex}
+                                                            moduleTitle={activeModule?.title || ''}
+                                                            allowedModes={activeModule?.interactive_modes}
+                                                            onCompleteStep={() => goToNextStep('interact')}
+                                                        />
+                                                    )}
                                                     </div>
 
                                                     <div className="pt-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                                                         <button
                                                             type="button"
-                                                            onClick={() => goToStep('watch')}
+                                                            disabled={!canGoBackFrom('interact')}
+                                                            onClick={() => goToPreviousStep('interact')}
                                                             className={BTN_SECONDARY}
                                                         >
-                                                            <span>← {t('Back to Video')}</span>
+                                                            <span>← {previousStepLabel('interact')}</span>
                                                         </button>
                                                         <button
                                                             type="button"

@@ -21,7 +21,7 @@ return [
     ],
     'app' => ['id' => 'web-16', 'unitCode' => 'Topic 1 · UUM-CAPM201'],
     'chapters' => [
-        ['id' => 'capm-1', 'dbId' => 101, 'lang' => 'en', 'minutes' => 30, 'modes' => [],
+        ['id' => 'capm-1', 'dbId' => 101, 'lang' => 'en', 'minutes' => 30,
             'title' => 'Topic 1: Project Management Fundamentals & Core Concepts',
             'sub' => 'Life cycles, roles, planning documents, ethics and problem solving. 36% of the exam.',
             'notes' => [
@@ -194,7 +194,7 @@ return [
                 ['Weekly meetings run long and end without decisions. Which change helps most?', ['Send an agenda early, and record decisions with owners and dates', 'Make the meetings longer', 'Invite more departments', 'Replace every meeting with email'], 'a', 'What do people need before the meeting, and what should exist after it?',
                     ['Correct. A clear purpose and recorded actions deal with both problems.', 'More time does not create decisions.', 'More people usually makes a decision harder.', 'Some topics need a live discussion.']],
             ]],
-        ['id' => 'capm-2', 'dbId' => 102, 'lang' => 'en', 'minutes' => 30, 'modes' => [],
+        ['id' => 'capm-2', 'dbId' => 102, 'lang' => 'en', 'minutes' => 30,
             'title' => 'Topic 2: Predictive, Plan-Based Methodologies',
             'sub' => 'Scope, schedule, cost, quality, risk and change control in plan-driven projects. 17% of the exam.',
             'notes' => [
@@ -370,7 +370,7 @@ return [
                 ['You must estimate the labour cost of a 240-metre fence. You have a reliable rate of RM 45 per metre. Which method fits best?', ['Analogous estimating', 'Three-point estimating', 'Parametric estimating', 'Bottom-up estimating'], 'c', 'You are multiplying a rate by a quantity.',
                     ['This uses the total of a similar past project.', 'This needs optimistic, most likely and pessimistic values.', 'Correct. 240 × RM 45 = RM 10,800.', 'This adds up estimates of each work package.']],
             ]],
-        ['id' => 'capm-3', 'dbId' => 103, 'lang' => 'en', 'minutes' => 20, 'modes' => [],
+        ['id' => 'capm-3', 'dbId' => 103, 'lang' => 'en', 'minutes' => 20,
             'title' => 'Topic 3: Agile Frameworks & Methodologies',
             'sub' => 'Adaptive planning, Scrum, Kanban, tracking and prioritising. 20% of the exam.',
             'notes' => [
@@ -486,7 +486,7 @@ return [
                 ['Which project is best suited to an adaptive approach?', ['Building a bridge to an approved design', 'Developing a new app whose features depend on user feedback', 'Repeating a yearly safety audit with a fixed checklist', 'Replacing pipes under strict regulations'], 'b', 'Look for uncertainty and frequent feedback.',
                     ['The design is fixed and changes are costly, so this suits a predictive approach.', 'Correct. The requirements will change as users respond.', 'The steps are known and stable.', 'The requirements are fixed by regulation.']],
             ]],
-        ['id' => 'capm-4', 'dbId' => 104, 'lang' => 'en', 'minutes' => 25, 'modes' => [],
+        ['id' => 'capm-4', 'dbId' => 104, 'lang' => 'en', 'minutes' => 25,
             'title' => 'Topic 4: Business Analysis Frameworks',
             'sub' => 'Stakeholders, communication, requirements, roadmaps and validation. 27% of the exam.',
             'notes' => [
@@ -648,7 +648,7 @@ return [
                 ['Before a release, the traceability matrix shows that one must-have requirement has not been tested. All the others passed. What should the business analyst advise?', ['Release now, because most of the tests passed', 'Delete the requirement from the matrix', 'Change it to a could-have without asking', 'Report that the release is not ready until the item is tested and accepted'], 'd', 'What does "must have" mean?',
                     ['One missing must-have can make the release fail.', 'This hides the gap.', 'Priorities are agreed with stakeholders.', 'Correct. Each must-have item needs evidence that it works.']],
             ]],
-        ['id' => 'capm-5', 'dbId' => 105, 'lang' => 'en', 'minutes' => 15, 'modes' => [],
+        ['id' => 'capm-5', 'dbId' => 105, 'lang' => 'en', 'minutes' => 15,
             'title' => 'Exam Preparation: Strategy & Practice',
             'sub' => 'Exam format, how to read a question, common traps, formulas and a study plan.',
             'notes' => [

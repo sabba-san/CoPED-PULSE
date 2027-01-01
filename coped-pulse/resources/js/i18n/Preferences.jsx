@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import en from './en';
 import ms from './ms';
@@ -27,16 +28,32 @@ const readStored = (key, allowed, fallback) => {
     }
 };
 
-const PreferencesContext = createContext({ lang: 'en', theme: 'light', setLang: () => {}, setTheme: () => {}, t: (key) => key });
+const makeT = (lang) => {
+    const t = (key, vars = {}) => {
+        const text = DICTIONARIES[lang][key] ?? (lang === 'ms' ? fromFilledText(key) : undefined) ?? EN[key] ?? key;
+        return text.replace(/:(\w+)/g, (match, name) => (vars[name] !== undefined ? vars[name] : match));
+    };
+    // t.isMalay lets a page pick a date format.
+    return Object.assign(t, { isMalay: lang === 'ms' });
+};
+const TRANSLATORS = { en: makeT('en'), ms: makeT('ms') };
+
+/** Matematik Tahun 2 course pages start in Malay, until the learner picks a language. */
+const startsInMalay = ({ component, props }) => {
+    const title = props.course?.title ?? '';
+    return (
+        component.startsWith('design_v1/Learner/Course/') &&
+        /matematik/i.test(title) &&
+        /tahun\s*2\b/i.test(`${title} ${props.course.academic_year ?? ''}`)
+    );
+};
+
+const PreferencesContext = createContext({ chosenLang: null, theme: 'light', setLang: () => {}, setTheme: () => {} });
 
 /** Holds the learner/instructor's language (EN/BM) and theme (light/dark), remembered in the browser. */
 export function PreferencesProvider({ children }) {
-    const [lang, setLangState] = useState(() => readStored(LANG_KEY, ['en', 'ms'], 'en'));
+    const [chosenLang, setLangState] = useState(() => readStored(LANG_KEY, ['en', 'ms'], null));
     const [theme, setThemeState] = useState(() => readStored(THEME_KEY, ['light', 'dark'], 'light'));
-
-    useEffect(() => {
-        document.documentElement.lang = lang === 'ms' ? 'ms' : 'en';
-    }, [lang]);
 
     useEffect(() => {
         document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -54,20 +71,22 @@ export function PreferencesProvider({ children }) {
         try { window.localStorage.setItem(THEME_KEY, next); } catch { /* storage unavailable */ }
     }, []);
 
-    const translate = useCallback((key, vars = {}) => {
-        const text = DICTIONARIES[lang]?.[key] ?? (lang === 'ms' ? fromFilledText(key) : undefined) ?? EN[key] ?? key;
-        return text.replace(/:(\w+)/g, (match, name) => (vars[name] !== undefined ? vars[name] : match));
-    }, [lang]);
-
-    // t.isMalay lets a page pick a date format.
-    const t = useMemo(() => Object.assign((key, vars) => translate(key, vars), { isMalay: lang === 'ms' }), [translate, lang]);
-
-    const value = useMemo(() => ({ lang, theme, setLang, setTheme, t }), [lang, theme, setLang, setTheme, t]);
+    const value = useMemo(() => ({ chosenLang, theme, setLang, setTheme }), [chosenLang, theme, setLang, setTheme]);
 
     return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }
 
-export const usePreferences = () => useContext(PreferencesContext);
+export const usePreferences = () => {
+    const { chosenLang, ...preferences } = useContext(PreferencesContext);
+    const page = usePage();
+    const lang = chosenLang ?? (startsInMalay(page) ? 'ms' : 'en');
+
+    useEffect(() => {
+        document.documentElement.lang = lang;
+    }, [lang]);
+
+    return { ...preferences, lang, t: TRANSLATORS[lang] };
+};
 
 /** Translate a dictionary key; `:name` placeholders are filled from the second argument. */
-export const useT = () => useContext(PreferencesContext).t;
+export const useT = () => usePreferences().t;

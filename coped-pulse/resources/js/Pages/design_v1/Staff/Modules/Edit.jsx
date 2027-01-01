@@ -279,7 +279,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
         ? t('Hidden from learners')
         : interactiveSelected.length > 0
         ? t(interactiveSelected.length === 1 ? 'topic.activitiesChosenOne' : 'topic.activitiesChosenMany', { count: interactiveSelected.length })
-        : t('Automatic for course level');
+        : t(module.activity_key ? 'Made for this topic' : 'Automatic for course level');
     const [newLesson, setNewLesson] = useState({
         title: '',
         content: '',
@@ -1095,12 +1095,30 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                     </div>
                                 )}
 
-                                {!showAddSection && !targetLesson && lessons.length === 0 && (
+                                {!showAddSection && !targetLesson && lessons.length > 0 && (
+                                    <ul className="bg-white rounded-md border-2 border-[#E5E7EB] divide-y-2 divide-[#E5E7EB]">
+                                        {lessons.map((lesson) => (
+                                            <li key={lesson.id}>
+                                                <a
+                                                    href={`?tab=materials&subtab=subtopics&lesson=${lesson.id}`}
+                                                    className="flex items-center justify-between gap-3 px-5 py-3.5 text-sm font-bold text-[#111827] hover:bg-[#F9FAFB]"
+                                                >
+                                                    <span className="min-w-0">{lesson.title}</span>
+                                                    <span className="shrink-0 text-xs text-[#047857]">{t('Edit')}</span>
+                                                </a>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+
+                                {!showAddSection && !targetLesson && (
                                     <div className="bg-white rounded-md border-2 border-dashed border-[#E5E7EB] p-8 text-center space-y-4">
-                                        <div>
-                                            <p className="text-base font-extrabold text-[#111827] font-display">{t('No subtopics yet')}</p>
-                                            <p className="mt-1 text-sm text-gray-500">{t('Add the first activity for this topic.')}</p>
-                                        </div>
+                                        {lessons.length === 0 && (
+                                            <div>
+                                                <p className="text-base font-extrabold text-[#111827] font-display">{t('No subtopics yet')}</p>
+                                                <p className="mt-1 text-sm text-gray-500">{t('Add the first activity for this topic.')}</p>
+                                            </div>
+                                        )}
                                         <div className="flex flex-wrap justify-center gap-2">
                                             {[['link', t('Add Video / Link')], ['file', t('Add File')], ['forum', t('Add Forum')], ['assignment', t('Add Assignment')]].map(([type, label]) => (
                                                 <a
@@ -1630,7 +1648,11 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                         {interactiveEnabled && (
                             <div className="space-y-5">
                                 <p className="text-xs font-bold text-gray-500">
-                                    {t('Select the activities to offer. Leave all unticked to use the automatic activity for the course level.')}
+                                    {t(
+                                        module.activity_key
+                                            ? 'Learners get the activity made for this topic. Tick any below to add them as extra practice.'
+                                            : 'Select the activities to offer. Leave all unticked to use the automatic activity for the course level.'
+                                    )}
                                 </p>
                                 {Object.entries(YEAR_LEVEL_LABELS).map(([year, label]) => {
                                     const modes = MANIPULATIVE_MODES.filter((m) => String(m.year) === year);

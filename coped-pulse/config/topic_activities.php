@@ -1,0 +1,95 @@
+<?php
+
+/*
+ * The Android app's practice activity for each topic, found by the topic's title when the topic is created.
+ * The keys on the right are the ones in resources/js/Utils/schoolActivities.js and capmLabs.js.
+ */
+return [
+    // Pengurusan Projek Profesional (CAPM® Exam Preparation)
+    'Topic 1: Project Management Fundamentals & Core Concepts' => 'm-capm-1',
+    'Topic 2: Predictive, Plan-Based Methodologies' => 'm-capm-2',
+    'Topic 3: Agile Frameworks & Methodologies' => 'm-capm-3',
+    'Topic 4: Business Analysis Frameworks' => 'm-capm-4',
+    'Exam Preparation: Strategy & Practice' => 'm-capm-5',
+    // Vibe Coding: Build Apps Faster with AI
+    'Module 1: Meet AI Coding and Make Your First Page' => 'm-vibe-1',
+    'Module 2: Plan Your Page and Write Clear Prompts' => 'm-vibe-2',
+    'Module 3: Fix Problems and Save Your Work' => 'm-vibe-3',
+    'Module 4: Test, Stay Safe and Share' => 'm-vibe-4',
+    // Matematik Tingkatan 1 KSSM: Nombor Nisbah, Ungkapan Algebra & Persamaan Linear
+    'Bab 1: Nombor Nisbah' => 'm-35',
+    'Bab 2: Faktor dan Gandaan' => 'm-36',
+    'Bab 3: Kuasa Dua, Punca Kuasa Dua, Kuasa Tiga dan Punca Kuasa Tiga' => 'm-37',
+    'Bab 4: Nisbah, Kadar dan Kadaran' => 'm-38',
+    'Bab 5: Ungkapan Algebra' => 'm-39',
+    'Bab 7: Ketaksamaan Linear' => 'm-41',
+    'Bab 8: Garis dan Sudut' => 'm-42',
+    'Bab 9: Poligon Asas' => 'm-43',
+    'Bab 10: Perimeter dan Luas' => 'm-44',
+    'Bab 11: Pengenalan Set' => 'm-45',
+    'Bab 12: Pengendalian Data' => 'm-46',
+    'Bab 13: Teorem Pythagoras' => 'm-47',
+    // Matematik Tingkatan 4 KSSM: Fungsi & Persamaan Kuadratik, Asas Nombor & Penaakulan Logik
+    'Bab 3: Penaakulan Logik' => 'm-50',
+    'Bab 4: Operasi Set' => 'm-51',
+    'Bab 5: Rangkaian dalam Teori Graf' => 'm-52',
+    'Bab 6: Ketaksamaan Linear dalam Dua Pemboleh Ubah' => 'm-53',
+    'Bab 7: Graf Gerakan' => 'm-54',
+    'Bab 8: Sukatan Serakan Data Tak Terkumpul' => 'm-55',
+    'Bab 9: Kebarangkalian Peristiwa Bergabung' => 'm-56',
+    'Bab 10: Matematik Pengguna: Pengurusan Kewangan' => 'm-57',
+    // Matematik Tambahan Tingkatan 4 KSSM: Fungsi, Kuadratik, Indeks, Janjang & Vektor
+    'Bab 1: Fungsi' => 'm-58',
+    'Bab 2: Fungsi Kuadratik' => 'm-59',
+    'Bab 3: Sistem Persamaan' => 'm-60',
+    'Bab 4: Indeks, Surd dan Logaritma' => 'm-61',
+    'Bab 5: Janjang' => 'm-62',
+    'Bab 6: Hukum Linear' => 'm-63',
+    'Bab 7: Geometri Koordinat' => 'm-64',
+    'Bab 8: Vektor' => 'm-65',
+    'Bab 9: Penyelesaian Segi Tiga' => 'm-66',
+    'Bab 10: Nombor Indeks' => 'm-67',
+    // Matematik Tahun 1 KSSR: Nombor, Tambah & Tolak, Wang, Masa dan Bentuk
+    'Unit 1 - Nombor Hingga 100 (Banyak & Sedikit, Nilai Tempat & Bundar)' => 'm-26',
+    'Unit 2 - Operasi Tambah Dalam Lingkungan 100 (Bentuk Lazim)' => 'm-27',
+    'Unit 2 - Operasi Tolak & Penyelesaian Masalah Harian' => 'm-28',
+    'Unit 3 - Pecahan (Satu Perdua & Satu Perempat)' => 'm-68',
+    'Unit 4 - Wang (Syiling & Wang Kertas Hingga RM10)' => 'm-69',
+    'Unit 5 - Masa dan Waktu (Hari, Bulan & Jam)' => 'm-70',
+    'Unit 6 - Panjang, Jisim dan Isi Padu Cecair' => 'm-71',
+    'Unit 7 - Bentuk 3D dan 2D' => 'm-72',
+    'Unit 8 - Data (Piktograf)' => 'm-73',
+    // Matematik Tahun 2 KSSR: Nombor Hingga 1 000, Empat Operasi, Pecahan & Ukuran
+    'Unit 1 - Nombor Hingga 1 000' => 'm-74',
+    'Unit 2 - Tambah dan Tolak Dalam Lingkungan 1 000' => 'm-75',
+    'Unit 2 - Darab dan Bahagi' => 'm-76',
+    'Unit 3 & 4 - Pecahan, Perpuluhan & Wang Hingga RM100' => 'm-29',
+    'Unit 5 & 6 - Masa dan Waktu & Panjang, Jisim, Isi Padu Cecair' => 'm-30',
+    'Unit 7 & 8 - Bentuk 3D/2D & Pengumpulan Data (Carta Palang)' => 'm-31',
+    // Matematik Tahun 3 KSSR: Nombor Hingga 10 000, Operasi, Pecahan, Wang & Data
+    'Unit 1 - Nombor Hingga 10 000' => 'm-77',
+    'Unit 2 - Tambah dan Tolak Dalam Lingkungan 10 000' => 'm-78',
+    'Unit 2 - Darab dan Bahagi Dalam Lingkungan 10 000' => 'm-79',
+    'Unit 3 - Pecahan, Perpuluhan dan Peratus' => 'm-80',
+    'Unit 4 - Wang Hingga RM10,000, Mata Wang ASEAN & Celik Wang' => 'm-32',
+    'Unit 5 & 6 - Masa (Saat, Minit, Jam) & Pertukaran Unit Panjang, Jisim, Isi Padu' => 'm-33',
+    'Unit 7, 8 & 9 - Prisma, Poligon Sekata, Paksi Simetri, Kedudukan & Carta Pai' => 'm-34',
+    // Matematik Tingkatan 5 KSSM: Ubahan, Matriks, Matematik Pengguna & Trigonometri
+    'Bab 1: Ubahan' => 'm-81',
+    'Bab 2: Matriks' => 'm-82',
+    'Bab 3: Matematik Pengguna: Insurans' => 'm-83',
+    'Bab 4: Matematik Pengguna: Percukaian' => 'm-84',
+    'Bab 5: Kekongruenan, Pembesaran dan Gabungan Transformasi' => 'm-85',
+    'Bab 6: Nisbah dan Graf Fungsi Trigonometri' => 'm-86',
+    'Bab 7: Sukatan Serakan Data Terkumpul' => 'm-87',
+    'Bab 8: Pemodelan Matematik' => 'm-88',
+    // Matematik Tambahan Tingkatan 5 KSSM: Kalkulus, Taburan Kebarangkalian & Trigonometri
+    'Bab 1: Sukatan Membulat' => 'm-89',
+    'Bab 2: Pembezaan' => 'm-90',
+    'Bab 3: Pengamiran' => 'm-91',
+    'Bab 4: Pilih Atur dan Gabungan' => 'm-92',
+    'Bab 5: Taburan Kebarangkalian' => 'm-93',
+    'Bab 6: Fungsi Trigonometri' => 'm-94',
+    'Bab 7: Pengaturcaraan Linear' => 'm-95',
+    'Bab 8: Kinematik Gerakan Linear' => 'm-96',
+];

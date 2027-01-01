@@ -4,7 +4,6 @@ use Database\Seeders\CourseSeeder;
 
 // KSSM Tingkatan 5 curriculum (Matematik and Matematik Tambahan). Same shape as kssr_curriculum.php.
 // Chapter order follows each textbook's table of contents. Notes, examples and questions are our own.
-// 'modes' is [] because the website has no activity that fits these chapters yet; the Android app has its own.
 
 return [
     [
@@ -17,7 +16,7 @@ return [
         'bundle_title' => 'Buku Teks Rasmi KPM: Matematik Tingkatan 5 KSSM PDF',
         'app' => ['id' => 'web-26', 'dbId' => 26, 'courseCode' => 'KSSM-MTH-T5', 'level' => 'Tingkatan 5', 'badgeCode' => 'KSSM T5', 'topic' => 'KSSM Tingkatan 5', 'subjectKey' => 'linear', 'interactiveKind' => 'balance', 'instructor' => 'Cikgu Matematik Tingkatan 5'],
         'chapters' => [
-            ['id' => 81, 'title' => 'Bab 1: Ubahan', 'sub' => 'Ubahan langsung, ubahan songsang dan ubahan bergabung.', 'v' => 'weF6WskRjnk', 'modes' => [],
+            ['id' => 81, 'title' => 'Bab 1: Ubahan', 'sub' => 'Ubahan langsung, ubahan songsang dan ubahan bergabung.', 'v' => 'weF6WskRjnk',
                 'lessons' => [
                     ['Ubahan Langsung', ['y berubah secara langsung dengan x ditulis **y ∝ x**, iaitu **y = kx**.', 'k ialah pemalar. Nilai y ÷ x sentiasa sama.', 'y juga boleh berubah secara langsung dengan x², x³ atau √x.'],
                         ['y ∝ x. Apabila x = 3, y = 18. Cari y apabila x = 7.', 'k = 18 ÷ 3 = 6, jadi y = 6x.', 'y = 6 × 7 = **42**.']],
@@ -31,7 +30,7 @@ return [
                     ['p ∝ 1/q. p = 8 apabila q = 3. Cari p apabila q = 12.', ['32', '24', '2', '4'], 'c', 'Hasil darab pq sentiasa sama.'],
                     ['z berubah langsung dengan x dan songsang dengan √y. Persamaannya ialah...', ['z = kx√y', 'z = kx/√y', 'z = k√y/x', 'z = k/(x√y)'], 'b', 'Kuantiti songsang berada di penyebut.'],
                 ]],
-            ['id' => 82, 'title' => 'Bab 2: Matriks', 'sub' => 'Peringkat matriks, operasi asas, matriks songsang dan persamaan serentak.', 'v' => 'cflLNx3utpg', 'modes' => [],
+            ['id' => 82, 'title' => 'Bab 2: Matriks', 'sub' => 'Peringkat matriks, operasi asas, matriks songsang dan persamaan serentak.', 'v' => 'cflLNx3utpg',
                 'lessons' => [
                     ['Matriks dan Peringkat', ['Matriks ialah susunan nombor dalam **baris** dan **lajur**.', 'Peringkat ditulis **baris × lajur**.', 'Dalam nota ini, tanda ; memisahkan baris. [2 1 ; 5 3] mempunyai baris 2 1 dan baris 5 3.'],
                         ['Nyatakan peringkat [4 0 7 ; 1 6 2].', 'Ada 2 baris dan 3 lajur.', 'Peringkat: **2 × 3**.']],
@@ -45,7 +44,7 @@ return [
                     ['Cari penentu bagi [4 3 ; 2 5].', ['26', '14', '7', '-14'], 'b', 'Guna ad - bc.'],
                     ['[k 6 ; 2 4] tidak mempunyai matriks songsang. Cari k.', ['12', '-3', '8', '3'], 'd', 'Penentu mesti 0: 4k - 12 = 0.'],
                 ]],
-            ['id' => 83, 'title' => 'Bab 3: Matematik Pengguna: Insurans', 'sub' => 'Risiko, premium, deduktibel dan ko-insurans.', 'v' => 'yZqgQPqMx8U', 'modes' => [],
+            ['id' => 83, 'title' => 'Bab 3: Matematik Pengguna: Insurans', 'sub' => 'Risiko, premium, deduktibel dan ko-insurans.', 'v' => 'yZqgQPqMx8U',
                 'lessons' => [
                     ['Risiko dan Premium', ['Insurans memindahkan **risiko kewangan** daripada pemegang polisi kepada syarikat insurans.', '**Premium** ialah bayaran pemegang polisi. **Pampasan** ialah bayaran syarikat insurans.', 'Premium = nilai muka ÷ RM1 000 × kadar bagi setiap RM1 000.'],
                         ['Nilai muka polisi hayat RM150 000. Kadar premium RM1.80 bagi setiap RM1 000. Cari premium tahunan.', 'RM150 000 ÷ RM1 000 = 150.', '150 × RM1.80 = **RM270**.']],
@@ -57,7 +56,7 @@ return [
                     ['Nilai muka RM80 000 dan kadar RM2.50 bagi setiap RM1 000. Premiumnya ialah...', ['RM200', 'RM320', 'RM2 000', 'RM32'], 'a', '80 × RM2.50.'],
                     ['Kerugian kereta RM5 400 dan deduktibel RM600. Insurans mencukupi. Berapakah pampasan?', ['RM6 000', 'RM5 400', 'RM600', 'RM4 800'], 'd', 'Tolak deduktibel daripada kerugian.'],
                 ]],
-            ['id' => 84, 'title' => 'Bab 4: Matematik Pengguna: Percukaian', 'sub' => 'Cukai pendapatan, cukai pintu, cukai tanah dan cukai jualan.', 'v' => 'Siv1qS3tMrY', 'modes' => [],
+            ['id' => 84, 'title' => 'Bab 4: Matematik Pengguna: Percukaian', 'sub' => 'Cukai pendapatan, cukai pintu, cukai tanah dan cukai jualan.', 'v' => 'Siv1qS3tMrY',
                 'lessons' => [
                     ['Cukai Pendapatan', ['Kerajaan menggunakan cukai untuk hospital, sekolah, jalan raya dan keselamatan.', '**Pendapatan bercukai = jumlah pendapatan - pengecualian - pelepasan**.', '**Rebat** ditolak daripada cukai, bukan daripada pendapatan.', 'Kadar sebenar boleh berubah setiap tahun. Rujuk LHDN untuk kadar semasa.'],
                         ['Pendapatan bercukai ialah RM58 000. Andaikan cukai bagi RM50 000 pertama ialah RM1 500 dan baki dicukai 11%.', 'Baki: RM58 000 - RM50 000 = RM8 000.', '11% × RM8 000 = RM880.', 'Cukai: RM1 500 + RM880 = **RM2 380**.']],
@@ -69,7 +68,7 @@ return [
                     ['Cukai tanah dibayar kepada...', ['Syarikat insurans', 'Majlis perbandaran', 'Kerajaan negeri', 'Bank'], 'c', 'Tanah ialah urusan negeri.'],
                     ['Tanah seluas 500 m² dikenakan RM0.40 bagi setiap m². Cari cukai tanah.', ['RM125', 'RM200', 'RM2 000', 'RM20'], 'b', 'Darab luas dengan kadar.'],
                 ]],
-            ['id' => 85, 'title' => 'Bab 5: Kekongruenan, Pembesaran dan Gabungan Transformasi', 'sub' => 'Bentuk kongruen, faktor skala, luas imej, gabungan transformasi dan teselasi.', 'v' => 'Bq_5Fr8TxIY', 'modes' => [],
+            ['id' => 85, 'title' => 'Bab 5: Kekongruenan, Pembesaran dan Gabungan Transformasi', 'sub' => 'Bentuk kongruen, faktor skala, luas imej, gabungan transformasi dan teselasi.', 'v' => 'Bq_5Fr8TxIY',
                 'lessons' => [
                     ['Kekongruenan', ['Dua bentuk **kongruen** jika bentuk dan saiznya sama.', 'Segi tiga boleh diuji dengan SSS, SAS, ASA atau AAS.', 'Tiga sudut yang sama (AAA) tidak cukup. Saiznya mungkin berbeza.'],
                         ['Dua segi tiga masing-masing mempunyai sisi 5 cm, 6 cm dan 8 cm. Adakah kongruen?', 'Ketiga-tiga sisi sepadan sama panjang.', 'Ya, mengikut **SSS**.']],
@@ -83,7 +82,7 @@ return [
                     ['Luas objek 12 cm² dan luas imej 48 cm². Cari k jika k > 0.', ['2', '4', '16', '36'], 'a', 'k² = 48 ÷ 12.'],
                     ['Bentuk manakah tidak boleh membentuk teselasi dengan sendirinya?', ['Segi empat sama', 'Pentagon sekata', 'Heksagon sekata', 'Segi tiga sama sisi'], 'b', 'Sudut pedalaman mesti boleh membahagi 360° tepat.'],
                 ]],
-            ['id' => 86, 'title' => 'Bab 6: Nisbah dan Graf Fungsi Trigonometri', 'sub' => 'Nilai sin, kos dan tan bagi 0° hingga 360°, serta lakaran graf.', 'v' => 'ue0grGdl0yU', 'modes' => [],
+            ['id' => 86, 'title' => 'Bab 6: Nisbah dan Graf Fungsi Trigonometri', 'sub' => 'Nilai sin, kos dan tan bagi 0° hingga 360°, serta lakaran graf.', 'v' => 'ue0grGdl0yU',
                 'lessons' => [
                     ['Tanda Mengikut Sukuan', ['Sukuan I: semua positif. Sukuan II: **sin** positif.', 'Sukuan III: **tan** positif. Sukuan IV: **kos** positif.', 'Sudut rujukan: II guna 180° - θ, III guna θ - 180°, IV guna 360° - θ.'],
                         ['Cari kos 240°.', '240° di sukuan III, jadi kos negatif.', 'Sudut rujukan: 240° - 180° = 60°.', 'kos 240° = -kos 60° = **-0.5**.']],
@@ -95,7 +94,7 @@ return [
                     ['Jika sin θ negatif dan kos θ positif, θ berada di sukuan...', ['I', 'II', 'III', 'IV'], 'd', 'Kos positif di sukuan I dan satu lagi.'],
                     ['Cari tempoh bagi y = kos 3x.', ['360°', '1080°', '120°', '180°'], 'c', 'Bahagi 360° dengan 3.'],
                 ]],
-            ['id' => 87, 'title' => 'Bab 7: Sukatan Serakan Data Terkumpul', 'sub' => 'Histogram, poligon kekerapan, ogif, varians dan sisihan piawai.', 'v' => 'HwX9C6XB6Vw', 'modes' => [],
+            ['id' => 87, 'title' => 'Bab 7: Sukatan Serakan Data Terkumpul', 'sub' => 'Histogram, poligon kekerapan, ogif, varians dan sisihan piawai.', 'v' => 'HwX9C6XB6Vw',
                 'lessons' => [
                     ['Serakan', ['Data terkumpul disusun dalam **selang kelas**.', '**Titik tengah** = (had bawah + had atas) ÷ 2.', '**Ogif** ialah graf kekerapan longgokan melawan sempadan atas. Q₁, median dan Q₃ dibaca pada 1/4, 1/2 dan 3/4 jumlah kekerapan.'],
                         ['Ogif mewakili 80 orang murid. Di manakah median dan Q₃ dibaca?', 'Median: 80 ÷ 2 = murid ke-**40**.', 'Q₃: 3/4 × 80 = murid ke-**60**.']],
@@ -107,7 +106,7 @@ return [
                     ['Σf = 10, Σfx = 60 dan Σfx² = 400. Cari varians.', ['40', '34', '4', '2'], 'c', '400 ÷ 10 tolak kuasa dua min.'],
                     ['Kelas A: sisihan piawai 3.1. Kelas B: sisihan piawai 7.4. Min sama. Kelas manakah lebih konsisten?', ['Kelas A', 'Kelas B', 'Sama sahaja', 'Tidak boleh ditentukan'], 'a', 'Serakan lebih kecil, lebih konsisten.'],
                 ]],
-            ['id' => 88, 'title' => 'Bab 8: Pemodelan Matematik', 'sub' => 'Tukar masalah sebenar kepada model linear, kuadratik atau eksponen.', 'v' => 'yhc4Ch02oGk', 'modes' => [],
+            ['id' => 88, 'title' => 'Bab 8: Pemodelan Matematik', 'sub' => 'Tukar masalah sebenar kepada model linear, kuadratik atau eksponen.', 'v' => 'yhc4Ch02oGk',
                 'lessons' => [
                     ['Proses Pemodelan', ['Mulakan dengan memahami masalah, kemudian tetapkan **andaian** dan pemboleh ubah.', 'Bina model, kira, kemudian **banding jawapan dengan situasi sebenar**.', 'Jika tidak sepadan, perbaiki model. Akhir sekali, laporkan dapatan.'],
                         ['Tambang teksi RM3 sebagai bayaran asas dan RM1.50 bagi setiap km. Cari tambang 12 km.', 'Andaian: kadar tetap dan tiada caj lain.', 'Model: C = 1.5d + 3.', 'C = 1.5 × 12 + 3 = **RM21**.']],
@@ -138,7 +137,7 @@ return [
         'bundle_title' => 'Buku Teks Rasmi KPM: Matematik Tambahan Tingkatan 5 KSSM PDF',
         'app' => ['id' => 'web-27', 'dbId' => 27, 'courseCode' => 'KSSM-ADD-T5', 'level' => 'Tingkatan 5', 'badgeCode' => 'ADDMATH T5', 'topic' => 'Add Math T5', 'subjectKey' => 'quadratic', 'interactiveKind' => 'quadratic', 'instructor' => 'Cikgu Matematik Tambahan Tingkatan 5'],
         'chapters' => [
-            ['id' => 89, 'title' => 'Bab 1: Sukatan Membulat', 'sub' => 'Radian, panjang lengkok, luas sektor dan luas tembereng.', 'v' => 'yCWfoq34h2o', 'modes' => [],
+            ['id' => 89, 'title' => 'Bab 1: Sukatan Membulat', 'sub' => 'Radian, panjang lengkok, luas sektor dan luas tembereng.', 'v' => 'yCWfoq34h2o',
                 'lessons' => [
                     ['Radian dan Panjang Lengkok', ['**π rad = 180°**. Darjah ke radian: darab π/180.', 'Panjang lengkok **s = rθ**, dengan θ dalam radian.'],
                         ['Jejari 8 cm dan sudut 1.5 rad. Cari panjang lengkok.', 's = 8 × 1.5 = **12 cm**.']],
@@ -150,7 +149,7 @@ return [
                     ['Panjang lengkok 15 cm dan jejari 6 cm. Cari sudut dalam radian.', ['0.4', '90', '2.5', '9'], 'c', 'θ = s ÷ r.'],
                     ['Cari luas sektor dengan jejari 10 cm dan sudut 0.8 rad.', ['40 cm²', '80 cm²', '8 cm²', '4 cm²'], 'a', '½ × 100 × 0.8.'],
                 ]],
-            ['id' => 90, 'title' => 'Bab 2: Pembezaan', 'sub' => 'Had, terbitan pertama dan kedua, titik pusingan serta kadar perubahan.', 'v' => 'j7B5nX3jDRs', 'modes' => [],
+            ['id' => 90, 'title' => 'Bab 2: Pembezaan', 'sub' => 'Had, terbitan pertama dan kedua, titik pusingan serta kadar perubahan.', 'v' => 'j7B5nX3jDRs',
                 'lessons' => [
                     ['Had dan Terbitan Pertama', ['Terbitan ialah had bagi kecerunan apabila dua titik menjadi sangat dekat.', 'Jika y = axⁿ, maka **dy/dx = anxⁿ⁻¹**.', 'dy/dx pada satu titik ialah kecerunan tangen di titik itu.'],
                         ['y = 3x² - 4x + 5. Cari kecerunan pada x = 2.', 'dy/dx = 6x - 4.', 'Pada x = 2: 12 - 4 = **8**.']],
@@ -164,7 +163,7 @@ return [
                     ['Cari had bagi (x² - 4)/(x - 2) apabila x → 2.', ['0', '2', '4', 'Tidak wujud'], 'c', 'Faktorkan x² - 4 dahulu.'],
                     ['dy/dx = 0 dan d²y/dx² = -5 pada satu titik. Titik itu ialah...', ['Titik minimum', 'Titik maksimum', 'Pintasan-y', 'Asalan'], 'b', 'Terbitan kedua negatif.'],
                 ]],
-            ['id' => 91, 'title' => 'Bab 3: Pengamiran', 'sub' => 'Kamiran tak tentu, kamiran tentu, luas rantau dan isi padu kisaran.', 'v' => 'x7oyHEc9Ba8', 'modes' => [],
+            ['id' => 91, 'title' => 'Bab 3: Pengamiran', 'sub' => 'Kamiran tak tentu, kamiran tentu, luas rantau dan isi padu kisaran.', 'v' => 'x7oyHEc9Ba8',
                 'lessons' => [
                     ['Kamiran Tak Tentu', ['Pengamiran ialah **songsangan pembezaan**.', '∫axⁿ dx = axⁿ⁺¹/(n + 1) + c, dengan n ≠ -1.', 'Jangan lupa pemalar **c**.'],
                         ['Cari ∫(6x² + 2) dx.', '6x³/3 + 2x + c.', 'Jawapan: **2x³ + 2x + c**.']],
@@ -176,7 +175,7 @@ return [
                     ['Nilaikan ∫2x dx dari 1 hingga 3.', ['4', '6', '9', '8'], 'd', 'x² pada 3 tolak x² pada 1.'],
                     ['dy/dx = 2x + 1 dan lengkung melalui (1, 5). Cari y.', ['x² + x + 3', 'x² + x + 5', '2x² + x + 2', 'x² + 3'], 'a', 'Kamirkan, kemudian guna titik itu untuk mencari c.'],
                 ]],
-            ['id' => 92, 'title' => 'Bab 4: Pilih Atur dan Gabungan', 'sub' => 'Petua pendaraban, susunan dalam garis dan bulatan, serta pemilihan.', 'v' => 'KURyIOcsBo0', 'modes' => [],
+            ['id' => 92, 'title' => 'Bab 4: Pilih Atur dan Gabungan', 'sub' => 'Petua pendaraban, susunan dalam garis dan bulatan, serta pemilihan.', 'v' => 'KURyIOcsBo0',
                 'lessons' => [
                     ['Pilih Atur', ['Pilih atur: **susunan penting**. ⁿPᵣ = n!/(n - r)!.', 'n objek dalam bulatan: (n - 1)! cara.', 'Jika ada p objek serupa, bahagi dengan p!.'],
                         ['Berapa cara menyusun huruf dalam perkataan LAMAN?', 'Ada 5 huruf. Huruf A berulang 2 kali.', '5! ÷ 2! = 120 ÷ 2 = **60 cara**.']],
@@ -188,7 +187,7 @@ return [
                     ['Berapa cara 6 orang duduk mengelilingi meja bulat?', ['720', '36', '120', '30'], 'c', '(6 - 1)!'],
                     ['Nilaikan ⁷C₂.', ['21', '42', '14', '49'], 'a', '7 × 6 ÷ 2.'],
                 ]],
-            ['id' => 93, 'title' => 'Bab 5: Taburan Kebarangkalian', 'sub' => 'Pemboleh ubah rawak, taburan binomial dan taburan normal.', 'v' => 'GpEW4eu7JPo', 'modes' => [],
+            ['id' => 93, 'title' => 'Bab 5: Taburan Kebarangkalian', 'sub' => 'Pemboleh ubah rawak, taburan binomial dan taburan normal.', 'v' => 'GpEW4eu7JPo',
                 'lessons' => [
                     ['Pemboleh Ubah Rawak dan Binomial', ['Pemboleh ubah **diskret** boleh dibilang. Pemboleh ubah **selanjar** diukur.', 'Binomial: n cubaan tak bersandar, dua kesudahan, p tetap.', 'P(X = r) = ⁿCᵣ pʳ qⁿ⁻ʳ dengan q = 1 - p.', '**Min = np** dan **varians = npq**.'],
                         ['Syiling adil dilambung 4 kali. Cari kebarangkalian tepat 2 kepala.', '⁴C₂ × 0.5² × 0.5² = 6 × 0.0625.', 'Jawapan: **0.375**.']],
@@ -200,7 +199,7 @@ return [
                     ['Yang manakah pemboleh ubah rawak selanjar?', ['Bilangan adik-beradik', 'Bilangan gol', 'Bilangan buku', 'Tinggi murid'], 'd', 'Cari yang diukur, bukan dibilang.'],
                     ['Bagi taburan normal, P(X > μ) ialah...', ['0', '1', '0.5', '0.25'], 'c', 'Graf simetri pada min.'],
                 ]],
-            ['id' => 94, 'title' => 'Bab 6: Fungsi Trigonometri', 'sub' => 'Sudut positif dan negatif, identiti asas, sudut majmuk dan sudut berganda.', 'v' => 'r1HyLfA5RCg', 'modes' => [],
+            ['id' => 94, 'title' => 'Bab 6: Fungsi Trigonometri', 'sub' => 'Sudut positif dan negatif, identiti asas, sudut majmuk dan sudut berganda.', 'v' => 'r1HyLfA5RCg',
                 'lessons' => [
                     ['Sudut dan Nisbah', ['Sudut **positif** diukur lawan arah jam. Sudut **negatif** diukur ikut arah jam.', 'kosek θ = 1/sin θ, sek θ = 1/kos θ, kot θ = 1/tan θ.'],
                         ['Tukarkan -60° kepada sudut positif yang setara.', '-60° + 360° = **300°**.']],
@@ -214,7 +213,7 @@ return [
                     ['Jika kos θ = 0.4, cari sek θ.', ['2.5', '0.6', '-0.4', '4'], 'a', 'sek θ = 1/kos θ.'],
                     ['sin A = 3/5 dan A tirus. Cari kos 2A.', ['24/25', '16/25', '9/25', '7/25'], 'd', 'Guna 1 - 2 sin² A.'],
                 ]],
-            ['id' => 95, 'title' => 'Bab 7: Pengaturcaraan Linear', 'sub' => 'Bina kekangan, lorek rantau dan cari nilai optimum.', 'v' => 'gN5ledoJUFI', 'modes' => [],
+            ['id' => 95, 'title' => 'Bab 7: Pengaturcaraan Linear', 'sub' => 'Bina kekangan, lorek rantau dan cari nilai optimum.', 'v' => 'gN5ledoJUFI',
                 'lessons' => [
                     ['Model Pengaturcaraan Linear', ['Tulis setiap syarat sebagai **ketaksamaan linear**.', 'Sekurang-kurangnya: ≥. Selebih-lebihnya: ≤.', 'Fungsi objektif ditulis **k = ax + by**.'],
                         ['Bilangan kek y sekurang-kurangnya dua kali bilangan pai x. Tulis ketaksamaannya.', 'Dua kali bilangan pai ialah 2x.', 'Jawapan: **y ≥ 2x**.']],
@@ -226,7 +225,7 @@ return [
                     ['Cari k = 3x + 2y pada (5, 4).', ['23', '22', '14', '120'], 'a', '15 + 8.'],
                     ['Nilai optimum biasanya berlaku di...', ['Tengah rantau', 'Luar rantau', 'Asalan sahaja', 'Bucu rantau'], 'd', 'Gerakkan garis objektif sehingga titik terakhir dalam rantau.'],
                 ]],
-            ['id' => 96, 'title' => 'Bab 8: Kinematik Gerakan Linear', 'sub' => 'Sesaran, halaju dan pecutan dengan pembezaan dan pengamiran.', 'v' => 'IXX1XtRdyRM', 'modes' => [],
+            ['id' => 96, 'title' => 'Bab 8: Kinematik Gerakan Linear', 'sub' => 'Sesaran, halaju dan pecutan dengan pembezaan dan pengamiran.', 'v' => 'IXX1XtRdyRM',
                 'lessons' => [
                     ['Pembezaan dalam Kinematik', ['Halaju **v = ds/dt**. Pecutan **a = dv/dt**.', 'v = 0: zarah berhenti seketika. a = 0: halaju maksimum atau minimum.', 'Tanda positif atau negatif menunjukkan arah.'],
                         ['s = t³ - 6t² + 9t. Bilakah zarah berhenti seketika?', 'v = 3t² - 12t + 9 = 3(t - 1)(t - 3).', 'v = 0 apabila **t = 1 s dan t = 3 s**.']],
