@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useT } from '@/i18n/Preferences';
 
 /**
  * Expandable "Dive deeper" drawer: shows the instructor's transcript
@@ -6,6 +7,7 @@ import { useState } from 'react';
  * wire an LLM endpoint here later for generated summaries.
  */
 export default function DiveDeeper({ module, transcript = null, open, onToggle }) {
+    const t = useT();
     const [expanded, setExpanded] = useState(false);
     const isOpen = open ?? expanded;
     const toggle = () => {
@@ -23,7 +25,7 @@ export default function DiveDeeper({ module, transcript = null, open, onToggle }
                 className="w-full flex items-center justify-between gap-3 p-4 text-left"
             >
                 <span className="text-xs font-bold text-[#111827] uppercase tracking-wider">
-                    Dive deeper on this topic
+                    {t('lp.dive.title')}
                 </span>
                 <svg
                     className={`w-4 h-4 text-[#3B82F6] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
@@ -43,10 +45,10 @@ export default function DiveDeeper({ module, transcript = null, open, onToggle }
                     ) : (
                         <>
                             <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words">
-                                {module.description || 'No additional notes for this module yet.'}
+                                {module.description || t('lp.dive.noNotes')}
                             </p>
                             <p className="mt-2 text-[11px] text-gray-400">
-                                Transcripts appear here once the instructor adds one.
+                                {t('lp.dive.transcriptHint')}
                             </p>
                         </>
                     )}

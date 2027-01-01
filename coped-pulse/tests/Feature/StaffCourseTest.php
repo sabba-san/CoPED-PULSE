@@ -378,6 +378,20 @@ class StaffCourseTest extends TestCase
             ->assertSessionHasErrors('cert_url');
     }
 
+    public function test_staff_can_set_and_reject_course_badge(): void
+    {
+        $staff = $this->staff();
+        $course = Course::factory()->draft()->forInstructor($staff)->create();
+        $payload = ['title' => $course->title, 'status' => 'published'];
+
+        $this->actingAs($staff)->put(route('staff.courses.update', $course), $payload + ['badge' => 'popular'])
+            ->assertRedirect(route('staff.courses.index'));
+        $this->assertDatabaseHas('courses', ['id' => $course->id, 'badge' => 'popular']);
+
+        $this->actingAs($staff)->put(route('staff.courses.update', $course), $payload + ['badge' => 'bogus'])
+            ->assertSessionHasErrors('badge');
+    }
+
     public function test_course_update_validates_required_fields(): void
     {
         $staff = $this->staff();

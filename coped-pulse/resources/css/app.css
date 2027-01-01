@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './dark.css' layer(utilities);
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -78,6 +79,34 @@
     50% {
         opacity: 0.4;
         transform: scale(1.25);
+    }
+}
+
+@keyframes confettiBurst {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0deg);
+    }
+    40% {
+        opacity: 1;
+        transform: translate(calc(var(--confetti-x) * 0.75), var(--confetti-peak)) rotate(calc(var(--confetti-rotate) * 0.5));
+    }
+    100% {
+        opacity: 0;
+        transform: translate(var(--confetti-x), var(--confetti-fall)) rotate(var(--confetti-rotate));
+    }
+}
+
+.confetti-piece {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    animation: confettiBurst var(--confetti-duration) cubic-bezier(0.25, 0.6, 0.35, 1) var(--confetti-delay) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .confetti-piece {
+        display: none;
     }
 }
 

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useT } from '@/i18n/Preferences';
 
 const MENU_WIDTH = 176;
 const MENU_HEIGHT = 136;
 const VIEWPORT_GAP = 8;
 
 export default function CourseActionsMenu({ course, placement, onRate, onShare, onUnenroll }) {
+    const t = useT();
     const [isOpen, setIsOpen] = useState(false);
     const [position, setPosition] = useState(null);
     const triggerRef = useRef(null);
@@ -68,7 +70,7 @@ export default function CourseActionsMenu({ course, placement, onRate, onShare, 
             <button
                 ref={triggerRef}
                 type="button"
-                aria-label={`Options for ${course.title}`}
+                aria-label={t('Options for :title', { title: course.title })}
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
                 aria-controls={menuId}
@@ -89,7 +91,7 @@ export default function CourseActionsMenu({ course, placement, onRate, onShare, 
                     ref={menuRef}
                     id={menuId}
                     role="menu"
-                    aria-label={`Actions for ${course.title}`}
+                    aria-label={t('Actions for :title', { title: course.title })}
                     style={{
                         position: 'fixed',
                         top: `${position.top}px`,
@@ -105,7 +107,7 @@ export default function CourseActionsMenu({ course, placement, onRate, onShare, 
                         onClick={() => selectAction(onRate)}
                         className="w-full rounded-md px-3 py-2.5 text-left text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
                     >
-                        Rate
+                        {t('Rate')}
                     </button>
                     <button
                         type="button"
@@ -113,7 +115,7 @@ export default function CourseActionsMenu({ course, placement, onRate, onShare, 
                         onClick={() => selectAction(onShare)}
                         className="w-full rounded-md px-3 py-2.5 text-left text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
                     >
-                        Share
+                        {t('Share')}
                     </button>
                     <button
                         type="button"
@@ -121,7 +123,7 @@ export default function CourseActionsMenu({ course, placement, onRate, onShare, 
                         onClick={() => selectAction(onUnenroll)}
                         className="w-full rounded-md px-3 py-2.5 text-left text-sm font-medium text-[#B91C1C] transition-colors hover:bg-[#FEF2F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444]"
                     >
-                        Leave course
+                        {t('Leave course')}
                     </button>
                 </div>,
                 document.body

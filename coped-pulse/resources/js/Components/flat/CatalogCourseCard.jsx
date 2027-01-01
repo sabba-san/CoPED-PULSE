@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
 import ModCeriaBadge from '@/Components/flat/ModCeriaBadge';
 import { isModCeria } from '@/Utils/courseGroups';
+import { useT } from '@/i18n/Preferences';
 import {
     ArrowRightIcon,
     BookOpenIcon,
@@ -21,6 +22,7 @@ export default function CatalogCourseCard({
     onToggleMobileDetails,
     onEnrollClick,
 }) {
+    const t = useT();
     const isCommercial = course.billing_type !== 'free' && Number(course.price || 0) > 0;
     const isKssrCourse = Boolean(
         course.title?.includes('Tahun') ||
@@ -32,7 +34,7 @@ export default function CatalogCourseCard({
         <div
             role="link"
             tabIndex={0}
-            aria-label={`Open ${course.title}`}
+            aria-label={t('Open :title', { title: course.title })}
             onMouseEnter={onCardMouseEnter}
             onClick={(e) => {
                 if (e.target.closest('button, a, input, select')) return;
@@ -49,7 +51,7 @@ export default function CatalogCourseCard({
                     <CourseLogoBadge
                         category={course.category_logo}
                         size="tile"
-                        subtitle={`${course.modules_count ?? 0} modules`}
+                        subtitle={t(':count modules', { count: course.modules_count ?? 0 })}
                         courseId={course.id}
                         coverImage={course.cover_image_url}
                         coverZoom={course.cover_zoom}
@@ -63,23 +65,23 @@ export default function CatalogCourseCard({
                         <div className="flex flex-wrap items-center gap-1.5 mb-1">
                             {course.is_test_version && (
                                 <span className="font-black text-[#78350F] bg-[#FFFBEB] border border-[#F59E0B] px-1.5 py-0.2 rounded text-[9px]">
-                                    TEST VERSION
+                                    {t('TEST VERSION')}
                                 </span>
                             )}
                             {enrolled ? (
                                 <span className="font-black text-emerald-800 bg-emerald-50 border border-emerald-300 px-1.5 py-0.2 rounded text-[9px]">
-                                    ✓ ENROLLED
+                                    ✓ {t('ENROLLED')}
                                 </span>
                             ) : (
                                 <span className="font-black text-gray-600 bg-white border border-gray-300 px-1.5 py-0.2 rounded text-[9px]">
-                                    NOT ENROLLED
+                                    {t('NOT ENROLLED')}
                                 </span>
                             )}
                             <span className="text-[10px] font-bold text-gray-500">
-                                {isKssrCourse ? 'KSSR Rendah' : (course.academic_year || '2026/2027')}
+                                {isKssrCourse ? t('KSSR Rendah') : (course.academic_year || '2026/2027')}
                             </span>
                             <span className="text-[10px] text-gray-500 font-semibold">
-                                · {course.modules_count ?? 0} mod
+                                · {t(':count mod', { count: course.modules_count ?? 0 })}
                             </span>
                             <ModCeriaBadge course={course} />
                         </div>
@@ -87,7 +89,7 @@ export default function CatalogCourseCard({
                             {course.title}
                         </h2>
                         <p className="text-[11px] text-gray-500 truncate mt-0.5">
-                            {course.instructor?.name || 'Faculty Instructor'}
+                            {course.instructor?.name || t('Faculty Instructor')}
                         </p>
                     </div>
                 </div>
@@ -100,7 +102,7 @@ export default function CatalogCourseCard({
 
                 <div className="pt-2 border-t border-[#E5E7EB] flex items-center justify-between gap-2">
                     <div className="text-[11px] text-gray-500 truncate min-w-0">
-                        {course.modules_count ?? 0} modules
+                        {t(':count modules', { count: course.modules_count ?? 0 })}
                     </div>
                     <div className="shrink-0">
                         {enrolled ? (
@@ -109,7 +111,7 @@ export default function CatalogCourseCard({
                                 onClick={(e) => e.stopPropagation()}
                                 className="bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs py-1.5 px-3 rounded inline-flex items-center gap-1 active:scale-95"
                             >
-                                <span>Continue →</span>
+                                <span>{t('Continue →')}</span>
                             </Link>
                         ) : (
                             <button
@@ -120,7 +122,7 @@ export default function CatalogCourseCard({
                                 }}
                                 className="bg-[#111827] hover:bg-gray-800 text-white font-bold text-xs py-1.5 px-3 rounded inline-flex items-center gap-1 active:scale-95"
                             >
-                                <span>{paid ? 'Rejoin · Paid' : isCommercial ? `Enroll · RM ${Number(course.price || 0).toFixed(0)}` : 'Enroll Free'}</span>
+                                <span>{paid ? t('Rejoin · Paid') : isCommercial ? t('Enroll · RM :price', { price: Number(course.price || 0).toFixed(0) }) : t('Enroll Free')}</span>
                             </button>
                         )}
                     </div>
@@ -132,7 +134,7 @@ export default function CatalogCourseCard({
                     <CourseLogoBadge
                         category={course.category_logo}
                         size="tile"
-                        subtitle={`${course.modules_count ?? 0} modules`}
+                        subtitle={t(':count modules', { count: course.modules_count ?? 0 })}
                         courseId={course.id}
                         coverImage={course.cover_image_url}
                         coverZoom={course.cover_zoom}
@@ -145,16 +147,16 @@ export default function CatalogCourseCard({
                         <ModCeriaBadge course={course} />
                         {course.is_test_version && (
                             <span className="font-black text-[#78350F] bg-[#FFFBEB] border border-[#F59E0B] px-2 py-0.5 rounded text-[11px]">
-                                TEST VERSION
+                                {t('TEST VERSION')}
                             </span>
                         )}
                         {enrolled ? (
                             <span className="font-black text-emerald-800 bg-emerald-50 border border-emerald-300 px-2 py-0.5 rounded text-[11px]">
-                                ✓ ENROLLED
+                                ✓ {t('ENROLLED')}
                             </span>
                         ) : (
                             <span className="font-black text-gray-600 bg-white border border-gray-300 px-2 py-0.5 rounded text-[11px]">
-                                NOT ENROLLED
+                                {t('NOT ENROLLED')}
                             </span>
                         )}
                     </div>
@@ -162,7 +164,7 @@ export default function CatalogCourseCard({
                     <div className="p-6 space-y-4">
                         <div>
                             <span className="inline-block mb-1.5 px-2 py-0.5 rounded bg-[#0284C7] text-white border border-[#111827] text-[10px] font-black uppercase tracking-wider">
-                                {isKssrCourse ? 'KSSR Rendah' : (course.academic_year || '2026 / 2027')}
+                                {isKssrCourse ? t('KSSR Rendah') : (course.academic_year || '2026 / 2027')}
                             </span>
                             <h2
                                 className={`font-display text-[#111827] line-clamp-2 ${
@@ -174,12 +176,12 @@ export default function CatalogCourseCard({
                                 {course.title}
                             </h2>
                             <p className="text-sm text-gray-600 mt-1">
-                                {course.instructor?.name || 'Faculty Instructor'}
+                                {course.instructor?.name || t('Faculty Instructor')}
                             </p>
                         </div>
 
                         <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed">
-                            {course.description || 'Comprehensive curriculum designed for applied professional development.'}
+                            {course.description || t('Comprehensive curriculum designed for applied professional development.')}
                         </p>
 
                         <CourseDetailsSection
@@ -197,10 +199,11 @@ export default function CatalogCourseCard({
                             onClick={(e) => e.stopPropagation()}
                             className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#10B981] hover:bg-[#059669] text-white font-bold py-3 px-4 rounded text-sm transition-transform active:scale-[0.98]"
                         >
-                            <span>Continue</span>
+                            <span>{t('Continue')}</span>
                             <ArrowRightIcon className="w-4 h-4" />
                         </Link>
                     ) : isCommercial ? (
+                        <>
                         <button
                             type="button"
                             onClick={(e) => {
@@ -209,8 +212,9 @@ export default function CatalogCourseCard({
                             }}
                             className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#111827] hover:bg-gray-800 text-white font-bold py-3 px-4 rounded text-sm transition-transform active:scale-[0.98]"
                         >
-                            <span>{paid ? 'Rejoin · Already paid' : `Subscribe & Unlock · RM ${Number(course.price || 0).toFixed(2)}`}</span>
+                            <span>{paid ? t('Rejoin · Already paid') : t('Subscribe & Unlock · RM :price', { price: Number(course.price || 0).toFixed(2) })}</span>
                         </button>
+                        </>
                     ) : (
                         <button
                             type="button"
@@ -220,7 +224,7 @@ export default function CatalogCourseCard({
                             }}
                             className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#111827] hover:bg-gray-800 text-white font-bold py-3 px-4 rounded text-sm transition-transform active:scale-[0.98]"
                         >
-                            <span>Enroll Now (Free)</span>
+                            <span>{t('Enroll Now (Free)')}</span>
                         </button>
                     )}
                 </div>
@@ -230,6 +234,7 @@ export default function CatalogCourseCard({
 }
 
 function CourseDetailsSection({ course, isOpen, onToggle }) {
+    const t = useT();
     return (
         <div className="border-t-2 border-[#E5E7EB] pt-3">
             <button
@@ -238,7 +243,7 @@ function CourseDetailsSection({ course, isOpen, onToggle }) {
                 onClick={onToggle}
                 className="w-full flex items-center justify-between text-xs font-bold text-[#111827] hover:text-[#0284C7] transition-colors"
             >
-                <span>Course Details</span>
+                <span>{t('Course Details')}</span>
                 <span
                     aria-hidden="true"
                     className={`text-[11px] font-extrabold text-gray-500 transition-transform duration-300 ease-out ${
@@ -265,15 +270,15 @@ function CourseDetailsSection({ course, isOpen, onToggle }) {
                         <div className="space-y-2 text-xs font-semibold text-[#111827]">
                             <div className="flex items-center gap-2.5">
                                 <BookOpenIcon className="w-4 h-4 text-[#3B82F6] shrink-0" />
-                                <span>{course.modules_count ?? 0} modules</span>
+                                <span>{t(':count modules', { count: course.modules_count ?? 0 })}</span>
                             </div>
                             <div className="flex items-center gap-2.5">
                                 <GraduationCapIcon className="w-4 h-4 text-[#10B981] shrink-0" />
-                                <span>Self-paced learning · Direct to Learn</span>
+                                <span>{t('Self-paced learning · Direct to Learn')}</span>
                             </div>
                             <div className="flex items-center gap-2.5">
                                 <CircleCheckIcon className="w-4 h-4 text-[#F59E0B] shrink-0" />
-                                <span>{course.is_test_version ? 'Certificate opens after testing' : 'Course Certificate'}</span>
+                                <span>{course.is_test_version ? t('Certificate opens after testing') : t('Course Certificate')}</span>
                             </div>
                         </div>
                     </div>

@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { focusField } from '@/Utils/focusField';
 import StaffLayout from '@/Layouts/design_v1/StaffLayout';
+import { useT } from '@/i18n/Preferences';
 import CourseLogoBadge, {
     LOGO_CONFIG,
     COURSE_THEME_COLORS,
@@ -13,9 +14,9 @@ const INPUT_CLASS =
     'block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] placeholder:text-gray-400 focus:bg-white focus:border-[#10B981] focus:outline-none transition-colors';
 
 const STEPS = [
-    { id: 1, label: 'General & Course Summary', short: 'General' },
-    { id: 2, label: 'Enrollment & Pricing', short: 'Enrollment' },
-    { id: 3, label: 'Certificate & Review', short: 'Certificate' },
+    { id: 1, label: 'cc.step1', short: 'General' },
+    { id: 2, label: 'cc.step2', short: 'Enrollment' },
+    { id: 3, label: 'cc.step3', short: 'Certificate' },
 ];
 
 const FIELD_STEP = {
@@ -35,39 +36,40 @@ const FIELD_STEP = {
 const COURSE_MODES = [
     {
         id: 'certification',
-        label: 'Professional Certification (Adult Upskilling)',
+        label: 'cc.modeCertLabel',
         description:
-            'Institutional layout with video lectures, reading guides, practice quizzes, and 100% mastery PDF certification.',
+        'cc.modeCertDesc',
     },
     {
         id: 'school',
-        label: 'School Interactive & Gamified (KSSR / KSSM)',
+        label: 'cc.modeSchoolLabel',
         description:
-            'Colourful student-friendly template with progress tracking, Khan Academy mastery tiles, interactive manipulatives, in-video pop-up quizzes, and hybrid paper-scan worksheets.',
+        'cc.modeSchoolDesc',
     },
 ];
 
 const BILLING_TIERS = [
     {
         id: 'free',
-        label: 'Free Institutional Course',
-        sub: 'RM 0.00 · Free access for all registered learners',
+        label: 'cc.tierFree',
+        sub: 'cc.tierFreeSub',
     },
     {
         id: 'one_time',
-        label: 'Paid / Commercial Course',
-        sub: 'Learners pay a set price (RM) to unlock course access',
+        label: 'cc.tierPaid',
+        sub: 'cc.tierPaidSub',
     },
 ];
 
-function billingSummary(data) {
+function billingSummary(data, t) {
     if (data.billing_type === 'one_time' || data.billing_type === 'subscription') {
-        return `RM ${Number(data.price || 0).toFixed(2)} · PAID COURSE`;
+        return `RM ${Number(data.price || 0).toFixed(2)} · ${t('PAID COURSE')}`;
     }
-    return 'FREE ACCESS';
+    return t('FREE ACCESS');
 }
 
 export default function Create({ instructors = [], isCoordinator = false }) {
+    const t = useT();
     const [currentStep, setCurrentStep] = useState(1);
     // Auto-random theme color default so lazy instructors have a nice color pre-picked
     const [initialTheme] = useState(() => getRandomThemeKey());
@@ -107,7 +109,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
 
     const goToStep = (target) => {
         if (target > 1 && !titleIsValid()) {
-            setError('title', 'Please enter a course title.');
+            setError('title', t('Please enter a course title.'));
             return;
         }
         setCurrentStep(target);
@@ -135,7 +137,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
 
     const saveImmediately = () => {
         if (!titleIsValid()) {
-            setError('title', 'Please enter a course title.');
+            setError('title', t('Please enter a course title.'));
             return;
         }
         post(route('staff.courses.store'));
@@ -145,33 +147,33 @@ export default function Create({ instructors = [], isCoordinator = false }) {
 
     return (
         <StaffLayout>
-            <Head title="Add a New Course · UUM CoPED" />
+            <Head title={t('Add a New Course · UUM CoPED')} />
 
             <div className="max-w-4xl mx-auto space-y-6">
                 {/* Breadcrumb & Header */}
                 <div className="pb-4 border-b border-[#D1D5DB]">
                     <div className="text-xs text-gray-500 mb-2 flex items-center gap-1.5">
                         <Link href={route('dashboard')} className="hover:text-[#111827] hover:underline">
-                            Dashboard
+                            {t('Dashboard')}
                         </Link>
                         <span>/</span>
                         <Link href={route('staff.courses.index')} className="hover:text-[#111827] hover:underline">
-                            My courses
+                            {t('My courses')}
                         </Link>
                         <span>/</span>
-                        <span className="text-[#111827] font-medium">Add a new course</span>
+                        <span className="text-[#111827] font-medium">{t('Add a new course')}</span>
                     </div>
                     <h1 className="text-2xl sm:text-3xl font-bold text-[#111827] tracking-tight font-display">
-                        Add a New Course
+                        {t('Add a New Course')}
                     </h1>
                     <p className="text-xs sm:text-sm text-gray-600 mt-1">
-                        Configure general course information, enrollment access, and certification details.
+                        {t('Configure general course information, enrollment access, and certification details.')}
                     </p>
                 </div>
 
                 {/* Moodle Section Navigation Bar */}
                 <nav
-                    aria-label="Course setup sections"
+                    aria-label={t('Course setup sections')}
                     className="bg-white rounded border border-[#D1D5DB] px-4 pt-2 flex overflow-x-auto gap-2"
                 >
                     {STEPS.map((step) => {
@@ -202,7 +204,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                 >
                                     {done ? '✓' : step.id}
                                 </span>
-                                <span>{step.label}</span>
+                                <span>{t(step.label)}</span>
                             </button>
                         );
                     })}
@@ -216,21 +218,21 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                 <div className="border-b-2 border-[#E5E7EB] pb-4 flex items-center justify-between">
                                     <div>
                                         <h2 className="text-xl font-extrabold text-[#111827] font-display">
-                                            Course Identity & Intake Details
+                                            {t('Course Identity & Intake Details')}
                                         </h2>
                                         <p className="text-xs text-gray-500 mt-0.5">
-                                            Specify course template mode, title, intake date, theme color, and curriculum description.
+                                            {t('Specify course template mode, title, intake date, theme color, and curriculum description.')}
                                         </p>
                                     </div>
                                     <span className="text-xs font-bold bg-[#111827] text-white px-2.5 py-1 rounded">
-                                        Identity
+                                        {t('Identity')}
                                     </span>
                                 </div>
 
                                 {/* Course Experience Template / Mode Selector */}
                                 <div>
                                     <label className="block text-sm font-bold text-[#111827] mb-2">
-                                        Course Experience Template (Mode) <span className="text-red-500">*</span>
+                                        {t('Course Experience Template (Mode)')} <span className="text-red-500">*</span>
                                     </label>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                         {COURSE_MODES.map((mOpt) => {
@@ -248,7 +250,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                                 >
                                                     <div className="flex items-center justify-between gap-2">
                                                         <span className="text-xs sm:text-sm font-extrabold text-[#111827]">
-                                                            {mOpt.label}
+                                                            {t(mOpt.label)}
                                                         </span>
                                                         <span
                                                             className={`w-4 h-4 rounded-full border flex items-center justify-center text-[10px] font-black shrink-0 ${
@@ -261,7 +263,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                                         </span>
                                                     </div>
                                                     <p className="text-xs text-gray-600 leading-relaxed">
-                                                        {mOpt.description}
+                                                        {t(mOpt.description)}
                                                     </p>
                                                 </button>
                                             );
@@ -274,7 +276,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
 
                                 <div>
                                     <label htmlFor="title" className="block text-sm font-bold text-[#111827] mb-2">
-                                        Course Title <span className="text-red-500">*</span>
+                                        {t('Course Title')} <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         id="title"
@@ -285,7 +287,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                             setData('title', e.target.value);
                                             if (errors.title) clearErrors('title');
                                         }}
-                                        placeholder="e.g. Pengurusan Projek Profesional (CAPM® Exam Preparation)"
+                                        placeholder={t('e.g. Pengurusan Projek Profesional (CAPM® Exam Preparation)')}
                                         aria-invalid={Boolean(errors.title)}
                                         aria-describedby={errors.title ? 'title-error' : undefined}
                                         className={`${INPUT_CLASS} aria-invalid:border-red-600!`}
@@ -298,7 +300,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label htmlFor="academic_year" className="block text-sm font-bold text-[#111827] mb-2">
-                                            Academic Year / Intake Date
+                                            {t('Academic Year / Intake Date')}
                                         </label>
                                         <input
                                             id="academic_year"
@@ -306,7 +308,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                             type="text"
                                             value={data.academic_year}
                                             onChange={(e) => setData('academic_year', e.target.value)}
-                                            placeholder="e.g. 2026 / 2027 · Intake 1"
+                                            placeholder={t('e.g. 2026 / 2027 · Intake 1')}
                                             className={INPUT_CLASS}
                                         />
                                         {errors.academic_year && (
@@ -316,7 +318,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
 
                                     <div>
                                         <label htmlFor="status" className="block text-sm font-bold text-[#111827] mb-2">
-                                            Initial Status
+                                            {t('Initial Status')}
                                         </label>
                                         <select
                                             id="status"
@@ -325,9 +327,9 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                             onChange={(e) => setData('status', e.target.value)}
                                             className={INPUT_CLASS}
                                         >
-                                            <option value="draft">Draft - Hidden from catalog until deployed</option>
-                                            <option value="published">Published - Live in catalog immediately</option>
-                                            <option value="archived">Archived - Read only</option>
+                                            <option value="draft">{t('Draft - Hidden from catalog until deployed')}</option>
+                                            <option value="published">{t('Published - Live in catalog immediately')}</option>
+                                            <option value="archived">{t('Archived - Read only')}</option>
                                         </select>
                                         {errors.status && (
                                             <p className="mt-2 text-red-600 text-sm font-medium">{errors.status}</p>
@@ -339,10 +341,10 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                     <div className="bg-[#FEF3C7] border-2 border-[#F59E0B] rounded-md p-4 space-y-2">
                                         <div className="flex items-center justify-between">
                                             <label htmlFor="instructor_id" className="block text-sm font-extrabold text-[#111827]">
-                                                Assigned Subject Instructor
+                                                {t('Assigned Subject Instructor')}
                                             </label>
                                             <span className="text-[10px] uppercase font-black px-2 py-0.5 bg-amber-600 text-white rounded">
-                                                Coordinator Control
+                                                {t('Coordinator Control')}
                                             </span>
                                         </div>
                                         <select
@@ -352,7 +354,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                             onChange={(e) => setData('instructor_id', e.target.value)}
                                             className="block w-full px-4 py-2.5 bg-white border-2 border-amber-300 rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#111827] focus:outline-none transition-colors"
                                         >
-                                            <option value="">Assign to myself or leave unassigned</option>
+                                            <option value="">{t('Assign to myself or leave unassigned')}</option>
                                             {instructors.map((ins) => (
                                                 <option key={ins.id} value={ins.id}>
                                                     {ins.name} ({ins.email})
@@ -360,7 +362,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                             ))}
                                         </select>
                                         <p className="text-xs text-amber-900 font-medium">
-                                            As Subject Coordinator, you can assign any faculty lecturer to manage and teach this subject.
+                                            {t('As Subject Coordinator, you can assign any faculty lecturer to manage and teach this subject.')}
                                         </p>
                                         {errors.instructor_id && (
                                             <p className="text-red-600 text-xs font-bold">{errors.instructor_id}</p>
@@ -372,18 +374,18 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                 <div>
                                     <div className="flex items-center justify-between mb-2">
                                         <label className="block text-sm font-bold text-[#111827]">
-                                            Course Theme Color
+                                            {t('Course Theme Color')}
                                         </label>
                                         <button
                                             type="button"
                                             onClick={pickRandomColor}
                                             className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700 bg-[#F3F4F6] hover:bg-gray-200 border border-[#D1D5DB] px-2.5 py-1 rounded transition-colors"
                                         >
-                                            <span>Cycle colour</span>
+                                            <span>{t('Cycle colour')}</span>
                                         </button>
                                     </div>
                                     <p className="text-xs text-gray-500 mb-3">
-                                        Choose a flat theme color for catalog cards, header banners, and student certificates.
+                                        {t('Choose a flat theme color for catalog cards, header banners, and student certificates.')}
                                     </p>
                                     <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
                                         {COURSE_THEME_COLORS.map((color) => {
@@ -416,7 +418,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
 
                                 <div>
                                     <label htmlFor="description" className="block text-sm font-bold text-[#111827] mb-2">
-                                        Course Description
+                                        {t('Course Description')}
                                     </label>
                                     <textarea
                                         id="description"
@@ -424,7 +426,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                         rows={4}
                                         value={data.description}
                                         onChange={(e) => setData('description', e.target.value)}
-                                        placeholder="Describe what learners will gain from this program..."
+                                        placeholder={t('Describe what learners will gain from this program...')}
                                         className={`${INPUT_CLASS} resize-none`}
                                     />
                                     {errors.description && (
@@ -438,7 +440,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                     href={route('staff.courses.index')}
                                     className="px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#111827] bg-[#F3F4F6] hover:bg-gray-200 rounded transition-colors"
                                 >
-                                    Cancel
+                                    {t('Cancel')}
                                 </Link>
                                 <div className="flex items-center gap-2">
                                     <button
@@ -447,7 +449,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                         onClick={saveImmediately}
                                         className="px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#10B981] hover:bg-emerald-600 rounded transition-colors disabled:opacity-50"
                                     >
-                                        {processing ? 'Saving...' : 'Save and display'}
+                                        {processing ? t('Saving...') : t('Save and display')}
                                     </button>
                                     <button
                                         key="next-1"
@@ -455,7 +457,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                         onClick={() => goToStep(2)}
                                         className="px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#111827] rounded hover:bg-gray-800 transition-colors"
                                     >
-                                        Next: Enrollment &amp; Pricing →
+                                        {t('Next: Enrollment & Pricing →')}
                                     </button>
                                 </div>
                             </div>
@@ -469,14 +471,14 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                 <div className="border-b-2 border-[#E5E7EB] pb-4 flex items-center justify-between">
                                     <div>
                                         <h2 className="text-xl font-extrabold text-[#111827] font-display">
-                                            Subscription Model
+                                            {t('Subscription Model')}
                                         </h2>
                                         <p className="text-xs text-gray-500 mt-0.5">
-                                            Choose whether this course is free for all learners or requires a paid enrollment.
+                                            {t('Choose whether this course is free for all learners or requires a paid enrollment.')}
                                         </p>
                                     </div>
                                     <span className="text-xs font-bold bg-[#111827] text-white px-2.5 py-1 rounded shrink-0">
-                                        Pricing
+                                        {t('Pricing')}
                                     </span>
                                 </div>
 
@@ -506,9 +508,9 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                                     }}
                                                     className="text-[#111827] focus:ring-0"
                                                 />
-                                                <span className="text-sm font-extrabold text-[#111827]">{tier.label}</span>
+                                                <span className="text-sm font-extrabold text-[#111827]">{t(tier.label)}</span>
                                             </div>
-                                            <p className="text-xs text-gray-500 ml-6">{tier.sub}</p>
+                                            <p className="text-xs text-gray-500 ml-6">{t(tier.sub)}</p>
                                         </div>
                                     ))}
                                 </div>
@@ -520,7 +522,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                     <div className="p-4 bg-[#F9FAFB] border-2 border-[#E5E7EB] rounded-md space-y-3">
                                         <div>
                                             <label htmlFor="price" className="block text-sm font-bold text-[#111827] mb-1">
-                                                Course Price (RM)
+                                                {t('Course Price (RM)')}
                                             </label>
                                             <div className="relative max-w-xs">
                                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-500">
@@ -543,11 +545,11 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                             )}
                                         </div>
                                         <div className="text-xs text-gray-600 flex items-center gap-2">
-                                            <span className="text-[#10B981] font-bold">✓ Catalog Display:</span>
+                                            <span className="text-[#10B981] font-bold">{t('✓ Catalog Display:')}</span>
                                             <span>
-                                                Learners will see{' '}
+                                                {t('Learners will see')}{' '}
                                                 <span className="font-extrabold text-[#111827]">RM {Number(data.price || 0).toFixed(2)}</span>{' '}
-                                                in the catalog.
+                                                {t('in the catalog.')}
                                             </span>
                                         </div>
                                     </div>
@@ -557,14 +559,14 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                 <div className="border-2 border-[#111827] rounded-md p-4 flex items-center justify-between gap-4">
                                     <div className="min-w-0">
                                         <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">
-                                            Learner Catalog Preview
+                                            {t('Learner Catalog Preview')}
                                         </p>
                                         <p className="font-display font-extrabold text-sm text-[#111827] truncate">
-                                            {data.title.trim() || 'Untitled Subject'}
+                                            {data.title.trim() || t('Untitled Subject')}
                                         </p>
                                     </div>
                                     <span className="inline-flex items-center px-3 py-1.5 rounded bg-[#111827] text-white text-xs font-extrabold shrink-0">
-                                        {billingSummary(data)}
+                                        {billingSummary(data, t)}
                                     </span>
                                 </div>
                             </div>
@@ -576,7 +578,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                     onClick={() => goToStep(1)}
                                     className="px-6 py-3 text-sm font-bold text-[#111827] bg-[#F3F4F6] hover:bg-gray-200 rounded-md transition-colors"
                                 >
-                                    ← Back to Course Info
+                                    {t('← Back to Course Info')}
                                 </button>
                                 <button
                                     key="next-2"
@@ -584,7 +586,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                     onClick={() => goToStep(3)}
                                     className="px-6 py-3 text-sm font-bold text-white bg-[#111827] rounded-md hover:bg-[#10B981] transition-colors duration-200"
                                 >
-                                    Next: Industry Certification →
+                                    {t('Next: Industry Certification →')}
                                 </button>
                             </div>
                         </div>
@@ -597,21 +599,21 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                 <div className="border-b-2 border-[#E5E7EB] pb-4 flex items-center justify-between">
                                     <div>
                                         <h2 className="text-xl font-extrabold text-[#111827] font-display">
-                                            Industry Certification Link (e.g. CAPM®, JLM)
+                                            {t('Industry Certification Link (e.g. CAPM®, JLM)')}
                                         </h2>
                                         <p className="text-xs text-gray-500 mt-0.5">
-                                            Link your subject to an external professional standard or licensing body.
+                                            {t('Link your subject to an external professional standard or licensing body.')}
                                         </p>
                                     </div>
                                     <span className="text-xs font-bold bg-[#111827] text-white px-2.5 py-1 rounded shrink-0">
-                                        Credentials
+                                        {t('Credentials')}
                                     </span>
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label htmlFor="cert_title" className="block text-sm font-bold text-[#111827] mb-2">
-                                            Certification Name
+                                            {t('Certification Name')}
                                         </label>
                                         <input
                                             id="cert_title"
@@ -619,7 +621,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                             type="text"
                                             value={data.cert_title}
                                             onChange={(e) => setData('cert_title', e.target.value)}
-                                            placeholder="e.g. CAPM® · Certified Associate in Project Management"
+                                            placeholder={t('e.g. CAPM® · Certified Associate in Project Management')}
                                             className={INPUT_CLASS}
                                         />
                                         {errors.cert_title && (
@@ -629,7 +631,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
 
                                     <div>
                                         <label htmlFor="cert_url" className="block text-sm font-bold text-[#111827] mb-2">
-                                            Official Certification / Registration Link
+                                            {t('Official Certification / Registration Link')}
                                         </label>
                                         <input
                                             id="cert_url"
@@ -651,21 +653,21 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                             <div className="bg-white rounded-md border-2 border-[#111827] p-6 space-y-4">
                                 <div className="flex items-center justify-between">
                                     <h3 className="font-display font-extrabold text-lg text-[#111827]">
-                                        Course Setup Summary
+                                        {t('Course Setup Summary')}
                                     </h3>
                                     <CourseLogoBadge category={data.category_logo} size="badge" />
                                 </div>
                                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
                                     <div>
-                                        <dt className="text-[10px] font-black uppercase tracking-wider text-gray-500">Title</dt>
-                                        <dd className="font-bold text-[#111827] break-words">{data.title.trim() || 'Untitled Subject'}</dd>
+                                        <dt className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('Title')}</dt>
+                                        <dd className="font-bold text-[#111827] break-words">{data.title.trim() || t('Untitled Subject')}</dd>
                                     </div>
                                     <div>
-                                        <dt className="text-[10px] font-black uppercase tracking-wider text-gray-500">Intake</dt>
+                                        <dt className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('Intake')}</dt>
                                         <dd className="font-bold text-[#111827]">{data.academic_year || '2026 / 2027'}</dd>
                                     </div>
                                     <div>
-                                        <dt className="text-[10px] font-black uppercase tracking-wider text-gray-500">Theme Color</dt>
+                                        <dt className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('Theme Color')}</dt>
                                         <dd className="font-bold text-[#111827] flex items-center gap-1.5">
                                             <span
                                                 className="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0"
@@ -675,24 +677,24 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                         </dd>
                                     </div>
                                     <div>
-                                        <dt className="text-[10px] font-black uppercase tracking-wider text-gray-500">Initial Status</dt>
-                                        <dd className="font-bold text-[#111827] uppercase">{data.status}</dd>
+                                        <dt className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('Initial Status')}</dt>
+                                        <dd className="font-bold text-[#111827] uppercase">{t('cc.status_' + data.status)}</dd>
                                     </div>
                                     <div>
-                                        <dt className="text-[10px] font-black uppercase tracking-wider text-gray-500">Subscription Model</dt>
-                                        <dd className="font-bold text-[#111827]">{billingSummary(data)}</dd>
+                                        <dt className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('Subscription Model')}</dt>
+                                        <dd className="font-bold text-[#111827]">{billingSummary(data, t)}</dd>
                                     </div>
                                     <div>
-                                        <dt className="text-[10px] font-black uppercase tracking-wider text-gray-500">Industry Certification</dt>
+                                        <dt className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('Industry Certification')}</dt>
                                         <dd className="font-bold text-[#111827] break-words">
-                                            {data.cert_title || 'None linked'}
+                                            {data.cert_title || t('None linked')}
                                         </dd>
                                     </div>
                                     {isCoordinator && (
                                         <div>
-                                            <dt className="text-[10px] font-black uppercase tracking-wider text-gray-500">Assigned Instructor</dt>
+                                            <dt className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('Assigned Instructor')}</dt>
                                             <dd className="font-bold text-[#111827]">
-                                                {instructors.find((i) => String(i.id) === String(data.instructor_id))?.name || 'Self / Unassigned'}
+                                                {instructors.find((i) => String(i.id) === String(data.instructor_id))?.name || t('Self / Unassigned')}
                                             </dd>
                                         </div>
                                     )}
@@ -706,7 +708,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                     onClick={() => goToStep(2)}
                                     className="px-6 py-3 text-sm font-bold text-[#111827] bg-[#F3F4F6] hover:bg-gray-200 rounded-md transition-colors"
                                 >
-                                    ← Back to Subscription Model
+                                    {t('← Back to Subscription Model')}
                                 </button>
                                 <button
                                     key="submit-3"
@@ -714,7 +716,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                     disabled={processing}
                                     className="px-6 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#10B981] rounded hover:bg-emerald-600 transition-colors disabled:opacity-50"
                                 >
-                                    {processing ? 'Saving...' : 'Save and open course'}
+                                    {processing ? t('Saving...') : t('Save and open course')}
                                 </button>
                             </div>
                         </div>

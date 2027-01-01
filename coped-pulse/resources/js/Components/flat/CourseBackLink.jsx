@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { ArrowRightIcon } from '@/Components/flat/icons';
-import { useT } from '@/i18n/courseMalay';
+import { useT } from '@/i18n/Preferences';
 
 export default function CourseBackLink({
     href = route('portal'),

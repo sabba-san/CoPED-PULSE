@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, usePage } from '@inertiajs/react';
-import { useT } from '@/i18n/courseMalay';
+import { useT } from '@/i18n/Preferences';
 
 export default function ChatNotificationBell({ isStaff = false }) {
     const { auth, unreadChatSummary } = usePage().props;

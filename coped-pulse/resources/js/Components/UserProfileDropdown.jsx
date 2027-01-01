@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, usePage } from '@inertiajs/react';
-import { useT } from '@/i18n/courseMalay';
+import { useT } from '@/i18n/Preferences';
+import PreferenceToggles from '@/Components/PreferenceToggles';
 
 export default function UserProfileDropdown() {
-    const { auth } = usePage().props;
     const t = useT();
+    const { auth } = usePage().props;
     const user = auth?.user;
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef(null);
@@ -103,9 +104,9 @@ export default function UserProfileDropdown() {
                         {t('Hi, :name', { name: firstName })}
                     </span>
                     <span
-                        className={`hidden md:inline-block px-1.5 py-0.2 text-[9px] font-black uppercase rounded border ${currentRole.badgeBg}`}
+                        data-role-badge className={`hidden md:inline-block px-1.5 py-0.2 text-[9px] font-black uppercase rounded border ${currentRole.badgeBg}`}
                     >
-                        {currentRole.label}
+                        {t(currentRole.label)}
                     </span>
                 </div>
 
@@ -146,9 +147,9 @@ export default function UserProfileDropdown() {
                                 </p>
                                 <div className="mt-1 flex items-center gap-1.5">
                                     <span
-                                        className={`inline-block px-1.5 py-0.5 text-[9px] font-black uppercase rounded border ${currentRole.badgeBg}`}
+                                        data-role-badge className={`inline-block px-1.5 py-0.5 text-[9px] font-black uppercase rounded border ${currentRole.badgeBg}`}
                                     >
-                                        {currentRole.label}
+                                        {t(currentRole.label)}
                                     </span>
                                     {user.phone && (
                                         <span className="text-[10px] text-gray-500 truncate">
@@ -181,7 +182,10 @@ export default function UserProfileDropdown() {
                         </Link>
                     </div>
 
-                    {/* Divider */}
+                    <div className="border-t-2 border-[#E5E7EB]" />
+
+                    <PreferenceToggles className="p-1.5" />
+
                     <div className="border-t-2 border-[#E5E7EB]" />
 
                     {/* Logout Button */}

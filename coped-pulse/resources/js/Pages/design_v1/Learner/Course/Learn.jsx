@@ -1,5 +1,5 @@
 import { Head, Link, useForm, usePage, router } from '@inertiajs/react';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
 import LearnerDashboard from '@/Components/flat/LearnerDashboard';
@@ -39,13 +39,14 @@ import ModCeriaBadge from '@/Components/flat/ModCeriaBadge';
 import Confetti from '@/Components/flat/Confetti';
 import TestVersionNote from '@/Components/flat/TestVersionNote';
 import ForumPanel from '@/Components/ForumPanel';
+import AssignmentPanel from '@/Components/AssignmentPanel';
 import { describeCourseDate } from '@/Utils/courseDates';
 import ConfirmDialog, { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
-import { safeUrl, formatEmbedUrl, getYouTubeId, isVideoUrl, isPdfFile } from '@/Utils/mediaUtils';
+import { safeUrl, formatEmbedUrl, getYouTubeId, isVideoUrl, isPdfFile, getOfficeFileKind } from '@/Utils/mediaUtils';
 import { renderMathText } from '@/Utils/mathTypography';
 import { containsAnswer, containsAllAnswers } from '@/Utils/paperAnswer';
 import { isModCeria } from '@/Utils/courseGroups';
-import { useT } from '@/i18n/courseMalay';
+import { useT } from '@/i18n/Preferences';
 
 const CERT_CHAPTER_STEPS = [
     { key: 'watch', label: 'Video' },
@@ -55,9 +56,9 @@ const CERT_CHAPTER_STEPS = [
 
 const SCHOOL_CHAPTER_STEPS = [
     { key: 'watch', label: 'Video' },
-    { key: 'interact', label: 'Aktiviti Interaktif', shortLabel: 'Aktiviti' },
-    { key: 'guide', label: 'Nota Ringkas', shortLabel: 'Nota' },
-    { key: 'quiz', label: 'Latihan Kertas & Kuiz', shortLabel: 'Kuiz' },
+    { key: 'interact', label: 'Interactive Activity', shortLabel: 'Activity' },
+    { key: 'guide', label: 'Brief Notes', shortLabel: 'Notes' },
+    { key: 'quiz', label: 'Paper Practice & Quiz', shortLabel: 'Quiz' },
 ];
 
 const buildDemoWorksheetSvg = (yearLevel) => {
@@ -755,6 +756,8 @@ export default function Learn({
                   content: lesson.content,
                   transcript: lesson.transcript,
                   materials: lesson.materials || [],
+                  checkpoints: lesson.checkpoints || [],
+                  assignmentId: lesson.assignment?.id ?? null,
               }
             : null;
 
@@ -800,6 +803,8 @@ export default function Learn({
     const forumViewBase =
         selectedLesson?.contentType === 'forum'
             ? { lessonId: selectedLesson.id, title: selectedLesson.title, description: selectedLesson.content }
+            : selectedLesson?.contentType === 'assignment' && selectedLesson.assignmentId
+            ? { lessonId: selectedLesson.id, title: selectedLesson.title, assignmentId: selectedLesson.assignmentId }
             : activeModule?.content_type === 'forum'
             ? { lessonId: null, title: activeModule.title, description: activeModule.description }
             : null;
@@ -814,7 +819,7 @@ export default function Learn({
             safe: safeUrl(m.content_url),
             kind: isPdfFile(m.content_url) ? 'pdf' : (m.content_type === 'link' && isVideoUrl(m.content_url) ? 'video' : m.content_type),
         }))
-        .filter((m) => m.safe);
+        .filter((m) => m.safe || (m.content_type === 'assignment' && m.assignment));
 
     // Lessons with nothing to watch or open start on their notes instead of an empty first step.
     const hasWatchStep = Boolean(forumViewBase || activeSafeUrl || extraMaterials.length > 0);
@@ -828,14 +833,19 @@ export default function Learn({
                 const isPdf = isPdfFile(lessonSafe, lesson.content_type);
                 const isVideo = isVideoUrl(lessonSafe, lesson.content_type);
                 const isForumPill = lesson.content_type === 'forum';
-                const PillIcon = isForumPill ? MessageCircleIcon : isPdf ? FileTextIcon : isVideo ? PlayCircleIcon : BookOpenIcon;
+                const isAssignmentPill = lesson.content_type === 'assignment';
+                const PillIcon = isForumPill ? MessageCircleIcon : isAssignmentPill ? ClipboardCheckIcon : isPdf ? FileTextIcon : isVideo ? PlayCircleIcon : BookOpenIcon;
                 const pillShortLabel = isForumPill
-                    ? (isKssrCourse ? 'Forum Perbincangan' : 'Discussion Forum')
+                    ? t('Discussion Forum')
+                    : isAssignmentPill
+                    ? t('Assignment')
+                    : getOfficeFileKind(lessonSafe)
+                    ? getOfficeFileKind(lessonSafe).toUpperCase()
                     : isPdf
-                    ? (isKssrCourse ? 'Buku Teks PDF' : 'Material PDF')
+                    ? t('Material PDF')
                     : isVideo
-                    ? (isKssrCourse ? 'Video Topik' : 'Topic Video')
-                    : (isKssrCourse ? 'Nota Panduan' : 'Study Guide');
+                    ? t('Topic Video')
+                    : t('Study Guide');
 
                 return (
                     <button
@@ -873,7 +883,10 @@ export default function Learn({
     // Instructor-authored Imbasan Kertas task: null worksheet = built-in task, enabled:false = hidden
     const authoredWorksheet = activeModule?.worksheet?.enabled ? activeModule.worksheet : null;
     // Tingkatan 5 has no built-in task, so the tab only shows when an instructor writes one.
-    const showPaperTab = isKssrCourse && activeModule?.worksheet?.enabled !== false && (authoredWorksheet || kssrYearLevel !== 'F5');
+    // Outside school courses it also needs a task the instructor wrote.
+    const showPaperTab = Boolean(
+        authoredWorksheet || (isKssrCourse && activeModule?.worksheet?.enabled !== false && kssrYearLevel !== 'F5')
+    );
 
     // A step shows only when this topic has it. Notes and quiz can also be hidden per chapter.
     const hasStep = {
@@ -890,12 +903,13 @@ export default function Learn({
         ? isVideoUrl(activeSafeUrl, selectedLesson.contentType) || (!activeSafeUrl && extraMaterials.some((m) => m.kind === 'video'))
         : isVideoUrl(activeSafeUrl, activeModule?.content_type);
     const firstStepLabel = forumViewBase
-        ? (isKssrCourse ? 'Forum' : 'Discussion')
-        : firstStepIsVideo ? 'Video' : (isKssrCourse ? 'Bahan' : 'Materials');
+        ? (forumViewBase.assignmentId ? 'Assignment' : 'Discussion')
+        : firstStepIsVideo ? 'Video' : 'Materials';
 
     const activeChapterSteps = (isKssrCourse ? SCHOOL_CHAPTER_STEPS : CERT_CHAPTER_STEPS)
         .filter((step) => hasStep[step.key])
-        .map((step) => (step.key === 'watch' ? { ...step, label: firstStepLabel } : step));
+        .map((step) => (step.key === 'watch' ? { ...step, label: firstStepLabel } : step))
+        .map((step) => ({ ...step, label: t(step.label), shortLabel: t(step.shortLabel ?? step.label) }));
 
     const stepKeys = activeChapterSteps.map((st) => st.key);
     const stepAfter = (key) => stepKeys[stepKeys.indexOf(key) + 1] ?? null;
@@ -1021,7 +1035,7 @@ export default function Learn({
         <div
             className={`flex border-b border-[#E2E8F0] bg-[#F8FAFC] ${className}`}
             role="tablist"
-            aria-label={isKssrCourse ? 'Langkah topik' : 'Topic steps'}
+            aria-label={t('Topic steps')}
         >
             {activeChapterSteps.map((step, index) => {
                 const isCurrent = chapterStep === step.key;
@@ -1058,8 +1072,8 @@ export default function Learn({
                         </span>
                         <span className="max-w-full truncate text-xs leading-tight sm:text-sm">
                             <span className="hidden sm:inline">{step.label}</span>
-                            <span className="sm:hidden">{step.shortLabel ?? step.label}</span>
-                            {isFinished && <span className="sr-only">{isKssrCourse ? ' (selesai)' : ' (finished)'}</span>}
+                            <span className="sm:hidden">{step.shortLabel}</span>
+                            {isFinished && <span className="sr-only">{` (${t('finished')})`}</span>}
                         </span>
                     </button>
                 );
@@ -1236,8 +1250,19 @@ export default function Learn({
 
     // Mini-quiz practice assessments for active chapter
     const activeModuleQuizzes = useMemo(() => {
-        return allAssessments.filter((q) => q.module_id === activeModule?.id);
-    }, [allAssessments, activeModule?.id]);
+        const quizOrder = (activeModule?.quizzes || []).map((quiz) => quiz.id);
+        return allAssessments
+            .filter((q) => q.module_id === activeModule?.id)
+            .sort((a, b) => quizOrder.indexOf(a.module_quiz_id) - quizOrder.indexOf(b.module_quiz_id) || a.id - b.id);
+    }, [allAssessments, activeModule?.id, activeModule?.quizzes]);
+
+    // A topic with several quizzes shows each quiz's name above its first question.
+    const quizHeadingFor = (question, previous) => {
+        const quizzes = activeModule?.quizzes || [];
+        const position = quizzes.findIndex((quiz) => quiz.id === question.module_quiz_id);
+        if (quizzes.length < 2 || position < 0 || previous?.module_quiz_id === question.module_quiz_id) return null;
+        return quizzes[position].title || t('Quiz :number', { number: position + 1 });
+    };
 
     const [miniAnswers, setMiniAnswers] = useState({});
     const [miniChecked, setMiniChecked] = useState(null);
@@ -1280,7 +1305,7 @@ export default function Learn({
             return {
                 badge: activeModule?.title || '',
                 prompt: authoredWorksheet.instruction,
-                placeholder: authoredWorksheet.placeholder || 'Taip jawapan akhir anda',
+                placeholder: authoredWorksheet.placeholder || t('Type your final answer'),
                 demoAnswer: '',
                 authored: true,
                 referenceUrl: authoredWorksheet.reference_url || null,
@@ -1354,11 +1379,11 @@ export default function Learn({
         if (!file) return;
         const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
         if (!allowedTypes.includes(file.type) && !file.type.startsWith('image/')) {
-            setHybridError('Sila muat naik fail gambar (JPG/PNG/WEBP) atau PDF sahaja.');
+            setHybridError(t('Please upload an image file (JPG/PNG/WEBP) or a PDF only.'));
             return;
         }
         if (file.size > 5 * 1024 * 1024) {
-            setHybridError('Saiz fail melebihi had 5 MB. Sila pilih gambar yang lebih kecil.');
+            setHybridError(t('File size exceeds the 5 MB limit. Please choose a smaller image.'));
             return;
         }
         setHybridError('');
@@ -1383,18 +1408,18 @@ export default function Learn({
 
     const handleVerifyHybridWorksheet = () => {
         if (!hybridAnswer.trim()) {
-            setHybridError('Sila taip jawapan akhir daripada kertas jalan kerja anda di Kotak Input 1.');
+            setHybridError(t('Please type the final answer from your worked paper in Input Box 1.'));
             return;
         }
         if (!hybridScanPreview) {
-            setHybridError('Sila muat naik gambar kertas jalan kerja atau klik butang Contoh Imbasan Kertas Murid (Demo).');
+            setHybridError(t('Please upload a photo of your worked paper or click the Sample Student Paper Scan (Demo) button.'));
             return;
         }
         if (!hybridTask.validate(hybridAnswer)) {
             setHybridError(
                 hybridTask.authored
-                    ? 'Jawapan akhir belum tepat. Semak semula pengiraan anda dan cuba lagi.'
-                    : `Jawapan akhir belum tepat. Semak semula pengiraan bentuk lazim anda (Petunjuk: ${hybridTask.demoAnswer}).`
+                    ? t('The final answer is not correct yet. Check your working and try again.')
+                    : t('The final answer is not correct yet. Check your standard-form working (Hint: :hint).', { hint: hybridTask.demoAnswer })
             );
             setHybridSubmitted(false);
             return;
@@ -1413,10 +1438,10 @@ export default function Learn({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#FDE68A]">
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="px-2 py-0.5 rounded-lg bg-[#D97706] text-white text-[11px] font-black uppercase tracking-wider">
-                        <PenLineIcon className={INLINE_ICON} />Tugasan Kertas &amp; Imbasan
+                        <PenLineIcon className={INLINE_ICON} />{t('Paper & Scan Assignment')}
                     </span>
                     <span className="px-2 py-0.5 rounded-lg bg-white text-[#92400E] border border-[#FCD34D] text-[11px] font-extrabold">
-                        Penilaian Hibrid · {hybridTask.badge}
+                        {t('Hybrid Assessment · :badge', { badge: hybridTask.badge })}
                     </span>
                 </div>
                 {!hybridTask.authored && (
@@ -1425,7 +1450,7 @@ export default function Learn({
                         onClick={handleLoadDemoWorksheet}
                         className="px-2.5 py-1 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-[11px] font-black transition-colors"
                     >
-                        <ZapIcon className={INLINE_ICON} />Gunakan Contoh Imbasan Kertas Murid (Demo)
+                        <ZapIcon className={INLINE_ICON} />{t('Use Sample Student Paper Scan (Demo)')}
                     </button>
                 )}
             </div>
@@ -1433,7 +1458,7 @@ export default function Learn({
             {/* 1. Assigned Textbook Problem */}
             <div className="p-2.5 sm:p-3 rounded-lg bg-white border border-[#E2E8F0] space-y-1">
                 <span className="text-[11px] font-black uppercase tracking-wider text-[#D97706] block">
-                    Soalan Jalan Kerja Bentuk Lazim (Kertas Latihan):
+                    {t('Standard-Form Working Question (Worksheet):')}
                 </span>
                 <p className="text-sm font-extrabold text-[#0F172A] leading-snug">
                     {renderMathText(hybridTask.prompt, isSecondaryMath)}
@@ -1445,7 +1470,7 @@ export default function Learn({
                         rel="noopener noreferrer"
                         className="inline-block text-xs font-extrabold text-[#2563EB] hover:underline"
                     >
-                        Buka kertas kerja rujukan
+                        {t('Open reference worksheet')}
                     </a>
                 )}
             </div>
@@ -1458,7 +1483,7 @@ export default function Learn({
                         htmlFor="hybrid-final-answer"
                         className="text-xs font-extrabold text-[#0F172A] block"
                     >
-                        Langkah 1: Taip Jawapan Akhir daripada Kertas Anda
+                        {t('Step 1: Type the Final Answer from Your Paper')}
                     </label>
                     <input
                         id="hybrid-final-answer"
@@ -1472,7 +1497,7 @@ export default function Learn({
                         className="w-full px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-sm font-extrabold text-[#0F172A] min-h-[36px] focus:outline-none focus:border-[#2563EB] focus:bg-white"
                     />
                     <p className="text-[11px] font-semibold text-gray-500">
-                        Kira di atas kertas latihan dahulu, kemudian masukkan jawapan akhir di sini.
+                        {t('Work it out on your worksheet first, then enter the final answer here.')}
                     </p>
                 </div>
 
@@ -1480,10 +1505,10 @@ export default function Learn({
                 <div className="p-2.5 sm:p-3 rounded-lg bg-white border border-[#E2E8F0] space-y-1.5 flex flex-col justify-between">
                     <div className="space-y-1.5">
                         <span className="text-xs font-extrabold text-[#0F172A] block">
-                            Langkah 2: Muat Naik Gambar / Imbasan Kertas Jalan Kerja
+                            {t('Step 2: Upload a Photo / Scan of Your Worked Paper')}
                         </span>
                         <label className="w-full min-h-[36px] px-3 py-1.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#111827] hover:text-white border border-[#D97706] text-xs font-black cursor-pointer inline-flex items-center justify-center gap-2 transition-colors text-center">
-                            <span><CameraIcon className={INLINE_ICON} />Tangkap Gambar / Muat Naik Kertas Jalan Kerja</span>
+                            <span><CameraIcon className={INLINE_ICON} />{t('Take Photo / Upload Worked Paper')}</span>
                             <input
                                 type="file"
                                 accept="image/*,.pdf"
@@ -1495,7 +1520,7 @@ export default function Learn({
                     </div>
                     {hybridScanName && (
                         <p className="text-xs font-extrabold text-[#059669] truncate">
-                            <PaperclipIcon className={INLINE_ICON} />Fail dipilih: {hybridScanName}
+                            <PaperclipIcon className={INLINE_ICON} />{t('File selected: :name', { name: hybridScanName })}
                         </p>
                     )}
                 </div>
@@ -1506,7 +1531,7 @@ export default function Learn({
                 <div className="p-2.5 sm:p-3 rounded-lg bg-white border border-[#E2E8F0] space-y-1.5">
                     <div className="flex items-center justify-between">
                         <span className="text-[11px] font-black uppercase tracking-wider text-[#0F172A]">
-                            <MagnifyingGlassIcon className={INLINE_ICON} />Pratonton Imbasan Kertas:
+                            <MagnifyingGlassIcon className={INLINE_ICON} />{t('Paper Scan Preview:')}
                         </span>
                         <div className="flex items-center gap-2.5">
                             <button
@@ -1514,7 +1539,7 @@ export default function Learn({
                                 onClick={() => setHybridZoom((prev) => !prev)}
                                 className="text-[11px] font-extrabold text-[#2563EB] hover:underline"
                             >
-                                {hybridZoom ? 'Kecilkan' : 'Besarkan'}
+                                {hybridZoom ? t('Shrink') : t('Enlarge')}
                             </button>
                             <button
                                 type="button"
@@ -1526,14 +1551,14 @@ export default function Learn({
                                 }}
                                 className="text-[11px] font-extrabold text-red-600 hover:underline"
                             >
-                                Padam Imbasan
+                                {t('Delete Scan')}
                             </button>
                         </div>
                     </div>
                     <div className={`border border-[#CBD5E1] rounded-lg overflow-hidden bg-[#FFFBEB] flex items-center justify-center transition-all ${hybridZoom ? 'max-h-80' : 'max-h-36'}`}>
                         <img
                             src={hybridScanPreview}
-                            alt="Pratonton Kertas Jalan Kerja Bentuk Lazim"
+                            alt={t('Standard-form worked paper preview')}
                             className={`${hybridZoom ? 'max-h-76' : 'max-h-32'} w-auto object-contain`}
                         />
                     </div>
@@ -1549,14 +1574,14 @@ export default function Learn({
             {/* Submit & Verify Button */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <span className="text-xs font-semibold text-gray-600">
-                    Sistem menyemak jawapan akhir yang anda taip. Gambar tidak disemak oleh sistem.
+                    {t('The system checks the final answer you type. It does not check the photo.')}
                 </span>
                 <button
                     type="button"
                     onClick={handleVerifyHybridWorksheet}
                     className="px-5 py-2 rounded-lg bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-black transition-transform active:scale-[0.98]"
                 >
-                    ✓ Hantar &amp; Semak Jalan Kerja
+                    {t('✓ Submit & Check Working')}
                 </button>
             </div>
 
@@ -1564,10 +1589,10 @@ export default function Learn({
             {hybridSubmitted && (
                 <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#10B981] space-y-1">
                     <p className="text-xs font-black uppercase tracking-wider text-[#065F46]">
-                        <SparklesIcon className={INLINE_ICON} />Keputusan:
+                        <SparklesIcon className={INLINE_ICON} />{t('Result:')}
                     </p>
                     <p className="text-sm font-extrabold text-[#065F46]">
-                        ✓ Jawapan akhir anda betul.
+                        {t('✓ Your final answer is correct.')}
                     </p>
                 </div>
             )}
@@ -1641,14 +1666,14 @@ export default function Learn({
                                         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#64748B]">
                                             <span className="px-2 py-0.5 rounded-md bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] text-[10px] font-extrabold uppercase tracking-wider">
                                                 <SchoolIcon className={INLINE_ICON} />{kssrYearLevel === 'F1'
-                                                    ? 'KSSM Menengah · Tingkatan 1'
+                                                    ? t('KSSM Secondary · Form 1')
                                                     : kssrYearLevel === 'F4'
-                                                    ? 'KSSM Menengah · Tingkatan 4'
+                                                    ? t('KSSM Secondary · Form 4')
                                                     : kssrYearLevel === 'F4_ADD'
-                                                    ? 'KSSM Menengah Atas · Matematik Tambahan Tingkatan 4'
+                                                    ? t('KSSM Upper Secondary · Form 4 Additional Mathematics')
                                                     : kssrYearLevel === 'F5'
                                                     ? course.academic_year
-                                                    : `KSSR Rendah · Tahun ${kssrYearLevel}`}
+                                                    : t('KSSR Primary · Year :year', { year: kssrYearLevel })}
                                             </span>
                                             <ModCeriaBadge course={course} />
                                         </div>
@@ -1662,7 +1687,7 @@ export default function Learn({
                                 ) : (
                                     <div className="space-y-1">
                                         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#64748B]">
-                                            <span className="truncate">Instructed by {course.instructor?.name || t('Faculty Instructor')}</span>
+                                            <span className="truncate">{t('Instructed by :name', { name: course.instructor?.name || t('Faculty Instructor') })}</span>
                                             {course.academic_year && (
                                                 <span className="text-[10px] font-bold text-[#1E40AF] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-md">
                                                     <CalendarIcon className={INLINE_ICON} />{course.academic_year}
@@ -1682,7 +1707,7 @@ export default function Learn({
                                                     rel="noopener noreferrer"
                                                     className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1D4ED8] bg-[#EFF6FF] border border-[#BFDBFE] hover:bg-[#DBEAFE] px-2 py-0.5 rounded-lg transition-colors"
                                                 >
-                                                    <span className="truncate"><GraduationCapIcon className={INLINE_ICON} />Leads to: {course.cert_title}</span>
+                                                    <span className="truncate"><GraduationCapIcon className={INLINE_ICON} />{t('Leads to: :title', { title: course.cert_title })}</span>
                                                     <span className="text-[10px] shrink-0">&#8599;</span>
                                                 </a>
                                             )}
@@ -1780,7 +1805,7 @@ export default function Learn({
                                 <div id="course-curriculum-content" className="ml-4 border-l-2 border-[#E2E8F0] pl-2 py-1 space-y-2">
                                     <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[#E2E8F0]">
                                         <h3 className="min-w-0 flex-1 truncate font-display font-extrabold text-xs text-[#0F172A] uppercase tracking-wider">
-                                            {t('Curriculum (:count :unit)', { count: modules.length + (trial?.lockedModules.length ?? 0), unit: isKssrCourse ? 'Bab' : 'Modules' })}
+                                            {t('Curriculum (:count :unit)', { count: modules.length + (trial?.lockedModules.length ?? 0), unit: t(isKssrCourse ? 'Chapters' : 'Modules') })}
                                         </h3>
                                     </div>
 
@@ -1886,8 +1911,9 @@ export default function Learn({
                                                                     const isPdf = isPdfFile(lessonSafe, lesson.content_type);
                                                                     const isVideo = isVideoUrl(lessonSafe, lesson.content_type);
                                                                     const isForumLesson = lesson.content_type === 'forum';
-                                                                    const LessonIcon = isForumLesson ? MessageCircleIcon : isPdf ? FileTextIcon : isVideo ? PlayCircleIcon : BookOpenIcon;
-                                                                    const pillLabel = isForumLesson ? 'FORUM' : isPdf ? 'PDF' : isVideo ? 'VIDEO' : t('GUIDE');
+                                                                    const isAssignmentLesson = lesson.content_type === 'assignment';
+                                                                    const LessonIcon = isForumLesson ? MessageCircleIcon : isAssignmentLesson ? ClipboardCheckIcon : isPdf ? FileTextIcon : isVideo ? PlayCircleIcon : BookOpenIcon;
+                                                                    const pillLabel = isForumLesson ? 'FORUM' : isAssignmentLesson ? t('ASSIGNMENT') : isPdf ? 'PDF' : isVideo ? 'VIDEO' : t('GUIDE');
 
                                                                     const cleanSubTitle = lesson.title.replace(/^Subtopik\s*[\d.]+\s*[:\-]\s*/i, '');
                                                                     const displayTitle = `${idx + 1}.${lIdx + 1} ${cleanSubTitle}`;
@@ -1946,11 +1972,11 @@ export default function Learn({
                                                                         <span className="flex items-center gap-1.5 min-w-0 flex-1">
                                                                             <PenLineIcon className="h-3.5 w-3.5 shrink-0" />
                                                                             <span className={`text-[11px] truncate ${isQuizOpen ? 'font-extrabold' : 'font-medium'}`}>
-                                                                                {isKssrCourse ? `Kuiz Pantas (${quizCount} soalan)` : `Mini-Quiz (${quizCount} question${quizCount === 1 ? '' : 's'})`}
+                                                                                {t(quizCount === 1 ? 'Mini-Quiz (:count question)' : 'Mini-Quiz (:count questions)', { count: quizCount })}
                                                                             </span>
                                                                         </span>
                                                                         <span className="shrink-0 text-[9px] font-black uppercase px-1.5 py-0.5 rounded border bg-amber-50 text-amber-800 border-amber-200">
-                                                                            {isKssrCourse ? 'Kuiz' : 'Quiz'}
+                                                                            {t('Quiz')}
                                                                         </span>
                                                                     </button>
                                                                 )}
@@ -1986,10 +2012,10 @@ export default function Learn({
                                                 </span>
                                                 <span className="min-w-0">
                                                     <span className="block truncate text-xs font-extrabold">
-                                                        {course.bundle_title || (isKssrCourse ? 'Buku Teks PDF' : 'Textbook PDF')}
+                                                        {course.bundle_title || t('Textbook PDF')}
                                                     </span>
                                                     <span className="mt-0.5 block text-[10px] font-semibold text-[#15803D]">
-                                                        {isKssrCourse ? 'Muat turun PDF' : 'Download PDF'}
+                                                        {t('Download PDF')}
                                                     </span>
                                                 </span>
                                             </span>
@@ -2077,8 +2103,8 @@ export default function Learn({
                                                     <span>{isCurrentViewDone ? '✓' : '☐'}</span>
                                                     <span>
                                                         {isCurrentViewDone
-                                                            ? isKssrCourse ? 'Selesai' : 'Completed'
-                                                            : isKssrCourse ? 'Tandakan Selesai' : 'Mark Complete'}
+                                                            ? t('Completed')
+                                                            : t('Mark Complete')}
                                                     </span>
                                                 </button>
 )}
@@ -2086,8 +2112,10 @@ export default function Learn({
                                             {activeLessons.length > 0 && renderSubtopicPills()}
                                             {trial ? (
                                                 <p className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center text-sm font-semibold text-[#64748B]">
-                                                    {t('Enroll to read and join this discussion.')}
+                                                    {t(forumView.assignmentId ? 'Enroll to open this assignment.' : 'Enroll to read and join this discussion.')}
                                                 </p>
+                                            ) : forumView.assignmentId ? (
+                                                <AssignmentPanel courseId={course.id} assignmentId={forumView.assignmentId} readOnly={preview} />
                                             ) : (
                                             <ForumPanel
                                                 courseId={course.id}
@@ -2098,7 +2126,7 @@ export default function Learn({
                                                 moduleId={activeModule.id}
                                                 lessonId={forumView.lessonId}
                                                 description={forumView.description}
-                                                title={isKssrCourse ? 'Forum Perbincangan' : 'Discussion Forum'}
+                                                title={t('Discussion Forum')}
                                             />
                                             )}
                                         </div>
@@ -2126,8 +2154,8 @@ export default function Learn({
                                                             onClick={toggleCurrentViewComplete}
                                                             title={
                                                                 isCurrentViewDone
-                                                                    ? isKssrCourse ? 'Klik untuk tandakan belum selesai' : 'Click to mark incomplete'
-                                                                    : isKssrCourse ? 'Klik untuk tandakan selesai' : 'Click to mark complete'
+                                                                    ? t('Click to mark incomplete')
+                                                                    : t('Click to mark complete')
                                                             }
                                                             className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                                                                 isCurrentViewDone
@@ -2138,10 +2166,8 @@ export default function Learn({
                                                             <span>{isCurrentViewDone ? '✓' : '☐'}</span>
                                                             <span>
                                                                 {isCurrentViewDone
-                                                                    ? isKssrCourse
-                                                                        ? selectedLesson ? 'Subtopik Selesai' : 'Bab Selesai'
-                                                                        : selectedLesson ? 'Subtopic Completed' : 'Chapter Completed'
-                                                                    : isKssrCourse ? 'Tandakan Selesai' : 'Mark Complete'}
+                                                                    ? t(selectedLesson ? 'Subtopic Completed' : 'Chapter Completed')
+                                                                    : t('Mark Complete')}
                                                             </span>
                                                         </button>
 )}
@@ -2211,9 +2237,10 @@ export default function Learn({
                                                             activeTitle={activeMediaTitle}
                                                             contentType={activeContentType}
                                                             popupQuiz={activeModuleQuizzes[0] || null}
+                                                            checkpoints={selectedLesson?.checkpoints || []}
                                                             isKidTheme={isKssrCourse}
                                                             onEnded={handleVideoEnded}
-                                                            endedText={isKssrCourse ? `Topik ${topicNumber} selesai` : `Topic ${topicNumber} completed`}
+                                                            endedText={t('Topic :number completed', { number: topicNumber })}
                                                             nextLabel={nextStepLabel('watch')}
                                                             onNext={() => goToNextStep('watch')}
                                                         />
@@ -2235,15 +2262,23 @@ export default function Learn({
                                                         {m.title && (
                                                             <h3 className="font-display font-bold text-base text-[#111827]">{m.title}</h3>
                                                         )}
-                                                        <VideoPlayer
-                                                            module={activeModule}
-                                                            mediaUrl={m.safe}
-                                                            activeTitle={m.title || `${activeModule?.title || t('Chapter')} · ${selectedLesson.title}`}
-                                                            contentType={m.kind}
-                                                            popupQuiz={null}
-                                                            isKidTheme={isKssrCourse}
-                                                            onEnded={() => {}}
-                                                        />
+                                                        {m.content_type !== 'assignment' ? (
+                                                            <VideoPlayer
+                                                                module={activeModule}
+                                                                mediaUrl={m.safe}
+                                                                activeTitle={m.title || `${activeModule?.title || t('Chapter')} · ${selectedLesson.title}`}
+                                                                contentType={m.kind}
+                                                                checkpoints={m.checkpoints || []}
+                                                                isKidTheme={isKssrCourse}
+                                                                onEnded={() => {}}
+                                                            />
+                                                        ) : trial ? (
+                                                            <p className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center text-sm font-semibold text-[#64748B]">
+                                                                {t('Enroll to open this assignment.')}
+                                                            </p>
+                                                        ) : (
+                                                            <AssignmentPanel courseId={course.id} assignmentId={m.assignment.id} readOnly={preview} />
+                                                        )}
                                                         </div>
                                                     ))}
 
@@ -2287,7 +2322,7 @@ export default function Learn({
                                                             onClick={() => goToStep('watch')}
                                                             className={BTN_SECONDARY}
                                                         >
-                                                            <span>← Kembali ke Video</span>
+                                                            <span>← {t('Back to Video')}</span>
                                                         </button>
                                                         <button
                                                             type="button"
@@ -2307,7 +2342,7 @@ export default function Learn({
                                                         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
                                                             <div className="flex items-center gap-2">
                                                                 <span className="text-[11px] font-black uppercase tracking-wider bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] px-2.5 py-1 rounded-lg">
-                                                                    <BookOpenIcon className={INLINE_ICON} />{isKssrCourse ? 'NOTA RINGKAS BUKU TEKS KPM' : 'ARTICLE & STUDY GUIDE'}
+                                                                    <BookOpenIcon className={INLINE_ICON} />{t('ARTICLE & STUDY GUIDE')}
                                                                 </span>
                                                                 {activeArticleContent && (
                                                                     <span className="text-xs font-bold text-[#64748B]">
@@ -2436,7 +2471,7 @@ export default function Learn({
                                                                             : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#0F172A]'
                                                                     }`}
                                                                 >
-                                                                    <span><PenLineIcon className={INLINE_ICON} />Kuiz Pantas ({activeModuleQuizzes.length} Soalan)</span>
+                                                                    <span><PenLineIcon className={INLINE_ICON} />{t('Mini-Quiz (:count questions)', { count: activeModuleQuizzes.length })}</span>
                                                                 </button>
                                                                 <button
                                                                     type="button"
@@ -2447,7 +2482,7 @@ export default function Learn({
                                                                             : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#0F172A]'
                                                                     }`}
                                                                 >
-                                                                    <span><CameraIcon className={INLINE_ICON} />Imbasan Kertas</span>
+                                                                    <span><CameraIcon className={INLINE_ICON} />{t('Paper Scan')}</span>
                                                                 </button>
                                                             </div>
                                                         </div>
@@ -2500,9 +2535,14 @@ export default function Learn({
                                                                             miniChecked &&
                                                                             picked?.toLowerCase() === String(mq.correct_option || '').toLowerCase();
 
+                                                                        const quizHeading = quizHeadingFor(mq, activeModuleQuizzes[qIdx - 1]);
+
                                                                         return (
+                                                                            <Fragment key={mq.id}>
+                                                                            {quizHeading && (
+                                                                                <h4 className="pt-2 text-sm font-extrabold text-[#0F172A]">{quizHeading}</h4>
+                                                                            )}
                                                                             <div
-                                                                                key={mq.id}
                                                                                 className={`p-4 rounded-xl border bg-white transition-colors ${
                                                                                     miniChecked
                                                                                         ? isCorrect
@@ -2578,6 +2618,7 @@ export default function Learn({
                                                                                     })}
                                                                                 </div>
                                                                             </div>
+                                                                            </Fragment>
                                                                         );
                                                                     })}
                                                                 </div>

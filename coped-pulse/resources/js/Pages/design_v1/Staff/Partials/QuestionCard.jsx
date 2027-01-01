@@ -1,4 +1,7 @@
+import { useT } from '@/i18n/Preferences';
+
 export default function QuestionCard({ q, index, onEdit, onDelete }) {
+    const t = useT();
     return (
         <div className="bg-[#F9FAFB] p-5 rounded-lg border-2 border-[#E5E7EB] space-y-3">
             <div className="flex justify-between items-start gap-3">
@@ -14,14 +17,14 @@ export default function QuestionCard({ q, index, onEdit, onDelete }) {
                         onClick={onEdit}
                         className="text-[#3B82F6] hover:underline"
                     >
-                        Edit
+                        {t('qf.edit')}
                     </button>
                     <button
                         type="button"
                         onClick={onDelete}
                         className="text-red-600 hover:underline"
                     >
-                        Delete
+                        {t('qf.delete')}
                     </button>
                 </div>
             </div>
@@ -42,7 +45,7 @@ export default function QuestionCard({ q, index, onEdit, onDelete }) {
                             </span>
                             {isCorrect && (
                                 <span className="font-extrabold text-[10px] uppercase bg-[#10B981] text-white px-1.5 py-0.5 rounded ml-2 shrink-0">
-                                    Correct
+                                    {t('qf.correct')}
                                 </span>
                             )}
                         </div>

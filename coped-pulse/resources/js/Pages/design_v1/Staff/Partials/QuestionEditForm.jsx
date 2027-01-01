@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { useT } from '@/i18n/Preferences';
 
 export default function QuestionEditForm({ initial, saving, errors, onCancel, onSave }) {
+    const t = useT();
     const [form, setForm] = useState({
         question: initial.question || '',
         option_a: initial.option_a || '',
@@ -16,7 +18,7 @@ export default function QuestionEditForm({ initial, saving, errors, onCancel, on
         <div className="bg-white p-5 rounded-lg border-2 border-[#111827] space-y-4">
             <div>
                 <label htmlFor="edit-question-text" className="block text-xs font-bold text-[#111827] uppercase tracking-wider mb-1.5">
-                    Question
+                    {t('qf.question')}
                 </label>
                 <textarea
                     id="edit-question-text"
@@ -32,7 +34,8 @@ export default function QuestionEditForm({ initial, saving, errors, onCancel, on
                 {['a', 'b', 'c', 'd'].map((key) => (
                     <div key={key}>
                         <label htmlFor={`edit-option-${key}`} className="block text-xs font-bold text-[#111827] uppercase tracking-wider mb-1.5">
-                            Option {key.toUpperCase()}
+                            {t('qf.option', { letter: key.toUpperCase() })}
+                            {(key === 'c' || key === 'd') && <span className="ml-1 normal-case font-semibold text-gray-400">({t('qf.optional')})</span>}
                         </label>
                         <input
                             id={`edit-option-${key}`}
@@ -48,7 +51,7 @@ export default function QuestionEditForm({ initial, saving, errors, onCancel, on
 
             <div>
                 <label htmlFor="edit-correct-option" className="block text-xs font-bold text-[#111827] uppercase tracking-wider mb-1.5">
-                    Correct Option
+                    {t('qf.correctOption')}
                 </label>
                 <select
                     id="edit-correct-option"
@@ -71,7 +74,7 @@ export default function QuestionEditForm({ initial, saving, errors, onCancel, on
                     disabled={saving}
                     className="px-4 py-2 text-xs font-bold text-gray-700 bg-white border-2 border-[#E5E7EB] hover:border-[#111827] rounded-md transition-colors disabled:opacity-50"
                 >
-                    Cancel
+                    {t('common.cancel')}
                 </button>
                 <button
                     type="button"
@@ -79,7 +82,7 @@ export default function QuestionEditForm({ initial, saving, errors, onCancel, on
                     disabled={saving}
                     className="px-5 py-2 text-xs font-bold text-white bg-[#10B981] hover:bg-[#059669] rounded-md transition-transform active:scale-[0.98] disabled:opacity-50"
                 >
-                    {saving ? 'Saving...' : 'Save Changes'}
+                    {saving ? t('profile.saving') : t('profile.saveChanges')}
                 </button>
             </div>
         </div>

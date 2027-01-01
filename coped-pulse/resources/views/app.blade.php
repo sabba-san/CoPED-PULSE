@@ -9,6 +9,7 @@
         <link rel="manifest" href="/manifest.json">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <title>@yield('title', config('app.name'))</title>
+        <script>try{if(localStorage.getItem('coped.theme')==='dark'){document.documentElement.classList.add('dark')}var l=localStorage.getItem('coped.lang');if(l==='ms'){document.documentElement.lang='ms'}}catch(e){}</script>
         @routes
         @fonts
         @viteReactRefresh

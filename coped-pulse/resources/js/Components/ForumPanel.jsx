@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
-import { useT } from '@/i18n/courseMalay';
+import { useT } from '@/i18n/Preferences';
 
 const POLL_MS = 15000;
 
@@ -77,7 +77,7 @@ export default function ForumPanel({ courseId, moduleId, lessonId = null, title 
             setPosts(data.posts || []);
             setError(null);
         } catch {
-            setError('Could not load the discussion. Please try again.');
+            setError(t('Could not load the discussion. Please try again.'));
         } finally {
             setLoading(false);
         }
@@ -116,7 +116,7 @@ export default function ForumPanel({ courseId, moduleId, lessonId = null, title 
             setReplyTo(null);
             setError(null);
         } catch {
-            setError('Your message was not sent. Please try again.');
+            setError(t('Your message was not sent. Please try again.'));
         } finally {
             setSending(false);
         }
@@ -132,7 +132,7 @@ export default function ForumPanel({ courseId, moduleId, lessonId = null, title 
             if (!res.ok) throw new Error('delete');
             setPosts((prev) => prev.filter((p) => p.id !== post.id && p.parent_id !== post.id));
         } catch {
-            setError('Could not delete that message.');
+            setError(t('Could not delete that message.'));
         }
     };
 
@@ -158,7 +158,7 @@ export default function ForumPanel({ courseId, moduleId, lessonId = null, title 
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-b-2 border-[#E5E7EB]">
                 <div className="flex items-center gap-2.5 min-w-0">
                     <div className="min-w-0">
-                        <h3 className="font-display font-extrabold text-base text-[#111827] truncate">{title}</h3>
+                        <h3 className="font-display font-extrabold text-base text-[#111827] truncate">{title ?? t('Discussion Forum')}</h3>
                         <p className="text-xs font-semibold text-gray-500">
                             {t(posts.length === 1 ? ':count message · Open to everyone in this course' : ':count messages · Open to everyone in this course', { count: posts.length })}
                         </p>

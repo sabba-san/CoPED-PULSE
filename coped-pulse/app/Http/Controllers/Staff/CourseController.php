@@ -185,6 +185,7 @@ class CourseController extends Controller
             'status' => ['required', 'in:draft,published,archived'],
             'course_mode' => ['nullable', 'string', 'in:certification,school'],
             'academic_year' => ['nullable', 'string', 'max:100'],
+            'badge' => ['nullable', 'string', 'in:none,new,popular,featured,beginner,advanced'],
             'category_logo' => ['nullable', 'string', 'max:50'],
             'billing_type' => ['nullable', 'string', 'in:free,one_time,subscription'],
             'price' => ['nullable', 'numeric', 'min:0'],
@@ -251,6 +252,15 @@ class CourseController extends Controller
         ]);
 
         return back()->with('success', 'Buku teks PDF uploaded successfully.');
+    }
+
+    public function removeBundle(Course $course): RedirectResponse
+    {
+        $this->authorize('update', $course);
+
+        $course->update(['bundle_title' => null, 'bundle_url' => null]);
+
+        return back()->with('success', 'Buku teks PDF removed.');
     }
 
     public function uploadCover(Request $request, Course $course): RedirectResponse

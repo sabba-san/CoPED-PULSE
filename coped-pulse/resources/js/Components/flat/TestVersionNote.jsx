@@ -1,4 +1,4 @@
-import { useT } from '@/i18n/courseMalay';
+import { useT } from '@/i18n/Preferences';
 
 /** Shown on a course that is open for people to test. */
 export default function TestVersionNote({ onOpenChat = null }) {

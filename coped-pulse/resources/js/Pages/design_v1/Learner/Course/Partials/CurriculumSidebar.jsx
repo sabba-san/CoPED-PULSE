@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { useT } from '@/i18n/Preferences';
 
 /**
  * Left curriculum sidebar: daily goal header + module accordion
@@ -16,6 +17,7 @@ export default function CurriculumSidebar({
     todayCount = 0,
     dailyGoal = 3,
 }) {
+    const t = useT();
     const [expanded, setExpanded] = useState({ [activeId]: true });
 
     const doneModules = new Set(completedModuleIds || []);
@@ -57,24 +59,24 @@ export default function CurriculumSidebar({
     return (
         <div className="space-y-4 h-fit lg:sticky lg:top-20">
             <div className="bg-[#3B82F6] rounded-md p-5 text-white">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-blue-100">Today's goal</p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-blue-100">{t('lp.cur.goal')}</p>
                 <p className="mt-1 text-2xl font-black font-display">
-                    {todayCount} <span className="text-sm font-bold text-blue-100">/ {dailyGoal} items</span>
+                    {todayCount} <span className="text-sm font-bold text-blue-100">{t('lp.cur.goalItems', { goal: dailyGoal })}</span>
                 </p>
-                <div className="mt-3 h-2 bg-blue-900/40 rounded-sm overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Daily goal progress">
+                <div className="mt-3 h-2 bg-blue-900/40 rounded-sm overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t('lp.cur.goalProgress')}>
                     <div className="h-full rounded-sm bg-white transition-all" style={{ width: `${pct}%` }} />
                 </div>
                 <div className="mt-3 flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-blue-100">Daily target</span>
+                    <span className="text-[11px] font-semibold text-blue-100">{t('lp.cur.target')}</span>
                     <span className="flex items-center gap-2">
-                        <button type="button" onClick={() => bumpGoal(-1)} aria-label="Decrease daily goal" className="w-6 h-6 rounded-md bg-white/20 hover:bg-white/30 font-bold leading-none">-</button>
+                        <button type="button" onClick={() => bumpGoal(-1)} aria-label={t('lp.cur.decrease')} className="w-6 h-6 rounded-md bg-white/20 hover:bg-white/30 font-bold leading-none">-</button>
                         <span className="text-sm font-black w-4 text-center">{dailyGoal}</span>
-                        <button type="button" onClick={() => bumpGoal(1)} aria-label="Increase daily goal" className="w-6 h-6 rounded-md bg-white/20 hover:bg-white/30 font-bold leading-none">+</button>
+                        <button type="button" onClick={() => bumpGoal(1)} aria-label={t('lp.cur.increase')} className="w-6 h-6 rounded-md bg-white/20 hover:bg-white/30 font-bold leading-none">+</button>
                     </span>
                 </div>
             </div>
 
-            <nav className="bg-white rounded-md border-2 border-[#E5E7EB] p-2 space-y-1 max-h-[480px] lg:max-h-[520px] overflow-y-auto pr-1" aria-label="Course curriculum">
+            <nav className="bg-white rounded-md border-2 border-[#E5E7EB] p-2 space-y-1 max-h-[480px] lg:max-h-[520px] overflow-y-auto pr-1" aria-label={t('lp.cur.curriculum')}>
                 {modules.map((m, i) => {
                     const lessons = m.lessons || [];
                     const allLessonsDone = lessons.length > 0 && lessons.every((l) => doneLessons.has(l.id));
@@ -89,8 +91,8 @@ export default function CurriculumSidebar({
                                     type="button"
                                     onClick={() => toggleModule(m)}
                                     aria-pressed={finished}
-                                    aria-label={finished ? `Mark ${m.title} incomplete` : `Mark ${m.title} complete`}
-                                    title={finished ? 'Mark incomplete' : 'Mark complete'}
+                                    aria-label={finished ? t('lp.cur.markTitleIncomplete', { title: m.title }) : t('lp.cur.markTitleComplete', { title: m.title })}
+                                    title={finished ? t('lp.cur.markIncomplete') : t('lp.cur.markComplete')}
                                     className={`shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold transition-colors ${
                                         finished ? 'bg-[#10B981] text-white hover:bg-emerald-600' : 'bg-[#F3F4F6] text-gray-700 hover:bg-gray-200'
                                     }`}
@@ -108,11 +110,11 @@ export default function CurriculumSidebar({
                                         <div className="flex items-center gap-1.5 mt-0.5">
                                             {finished ? (
                                                 <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 animate-pop">
-                                                    ✓ DONE
+                                                    ✓ {t('lp.cur.done')}
                                                 </span>
                                             ) : (
                                                 <span className="text-[10px] font-bold text-gray-500">
-                                                    {lessons.length > 0 ? `${lessons.filter((l) => doneLessons.has(l.id)).length}/${lessons.length}` : 'NOT STARTED'}
+                                                    {lessons.length > 0 ? `${lessons.filter((l) => doneLessons.has(l.id)).length}/${lessons.length}` : t('portal.notStarted')}
                                                 </span>
                                             )}
                                         </div>
@@ -123,7 +125,7 @@ export default function CurriculumSidebar({
                                         type="button"
                                         onClick={() => setExpanded((p) => ({ ...p, [m.id]: !p[m.id] }))}
                                         aria-expanded={isOpen}
-                                        aria-label={isOpen ? `Collapse ${m.title}` : `Expand ${m.title}`}
+                                        aria-label={isOpen ? t('lp.cur.collapse', { title: m.title }) : t('lp.cur.expand', { title: m.title })}
                                         className="shrink-0 p-1.5 rounded-md text-gray-400 hover:text-gray-600 hover:bg-[#F3F4F6]"
                                     >
                                         <svg className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -143,7 +145,7 @@ export default function CurriculumSidebar({
                                                     type="button"
                                                     onClick={() => toggleLesson(m.id, l)}
                                                     aria-pressed={done}
-                                                    aria-label={done ? `Mark ${l.title} incomplete` : `Mark ${l.title} complete`}
+                                                    aria-label={done ? t('lp.cur.markTitleIncomplete', { title: l.title }) : t('lp.cur.markTitleComplete', { title: l.title })}
                                                     className={`shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center text-[10px] font-black transition-colors ${
                                                         done ? 'bg-[#10B981] border-[#10B981] text-white' : 'border-gray-300 text-transparent hover:border-[#10B981]'
                                                     }`}
@@ -155,7 +157,7 @@ export default function CurriculumSidebar({
                                                         {cleanTitle}
                                                     </span>
                                                     <span className="block text-[11px] text-gray-500">
-                                                        {[l.content_type, l.duration != null ? `${l.duration} min` : null].filter(Boolean).join(' · ') || 'Lesson'}
+                                                        {[l.content_type, l.duration != null ? t('lp.cur.min', { n: l.duration }) : null].filter(Boolean).join(' · ') || t('lp.cur.lesson')}
                                                     </span>
                                                 </button>
                                             </li>

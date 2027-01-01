@@ -2,8 +2,10 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import logo from '@/images/logo.png';
 import FlatInput from '@/Components/flat/FlatInput';
 import AuthShowcase from './Partials/AuthShowcase';
+import { useT } from '@/i18n/Preferences';
 
 export default function Register() {
+    const t = useT();
     const form = useForm({
         name: '',
         email: '',
@@ -20,13 +22,13 @@ export default function Register() {
 
     return (
         <>
-            <Head title="Register" />
+            <Head title={t('Register')} />
 
             <div className="min-h-[100dvh] bg-white font-sans text-[#111827] antialiased">
                 {/* Clean Institutional Mobile Top Navbar (< lg) */}
                 <div className="lg:hidden bg-white border-b border-[#E5E7EB] px-4 sm:px-6 h-16 flex items-center justify-between">
-                    <Link href={route('home')} className="flex shrink-0 items-center gap-2" aria-label="CoPED PULSE home">
-                        <img src={logo} alt="CoPED PULSE logo" className="h-7 w-auto" />
+                    <Link href={route('home')} className="flex shrink-0 items-center gap-2" aria-label={t('CoPED PULSE home')}>
+                        <img src={logo} alt={t('CoPED PULSE logo')} className="h-7 w-auto" />
                         <span className="font-display text-base font-extrabold tracking-tight text-[#111827]">
                             CoPED PULSE
                         </span>
@@ -35,7 +37,7 @@ export default function Register() {
                         href={route('home')}
                         className="text-xs font-semibold text-[#4B5563] hover:text-[#111827] border border-[#E5E7EB] rounded-md px-3 py-1.5 transition-colors"
                     >
-                        ← Back to home
+                        {t('← Back to home')}
                     </Link>
                 </div>
 
@@ -49,19 +51,19 @@ export default function Register() {
                             {/* Clean Section Heading Above the Form (Zero Emojis) */}
                             <div className="mb-6 sm:mb-8">
                                 <span className="text-[11px] font-bold uppercase tracking-widest text-[#2563EB]">
-                                    UUM CoPED · Learning Portal
+                                    {t('UUM CoPED · Learning Portal')}
                                 </span>
                                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827] mt-1 font-display">
-                                    Register New Account
+                                    {t('Register New Account')}
                                 </h1>
                                 <p className="text-sm text-[#4B5563] mt-1 leading-relaxed">
-                                    Create your learner account to get started.
+                                    {t('Create your learner account to get started.')}
                                 </p>
                             </div>
 
                             <form className="flex flex-col gap-4 sm:gap-5" onSubmit={submit}>
                                 <FlatInput
-                                    label="Full name"
+                                    label={t('Full name')}
                                     id="name"
                                     name="name"
                                     type="text"
@@ -69,13 +71,13 @@ export default function Register() {
                                     required
                                     value={form.data.name}
                                     onChange={(e) => form.setData('name', e.target.value)}
-                                    placeholder="Your full name"
+                                    placeholder={t('Your full name')}
                                     inputClassName="bg-white border border-[#CBD5E1] focus:border-[#2563EB] focus:bg-[#F8FAFC] text-[#111827] rounded-lg px-3.5 py-2.5 text-sm font-medium"
                                     error={form.errors.name}
                                 />
 
                                 <FlatInput
-                                    label="Email address"
+                                    label={t('Email address')}
                                     id="email"
                                     name="email"
                                     type="email"
@@ -83,13 +85,13 @@ export default function Register() {
                                     required
                                     value={form.data.email}
                                     onChange={(e) => form.setData('email', e.target.value)}
-                                    placeholder="you@example.com"
+                                    placeholder={t('you@example.com')}
                                     inputClassName="bg-white border border-[#CBD5E1] focus:border-[#2563EB] focus:bg-[#F8FAFC] text-[#111827] rounded-lg px-3.5 py-2.5 text-sm font-medium"
                                     error={form.errors.email}
                                 />
 
                                 <FlatInput
-                                    label="Password"
+                                    label={t('Password')}
                                     id="password"
                                     name="password"
                                     type="password"
@@ -97,13 +99,13 @@ export default function Register() {
                                     required
                                     value={form.data.password}
                                     onChange={(e) => form.setData('password', e.target.value)}
-                                    placeholder="Create a strong password"
+                                    placeholder={t('Create a strong password')}
                                     inputClassName="bg-white border border-[#CBD5E1] focus:border-[#2563EB] focus:bg-[#F8FAFC] text-[#111827] rounded-lg px-3.5 py-2.5 text-sm font-medium"
                                     error={form.errors.password}
                                 />
 
                                 <FlatInput
-                                    label="Confirm password"
+                                    label={t('Confirm password')}
                                     id="password_confirmation"
                                     name="password_confirmation"
                                     type="password"
@@ -111,7 +113,7 @@ export default function Register() {
                                     required
                                     value={form.data.password_confirmation}
                                     onChange={(e) => form.setData('password_confirmation', e.target.value)}
-                                    placeholder="Repeat your password"
+                                    placeholder={t('Repeat your password')}
                                     inputClassName="bg-white border border-[#CBD5E1] focus:border-[#2563EB] focus:bg-[#F8FAFC] text-[#111827] rounded-lg px-3.5 py-2.5 text-sm font-medium"
                                     error={form.errors.password_confirmation}
                                 />
@@ -122,19 +124,19 @@ export default function Register() {
                                     disabled={form.processing}
                                     className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-sm py-3 px-4 rounded-lg transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
                                 >
-                                    {form.processing ? 'Registering...' : 'Register'}
+                                    {form.processing ? t('Registering...') : t('Register')}
                                 </button>
                             </form>
 
                             {/* Divider & Login Link */}
                             <div className="mt-6 border-t border-[#E5E7EB] pt-5 text-center">
                                 <p className="text-sm text-gray-600">
-                                    Already have an account?{' '}
+                                    {t('Already have an account?')}{' '}
                                     <Link
                                         href={route('login')}
                                         className="font-bold text-[#2563EB] hover:text-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                                     >
-                                        Log In
+                                        {t('Log In')}
                                     </Link>
                                 </p>
                             </div>

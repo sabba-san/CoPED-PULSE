@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AssignmentSubmissionController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\CourseChatController;
@@ -17,13 +18,16 @@ use App\Http\Controllers\Learner\ModuleCompletionController;
 use App\Http\Controllers\Learner\NoteController;
 use App\Http\Controllers\Learner\ProgressController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Staff\AssignmentController as StaffAssignmentController;
 use App\Http\Controllers\Staff\CourseController;
 use App\Http\Controllers\Staff\CourseDateController;
 use App\Http\Controllers\Staff\DashboardController;
 use App\Http\Controllers\Staff\LessonController;
 use App\Http\Controllers\Staff\LessonMaterialController;
 use App\Http\Controllers\Staff\ModuleController;
+use App\Http\Controllers\Staff\ModuleQuizController;
 use App\Http\Controllers\Staff\OrganizationController;
+use App\Http\Controllers\Staff\VideoCheckpointController;
 use App\Models\Course;
 use App\Models\CourseRating;
 use App\Models\Enrollment;
@@ -146,6 +150,7 @@ Route::middleware('auth')->group(function () {
         Route::get('organization', [OrganizationController::class, 'show'])->name('organization.show');
         Route::resource('courses', CourseController::class);
         Route::post('courses/{course}/bundle', [CourseController::class, 'uploadBundle'])->name('courses.bundle.upload');
+        Route::delete('courses/{course}/bundle', [CourseController::class, 'removeBundle'])->name('courses.bundle.remove');
         Route::post('courses/{course}/cover', [CourseController::class, 'uploadCover'])->name('courses.cover.upload');
         Route::put('courses/{course}/cover', [CourseController::class, 'updateCover'])->name('courses.cover.update');
         Route::delete('courses/{course}/cover', [CourseController::class, 'removeCover'])->name('courses.cover.remove');
@@ -165,8 +170,24 @@ Route::middleware('auth')->group(function () {
             ->name('courses.modules.lessons.materials.update');
         Route::delete('courses/{course}/modules/{module}/lessons/{lesson}/materials/{material}', [LessonMaterialController::class, 'destroy'])
             ->name('courses.modules.lessons.materials.destroy');
+        Route::post('courses/{course}/modules/{module}/assignments', [StaffAssignmentController::class, 'storeSubtopic'])
+            ->name('courses.modules.assignments.store');
+        Route::post('courses/{course}/modules/{module}/lessons/{lesson}/assignments', [StaffAssignmentController::class, 'storeMaterial'])
+            ->name('courses.modules.lessons.assignments.store');
+        Route::put('courses/{course}/assignments/{assignment}', [StaffAssignmentController::class, 'update'])
+            ->name('courses.assignments.update');
+        Route::put('courses/{course}/modules/{module}/lessons/{lesson}/checkpoints', [VideoCheckpointController::class, 'updateLesson'])
+            ->name('courses.modules.lessons.checkpoints.update');
+        Route::put('courses/{course}/modules/{module}/lessons/{lesson}/materials/{material}/checkpoints', [VideoCheckpointController::class, 'updateMaterial'])
+            ->name('courses.modules.lessons.materials.checkpoints.update');
         Route::resource('courses.modules.lessons', LessonController::class)
             ->only(['store', 'update', 'destroy']);
+        Route::post('courses/{course}/modules/{module}/quizzes', [ModuleQuizController::class, 'store'])
+            ->name('courses.modules.quizzes.store');
+        Route::put('courses/{course}/modules/{module}/quizzes/{quiz}', [ModuleQuizController::class, 'update'])
+            ->name('courses.modules.quizzes.update');
+        Route::delete('courses/{course}/modules/{module}/quizzes/{quiz}', [ModuleQuizController::class, 'destroy'])
+            ->name('courses.modules.quizzes.destroy');
         Route::delete('courses/{course}/modules/{module}/assessments', [App\Http\Controllers\Staff\AssessmentController::class, 'destroyForModule'])
             ->name('courses.modules.assessments.destroy-all');
         Route::delete('courses/{course}/assessments', [App\Http\Controllers\Staff\AssessmentController::class, 'destroyAll'])
@@ -181,5 +202,12 @@ Route::middleware('auth')->group(function () {
     Route::post('courses/{course}/chat/mark-read', [CourseChatController::class, 'markRead'])->name('courses.chat.mark-read');
     Route::get('courses/{course}/forum/posts', [ForumPostController::class, 'index'])->name('courses.forum.posts.index');
     Route::post('courses/{course}/forum/posts', [ForumPostController::class, 'store'])->name('courses.forum.posts.store');
+    Route::get('courses/{course}/assignments/files/{file}', [AssignmentSubmissionController::class, 'download'])->name('courses.assignments.files.download');
+    Route::get('courses/{course}/assignments/{assignment}/submissions/{submission}/feedback/{index}', [AssignmentSubmissionController::class, 'downloadFeedback'])->name('courses.assignments.feedback.download');
+    Route::get('courses/{course}/assignments/{assignment}/questions/{index}', [AssignmentSubmissionController::class, 'downloadQuestion'])->name('courses.assignments.questions.download');
+    Route::get('courses/{course}/assignments/{assignment}', [AssignmentSubmissionController::class, 'show'])->name('courses.assignments.show');
+    Route::post('courses/{course}/assignments/{assignment}/submission', [AssignmentSubmissionController::class, 'submit'])->name('courses.assignments.submit');
+    Route::delete('courses/{course}/assignments/{assignment}/submission', [AssignmentSubmissionController::class, 'remove'])->name('courses.assignments.remove');
+    Route::match(['put', 'post'], 'courses/{course}/assignments/{assignment}/submissions/{submission}', [AssignmentSubmissionController::class, 'grade'])->name('courses.assignments.grade');
     Route::delete('courses/{course}/forum/posts/{post}', [ForumPostController::class, 'destroy'])->name('courses.forum.posts.destroy');
 });

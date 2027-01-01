@@ -10,6 +10,7 @@ import {
     XMarkIcon,
     BookOpenIcon,
 } from '@/Components/flat/icons';
+import { useT } from '@/i18n/Preferences';
 import { COURSE_GROUPS, getCourseGroup } from '@/Utils/courseGroups';
 
 function distributeCoursesByColumn(courses, columnCount) {
@@ -19,6 +20,7 @@ function distributeCoursesByColumn(courses, columnCount) {
 }
 
 export default function Catalog({ courses = [], enrolledCourseIds = [], paidCourseIds = [], filters = { q: '' } }) {
+    const t = useT();
     const { auth } = usePage().props;
     const [searchQuery, setSearchQuery] = useState(filters.q || '');
     const [activeFilter, setActiveFilter] = useState('all'); // 'all', 'available', 'enrolled', 'free', 'subscription'
@@ -59,7 +61,7 @@ export default function Catalog({ courses = [], enrolledCourseIds = [], paidCour
 
     const filteredCourses = useMemo(() => {
         let result = courses;
-        if (courseGroup !== 'all') {
+        if (courseGroup !== 'all' && !searchQuery.trim()) {
             result = result.filter((course) => getCourseGroup(course) === courseGroup);
         }
         if (searchQuery.trim() !== '') {
@@ -146,7 +148,7 @@ export default function Catalog({ courses = [], enrolledCourseIds = [], paidCour
 
     return (
         <LearnerLayout>
-            <Head title="Course Catalog · CoPED PULSE" />
+            <Head title={t('Course Catalog · CoPED PULSE')} />
 
             <div className="space-y-8">
                 {/* Top Search & Filter Bar */}
@@ -159,7 +161,7 @@ export default function Catalog({ courses = [], enrolledCourseIds = [], paidCour
                             <FlatInput
                                 id="catalog-search"
                                 type="text"
-                                placeholder="Search by subject, certification (e.g. CAPM, JLM), or year..."
+                                placeholder={t('Search by subject, certification (e.g. CAPM, JLM), or year...')}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="w-full"
@@ -169,56 +171,56 @@ export default function Catalog({ courses = [], enrolledCourseIds = [], paidCour
                                     type="button"
                                     onClick={handleClearSearch}
                                     className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-[#111827] transition-colors"
-                                    aria-label="Clear search"
+                                    aria-label={t('Clear search')}
                                 >
                                     <XMarkIcon className="w-4 h-4" />
                                 </button>
                             )}
                         </div>
                         <FlatButton type="submit" variant="dark" className="shrink-0 h-auto py-3">
-                            Search
+                            {t('Search')}
                         </FlatButton>
                     </form>
 
                     {/* Result Counter & Filter Pills */}
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2 border-t-2 border-[#E5E7EB]">
                         <span className="font-display font-extrabold text-lg text-[#111827]">
-                            {filteredCourses.length} result{filteredCourses.length !== 1 ? 's' : ''}
+                            {filteredCourses.length === 1 ? t(':count result', { count: 1 }) : t(':count results', { count: filteredCourses.length })}
                         </span>
                         <SortMenu
                             groups={[
                                 {
                                     id: 'course-group',
-                                    label: 'Course group',
+                                    label: t('Course group'),
                                     value: courseGroup,
                                     defaultValue: 'all',
                                     onChange: handleCourseGroupChange,
-                                    options: COURSE_GROUPS,
+                                    options: COURSE_GROUPS.map((group) => ({ ...group, label: t(`learner.group.${group.value}`) })),
                                 },
                                 {
                                     id: 'order',
-                                    label: 'Order',
+                                    label: t('Order'),
                                     value: sortOrder,
                                     defaultValue: 'default',
                                     onChange: setSortOrder,
                                     options: [
-                                        { value: 'default', label: 'Default' },
-                                        { value: 'az', label: 'Title A–Z' },
-                                        { value: 'za', label: 'Title Z–A' },
+                                        { value: 'default', label: t('Default') },
+                                        { value: 'az', label: t('Title A–Z') },
+                                        { value: 'za', label: t('Title Z–A') },
                                     ],
                                 },
                                 {
                                     id: 'show',
-                                    label: 'Show',
+                                    label: t('Show'),
                                     value: activeFilter,
                                     defaultValue: 'all',
                                     onChange: setActiveFilter,
                                     options: [
-                                        { value: 'all', label: 'All Courses' },
-                                        { value: 'available', label: 'Available Courses' },
-                                        { value: 'enrolled', label: 'Enrolled Courses' },
-                                        { value: 'free', label: 'Free Courses' },
-                                        { value: 'subscription', label: 'Subscription Courses' },
+                                        { value: 'all', label: t('All Courses') },
+                                        { value: 'available', label: t('Available Courses') },
+                                        { value: 'enrolled', label: t('Enrolled Courses') },
+                                        { value: 'free', label: t('Free Courses') },
+                                        { value: 'subscription', label: t('Subscription Courses') },
                                     ],
                                 },
                             ]}
@@ -231,14 +233,14 @@ export default function Catalog({ courses = [], enrolledCourseIds = [], paidCour
                     <div className="bg-white border-2 border-dashed border-[#E5E7EB] rounded-lg py-16 px-6 text-center">
                         <BookOpenIcon className="w-14 h-14 text-gray-300 mx-auto mb-4" />
                         <h2 className="font-display font-bold text-lg text-[#111827] mb-1">
-                            No courses match your criteria
+                            {t('No courses match your criteria')}
                         </h2>
                         <p className="text-sm text-gray-600 mb-6 max-w-md mx-auto">
                             {searchQuery || activeFilter !== 'all'
-                                ? 'Try searching for another keyword or resetting the filter pills.'
+                                ? t('Try searching for another keyword or resetting the filter pills.')
                                 : courseGroup !== 'all'
-                                    ? 'Try selecting a different course group.'
-                                : 'Check back later as new published courses are added to the catalog.'}
+                                    ? t('Try selecting a different course group.')
+                                : t('Check back later as new published courses are added to the catalog.')}
                         </p>
                         {(searchQuery || activeFilter !== 'all' || courseGroup !== 'all') && (
                             <button
@@ -252,7 +254,7 @@ export default function Catalog({ courses = [], enrolledCourseIds = [], paidCour
                                 }}
                                 className="inline-flex items-center gap-2 bg-[#111827] hover:bg-gray-800 text-white font-bold text-xs px-5 py-2.5 rounded transition-transform active:scale-[0.98]"
                             >
-                                Clear All Filters
+                                {t('Clear All Filters')}
                             </button>
                         )}
                     </div>

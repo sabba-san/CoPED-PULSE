@@ -8,6 +8,7 @@ use App\Http\Requests\Staff\UpdateModuleRequest;
 use App\Models\Course;
 use App\Models\ForumPost;
 use App\Models\Module;
+use App\Models\ModuleQuiz;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Schema;
@@ -184,7 +185,11 @@ class ModuleController extends Controller
         $this->authorize('update', $module);
 
         $course->load('instructor:id,name');
+        $module->adoptOrphanAssessments();
+        $module->pruneEmptyQuizzes(request()->integer('quiz') ?: null);
         $assessments = $course->assessments()->forModule($module->id)->get()->makeVisible('correct_option');
+        $quizzes = $module->quizzes()->with('assessments')->get();
+        $quizzes->each(fn (ModuleQuiz $quiz) => $quiz->assessments->makeVisible('correct_option'));
         $finalAssessments = $course->assessments()->final()->get()->makeVisible('correct_option');
         $course->load('assessments');
         $course->assessments->makeVisible('correct_option');
@@ -194,6 +199,7 @@ class ModuleController extends Controller
             'course' => $course,
             'module' => $module,
             'assessments' => $assessments,
+            'quizzes' => $quizzes,
             'finalAssessments' => $finalAssessments,
         ]);
     }

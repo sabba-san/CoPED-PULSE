@@ -1,3 +1,4 @@
+import { COURSE_BADGES } from '@/Utils/courseBadges';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
@@ -7,8 +8,12 @@ import CourseLogoBadge from '@/Components/flat/CourseLogoBadge';
 import ModCeriaBadge from '@/Components/flat/ModCeriaBadge';
 import { isModCeria } from '@/Utils/courseGroups';
 import SortMenu from '@/Components/flat/SortMenu';
+import { useT } from '@/i18n/Preferences';
 
 export default function Portal({ enrollments, lastSession, courseRatings = [], paidAmounts = {} }) {
+    const t = useT();
+    const locale = t.isMalay ? 'ms-MY' : 'en-US';
+    const pageLabel = (label) => label.replace('Previous', t('Previous')).replace('Next', t('Next'));
     const { unreadChatSummary } = usePage().props;
     const [activeFilter, setActiveFilter] = useState('all'); // 'all', 'in-progress', 'not-started', 'completed', 'free', 'subscription'
     const [sortBy, setSortBy] = useState('recent'); // 'recent', 'az', 'za'
@@ -83,11 +88,11 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                 await navigator.share({ title: course.title, url: courseUrl });
             } else {
                 await navigator.clipboard.writeText(courseUrl);
-                setActionNotice('Course link copied to clipboard.');
+                setActionNotice(t('Course link copied to clipboard.'));
             }
         } catch (error) {
             if (error?.name !== 'AbortError') {
-                setActionNotice('Could not share this course. Please try again.');
+                setActionNotice(t('Could not share this course. Please try again.'));
             }
         }
     };
@@ -100,7 +105,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
             onStart: () => setIsUnenrolling(true),
             onFinish: () => setIsUnenrolling(false),
             onSuccess: () => setCourseToUnenroll(null),
-            onError: () => setActionNotice('Could not leave this course. Please try again.'),
+            onError: () => setActionNotice(t('Could not leave this course. Please try again.')),
         });
     };
 
@@ -134,7 +139,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
 
     const formatDate = (dateString) => {
         if (!dateString) return '';
-        return new Date(dateString).toLocaleDateString('en-US', {
+        return new Date(dateString).toLocaleDateString(locale, {
             year: 'numeric',
             month: 'short',
             day: 'numeric',
@@ -144,7 +149,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
     const getStatusBadge = (enrollment) => {
         if (enrollment.completed_at) {
             return {
-                label: 'COMPLETED',
+                label: t('COMPLETED'),
                 bg: 'bg-emerald-50',
                 text: 'text-[#10B981]',
                 border: 'border-[#10B981]',
@@ -152,14 +157,14 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
         }
         if ((enrollment.progress ?? 0) > 0) {
             return {
-                label: 'IN PROGRESS',
+                label: t('IN PROGRESS'),
                 bg: 'bg-blue-50',
                 text: 'text-[#3B82F6]',
                 border: 'border-[#3B82F6]',
             };
         }
         return {
-            label: 'NOT STARTED',
+            label: t('NOT STARTED'),
             bg: 'bg-gray-100',
             text: 'text-gray-700',
             border: 'border-gray-300',
@@ -167,9 +172,9 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
     };
 
     const getCTAText = (enrollment) => {
-        if (enrollment.completed_at) return 'Review Course';
-        if ((enrollment.progress ?? 0) > 0) return 'Resume Course';
-        return 'Begin Course';
+        if (enrollment.completed_at) return t('Review Course');
+        if ((enrollment.progress ?? 0) > 0) return t('Resume Course');
+        return t('Begin Course');
     };
 
     const progressPct = (enrollment) =>
@@ -177,7 +182,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
 
     return (
         <LearnerLayout>
-            <Head title="My Courses" />
+            <Head title={t('My Courses')} />
 
             <div className="space-y-6">
                 {actionNotice && (
@@ -187,9 +192,9 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                             type="button"
                             onClick={() => setActionNotice('')}
                             className="rounded px-2 py-1 font-bold hover:bg-[#F1F5F9]"
-                            aria-label="Dismiss message"
+                            aria-label={t('Dismiss')}
                         >
-                            Dismiss
+                            {t('Dismiss')}
                         </button>
                     </div>
                 )}
@@ -200,13 +205,13 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                         {lastSession?.course && (
                             <div>
                                 <h2 className="text-sm uppercase font-extrabold tracking-wider text-gray-600 mb-2">
-                                    Last Session
+                                    {t('Last Session')}
                                 </h2>
                                 <div className="bg-[#111827] text-white rounded-lg border-2 border-[#111827] overflow-hidden flex flex-col md:flex-row">
                                     <CourseLogoBadge
                                         category={lastSession.course.category_logo}
                                         size="tile"
-                                        subtitle={`${progressPct(lastSession)}% Completed`}
+                                        subtitle={t(':pct% Completed', { pct: progressPct(lastSession) })}
                                         courseId={lastSession.course.id}
                                         coverImage={lastSession.course.cover_image_url}
                                         coverZoom={lastSession.course.cover_zoom}
@@ -218,10 +223,10 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2 mb-1">
                                                 <span className="text-[10px] uppercase font-extrabold tracking-wider px-2 py-0.5 rounded bg-[#10B981] text-white">
-                                                    Continue Where You Left Off
+                                                    {t('Continue Where You Left Off')}
                                                 </span>
                                                 <span className="text-xs text-gray-400 font-semibold truncate">
-                                                    {progressPct(lastSession)}% Completed
+                                                    {t(':pct% Completed', { pct: progressPct(lastSession) })}
                                                 </span>
                                             </div>
                                             <h2 className="text-base sm:text-lg font-extrabold text-white truncate font-display">
@@ -238,7 +243,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                             href={route('learner.course.learn', lastSession.course.id)}
                                             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#10B981] hover:bg-emerald-600 text-white font-extrabold text-xs rounded-md shrink-0 transition-transform active:scale-[0.98]"
                                         >
-                                            <span>Resume Course</span>
+                                            <span>{t('Resume Course')}</span>
                                         </Link>
                                     </div>
                                 </div>
@@ -248,53 +253,53 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                         {/* Course list */}
                         <div>
                             <div className="flex min-h-10 items-center justify-between gap-4 mb-2">
-                                <h2 className="text-sm uppercase font-extrabold tracking-wider text-gray-600">
-                                    Courses
+                                <h2 className="font-display text-2xl font-extrabold tracking-tight text-[#111827] sm:text-3xl">
+                                    {t('Courses')}
                                 </h2>
                                 <div className="flex items-center gap-2">
                                     <SortMenu
                                         groups={[
                                             {
                                                 id: 'order',
-                                                label: 'Order',
+                                                label: t('Order'),
                                                 value: sortBy,
                                                 defaultValue: 'recent',
                                                 onChange: setSortBy,
                                                 options: [
-                                                    { value: 'recent', label: 'Last enrolled' },
-                                                    { value: 'az', label: 'Title A–Z' },
-                                                    { value: 'za', label: 'Title Z–A' },
+                                                    { value: 'recent', label: t('Last enrolled') },
+                                                    { value: 'az', label: t('Title A–Z') },
+                                                    { value: 'za', label: t('Title Z–A') },
                                                 ],
                                             },
                                             {
                                                 id: 'show',
-                                                label: 'Show',
+                                                label: t('Show'),
                                                 value: activeFilter,
                                                 defaultValue: 'all',
                                                 onChange: setActiveFilter,
                                                 options: [
-                                                    { value: 'all', label: 'All' },
-                                                    { value: 'in-progress', label: 'In-Progress' },
-                                                    { value: 'not-started', label: 'Not Started' },
-                                                    { value: 'completed', label: 'Completed' },
-                                                    { value: 'free', label: 'Free Courses' },
-                                                    { value: 'subscription', label: 'Subscription Courses' },
+                                                    { value: 'all', label: t('All') },
+                                                    { value: 'in-progress', label: t('In-Progress') },
+                                                    { value: 'not-started', label: t('Not Started') },
+                                                    { value: 'completed', label: t('Completed') },
+                                                    { value: 'free', label: t('Free Courses') },
+                                                    { value: 'subscription', label: t('Subscription Courses') },
                                                 ],
                                             },
                                         ]}
                                     />
                                     <SortMenu
-                                        label="View"
+                                        label={t('View')}
                                         groups={[
                                             {
                                                 id: 'layout',
-                                                label: 'Layout',
+                                                label: t('Layout'),
                                                 value: viewMode,
                                                 defaultValue: 'list',
                                                 onChange: changeViewMode,
                                                 options: [
-                                                    { value: 'list', label: 'List' },
-                                                    { value: 'grid', label: 'Grid' },
+                                                    { value: 'list', label: t('List') },
+                                                    { value: 'grid', label: t('Grid') },
                                                 ],
                                             },
                                         ]}
@@ -309,19 +314,19 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                         <TrophyIcon className="w-14 h-14 text-gray-300 mx-auto mb-4" />
                                         <h2 className="font-display font-bold text-lg text-[#111827] mb-1">
                                             {activeFilter !== 'all'
-                                                ? 'No courses found matching this filter.'
-                                                : 'You are not enrolled in any courses yet.'}
+                                                ? t('No courses found matching this filter.')
+                                                : t('You are not enrolled in any courses yet.')}
                                         </h2>
                                         <p className="text-sm text-gray-600 mb-6 max-w-md mx-auto">
                                             {activeFilter !== 'all'
-                                                ? 'Try switching to another filter tab to view all enrolled courses.'
-                                                : 'Explore our catalog of professional courses and start learning today.'}
+                                                ? t('Try switching to another filter tab to view all enrolled courses.')
+                                                : t('Explore our catalog of professional courses and start learning today.')}
                                         </p>
                                         <Link
                                             href={route('learner.catalog')}
                                             className="inline-flex items-center bg-[#111827] hover:bg-gray-800 text-white font-bold text-xs px-5 py-2.5 rounded transition-transform active:scale-[0.98]"
                                         >
-                                            Browse Course Catalog
+                                            {t('Browse Course Catalog')}
                                         </Link>
                                     </div>
                                 ) : (
@@ -331,6 +336,8 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                         const pct = progressPct(enrollment);
                                         const enrolledAt = formatDate(enrollment.created_at);
                                         const unreadCount = unreadChatSummary?.by_course?.[course?.id] || 0;
+
+                                        const courseBadge = COURSE_BADGES[course.badge];
 
                                         return (
                                             <div
@@ -354,7 +361,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                         <CourseLogoBadge
                                                             category={course?.category_logo}
                                                             size="tile"
-                                                            subtitle={`${pct}% Completed`}
+                                                            subtitle={t(':pct% Completed', { pct })}
                                                             courseId={course?.id}
                                                             coverImage={course?.cover_image_url}
                                                             coverZoom={course?.cover_zoom}
@@ -382,7 +389,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                         className="bg-[#D1FAE5] border border-[#10B981] text-[#065F46] text-[9px] font-black px-1.5 py-0.2 rounded flex items-center gap-1 shrink-0"
                                                                     >
                                                                         <span>💬</span>
-                                                                        <span>{unreadCount} new</span>
+                                                                        <span>{t(':count New', { count: unreadCount })}</span>
                                                                     </Link>
                                                                 )}
                                                             </div>
@@ -390,7 +397,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                 {course?.title}
                                                             </h2>
                                                             <p className="text-[11px] text-gray-500 truncate mt-0.5">
-                                                                {course?.instructor?.name || 'Faculty Instructor'}
+                                                                {course?.instructor?.name || t('Faculty Instructor')}
                                                             </p>
                                                         </div>
                                                         {viewMode === 'grid' && (
@@ -413,7 +420,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                 aria-valuenow={pct}
                                                                 aria-valuemin={0}
                                                                 aria-valuemax={100}
-                                                                aria-label={`Progress for ${course?.title}`}
+                                                                aria-label={t('Progress for :title', { title: course?.title })}
                                                             >
                                                                 <div
                                                                     className="h-full bg-[#10B981] rounded-full transition-all"
@@ -445,7 +452,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                     href={route('learner.course.certificate', course.id)}
                                                                     onClick={(e) => e.stopPropagation()}
                                                                     className="border border-[#10B981] text-[#065F46] hover:bg-emerald-50 font-bold text-xs py-1.5 px-2 rounded"
-                                                                    title="Certificate PDF"
+                                                                    title={t('Certificate PDF')}
                                                                 >
                                                                     🎓
                                                                 </Link>
@@ -461,7 +468,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                         <CourseLogoBadge
                                                             category={course?.category_logo}
                                                             size="tile"
-                                                            subtitle={`${pct}% Completed`}
+                                                            subtitle={t(':pct% Completed', { pct })}
                                                             courseId={course?.id}
                                                             coverImage={course?.cover_image_url}
                                                             coverZoom={course?.cover_zoom}
@@ -488,7 +495,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                             <div>
                                                                 <div className="flex flex-wrap items-center gap-2 mb-2">
                                                                     <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                                                        UUM CoPED · Enrolled {enrolledAt}
+                                                                        {t('UUM CoPED · Enrolled :date', { date: enrolledAt })}
                                                                     </span>
                                                                     <span
                                                                         className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-extrabold border ${status.border} ${status.bg} ${status.text}`}
@@ -500,10 +507,10 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                             href={route('learner.course.learn', course.id) + '?tab=chat'}
                                                                             onClick={(e) => e.stopPropagation()}
                                                                             className="bg-[#D1FAE5] border border-[#10B981] text-[#065F46] hover:bg-[#10B981] hover:text-white transition-colors text-[10px] font-black px-2 py-0.5 rounded flex items-center gap-1 shrink-0"
-                                                                            title={`${unreadCount} unread message(s)`}
+                                                                            title={t(':count unread message(s)', { count: unreadCount })}
                                                                         >
                                                                             <span>💬</span>
-                                                                            <span>{unreadCount} new</span>
+                                                                            <span>{t(':count New', { count: unreadCount })}</span>
                                                                         </Link>
                                                                     )}
                                                                 </div>
@@ -518,6 +525,11 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                         📅 {course?.academic_year || '2026 / 2027'}
                                                                     </span>
                                                                     <ModCeriaBadge course={course} />
+                                                                    {courseBadge && (
+                                                                        <span className={`inline-flex items-center gap-1 border text-[10px] font-black px-2 py-0.5 rounded ${courseBadge.className}`}>
+                                                                            {t(courseBadge.labelKey)}
+                                                                        </span>
+                                                                    )}
                                                                     {course?.cert_title && (
                                                                         <span className="inline-flex items-center gap-1 bg-[#FFFBEB] border border-[#FDE68A] text-[10px] font-bold text-[#92400E] px-2 py-0.5 rounded">
                                                                             🎓 {course.cert_title}
@@ -528,13 +540,13 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                     {course?.title}
                                                                 </h2>
                                                                 <p className="text-sm text-gray-600 mt-0.5">
-                                                                    {course?.instructor?.name || 'Faculty Instructor'}
+                                                                    {course?.instructor?.name || t('Faculty Instructor')}
                                                                 </p>
                                                             </div>
 
                                                             {viewMode !== 'grid' && (
                                                                 <div className="text-xs text-gray-500">
-                                                                    Self-paced learning · 100% required to pass Final Assessment
+                                                                    {t('Self-paced learning · 100% required to pass Final Assessment')}
                                                                 </div>
                                                             )}
                                                         </div>
@@ -573,7 +585,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                         onClick={(e) => e.stopPropagation()}
                                                                         className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-white border-2 border-[#10B981] text-[#065F46] hover:bg-[#10B981] hover:text-white font-bold py-2.5 px-4 rounded text-xs transition-colors duration-200"
                                                                     >
-                                                                        <span>View Certificate PDF</span>
+                                                                        <span>{t('View Certificate PDF')}</span>
                                                                     </Link>
                                                                 )}
                                                             </div>
@@ -584,7 +596,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                     <div className="bg-[#F3F4F6] border-t-2 border-[#E5E7EB] px-5 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-[#111827]">
                                                         <div className="flex items-center gap-2">
                                                             <span className="text-gray-500">ⓘ</span>
-                                                            <span>Grade required to pass Final Assessment: 100%</span>
+                                                            <span>{t('Grade required to pass Final Assessment: 100%')}</span>
                                                         </div>
                                                         <div className="flex items-center gap-3">
                                                             <div
@@ -593,7 +605,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                 aria-valuenow={pct}
                                                                 aria-valuemin={0}
                                                                 aria-valuemax={100}
-                                                                aria-label={`Progress for ${course?.title}`}
+                                                                aria-label={t('Progress for :title', { title: course?.title })}
                                                             >
                                                                 <div
                                                                     className="h-full bg-[#10B981] rounded-full transition-all"
@@ -614,7 +626,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                 {/* Pagination Links */}
                                 {enrollments.last_page > 1 && enrollments.links && (
                                     <nav
-                                        aria-label="Course pagination"
+                                        aria-label={t('Course pagination')}
                                         className={`mt-8 flex flex-wrap items-center justify-center gap-2 ${
                                             viewMode === 'grid' ? 'sm:col-span-2 xl:col-span-3' : ''
                                         }`}
@@ -630,14 +642,14 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                             ? 'bg-[#111827] text-white border-[#111827]'
                                                             : 'bg-white text-gray-700 border-[#E5E7EB] hover:bg-[#F3F4F6] hover:text-[#111827]'
                                                     }`}
-                                                    dangerouslySetInnerHTML={{ __html: link.label }}
+                                                    dangerouslySetInnerHTML={{ __html: pageLabel(link.label) }}
                                                 />
                                             ) : (
                                                 <span
                                                     key={i}
                                                     aria-disabled="true"
                                                     className="inline-flex h-9 min-w-9 items-center justify-center whitespace-nowrap rounded-md border-2 border-[#E5E7EB] bg-[#F3F4F6] px-3 text-xs font-bold text-gray-400"
-                                                    dangerouslySetInnerHTML={{ __html: link.label }}
+                                                    dangerouslySetInnerHTML={{ __html: pageLabel(link.label) }}
                                                 />
                                             )
                                         )}
@@ -663,17 +675,17 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                             className="w-full max-w-md rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-2xl"
                         >
                             <h2 id="course-rating-title" className="font-display text-xl font-extrabold text-[#0F172A]">
-                                Rate this course
+                                {t('Rate this course')}
                             </h2>
                             <p className="mt-1 text-sm font-semibold text-[#334155]">
                                 {courseToRate.title}
                             </p>
                             <p className="mt-3 text-xs text-[#64748B]">
-                                Choose a rating from 1 to 5 stars.
+                                {t('Choose a rating from 1 to 5 stars.')}
                             </p>
 
                             <label htmlFor="portal-course-review" className="mt-4 block text-xs font-bold text-[#334155]">
-                                Your review (optional)
+                                {t('Your review (optional)')}
                             </label>
                             <textarea
                                 id="portal-course-review"
@@ -681,7 +693,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                 onChange={(event) => ratingForm.setData('review', event.target.value)}
                                 maxLength={500}
                                 rows={3}
-                                placeholder="What did you think of the course?"
+                                placeholder={t('What did you think of the course?')}
                                 className="mt-1 w-full resize-y rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm text-[#111827] placeholder:text-[#94A3B8] focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/20"
                             />
                             <div className="mt-1 flex justify-between text-[11px] text-[#64748B]">
@@ -689,18 +701,18 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                     <span className="font-semibold text-[#B91C1C]" role="alert">
                                         {ratingForm.errors.review}
                                     </span>
-                                ) : <span>Up to 500 characters</span>}
+                                ) : <span>{t('Up to 500 characters')}</span>}
                                 <span>{ratingForm.data.review.length}/500</span>
                             </div>
 
-                            <div className="mt-4 flex items-center gap-2" role="radiogroup" aria-label="Course rating">
+                            <div className="mt-4 flex items-center gap-2" role="radiogroup" aria-label={t('Course rating')}>
                                 {[1, 2, 3, 4, 5].map((rating) => (
                                     <button
                                         key={rating}
                                         type="button"
                                         role="radio"
                                         aria-checked={Number(ratingForm.data.rating) === rating}
-                                        aria-label={`${rating} star${rating === 1 ? '' : 's'}`}
+                                        aria-label={rating === 1 ? t(':count star', { count: rating }) : t(':count stars', { count: rating })}
                                         onClick={() => ratingForm.setData('rating', rating)}
                                         className={`rounded-md p-1 text-3xl leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
                                             Number(ratingForm.data.rating) >= rating
@@ -724,14 +736,14 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                     onClick={() => setCourseToRate(null)}
                                     className="rounded-lg border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-[#334155] hover:bg-[#F8FAFC]"
                                 >
-                                    Cancel
+                                    {t('Cancel')}
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={Number(ratingForm.data.rating) < 1 || ratingForm.processing}
                                     className="rounded-lg bg-[#111827] px-4 py-2 text-sm font-bold text-white hover:bg-[#1F2937] disabled:cursor-not-allowed disabled:opacity-50"
                                 >
-                                    {ratingForm.processing ? 'Saving…' : 'Save rating'}
+                                    {ratingForm.processing ? t('Saving…') : t('Save rating')}
                                 </button>
                             </div>
                         </form>
@@ -755,13 +767,13 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                             className="w-full max-w-md rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-2xl"
                         >
                             <h2 id="course-unenroll-title" className="font-display text-xl font-extrabold text-[#0F172A]">
-                                Leave this course?
+                                {t('Leave this course?')}
                             </h2>
                             <p className="mt-2 text-sm font-semibold text-[#334155]">
                                 {courseToUnenroll.title}
                             </p>
                             <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                                {paidAmounts[courseToUnenroll.id] ? 'Your payment and progress are kept.' : 'Your progress is kept.'}
+                                {paidAmounts[courseToUnenroll.id] ? t('Your payment and progress are kept.') : t('Your progress is kept.')}
                             </p>
                             <div className="mt-6 flex justify-end gap-2">
                                 <button
@@ -770,7 +782,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                     onClick={() => setCourseToUnenroll(null)}
                                     className="rounded-lg border border-[#CBD5E1] px-4 py-2 text-sm font-bold text-[#334155] hover:bg-[#F8FAFC] disabled:opacity-50"
                                 >
-                                    Stay in course
+                                    {t('Stay in course')}
                                 </button>
                                 <button
                                     type="button"
@@ -778,7 +790,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                     onClick={confirmUnenroll}
                                     className="rounded-lg bg-[#B91C1C] px-4 py-2 text-sm font-bold text-white hover:bg-[#991B1B] disabled:cursor-wait disabled:opacity-60"
                                 >
-                                    {isUnenrolling ? 'Leaving…' : 'Leave course'}
+                                    {isUnenrolling ? t('Leaving…') : t('Leave course')}
                                 </button>
                             </div>
                         </div>

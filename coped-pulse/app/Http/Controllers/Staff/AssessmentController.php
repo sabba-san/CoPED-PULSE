@@ -35,7 +35,15 @@ class AssessmentController extends Controller
 
     public function store(StoreAssessmentRequest $request, Course $course)
     {
-        $course->assessments()->create($request->validated());
+        $validated = $request->validated();
+
+        if (! empty($validated['module_id']) && empty($validated['module_quiz_id'])) {
+            $module = $course->modules()->findOrFail($validated['module_id']);
+            $module->adoptOrphanAssessments();
+            $validated['module_quiz_id'] = ($module->quizzes()->first() ?? $module->quizzes()->create(['order' => 1]))->id;
+        }
+
+        $course->assessments()->create($validated);
 
         return back()->with('success', 'Quiz question added successfully.');
     }

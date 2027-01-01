@@ -1,10 +1,15 @@
+import { COURSE_BADGES } from '@/Utils/courseBadges';
 import { Head, Link, useForm, router, usePage } from '@inertiajs/react';
+import OfficePreview from '@/Components/flat/OfficePreview';
+import CourseDatesPanel from './Partials/CourseDatesPanel';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import StaffLayout from '@/Layouts/design_v1/StaffLayout';
+import { useT, usePreferences } from '@/i18n/Preferences';
 import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
 import ModuleCard from './Partials/ModuleCard';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
 import {
+    ClipboardCheckIcon,
     CreditCardIcon,
     DicesIcon,
     EyeIcon,
@@ -22,6 +27,7 @@ import {
     formatEmbedUrl,
     getYouTubeId,
     isPdfFile,
+    getOfficeFileKind,
     isVideoFile,
     isVideoUrl,
     safeUrl,
@@ -29,22 +35,21 @@ import {
 import { isModCeria } from '@/Utils/courseGroups';
 import { focusField } from '@/Utils/focusField';
 import { fileTooLargeMessage, formatMegabytes } from '@/Utils/uploadLimit';
-import CourseDatesPanel from './Partials/CourseDatesPanel';
 import CourseLogoBadge, { LOGO_CONFIG, COURSE_THEME_COLORS, RANDOM_THEME_KEYS } from '@/Components/flat/CourseLogoBadge';
 
-const timeAgo = (dateStr) => {
-    if (!dateStr) return 'Never';
+const timeAgo = (dateStr, t, lang) => {
+    if (!dateStr) return t('studio.time.never');
     const date = new Date(dateStr);
     const now = new Date();
     const diffSec = Math.floor((now - date) / 1000);
-    if (diffSec < 60) return 'Just now';
+    if (diffSec < 60) return t('studio.time.justNow');
     const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `${diffMin}m ago`;
+    if (diffMin < 60) return t('studio.time.minAgo', { n: diffMin });
     const diffHours = Math.floor(diffMin / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffHours < 24) return t('studio.time.hourAgo', { n: diffHours });
     const diffDays = Math.floor(diffHours / 24);
-    if (diffDays < 30) return `${diffDays}d ago`;
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    if (diffDays < 30) return t('studio.time.dayAgo', { n: diffDays });
+    return date.toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 };
 
 export default function Edit({
@@ -58,6 +63,8 @@ export default function Edit({
     reviews = [],
     courseDates = [],
 }) {
+    const t = useT();
+    const { lang } = usePreferences();
     const { flash, maxUploadBytes } = usePage().props;
     const modules = course.modules || [];
     const enrollments = course.enrollments || [];
@@ -69,7 +76,14 @@ export default function Edit({
     const [mode, setMode] = useState(initialMode);
 
     // Course workspace tabs
-    const [courseTab, setCourseTab] = useState('curriculum');
+    const { url: pageUrl } = usePage();
+    const [courseTab, setCourseTab] = useState(() => {
+        const requested = new URLSearchParams(pageUrl.split('?')[1] || '').get('tab');
+
+        return ['curriculum', 'settings', 'participants', 'grades', 'dates', 'chat', 'reviews'].includes(requested)
+            ? requested
+            : 'curriculum';
+    });
 
     // Chat State
     const [messages, setMessages] = useState(chatMessages || []);
@@ -87,11 +101,20 @@ export default function Edit({
     const [expandedCourseIndexModuleId, setExpandedCourseIndexModuleId] = useState(modules[0]?.id ?? null);
     const [mobileChatView, setMobileChatView] = useState('list'); // 'list' | 'thread'
 
+    // Participants and Grades are opened from the dashboard's course menu, so they have no tab on this page.
+    const focusedPeopleTab = typeof window !== 'undefined'
+        && ['participants', 'grades'].includes(new URLSearchParams(window.location.search).get('tab'));
+
+    // Dashboard links open the course with an explicit tab; My Courses links have none, so remember where we came from.
+    const [cameFromDashboard] = useState(() =>
+        ['settings', 'participants', 'grades'].includes(new URLSearchParams(pageUrl.split('?')[1] || '').get('tab'))
+    );
+
     // Read ?tab=... query parameter from URL on load
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
         const tabParam = params.get('tab');
-        if (tabParam && ['curriculum', 'settings', 'participants', 'grades', 'chat', 'reviews'].includes(tabParam)) {
+        if (tabParam && ['curriculum', 'settings', 'participants', 'grades', 'dates', 'chat', 'reviews'].includes(tabParam)) {
             setCourseTab(tabParam);
         }
     }, []);
@@ -174,14 +197,14 @@ export default function Edit({
             const progress = Math.min(100, Math.max(0, Math.round(Number(e.progress ?? 0))));
             return {
                 id: user.id || e.user_id,
-                name: user.name || 'Enrolled Student',
-                email: user.email || 'N/A',
+                name: user.name || t('studio.enrolledStudent'),
+                email: user.email || t('studio.na'),
                 role: user.role || 'learner',
                 progress,
                 isCertified: Boolean(e.completed_at),
             };
         });
-    }, [enrollments]);
+    }, [enrollments, t]);
 
     const filteredChatStudents = useMemo(() => {
         if (!chatSearch.trim()) return enrolledStudents;
@@ -259,9 +282,9 @@ export default function Edit({
 
     const deleteAllFinalQuestions = () => {
         ask({
-            title: 'Delete all final assessment questions?',
-            message: 'Every question in the Final Assessment will be removed. This cannot be undone.',
-            confirmLabel: 'Delete all',
+            title: t('studio.deleteAllFinalTitle'),
+            message: t('studio.deleteAllFinalMsg'),
+            confirmLabel: t('studio.deleteAll'),
             onConfirm: () => router.delete(route('staff.courses.assessments.destroy-all', course.id), { preserveScroll: true }),
         });
     };
@@ -321,6 +344,7 @@ export default function Edit({
         mod_ceria: course.mod_ceria ?? null,
         free_modules: course.free_modules ?? null,
         academic_year: course.academic_year || '2026 / 2027',
+        badge: course.badge || '',
         category_logo: course.category_logo || 'general',
         billing_type: course.billing_type || 'free',
         price: course.price ? String(course.price) : '0.00',
@@ -366,10 +390,17 @@ export default function Edit({
         });
     };
 
+    const removeBundle = () => {
+        if (!window.confirm(t('studio.removeTextbookConfirm'))) {
+            return;
+        }
+        router.delete(route('staff.courses.bundle.remove', course.id), { preserveScroll: true });
+    };
+
     const addModule = (kind = 'link') => {
         const isForum = kind === 'forum';
         router.post(route('staff.courses.modules.store', course.id), {
-            title: isForum ? 'Discussion Forum' : 'Untitled Module',
+            title: isForum ? t('studio.discussionForum') : t('studio.untitledTopic'),
             content_type: isForum ? 'forum' : 'link',
         });
     };
@@ -415,11 +446,11 @@ export default function Edit({
         if (instructor) {
             list.push({
                 id: `instructor-${instructor.id}`,
-                name: instructor.name || 'Course Instructor',
-                email: instructor.email || 'N/A',
+                name: instructor.name || t('studio.courseInstructor'),
+                email: instructor.email || t('studio.na'),
                 role: 'Lecturer',
                 progress: 100,
-                lastAccess: 'Live',
+                lastAccess: t('studio.live'),
                 status: 'Active',
                 isInstructor: true,
             });
@@ -429,18 +460,18 @@ export default function Edit({
             list.push({
                 id: `learner-${e.id}`,
                 userId: user.id || e.user_id,
-                name: user.name || 'Enrolled Student',
-                email: user.email || 'N/A',
+                name: user.name || t('studio.enrolledStudent'),
+                email: user.email || t('studio.na'),
                 role: 'Student',
                 progress: Math.min(100, Math.max(0, Math.round(Number(e.progress ?? 0)))),
-                lastAccess: timeAgo(e.updated_at || e.created_at),
+                lastAccess: timeAgo(e.updated_at || e.created_at, t, lang),
                 status: e.completed_at ? 'Certified' : 'Active',
                 completedAt: e.completed_at,
                 isInstructor: false,
             });
         });
         return list;
-    }, [instructor, enrollments]);
+    }, [instructor, enrollments, t, lang]);
 
     // Filter participants by search and alphabet
     const filteredParticipants = useMemo(() => {
@@ -465,8 +496,8 @@ export default function Edit({
             return {
                 id: e.id,
                 userId: uid,
-                name: user.name || 'Enrolled Student',
-                email: user.email || 'N/A',
+                name: user.name || t('studio.enrolledStudent'),
+                email: user.email || t('studio.na'),
                 progress: Math.min(100, Math.max(0, Math.round(Number(e.progress ?? 0)))),
                 completedModIds,
                 completedAt: e.completed_at,
@@ -482,10 +513,13 @@ export default function Edit({
     return (
         <StaffLayout>
             {confirmDialog}
-            <Head title={`${course.title} · Course Management`} />
+            <Head title={`${course.title} · ${t('studio.courseManagement')}`} />
 
             <div className="mb-6 space-y-4">
-                <CourseBackLink href={route('staff.courses.index')} label="Back to My Courses" />
+                <CourseBackLink
+                    href={cameFromDashboard ? route('dashboard') : route('staff.courses.index')}
+                    label={cameFromDashboard ? t('studio.backDashboard') : t('studio.backMyCourses')}
+                />
 
                 {/* Course Header */}
                 <div className="overflow-hidden rounded-lg border-2 border-[#E5E7EB] bg-white">
@@ -515,8 +549,8 @@ export default function Edit({
                                     <div className="flex flex-wrap items-center gap-2">
                                         <span className="text-[11px] font-bold text-[#374151]">
                                             {course.instructor?.name
-                                                ? `Instructed by ${course.instructor.name}`
-                                                : 'Instructed by Faculty Instructor'}
+                                                ? t('studio.instructedBy', { name: course.instructor.name })
+                                                : t('studio.instructedByFaculty')}
                                         </span>
                                     </div>
 
@@ -526,7 +560,7 @@ export default function Edit({
                                                 ? 'border-[#10B981] bg-[#ECFDF5] text-[#065F46]'
                                                 : 'border-[#D1D5DB] bg-[#F3F4F6] text-gray-700'
                                         }`}>
-                                            {course.status === 'published' ? 'Published' : 'Draft'}
+                                            {course.status === 'published' ? t('studio.published') : t('studio.draft')}
                                         </span>
                                         <span className="inline-flex items-center rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-bold text-[#1E40AF]">
                                             {data.academic_year || '2026 / 2027'}
@@ -543,7 +577,7 @@ export default function Edit({
                                     onClick={() => router.post(route('staff.courses.deploy', course.id), {}, { preserveScroll: true })}
                                     className="shrink-0 rounded-md bg-[#10B981] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-600"
                                 >
-                                    Publish course
+                                    {t('studio.publishCourse')}
                                 </button>
                             )}
 
@@ -556,17 +590,17 @@ export default function Edit({
                                         : 'bg-white text-gray-700 border-[#D1D5DB] hover:bg-[#F3F4F6]'
                                 }`}
                             >
-                                {mode === 'preview' ? 'Exit learner preview' : 'Switch to learner view'}
+                                {mode === 'preview' ? t('studio.exitPreview') : t('studio.switchLearner')}
                             </button>
 
                             {mode === 'editor' && (
                                 <div className="flex shrink-0 items-center justify-between gap-3 rounded-md border border-[#D1D5DB] bg-[#F8FAFC] px-3 py-1.5">
-                                    <span className="text-xs font-semibold text-[#111827]">Edit mode</span>
+                                    <span className="text-xs font-semibold text-[#111827]">{t('studio.editMode')}</span>
                                     <button
                                         type="button"
                                         onClick={() => setEditMode((v) => !v)}
                                         aria-pressed={editMode}
-                                        title={editMode ? 'Turn editing off' : 'Turn editing on'}
+                                        title={editMode ? t('studio.editOff') : t('studio.editOn')}
                                         className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors duration-200 cursor-pointer ${
                                             editMode ? 'bg-[#2563EB] justify-end' : 'bg-gray-300 justify-start'
                                         }`}
@@ -580,16 +614,16 @@ export default function Edit({
                 </div>
 
                 {/* Moodle 4 Contextual Secondary Navigation Bar (Underline Tabs, Zero Emojis) */}
-                {mode === 'editor' && (
+                {mode === 'editor' && !focusedPeopleTab && (
                     <div className="px-4 sm:px-5 border-t border-[#E5E7EB] bg-[#F8FAFC] flex overflow-x-auto whitespace-nowrap items-center gap-1" role="tablist">
                         {[
-                            { id: 'settings', label: 'Course Settings' },
-                            { id: 'curriculum', label: 'Topic Outline' },
-                            { id: 'dates', label: `Dates (${courseDates.length})` },
-                            { id: 'participants', label: `Participants (${enrollments.length})` },
-                            { id: 'grades', label: 'Grades' },
-                            { id: 'chat', label: 'Chat with Learner' },
-                            { id: 'reviews', label: `Reviews (${reviews.length})` },
+                            { id: 'settings', label: t('studio.tabSettings') },
+                            { id: 'curriculum', label: t('studio.tabOutline') },
+                            { id: 'dates', label: `${t('studio.tabDates')} (${courseDates.length})` },
+                            { id: 'participants', label: t('studio.tabParticipants', { count: enrollments.length }) },
+                            { id: 'grades', label: t('studio.tabGrades') },
+                            { id: 'chat', label: t('studio.tabChat') },
+                            { id: 'reviews', label: t('studio.tabReviews', { count: reviews.length }) },
                         ].map((tab) => {
                             const active = courseTab === tab.id;
                             return (
@@ -620,14 +654,14 @@ export default function Edit({
                     {!editMode && courseTab === 'curriculum' && (
                         <div className="bg-white border border-[#D1D5DB] rounded px-4 py-3 flex items-center justify-between gap-3 text-xs text-gray-600">
                             <span>
-                                Viewing course in read-only mode. Turn on <strong className="text-[#111827]">Edit mode</strong> in the top-right corner to add or modify topics and activities.
+                                {t('studio.readOnly1')} <strong className="text-[#111827]">{t('studio.editMode')}</strong> {t('studio.readOnly2')}
                             </span>
                             <button
                                 type="button"
                                 onClick={() => setEditMode(true)}
                                 className="px-3 py-1 rounded bg-[#111827] text-white font-semibold shrink-0"
                             >
-                                Turn editing on
+                                {t('studio.editOn')}
                             </button>
                         </div>
                     )}
@@ -643,27 +677,27 @@ export default function Edit({
                                         onClick={() => setMobileIndexOpen((v) => !v)}
                                         className="w-full flex items-center justify-between px-4 py-2.5 bg-white border border-[#D1D5DB] rounded text-xs font-semibold text-[#111827]"
                                     >
-                                        <span>Course index ({modules.length} topics)</span>
-                                        <span className="text-gray-500">{mobileIndexOpen ? 'Hide' : 'Show'}</span>
+                                        <span>{t('studio.courseIndexN', { count: modules.length })}</span>
+                                        <span className="text-gray-500">{mobileIndexOpen ? t('studio.hide') : t('studio.show')}</span>
                                     </button>
                                 </div>
 
                                 <div className={`${mobileIndexOpen ? 'block' : 'hidden'} lg:block bg-white rounded-xl border border-[#E2E8F0] p-3 space-y-3`}>
                                     <div className="flex items-center justify-between gap-2 px-1 pb-2.5 border-b border-[#E2E8F0]">
                                         <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-[#64748B]">
-                                            Course index
+                                            {t('studio.courseIndex')}
                                         </h3>
                                         <span className="text-[11px] font-medium text-[#64748B]">
-                                            {modules.length} {modules.length === 1 ? 'topic' : 'topics'}
+                                            {modules.length === 1 ? t('studio.topicOne') : t('studio.topicMany', { count: modules.length })}
                                         </span>
                                     </div>
 
                                     {modules.length === 0 ? (
                                         <p className="text-xs text-[#64748B] py-2">
-                                            No topics added yet.
+                                            {t('studio.noTopicsYet')}
                                         </p>
                                     ) : (
-                                        <nav className="space-y-2 max-h-[55vh] overflow-y-auto pr-1" aria-label="Course topics">
+                                        <nav className="space-y-2 max-h-[55vh] overflow-y-auto pr-1" aria-label={t('studio.courseTopics')}>
                                             {modules.map((m, idx) => {
                                                 const hasLessons = (m.lessons?.length || 0) > 0;
                                                 const isExpanded = expandedCourseIndexModuleId === m.id;
@@ -686,7 +720,7 @@ export default function Edit({
                                                             }`}
                                                         >
                                                             <span className="min-w-0 truncate">
-                                                                Topic {idx + 1}: {m.title}
+                                                                {t('studio.topicNTitle', { n: idx + 1, title: m.title })}
                                                             </span>
                                                             <span className="flex items-center gap-1.5 shrink-0">
                                                                 <span className="text-[10px] text-[#64748B]">
@@ -735,10 +769,10 @@ export default function Edit({
                                         >
                                             <span className="min-w-0">
                                                 <span className="block truncate text-xs font-extrabold">
-                                                    {course.bundle_title || 'Buku Teks PDF'}
+                                                    {course.bundle_title || t('studio.textbookPdf')}
                                                 </span>
                                                 <span className="mt-0.5 block text-[10px] font-semibold text-[#15803D]">
-                                                    Textbook PDF
+                                                    {t('studio.textbookPdf')}
                                                 </span>
                                             </span>
                                             <span className="shrink-0 rounded-md bg-[#16A34A] px-2 py-1 text-[10px] font-extrabold text-white">
@@ -750,7 +784,7 @@ export default function Edit({
                                     {editMode && (
                                         <form onSubmit={submitBundleUpload} className="space-y-2 border-t border-[#E2E8F0] pt-3">
                                             <label htmlFor="course-bundle-file" className="block text-xs font-bold text-[#0F172A]">
-                                                {course.bundle_url ? 'Replace Buku Teks PDF' : 'Upload Buku Teks PDF'}
+                                                {course.bundle_url ? t('studio.replaceTextbook') : t('studio.uploadTextbook')}
                                             </label>
                                             <input
                                                 ref={bundleFileInputRef}
@@ -780,9 +814,19 @@ export default function Edit({
                                                 disabled={!bundleUploadForm.data.bundle_file || bundleUploadForm.processing}
                                                 className="w-full rounded-md bg-[#16A34A] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#15803D] disabled:cursor-not-allowed disabled:opacity-50"
                                             >
-                                                {bundleUploadForm.processing ? 'Uploading…' : 'Upload PDF'}
+                                                {bundleUploadForm.processing ? t('studio.uploading') : t('studio.uploadPdf')}
                                             </button>
                                         </form>
+                                    )}
+
+                                    {editMode && course.bundle_url && (
+                                        <button
+                                            type="button"
+                                            onClick={removeBundle}
+                                            className="w-full rounded-md border border-red-300 bg-white px-3 py-2 text-xs font-bold text-red-600 transition-colors hover:bg-red-50"
+                                        >
+                                            {t('studio.removeTextbook')}
+                                        </button>
                                     )}
 
                                     <div className="pt-2 border-t border-[#E5E7EB]">
@@ -794,8 +838,8 @@ export default function Edit({
                                             }}
                                             className="w-full text-left px-2.5 py-1.5 rounded hover:bg-[#F3F4F6] text-xs font-semibold text-[#111827] flex items-center justify-between transition-colors"
                                         >
-                                            <span>Final Assessment</span>
-                                            <span className="text-[10px] text-gray-500">{finalAssessments.length} Qs</span>
+                                            <span>{t('studio.finalAssessment')}</span>
+                                            <span className="text-[10px] text-gray-500">{t('studio.nQs', { count: finalAssessments.length })}</span>
                                         </button>
                                     </div>
                                 </div>
@@ -807,10 +851,10 @@ export default function Edit({
                                 <div className="bg-white rounded border border-[#D1D5DB] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                     <div>
                                         <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
-                                            General
+                                            {t('studio.general')}
                                         </span>
                                         <h2 className="text-base sm:text-lg font-bold text-[#111827] font-display">
-                                            Course Outline &amp; Topics
+                                            {t('studio.outlineTopics')}
                                         </h2>
                                         {course.description && (
                                             <p className="text-xs sm:text-sm text-gray-600 mt-1 line-clamp-2">
@@ -840,15 +884,15 @@ export default function Edit({
                                         ))
                                     ) : (
                                         <div className="text-center py-12 bg-white rounded border border-dashed border-[#D1D5DB]">
-                                            <p className="text-[#111827] font-semibold text-sm mb-1">No topics added to this course yet.</p>
-                                            <p className="text-xs text-gray-500 mb-4">Add your first topic section to begin uploading lectures, slides, and quizzes.</p>
+                                            <p className="text-[#111827] font-semibold text-sm mb-1">{t('studio.noTopicsCourse')}</p>
+                                            <p className="text-xs text-gray-500 mb-4">{t('studio.addFirstTopicHint')}</p>
                                             {editMode && (
                                                 <button
                                                     type="button"
                                                     onClick={() => addModule()}
                                                     className="px-4 py-2 text-xs font-semibold text-white bg-[#111827] hover:bg-gray-800 rounded"
                                                 >
-                                                    + Add first topic
+                                                    {t('studio.addFirstTopic')}
                                                 </button>
                                             )}
                                         </div>
@@ -861,10 +905,10 @@ export default function Edit({
                                     <div className="px-4 sm:px-5 py-3.5 bg-[#EDF1F7] border-b border-[#CBD5E1] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                         <div>
                                             <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 block">
-                                                Course Certification Requirement
+                                                {t('studio.certRequirement')}
                                             </span>
                                             <h3 className="font-display font-bold text-base text-[#111827]">
-                                                Final Assessment ({finalAssessments.length} Question{finalAssessments.length === 1 ? '' : 's'})
+                                                {finalAssessments.length === 1 ? t('studio.finalAssessmentOne') : t('studio.finalAssessmentMany', { count: finalAssessments.length })}
                                             </h3>
                                         </div>
                                         {modules.length > 0 && editMode ? (
@@ -873,7 +917,7 @@ export default function Edit({
                                                 href={route('staff.courses.assessments.index', course.id)}
                                                 className="px-2.5 py-1 text-xs font-semibold bg-white hover:bg-[#F3F4F6] text-[#111827] border border-[#D1D5DB] rounded shrink-0 transition-colors"
                                             >
-                                                Edit final assessment
+                                                {t('studio.editFinal')}
                                             </Link>
                                             {finalAssessments.length > 0 && (
                                                 <button
@@ -881,18 +925,18 @@ export default function Edit({
                                                     onClick={deleteAllFinalQuestions}
                                                     className="px-2.5 py-1 text-xs font-semibold bg-white hover:bg-[#FEF2F2] text-[#DC2626] border border-[#D1D5DB] rounded transition-colors"
                                                 >
-                                                    Delete
+                                                    {t('studio.delete')}
                                                 </button>
                                             )}
                                             </div>
                                         ) : (
                                             <span className="text-xs font-medium text-gray-500 shrink-0">
-                                                100% score required for certificate
+                                                {t('studio.score100')}
                                             </span>
                                         )}
                                     </div>
                                     <div className="px-4 sm:px-5 py-3 text-xs text-gray-600">
-                                        Learners must complete all course topics and score 100% on the Final Assessment to unlock their verified certificate.
+                                        {t('studio.finalNote')}
                                     </div>
                                 </div>
                                 )}
@@ -904,21 +948,21 @@ export default function Edit({
                                             onClick={() => addModule()}
                                             className="w-full py-2.5 text-xs font-semibold text-white bg-[#111827] hover:bg-gray-800 rounded transition-colors"
                                         >
-                                            + Add topic section
+                                            {t('studio.addTopicSection')}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => addModule('forum')}
                                             className="mt-2 w-full py-2.5 text-xs font-semibold text-white bg-[#111827] hover:bg-gray-800 rounded transition-colors"
                                         >
-                                            + Add discussion forum chapter
+                                            {t('studio.addForumChapter')}
                                         </button>
                                         {finalAssessments.length === 0 && (
                                             <Link
                                                 href={route('staff.courses.assessments.index', course.id)}
                                                 className="mt-2 block w-full py-2.5 text-center text-xs font-semibold text-white bg-[#111827] hover:bg-gray-800 rounded transition-colors"
                                             >
-                                                + Create Final Assessment
+                                                {t('studio.createFinal')}
                                             </Link>
                                         )}
                                     </div>
@@ -931,63 +975,69 @@ export default function Edit({
                     {courseTab === 'settings' && (
                         <form onSubmit={submitCourse} noValidate className="flex flex-col gap-6">
                             {/* Settings Sub-Tabs */}
-                            <div className="flex flex-wrap gap-1 border-b border-[#D1D5DB]">
+                            <div className="-mb-6 grid grid-cols-1 sm:grid-cols-3 bg-[#F8FAFC] border-2 border-b-0 border-[#E5E7EB] rounded-t-md overflow-hidden divide-x divide-[#E2E8F0]">
                                 {[
-                                    { key: 'identity', label: 'General & Course Details' },
-                                    { key: 'pricing', label: 'Enrollment & Access' },
-                                    { key: 'cert', label: 'Certificate Settings' },
-                                ].map((t) => (
+                                    { key: 'identity', label: t('studio.stIdentity') },
+                                    { key: 'pricing', label: t('studio.stPricing') },
+                                    { key: 'cert', label: t('studio.stCert') },
+                                ].map((sTab, sIdx) => (
                                     <button
-                                        key={t.key}
+                                        key={sTab.key}
                                         type="button"
-                                        onClick={() => setSettingsTab(t.key)}
-                                        className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors -mb-px ${
-                                            settingsTab === t.key
-                                                ? 'border-[#111827] text-[#111827] bg-white'
-                                                : 'border-transparent text-gray-600 hover:text-[#111827]'
+                                        onClick={() => setSettingsTab(sTab.key)}
+                                        className={`px-3 py-3 transition-colors flex items-center justify-center gap-2 text-sm ${
+                                            settingsTab === sTab.key
+                                                ? 'bg-[#EFF6FF] text-[#1D4ED8] border-b-2 border-b-[#2563EB] font-extrabold'
+                                                : 'bg-[#F8FAFC] text-[#475569] hover:bg-[#F1F5F9] font-bold'
                                         }`}
                                     >
-                                        {t.label}
+                                        <span
+                                            className={`w-5 h-5 rounded-full text-[11px] font-black flex items-center justify-center shrink-0 border ${
+                                                settingsTab === sTab.key
+                                                    ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                                                    : 'bg-white text-[#475569] border-[#CBD5E1]'
+                                            }`}
+                                        >
+                                            {sIdx + 1}
+                                        </span>
+                                        {sTab.label}
                                     </button>
                                 ))}
                             </div>
 
                             {/* Section 1: Course Identity, Year & Theme Color */}
-                            <div className={`bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6 ${settingsTab === 'identity' ? '' : 'hidden'}`}>
+                            <div className={`bg-white rounded-b-md rounded-t-none border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6 ${settingsTab === 'identity' ? '' : 'hidden'}`}>
                                 <div className="border-b-2 border-[#E5E7EB] pb-4 flex items-center justify-between">
                                     <div>
                                         <h2 className="text-xl font-extrabold text-[#111827] font-display">
-                                            1. Course Identity & Intake Details
+                                            {t('studio.id.title')}
                                         </h2>
                                         <p className="text-xs text-gray-500 mt-0.5">
-                                            Specify course template mode, title, intake date, theme color, and curriculum description.
+                                            {t('studio.id.sub')}
                                         </p>
                                     </div>
-                                    <span className="text-xs font-bold bg-[#111827] text-white px-2.5 py-1 rounded">
-                                        Identity
-                                    </span>
                                 </div>
 
                                 {/* Course Experience Template / Mode Selector */}
                                 <div>
                                     <label className="block text-sm font-bold text-[#111827] mb-2">
-                                        Course Experience Template (Mode) <span className="text-red-500">*</span>
+                                        {t('studio.id.template')} <span className="text-red-500">*</span>
                                     </label>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                         {[
                                             {
                                                 id: 'certification',
                                                 icon: GraduationCapIcon,
-                                                label: 'Professional Certification (Adult Upskilling)',
+                                                label: t('studio.mode.certLabel'),
                                                 description:
-                                                    'Institutional layout with video lectures, reading guides, practice quizzes, and 100% mastery PDF certification.',
+                                                    t('studio.mode.certDesc'),
                                             },
                                             {
                                                 id: 'school',
                                                 icon: GamepadIcon,
-                                                label: 'School Interactive & Gamified (KSSR / KSSM)',
+                                                label: t('studio.mode.schoolLabel'),
                                                 description:
-                                                    'Colourful student-friendly template with progress tracking, Khan Academy mastery tiles, interactive manipulatives, in-video pop-up quizzes, and hybrid paper-scan worksheets.',
+                                                    t('studio.mode.schoolDesc'),
                                             },
                                         ].map((mOpt) => {
                                             const selected = data.course_mode === mOpt.id;
@@ -1035,7 +1085,7 @@ export default function Edit({
                                             Mod Ceria
                                         </p>
                                         <p id="mod-ceria-help" className="mt-0.5 text-xs text-gray-600 leading-relaxed">
-                                            Fun look with a badge, rounder cards and confetti. Every learner in this course gets it automatically.
+                                            {t('Fun look with a badge, rounder cards and confetti. Every learner in this course gets it automatically.')}
                                         </p>
                                     </div>
                                     <button
@@ -1053,7 +1103,7 @@ export default function Edit({
 
                                 <div>
                                     <label htmlFor="title" className="block text-sm font-bold text-[#111827] mb-2">
-                                        Course Title <span className="text-red-500">*</span>
+                                        {t('studio.id.courseTitle')} <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         id="title"
@@ -1071,10 +1121,28 @@ export default function Edit({
                                     )}
                                 </div>
 
+                                <div>
+                                    <label htmlFor="description" className="block text-sm font-bold text-[#111827] mb-2">
+                                        {t('studio.id.curriculum')}
+                                    </label>
+                                    <textarea
+                                        id="description"
+                                        name="description"
+                                        rows={4}
+                                        value={data.description}
+                                        onChange={(e) => setData('description', e.target.value)}
+                                        placeholder={t('studio.id.curriculumPh')}
+                                        className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none transition-colors"
+                                    />
+                                    {errors.description && (
+                                        <p className="mt-2 text-red-600 text-sm font-medium">{errors.description}</p>
+                                    )}
+                                </div>
+
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label htmlFor="academic_year" className="block text-sm font-bold text-[#111827] mb-2">
-                                            Academic Year / Intake Session
+                                            {t('studio.id.year')}
                                         </label>
                                         <input
                                             id="academic_year"
@@ -1082,7 +1150,7 @@ export default function Edit({
                                             type="text"
                                             value={data.academic_year}
                                             onChange={(e) => setData('academic_year', e.target.value)}
-                                            placeholder="e.g. 2026 / 2027 · Intake 1"
+                                            placeholder={t('studio.id.yearPh')}
                                             className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none transition-colors"
                                         />
                                         {errors.academic_year && (
@@ -1092,7 +1160,7 @@ export default function Edit({
 
                                     <div>
                                         <label htmlFor="status" className="block text-sm font-bold text-[#111827] mb-2">
-                                            Publication Status
+                                            {t('studio.id.status')}
                                         </label>
                                         <select
                                             id="status"
@@ -1102,9 +1170,9 @@ export default function Edit({
                                             required
                                             className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none transition-colors"
                                         >
-                                            <option value="draft">Draft - Hidden from learners</option>
-                                            <option value="published">Published - Visible to everyone</option>
-                                            <option value="archived">Archived - Read only</option>
+                                            <option value="draft">{t('studio.id.optDraft')}</option>
+                                            <option value="published">{t('studio.id.optPub')}</option>
+                                            <option value="archived">{t('studio.id.optArch')}</option>
                                         </select>
                                         {errors.status && (
                                             <p className="mt-2 text-red-600 text-sm font-medium">{errors.status}</p>
@@ -1112,14 +1180,40 @@ export default function Edit({
                                     </div>
                                 </div>
 
+                                <div>
+                                    <span className="block text-sm font-bold text-[#111827]">{t('studio.id.courseBadge')}</span>
+                                    <p className="text-xs text-gray-500 mt-0.5 mb-2">{t('studio.id.badgeHint')}</p>
+                                    <div className="flex flex-wrap gap-2">
+                                        {[
+                                            { value: '', label: t('studio.id.badgeAuto') },
+                                            { value: 'none', label: t('studio.id.badgeNone') },
+                                            ...Object.entries(COURSE_BADGES).map(([value, b]) => ({ value, label: t(b.labelKey) })),
+                                        ].map((opt) => (
+                                            <button
+                                                key={opt.value || 'auto'}
+                                                type="button"
+                                                onClick={() => setData('badge', opt.value)}
+                                                className={`px-3.5 py-1.5 text-xs font-bold rounded-md border-2 transition-colors ${
+                                                    data.badge === opt.value
+                                                        ? 'border-[#111827] bg-[#111827] text-white'
+                                                        : 'border-[#E5E7EB] bg-white text-[#111827] hover:border-[#111827]'
+                                                }`}
+                                            >
+                                                {opt.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    {errors.badge && <p className="mt-2 text-red-600 text-sm font-medium">{errors.badge}</p>}
+                                </div>
+
                                 {isCoordinator && (
                                     <div className="bg-[#FEF3C7] border-2 border-[#F59E0B] rounded-md p-4 space-y-2">
                                         <div className="flex items-center justify-between">
                                             <label htmlFor="settings_instructor_id" className="block text-sm font-extrabold text-[#111827]">
-                                                Assigned Subject Instructor
+                                                {t('studio.id.assigned')}
                                             </label>
                                             <span className="text-[10px] uppercase font-black px-2 py-0.5 bg-amber-600 text-white rounded">
-                                                Coordinator Control
+                                                {t('studio.id.coordCtl')}
                                             </span>
                                         </div>
                                         <select
@@ -1129,7 +1223,7 @@ export default function Edit({
                                             onChange={(e) => setData('instructor_id', e.target.value)}
                                             className="block w-full px-4 py-2.5 bg-white border-2 border-amber-300 rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#111827] focus:outline-none transition-colors"
                                         >
-                                            <option value="">Leave Unassigned / Self</option>
+                                            <option value="">{t('studio.id.unassigned')}</option>
                                             {instructors.map((ins) => (
                                                 <option key={ins.id} value={ins.id}>
                                                     {ins.name} ({ins.email})
@@ -1137,7 +1231,7 @@ export default function Edit({
                                             ))}
                                         </select>
                                         <p className="text-xs text-amber-900 font-medium">
-                                            Subject Coordinator can change or reassign the instructor directly here.
+                                            {t('studio.id.coordNote')}
                                         </p>
                                         {errors.instructor_id && (
                                             <p className="text-red-600 text-xs font-bold">{errors.instructor_id}</p>
@@ -1149,7 +1243,7 @@ export default function Edit({
                                 <div>
                                     <div className="flex items-center justify-between mb-2">
                                         <label className="block text-sm font-bold text-[#111827]">
-                                            Course Theme Color
+                                            {t('studio.id.themeColor')}
                                         </label>
                                         <button
                                             type="button"
@@ -1157,11 +1251,11 @@ export default function Edit({
                                             className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-700 bg-[#F3F4F6] hover:bg-gray-200 border border-[#E5E7EB] px-2.5 py-1 rounded transition-colors"
                                         >
                                             <DicesIcon className="h-3.5 w-3.5" />
-                                            <span>Random Color</span>
+                                            <span>{t('studio.id.randomColor')}</span>
                                         </button>
                                     </div>
                                     <p className="text-xs text-gray-500 mb-3">
-                                        Choose a flat theme color for catalog cards, header banners, and student certificates.
+                                        {t('studio.id.themeHint')}
                                     </p>
                                     <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
                                         {COURSE_THEME_COLORS.map((color) => {
@@ -1197,9 +1291,9 @@ export default function Edit({
 
                                 {/* Header Picture (left badge) */}
                                 <div>
-                                    <label className="block text-sm font-bold text-[#111827] mb-1">Header Picture</label>
+                                    <label className="block text-sm font-bold text-[#111827] mb-1">{t('studio.hp.title')}</label>
                                     <p className="text-xs text-gray-500 mb-3">
-                                        Pick a ready-made pattern or upload your own picture (JPG, PNG or WebP, up to 4 MB).
+                                        {t('studio.hp.hint')}
                                     </p>
 
                                     <div className="@container">
@@ -1211,12 +1305,12 @@ export default function Edit({
                                                 const pick = options[Math.floor(Math.random() * options.length)];
                                                 router.put(route('staff.courses.cover.update', course.id), { pattern: pick }, { preserveScroll: true });
                                             }}
-                                            title="Pick a random pattern"
+                                            title={t('studio.hp.randomPattern')}
                                             className={`aspect-square rounded-md border-2 text-[10px] font-bold text-gray-600 flex items-center justify-center text-center px-1 transition-all ${
                                                 !course.cover_image_url ? 'border-[#111827] ring-2 ring-[#111827]' : 'border-[#E5E7EB] hover:border-gray-400'
                                             }`}
                                         >
-                                            Automatic
+                                            {t('studio.hp.automatic')}
                                         </button>
                                         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((n) => {
                                             const url = `/images/course-headers/pattern-${n}.svg`;
@@ -1226,7 +1320,7 @@ export default function Edit({
                                                     key={n}
                                                     type="button"
                                                     onClick={() => router.put(route('staff.courses.cover.update', course.id), { pattern: n }, { preserveScroll: true })}
-                                                    aria-label={`Pattern ${n}`}
+                                                    aria-label={t('studio.hp.patternN', { n })}
                                                     className={`relative aspect-square rounded-md border-2 overflow-hidden transition-all ${
                                                         isChosen ? 'border-[#111827] ring-2 ring-[#111827]' : 'border-[#E5E7EB] hover:border-gray-400'
                                                     }`}
@@ -1254,13 +1348,13 @@ export default function Edit({
                                                 />
                                             ) : (
                                                 <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-gray-500 text-center px-2">
-                                                    No uploaded picture
+                                                    {t('studio.hp.noPicture')}
                                                 </div>
                                             )}
                                         </div>
                                         <div className="flex flex-wrap items-center gap-2">
                                             <label className="px-3 py-1.5 text-xs font-bold bg-[#111827] hover:bg-black text-white rounded cursor-pointer transition-colors">
-                                                {course.cover_image_url && !isPresetCover ? 'Change picture' : 'Upload picture'}
+                                                {course.cover_image_url && !isPresetCover ? t('studio.hp.change') : t('studio.hp.upload')}
                                                 <input
                                                     type="file"
                                                     accept="image/png,image/jpeg,image/webp"
@@ -1284,7 +1378,7 @@ export default function Edit({
                                                     onClick={() => { setCoverDraft(coverFit); setShowCoverEditor(true); }}
                                                     className="px-3 py-1.5 text-xs font-bold text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors"
                                                 >
-                                                    Adjust picture
+                                                    {t('studio.hp.adjust')}
                                                 </button>
                                             )}
                                             {course.cover_image_url && !isPresetCover && (
@@ -1293,47 +1387,26 @@ export default function Edit({
                                                     onClick={() => router.delete(route('staff.courses.cover.remove', course.id), { preserveScroll: true })}
                                                     className="px-3 py-1.5 text-xs font-bold text-red-600 bg-white border border-[#D1D5DB] hover:bg-red-50 rounded transition-colors"
                                                 >
-                                                    Remove
+                                                    {t('studio.remove')}
                                                 </button>
                                             )}
                                         </div>
                                     </div>
 
                                 </div>
-
-                                <div>
-                                    <label htmlFor="description" className="block text-sm font-bold text-[#111827] mb-2">
-                                        Curriculum & Subject Description
-                                    </label>
-                                    <textarea
-                                        id="description"
-                                        name="description"
-                                        rows={4}
-                                        value={data.description}
-                                        onChange={(e) => setData('description', e.target.value)}
-                                        placeholder="Outline what learners will master, key outcomes, and syllabus scope..."
-                                        className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none transition-colors"
-                                    />
-                                    {errors.description && (
-                                        <p className="mt-2 text-red-600 text-sm font-medium">{errors.description}</p>
-                                    )}
-                                </div>
                             </div>
 
                             {/* Section 2: Subscription Model */}
-                            <div className={`bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6 ${settingsTab === 'pricing' ? '' : 'hidden'}`}>
+                            <div className={`bg-white rounded-b-md rounded-t-none border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6 ${settingsTab === 'pricing' ? '' : 'hidden'}`}>
                                 <div className="border-b-2 border-[#E5E7EB] pb-4 flex items-center justify-between">
                                     <div>
                                         <h2 className="text-xl font-extrabold text-[#111827] font-display">
-                                            2. Subscription Model & Pricing
+                                            {t('studio.pr.title')}
                                         </h2>
                                         <p className="text-xs text-gray-500 mt-0.5">
-                                            Choose whether this course is free or paid.
+                                            {t('studio.pr.sub')}
                                         </p>
                                     </div>
-                                    <span className="text-xs font-bold bg-[#10B981] text-white px-2.5 py-1 rounded">
-                                        Pricing
-                                    </span>
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1353,11 +1426,11 @@ export default function Edit({
                                             <span className={`text-xs font-extrabold px-2 py-0.5 rounded ${
                                                 data.billing_type === 'free' ? 'bg-[#10B981] text-white' : 'bg-gray-100 text-gray-700'
                                             }`}>
-                                                FREE
+                                                {t('studio.pr.free')}
                                             </span>
                                         </div>
-                                        <p className="font-extrabold text-sm text-[#111827]">Free Enrollment</p>
-                                        <p className="text-xs text-gray-500 mt-1">Open access for all learners. No payment gateway required.</p>
+                                        <p className="font-extrabold text-sm text-[#111827]">{t('studio.pr.freeEnroll')}</p>
+                                        <p className="text-xs text-gray-500 mt-1">{t('studio.pr.freeDesc')}</p>
                                     </button>
 
                                     <button
@@ -1380,18 +1453,18 @@ export default function Edit({
                                             <span className={`text-xs font-extrabold px-2 py-0.5 rounded ${
                                                 data.billing_type !== 'free' ? 'bg-[#10B981] text-white' : 'bg-gray-100 text-gray-700'
                                             }`}>
-                                                PAID
+                                                {t('studio.pr.paid')}
                                             </span>
                                         </div>
-                                        <p className="font-extrabold text-sm text-[#111827]">Paid Course</p>
-                                        <p className="text-xs text-gray-500 mt-1">Learners pay a tuition fee via ToyyibPay before accessing content.</p>
+                                        <p className="font-extrabold text-sm text-[#111827]">{t('studio.pr.paidCourse')}</p>
+                                        <p className="text-xs text-gray-500 mt-1">{t('studio.pr.paidDesc')}</p>
                                     </button>
                                 </div>
 
                                 {data.billing_type !== 'free' && (
                                     <div className="bg-[#F9FAFB] border-2 border-[#E5E7EB] rounded-md p-5 space-y-3">
                                         <label htmlFor="price" className="block text-sm font-bold text-[#111827]">
-                                            Course Fee (MYR) <span className="text-red-500">*</span>
+                                            {t('studio.pr.fee')} <span className="text-red-500">*</span>
                                         </label>
                                         <div className="flex items-center gap-2 max-w-xs">
                                             <span className="px-3 py-2.5 bg-gray-200 border-2 border-gray-300 rounded-md text-xs font-black text-gray-700">
@@ -1414,9 +1487,9 @@ export default function Edit({
                                             <p className="text-red-600 text-sm font-medium">{errors.price}</p>
                                         )}
                                         <div className="text-xs text-gray-600 flex items-center gap-2">
-                                            <span className="text-[#10B981] font-bold">✓ Catalog Display:</span>
+                                            <span className="text-[#10B981] font-bold">{t('studio.pr.catalogDisplay')}</span>
                                             <span>
-                                                Learners see <span className="font-extrabold text-[#111827]">RM {Number(data.price || 0).toFixed(2)}</span>
+                                                {t('studio.pr.learnersSee')} <span className="font-extrabold text-[#111827]">RM {Number(data.price || 0).toFixed(2)}</span>
                                             </span>
                                         </div>
                                     </div>
@@ -1426,7 +1499,7 @@ export default function Edit({
                             {/* Free modules sit in the Enrollment & Access tab, under the price. Only a paid course has them. */}
                             <div className={`bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-2 ${settingsTab === 'pricing' && data.billing_type !== 'free' && Number(data.price) > 0 ? '' : 'hidden'}`}>
                                 <label htmlFor="free_modules" className="block text-sm font-bold text-[#111827]">
-                                    Free modules (learners can open the first N modules without paying)
+                                    {t('studio.pr.freeModules')}
                                 </label>
                                 <input
                                     id="free_modules"
@@ -1441,7 +1514,7 @@ export default function Edit({
                                     className="block w-28 px-4 py-2.5 bg-white border-2 border-[#E5E7EB] rounded-md text-sm text-[#111827] font-bold focus:border-[#10B981] focus:outline-none"
                                 />
                                 <p id="free_modules_help" className="text-xs text-gray-600">
-                                    This course has {modules.length} {modules.length === 1 ? 'module' : 'modules'}. Set 0 for no free preview. Progress is saved only after a learner enrolls.
+                                    {t('Modules in this course: :count. Set 0 for no free preview. Progress is saved only after a learner enrolls.', { count: modules.length })}
                                 </p>
                                 {errors.free_modules && (
                                     <p className="text-red-600 text-sm font-medium">{errors.free_modules}</p>
@@ -1449,14 +1522,14 @@ export default function Edit({
                             </div>
 
                             {/* Section 3: Industry Certification Link */}
-                            <div className={`bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6 ${settingsTab === 'cert' ? '' : 'hidden'}`}>
+                            <div className={`bg-white rounded-b-md rounded-t-none border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6 ${settingsTab === 'cert' ? '' : 'hidden'}`}>
                                 <div className="border-b-2 border-[#E5E7EB] pb-4 flex items-center justify-between">
                                     <div>
                                         <h2 className="text-xl font-extrabold text-[#111827] font-display">
-                                            3. Industry Certification Link (e.g. CAPM®, JLM)
+                                            {t('studio.ce.title')}
                                         </h2>
                                         <p className="text-xs text-gray-500 mt-0.5">
-                                            Link your course to an external certification body or regulatory license.
+                                            {t('studio.ce.sub')}
                                         </p>
                                     </div>
                                     <button
@@ -1464,21 +1537,19 @@ export default function Edit({
                                         onClick={() => {
                                             setData((prev) => ({
                                                 ...prev,
-                                                category_logo: 'capm',
-                                                cert_title: 'CAPM® · Certified Associate in Project Management',
-                                                cert_url: 'https://www.pmi.org/certifications/certified-associate-capm',
+                                                cert_title: prev.title,
                                             }));
                                         }}
                                         className="text-[11px] font-bold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] px-2.5 py-1 rounded hover:bg-amber-200 transition-colors"
                                     >
-                                        + Prefill CAPM®
+                                        {t('studio.ce.prefill')}
                                     </button>
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label htmlFor="cert_title" className="block text-sm font-bold text-[#111827] mb-2">
-                                            Certification Name
+                                            {t('studio.ce.name')}
                                         </label>
                                         <input
                                             id="cert_title"
@@ -1486,14 +1557,14 @@ export default function Edit({
                                             type="text"
                                             value={data.cert_title}
                                             onChange={(e) => setData('cert_title', e.target.value)}
-                                            placeholder="e.g. CAPM® · Certified Associate in Project Management"
+                                            placeholder={t('studio.ce.namePh')}
                                             className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none transition-colors"
                                         />
                                     </div>
 
                                     <div>
                                         <label htmlFor="cert_url" className="block text-sm font-bold text-[#111827] mb-2">
-                                            Official Info URL
+                                            {t('studio.ce.url')}
                                         </label>
                                         <input
                                             id="cert_url"
@@ -1518,7 +1589,7 @@ export default function Edit({
                                     disabled={processing}
                                     className="px-8 py-3 text-sm font-bold text-white bg-[#10B981] rounded-md hover:bg-emerald-600 transition-colors disabled:opacity-50"
                                 >
-                                    {processing ? 'Saving...' : 'Save All Course Info'}
+                                    {processing ? t('studio.saving') : t('studio.saveAll')}
                                 </button>
                             </div>
                         </form>
@@ -1530,15 +1601,15 @@ export default function Edit({
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b-2 border-[#E5E7EB]">
                                 <div>
                                     <h2 className="text-2xl font-extrabold text-[#111827] font-display">
-                                        Participants ({allParticipants.length})
+                                        {t('studio.pa.title', { count: allParticipants.length })}
                                     </h2>
                                     <p className="text-xs text-gray-500 mt-0.5">
-                                        Assigned course instructors and actively enrolled students.
+                                        {t('studio.pa.sub')}
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <div className="text-xs font-bold text-gray-600 bg-[#F9FAFB] border border-[#E5E7EB] px-3 py-1.5 rounded-md">
-                                        Total Learners: {enrollments.length}
+                                        {t('studio.pa.total', { count: enrollments.length })}
                                     </div>
                                     {isCoordinator && (
                                         <button
@@ -1546,7 +1617,7 @@ export default function Edit({
                                             onClick={() => setShowReassignModal(true)}
                                             className="px-3 py-1.5 text-xs font-bold bg-[#FEF3C7] text-[#92400E] border-2 border-[#F59E0B] rounded-md hover:bg-amber-100 transition-colors"
                                         >
-                                            Reassign Lecturer
+                                            {t('studio.pa.reassign')}
                                         </button>
                                     )}
                                 </div>
@@ -1560,7 +1631,7 @@ export default function Edit({
                                             type="text"
                                             value={participantSearch}
                                             onChange={(e) => setParticipantSearch(e.target.value)}
-                                            placeholder="Search by name or email..."
+                                            placeholder={t('studio.pa.searchPh')}
                                             className="w-full pl-9 pr-4 py-2 bg-[#F9FAFB] border-2 border-[#E5E7EB] rounded-md text-xs text-[#111827] font-semibold focus:bg-white focus:border-[#111827] focus:outline-none"
                                         />
                                         <MagnifyingGlassIcon className="absolute left-3 top-2.5 h-3.5 w-3.5 text-gray-400" />
@@ -1571,14 +1642,14 @@ export default function Edit({
                                             onClick={() => setParticipantSearch('')}
                                             className="px-3 py-2 text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md shrink-0"
                                         >
-                                            Clear Search
+                                            {t('studio.pa.clearSearch')}
                                         </button>
                                     )}
                                 </div>
 
                                 {/* A-Z Alphabet Filter Pills (Scrollable on Mobile) */}
                                 <div className="flex overflow-x-auto whitespace-nowrap items-center gap-1 pt-1 pb-1">
-                                    <span className="text-[10px] font-extrabold uppercase text-gray-400 mr-1">Filter:</span>
+                                    <span className="text-[10px] font-extrabold uppercase text-gray-400 mr-1">{t('studio.pa.filter')}</span>
                                     {['ALL', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')].map((letter) => {
                                         const active = letterFilter === letter;
                                         return (
@@ -1592,7 +1663,7 @@ export default function Edit({
                                                         : 'bg-white text-gray-600 border-[#E5E7EB] hover:border-gray-400'
                                                 }`}
                                             >
-                                                {letter}
+                                                {letter === 'ALL' ? t('studio.pa.all') : letter}
                                             </button>
                                         );
                                     })}
@@ -1604,20 +1675,20 @@ export default function Edit({
                                 <table className="w-full text-left text-xs">
                                     <thead className="bg-[#F9FAFB] border-b-2 border-[#E5E7EB] text-gray-700 font-extrabold uppercase text-[10px] tracking-wider">
                                         <tr>
-                                            <th className="py-3 px-4">Learner Name</th>
-                                            <th className="py-3 px-4">Email</th>
-                                            <th className="py-3 px-4">Role</th>
-                                            <th className="py-3 px-4">Progress %</th>
-                                            <th className="py-3 px-4">Last Access</th>
-                                            <th className="py-3 px-4 text-center">Status</th>
-                                            <th className="py-3 px-4 text-right">Actions</th>
+                                            <th className="py-3 px-4">{t('studio.pa.thName')}</th>
+                                            <th className="py-3 px-4">{t('studio.pa.thEmail')}</th>
+                                            <th className="py-3 px-4">{t('studio.pa.thRole')}</th>
+                                            <th className="py-3 px-4">{t('studio.pa.thProgress')}</th>
+                                            <th className="py-3 px-4">{t('studio.pa.thLast')}</th>
+                                            <th className="py-3 px-4 text-center">{t('studio.pa.thStatus')}</th>
+                                            <th className="py-3 px-4 text-right">{t('studio.pa.thActions')}</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-[#E5E7EB]">
                                         {filteredParticipants.length === 0 ? (
                                             <tr>
                                                 <td colSpan={7} className="py-8 text-center text-gray-500 italic">
-                                                    No participants match the selected filter.
+                                                    {t('studio.pa.none')}
                                                 </td>
                                             </tr>
                                         ) : (
@@ -1640,7 +1711,7 @@ export default function Edit({
                                                                 ? 'bg-purple-100 text-purple-800 border-purple-300'
                                                                 : 'bg-blue-100 text-blue-800 border-blue-300'
                                                         }`}>
-                                                            {p.role}
+                                                            {p.role === 'Lecturer' ? t('studio.pa.lecturer') : t('studio.pa.student')}
                                                         </span>
                                                     </td>
                                                     <td className="py-3 px-4">
@@ -1666,7 +1737,7 @@ export default function Edit({
                                                                 onClick={() => setShowReassignModal(true)}
                                                                 className="px-2.5 py-1 text-[10px] font-extrabold bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B] rounded hover:bg-amber-100 transition-colors"
                                                             >
-                                                                Reassign Lecturer
+                                                                {t('studio.pa.reassign')}
                                                             </button>
                                                         ) : (
                                                             <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-extrabold border ${
@@ -1674,7 +1745,7 @@ export default function Edit({
                                                                     ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                                                                     : 'bg-blue-50 text-blue-700 border-blue-200'
                                                             }`}>
-                                                                {p.status}
+                                                                {p.status === 'Certified' ? t('studio.pa.certified') : t('studio.pa.active')}
                                                             </span>
                                                         )}
                                                     </td>
@@ -1690,10 +1761,10 @@ export default function Edit({
                                                                 className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-extrabold bg-white text-[#111827] border-2 border-[#111827] rounded hover:bg-[#111827] hover:text-white transition-colors"
                                                             >
                                                                 <MessageCircleIcon className="h-3 w-3" />
-                                                                Chat
+                                                                {t('studio.pa.chat')}
                                                             </button>
                                                         ) : (
-                                                            <span className="text-[10px] font-bold text-gray-400">Instructor</span>
+                                                            <span className="text-[10px] font-bold text-gray-400">{t('studio.pa.instructor')}</span>
                                                         )}
                                                     </td>
                                                 </tr>
@@ -1706,15 +1777,17 @@ export default function Edit({
                     )}
 
                     {/* TAB 4: GRADES */}
+                    {courseTab === 'dates' && <CourseDatesPanel course={course} dates={courseDates} />}
+
                     {courseTab === 'grades' && (
                         <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b-2 border-[#E5E7EB]">
                                 <div>
                                     <h2 className="text-2xl font-extrabold text-[#111827] font-display">
-                                        Grades & Course Matrix
+                                        {t('studio.gr.title')}
                                     </h2>
                                     <p className="text-xs text-gray-500 mt-0.5">
-                                        Track module unit completion and final exam certification per enrolled learner.
+                                        {t('studio.gr.sub')}
                                     </p>
                                 </div>
                             </div>
@@ -1723,7 +1796,7 @@ export default function Edit({
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div className="p-4 bg-[#F9FAFB] border-2 border-[#E5E7EB] rounded-md">
                                     <span className="text-[10px] font-extrabold uppercase text-gray-500 tracking-wider block">
-                                        Enrolled Students
+                                        {t('studio.gr.enrolled')}
                                     </span>
                                     <span className="text-2xl font-extrabold text-[#111827]">
                                         {gradeLearners.length}
@@ -1731,7 +1804,7 @@ export default function Edit({
                                 </div>
                                 <div className="p-4 bg-emerald-50 border-2 border-emerald-200 rounded-md">
                                     <span className="text-[10px] font-extrabold uppercase text-emerald-800 tracking-wider block">
-                                        Certified (100% Pass)
+                                        {t('studio.gr.certified')}
                                     </span>
                                     <span className="text-2xl font-extrabold text-[#10B981]">
                                         {certifiedCount}
@@ -1739,7 +1812,7 @@ export default function Edit({
                                 </div>
                                 <div className="p-4 bg-blue-50 border-2 border-blue-200 rounded-md">
                                     <span className="text-[10px] font-extrabold uppercase text-blue-800 tracking-wider block">
-                                        Average Progress
+                                        {t('studio.gr.avg')}
                                     </span>
                                     <span className="text-2xl font-extrabold text-[#1D4ED8]">
                                         {avgProgress}%
@@ -1752,21 +1825,21 @@ export default function Edit({
                                 <table className="w-full text-left text-xs">
                                     <thead className="bg-[#F9FAFB] border-b-2 border-[#E5E7EB] text-gray-700 font-extrabold uppercase text-[10px] tracking-wider">
                                         <tr>
-                                            <th className="py-3 px-4 sticky left-0 bg-[#F9FAFB] z-10">Enrolled Learner</th>
+                                            <th className="py-3 px-4 sticky left-0 bg-[#F9FAFB] z-10">{t('studio.gr.thLearner')}</th>
                                             {modules.map((m, idx) => (
                                                 <th key={m.id} className="py-3 px-3 text-center whitespace-nowrap">
-                                                    Unit {idx + 1}
+                                                    {t('studio.gr.unitN', { n: idx + 1 })}
                                                 </th>
                                             ))}
-                                            <th className="py-3 px-4 text-center">Final Assessment</th>
-                                            <th className="py-3 px-4 text-right">Overall Progress</th>
+                                            <th className="py-3 px-4 text-center">{t('studio.finalAssessment')}</th>
+                                            <th className="py-3 px-4 text-right">{t('studio.gr.thOverall')}</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-[#E5E7EB]">
                                         {gradeLearners.length === 0 ? (
                                             <tr>
                                                 <td colSpan={modules.length + 3} className="py-8 text-center text-gray-500 italic">
-                                                    No students enrolled in this course yet.
+                                                    {t('studio.gr.none')}
                                                 </td>
                                             </tr>
                                         ) : (
@@ -1797,11 +1870,11 @@ export default function Edit({
                                                     <td className="py-3 px-4 text-center">
                                                         {learner.completedAt ? (
                                                             <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                                                100% Passed
+                                                                {t('studio.gr.passed')}
                                                             </span>
                                                         ) : (
                                                             <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">
-                                                                Pending
+                                                                {t('studio.gr.pending')}
                                                             </span>
                                                         )}
                                                     </td>
@@ -1835,15 +1908,15 @@ export default function Edit({
                             <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div>
                                     <h3 className="text-sm font-extrabold text-[#111827] uppercase tracking-wider">
-                                        Course Discussions &amp; Student Inquiries
+                                        {t('studio.ch.title')}
                                     </h3>
                                     <p className="text-xs text-gray-500 mt-0.5">
-                                        Broadcast announcements to the entire class or message enrolled students directly 1-on-1.
+                                        {t('studio.ch.sub')}
                                     </p>
                                 </div>
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#F0FDF4] text-[#166534] border border-[#BBF7D0] text-xs font-bold self-start sm:self-auto">
                                     <span className="w-2 h-2 rounded-full bg-[#22C55E]"></span>
-                                    In-App Chat Active
+                                    {t('studio.ch.active')}
                                 </span>
                             </div>
 
@@ -1857,10 +1930,10 @@ export default function Edit({
                                     <div className="p-3.5 border-b-2 border-[#E5E7EB] bg-white space-y-2.5">
                                         <div className="flex items-center justify-between">
                                             <span className="text-xs font-black uppercase tracking-wider text-[#111827]">
-                                                Conversations
+                                                {t('studio.ch.conversations')}
                                             </span>
                                             <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
-                                                {enrolledStudents.length} Students
+                                                {t('studio.ch.studentsN', { count: enrolledStudents.length })}
                                             </span>
                                         </div>
                                         <div className="relative">
@@ -1868,7 +1941,7 @@ export default function Edit({
                                                 type="text"
                                                 value={chatSearch}
                                                 onChange={(e) => setChatSearch(e.target.value)}
-                                                placeholder="Search student by name or email..."
+                                                placeholder={t('studio.ch.searchPh')}
                                                 className="w-full pl-8 pr-3 py-1.5 bg-[#F9FAFB] border border-[#E5E7EB] rounded text-xs text-[#111827] focus:bg-white focus:border-[#111827] focus:outline-none"
                                             />
                                             <MagnifyingGlassIcon className="absolute left-2.5 top-2 h-3.5 w-3.5 text-gray-400" />
@@ -1898,13 +1971,13 @@ export default function Edit({
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center justify-between gap-1">
                                                     <span className="text-xs font-extrabold truncate">
-                                                        Course Group Chat
+                                                        {t('studio.ch.group')}
                                                     </span>
                                                     {lastGroupMessage && (
                                                         <span className={`text-[10px] shrink-0 ${
                                                             selectedStudentId === null ? 'text-gray-300' : 'text-gray-400'
                                                         }`}>
-                                                            {timeAgo(lastGroupMessage.created_at)}
+                                                            {timeAgo(lastGroupMessage.created_at, t, lang)}
                                                         </span>
                                                     )}
                                                 </div>
@@ -1912,27 +1985,27 @@ export default function Edit({
                                                     selectedStudentId === null ? 'text-gray-300' : 'text-gray-500'
                                                 }`}>
                                                     {lastGroupMessage
-                                                        ? `${lastGroupMessage.sender?.name || 'Someone'}: ${lastGroupMessage.body}`
-                                                        : 'Broadcast announcements to all students'}
+                                                        ? `${lastGroupMessage.sender?.name || t('studio.ch.someone')}: ${lastGroupMessage.body}`
+                                                        : t('studio.ch.broadcastAll')}
                                                 </p>
                                                 <span className={`inline-block mt-1 text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded border ${
                                                     selectedStudentId === null
                                                         ? 'bg-gray-800 text-gray-200 border-gray-700'
                                                         : 'bg-blue-50 text-blue-700 border-blue-200'
                                                 }`}>
-                                                    Class Broadcast
+                                                    {t('studio.ch.classBroadcast')}
                                                 </span>
                                             </div>
                                         </button>
 
                                         {/* Direct 1-on-1 Student Threads */}
                                         <div className="px-3.5 py-2 bg-gray-100 text-[10px] font-black uppercase tracking-wider text-gray-500">
-                                            Direct Messages (1-on-1)
+                                            {t('studio.ch.dms')}
                                         </div>
 
                                         {filteredChatStudents.length === 0 ? (
                                             <div className="p-4 text-center text-xs text-gray-400 italic">
-                                                No students found.
+                                                {t('studio.ch.noStudents')}
                                             </div>
                                         ) : (
                                             filteredChatStudents.map((student) => {
@@ -1968,7 +2041,7 @@ export default function Edit({
                                                                     <span className={`text-[10px] shrink-0 ${
                                                                         isSelected ? 'text-gray-300' : 'text-gray-400'
                                                                     }`}>
-                                                                        {timeAgo(lastDM.created_at)}
+                                                                        {timeAgo(lastDM.created_at, t, lang)}
                                                                     </span>
                                                                 )}
                                                             </div>
@@ -1985,13 +2058,13 @@ export default function Edit({
                                                                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                                                         : 'bg-gray-100 text-gray-700 border-gray-200'
                                                                 }`}>
-                                                                    {student.isCertified ? '✓ Certified' : `${student.progress}%`}
+                                                                    {student.isCertified ? t('studio.ch.certifiedTick') : `${student.progress}%`}
                                                                 </span>
                                                             </div>
                                                             <p className={`text-[11px] truncate mt-0.5 ${
                                                                 isSelected ? 'text-gray-300' : 'text-gray-500'
                                                             }`}>
-                                                                {lastDM ? lastDM.body : 'No direct messages yet'}
+                                                                {lastDM ? lastDM.body : t('studio.ch.noDms')}
                                                             </p>
                                                         </div>
                                                     </button>
@@ -2013,10 +2086,10 @@ export default function Edit({
                                                 type="button"
                                                 onClick={() => setMobileChatView('list')}
                                                 className="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-extrabold bg-[#111827] text-white rounded hover:bg-black transition-colors min-h-[36px] shrink-0"
-                                                title="Back to all conversations"
+                                                title={t('studio.ch.backAll')}
                                             >
                                                 <span>←</span>
-                                                <span className="hidden xs:inline">Conversations</span>
+                                                <span className="hidden xs:inline">{t('studio.ch.conversations')}</span>
                                             </button>
                                             {selectedStudentId === null ? (
                                                 <>
@@ -2025,25 +2098,25 @@ export default function Edit({
                                                     </span>
                                                     <div>
                                                         <h4 className="text-sm font-extrabold text-[#111827]">
-                                                            Course Group Chat
+                                                            {t('studio.ch.group')}
                                                         </h4>
                                                         <p className="text-[11px] text-gray-500">
-                                                            Public thread · Visible to all enrolled students and course instructors
+                                                            {t('studio.ch.publicThread')}
                                                         </p>
                                                     </div>
                                                 </>
                                             ) : (
                                                 <>
                                                     <span className="w-9 h-9 rounded-full bg-[#111827] text-white flex items-center justify-center text-xs font-black shrink-0">
-                                                        {selectedStudent?.name?.charAt(0).toUpperCase() || 'S'}
+                                                        {selectedStudent?.name?.charAt(0).toUpperCase() || t('studio.ch.sInitial')}
                                                     </span>
                                                     <div>
                                                         <div className="flex items-center gap-2">
                                                             <h4 className="text-sm font-extrabold text-[#111827]">
-                                                                {selectedStudent?.name || 'Student'}
+                                                                {selectedStudent?.name || t('studio.pa.student')}
                                                             </h4>
                                                             <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-blue-100 text-blue-800 border border-blue-300">
-                                                                1-on-1 Direct Chat
+                                                                {t('studio.ch.direct')}
                                                             </span>
                                                             {selectedStudent && (
                                                                 <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold border ${
@@ -2051,12 +2124,12 @@ export default function Edit({
                                                                         ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                                                                         : 'bg-gray-100 text-gray-700 border-gray-300'
                                                                 }`}>
-                                                                    {selectedStudent.isCertified ? '✓ Certified (100%)' : `${selectedStudent.progress}% Progress`}
+                                                                    {selectedStudent.isCertified ? t('studio.ch.certified100') : t('studio.ch.progressPct', { n: selectedStudent.progress })}
                                                                 </span>
                                                             )}
                                                         </div>
                                                         <p className="text-[11px] text-gray-500">
-                                                            {selectedStudent?.email || 'N/A'} · Private conversation
+                                                            {selectedStudent?.email || t('studio.na')} · {t('studio.ch.private')}
                                                         </p>
                                                     </div>
                                                 </>
@@ -2070,7 +2143,7 @@ export default function Edit({
                                                     onClick={() => setSelectedStudentId(null)}
                                                     className="px-2.5 py-1 text-xs font-bold bg-[#F9FAFB] text-gray-700 border border-[#E5E7EB] rounded hover:bg-gray-100 transition-colors"
                                                 >
-                                                    ← Group
+                                                    {t('studio.ch.backGroup')}
                                                 </button>
                                             )}
                                         </div>
@@ -2082,12 +2155,12 @@ export default function Edit({
                                             <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-2">
                                                 <MessageCircleIcon className="h-8 w-8 text-gray-400" />
                                                 <h5 className="text-sm font-bold text-gray-700">
-                                                    No messages in this thread yet.
+                                                    {t('studio.ch.noMsgs')}
                                                 </h5>
                                                 <p className="text-xs text-gray-500 max-w-sm">
                                                     {selectedStudentId === null
-                                                        ? 'Send an announcement or discussion prompt to the entire class.'
-                                                        : `Send a direct, private message to ${selectedStudent?.name || 'this student'}.`}
+                                                        ? t('studio.ch.sendAnn')
+                                                        : t('studio.ch.sendDirect', { name: selectedStudent?.name || t('studio.ch.thisStudent') })}
                                                 </p>
                                             </div>
                                         ) : (
@@ -2102,15 +2175,15 @@ export default function Edit({
                                                     >
                                                         <div className="flex items-center gap-1.5 mb-1 px-1">
                                                             <span className="text-[11px] font-extrabold text-gray-800">
-                                                                {isMine ? 'You' : msg.sender?.name || 'Member'}
+                                                                {isMine ? t('studio.ch.you') : msg.sender?.name || t('studio.ch.member')}
                                                             </span>
                                                             {isInstructorMsg && (
                                                                 <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-purple-100 text-purple-800 border border-purple-300">
-                                                                    Lecturer
+                                                                    {t('studio.pa.lecturer')}
                                                                 </span>
                                                             )}
                                                             <span className="text-[10px] text-gray-400">
-                                                                {timeAgo(msg.created_at)}
+                                                                {timeAgo(msg.created_at, t, lang)}
                                                             </span>
                                                         </div>
                                                         <div
@@ -2143,8 +2216,8 @@ export default function Edit({
                                                 }}
                                                 placeholder={
                                                     selectedStudentId === null
-                                                        ? 'Write a message to the course group chat (Press Enter to send)...'
-                                                        : `Direct message to ${selectedStudent?.name || 'student'}...`
+                                                        ? t('studio.ch.phGroup')
+                                                        : t('studio.ch.phDirect', { name: selectedStudent?.name || t('studio.ch.studentLower') })
                                                 }
                                                 className="w-full p-2.5 bg-[#F9FAFB] border-2 border-[#E5E7EB] rounded-md text-xs text-[#111827] focus:bg-white focus:border-[#111827] focus:outline-none resize-none"
                                             />
@@ -2154,7 +2227,7 @@ export default function Edit({
                                             disabled={!newMessage.trim() || isSending}
                                             className="px-4 py-2.5 bg-[#111827] text-white text-xs font-extrabold rounded-md hover:bg-black transition-colors disabled:opacity-40 shrink-0 h-[46px] flex items-center gap-1.5"
                                         >
-                                            <span>{isSending ? 'Sending...' : 'Send Message'}</span>
+                                            <span>{isSending ? t('studio.ch.sending') : t('studio.ch.send')}</span>
                                             <span>→</span>
                                         </button>
                                     </form>
@@ -2169,18 +2242,18 @@ export default function Edit({
                         <section className="space-y-4" aria-labelledby="course-reviews-heading">
                             <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-4 sm:p-5">
                                 <h2 id="course-reviews-heading" className="text-lg font-extrabold text-[#111827]">
-                                    Learner reviews
+                                    {t('studio.rv.title')}
                                 </h2>
                                 <p className="mt-1 text-sm text-gray-600">
                                     {reviews.length === 0
-                                        ? 'No learners have rated this course yet.'
-                                        : `${reviews.length} learner ${reviews.length === 1 ? 'rating' : 'ratings'}`}
+                                        ? t('studio.rv.none')
+                                        : reviews.length === 1 ? t('studio.rv.one') : t('studio.rv.many', { count: reviews.length })}
                                 </p>
                             </div>
 
                             {reviews.length === 0 ? (
                                 <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-6 text-center text-sm text-gray-600">
-                                    Reviews will appear here after learners submit a course rating.
+                                    {t('studio.rv.empty')}
                                 </div>
                             ) : (
                                 <div className="space-y-3">
@@ -2192,13 +2265,13 @@ export default function Edit({
                                             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                                                 <div>
                                                     <h3 className="text-sm font-bold text-[#111827]">
-                                                        {review.user?.name || 'Learner'}
+                                                        {review.user?.name || t('studio.rv.learner')}
                                                     </h3>
                                                     <time
                                                         className="text-xs text-gray-500"
                                                         dateTime={review.created_at}
                                                     >
-                                                        {new Date(review.created_at).toLocaleDateString('en-US', {
+                                                        {new Date(review.created_at).toLocaleDateString(lang === 'ms' ? 'ms-MY' : 'en-US', {
                                                             month: 'short',
                                                             day: 'numeric',
                                                             year: 'numeric',
@@ -2208,7 +2281,7 @@ export default function Edit({
                                                 <div className="flex items-center gap-2">
                                                     <span
                                                         className="tracking-wide text-amber-500"
-                                                        aria-label={`${review.rating} out of 5 stars`}
+                                                        aria-label={t('studio.rv.stars', { n: review.rating })}
                                                     >
                                                         {'★'.repeat(review.rating)}
                                                         <span className="text-[#CBD5E1]">
@@ -2221,7 +2294,7 @@ export default function Edit({
                                                 </div>
                                             </div>
                                             <p className="mt-3 whitespace-pre-wrap break-words text-sm text-gray-700">
-                                                {review.review || 'No written feedback provided.'}
+                                                {review.review || t('studio.rv.noFeedback')}
                                             </p>
                                         </article>
                                     ))}
@@ -2243,10 +2316,10 @@ export default function Edit({
                             </span>
                             <div>
                                 <p className="text-sm font-bold">
-                                    Learner Preview Mode · Active Unit: <span className="text-[#10B981]">{activeModule?.title || 'No Unit Selected'}</span>
+                                    {t('studio.pv.banner')} <span className="text-[#10B981]">{activeModule?.title || t('studio.pv.noUnit')}</span>
                                 </p>
                                 <p className="text-xs text-gray-400">
-                                    Previewing courseware exactly as enrolled students experience it.
+                                    {t('studio.pv.sub')}
                                 </p>
                             </div>
                         </div>
@@ -2254,13 +2327,13 @@ export default function Edit({
 
                     {activeModule ? (
                         <iframe
-                            title="Learner view"
+                            title={t('studio.pv.learnerView')}
                             src={`${route('staff.courses.modules.preview', [course.id, activeModule.id])}?embed=course`}
                             className="w-full h-[85vh] border-2 border-[#E5E7EB] rounded-lg bg-white"
                         />
                     ) : (
                         <div className="bg-white rounded-lg border-2 border-[#E5E7EB] p-8 text-center text-sm font-semibold text-gray-500">
-                            Add a topic to preview the learner view.
+                            {t('studio.pv.addTopic')}
                         </div>
                     )}
                 </div>
@@ -2270,8 +2343,8 @@ export default function Edit({
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" role="dialog" aria-modal="true">
                     <div className="bg-white rounded-lg border-2 border-[#111827] w-full max-w-sm overflow-hidden">
                         <div className="px-5 py-3 border-b border-[#E5E7EB]">
-                            <h3 className="font-display font-extrabold text-[#111827]">Adjust picture</h3>
-                            <p className="text-xs text-gray-500">Drag the picture to move it. Use the slider to zoom.</p>
+                            <h3 className="font-display font-extrabold text-[#111827]">{t('studio.hp.adjust')}</h3>
+                            <p className="text-xs text-gray-500">{t('studio.hp.dragHint')}</p>
                         </div>
                         <div className="p-5 space-y-4">
                             <div
@@ -2319,7 +2392,7 @@ export default function Edit({
                                     value={coverDraft.zoom}
                                     onChange={(e) => setCoverDraft({ ...coverDraft, zoom: Number(e.target.value) })}
                                     className="flex-1 accent-[#10B981]"
-                                    aria-label="Zoom"
+                                    aria-label={t('studio.hp.zoom')}
                                 />
                                 <span className="text-lg font-bold leading-none">+</span>
                             </div>
@@ -2330,7 +2403,7 @@ export default function Edit({
                                 onClick={() => setCoverDraft({ zoom: 1, x: 50, y: 50 })}
                                 className="px-3 py-1.5 text-xs font-bold text-gray-700 bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors"
                             >
-                                Reset
+                                {t('studio.reset')}
                             </button>
                             <div className="flex items-center gap-2">
                                 <button
@@ -2338,7 +2411,7 @@ export default function Edit({
                                     onClick={() => setShowCoverEditor(false)}
                                     className="px-3 py-1.5 text-xs font-bold text-gray-700 bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded transition-colors"
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="button"
@@ -2352,7 +2425,7 @@ export default function Edit({
                                     }}
                                     className="px-3 py-1.5 text-xs font-bold bg-[#10B981] hover:bg-[#059669] text-white rounded transition-colors"
                                 >
-                                    Save
+                                    {t('common.save')}
                                 </button>
                             </div>
                         </div>
@@ -2368,10 +2441,10 @@ export default function Edit({
                         <div className="bg-[#111827] text-white p-5 flex items-center justify-between">
                             <div>
                                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#10B981] block">
-                                    Add Activity or Resource
+                                    {t('studio.am.title')}
                                 </span>
                                 <h3 className="text-lg font-extrabold font-display">
-                                    Target: {activityModalModule.title}
+                                    {t('studio.am.target', { title: activityModalModule.title })}
                                 </h3>
                             </div>
                             <button
@@ -2392,13 +2465,13 @@ export default function Edit({
                             >
                                 <span className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D4ED8]"><FilmIcon className="h-5 w-5" /></span>
                                 <h4 className="font-extrabold text-sm text-[#0F172A] group-hover:text-[#1D4ED8]">
-                                    Video / URL Lecture
+                                    {t('studio.am.videoT')}
                                 </h4>
                                 <p className="text-xs text-[#475569] mt-1">
-                                    Attach YouTube, Vimeo, or direct streaming video URLs to this module.
+                                    {t('studio.am.videoD')}
                                 </p>
                                 <span className="inline-block mt-3 text-[11px] font-bold text-[#1D4ED8]">
-                                    Add Video Unit →
+                                    {t('studio.am.videoB')}
                                 </span>
                             </Link>
 
@@ -2409,13 +2482,13 @@ export default function Edit({
                             >
                                 <span className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D4ED8]"><FileTextIcon className="h-5 w-5" /></span>
                                 <h4 className="font-extrabold text-sm text-[#0F172A] group-hover:text-[#1D4ED8]">
-                                    Slide / PDF Document
+                                    {t('studio.am.fileT')}
                                 </h4>
                                 <p className="text-xs text-[#475569] mt-1">
-                                    Upload lecture slides, PDF handbooks, or doc worksheets (up to {formatMegabytes(maxUploadBytes)}).
+                                    {t('Upload lecture slides, PDF handbooks, or doc worksheets (up to :limit).', { limit: formatMegabytes(maxUploadBytes) })}
                                 </p>
                                 <span className="inline-block mt-3 text-[11px] font-bold text-[#1D4ED8]">
-                                    Upload Document →
+                                    {t('studio.am.fileB')}
                                 </span>
                             </Link>
 
@@ -2426,32 +2499,50 @@ export default function Edit({
                             >
                                 <span className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D4ED8]"><MessageCircleIcon className="h-5 w-5" /></span>
                                 <h4 className="font-extrabold text-sm text-[#0F172A] group-hover:text-[#1D4ED8]">
-                                    Discussion Forum
+                                    {t('studio.discussionForum')}
                                 </h4>
                                 <p className="text-xs text-[#475569] mt-1">
-                                    Let learners discuss and chat with each other, starting from your question.
+                                    {t('studio.am.forumD')}
                                 </p>
                                 <span className="inline-block mt-3 text-[11px] font-bold text-[#1D4ED8]">
-                                    Add Forum →
+                                    {t('studio.am.forumB')}
+                                </span>
+                            </Link>
+
+                            {/* Tile: Assignment subtopic */}
+                            <Link
+                                href={`${route('staff.courses.modules.edit', [course.id, activityModalModule.id])}?tab=materials&subtab=subtopics&type=assignment`}
+                                className="p-4 rounded-md border-2 border-[#E5E7EB] hover:border-[#1D4ED8] hover:bg-[#F8FAFC] text-left transition-all group"
+                            >
+                                <span className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D4ED8]"><ClipboardCheckIcon className="h-5 w-5" /></span>
+                                <h4 className="font-extrabold text-sm text-[#0F172A] group-hover:text-[#1D4ED8]">
+                                    {t('studio.am.assignT')}
+                                </h4>
+                                <p className="text-xs text-[#475569] mt-1">
+                                    {t('studio.am.assignD')}
+                                </p>
+                                <span className="inline-block mt-3 text-[11px] font-bold text-[#1D4ED8]">
+                                    {t('studio.am.assignB')}
                                 </span>
                             </Link>
 
                             {/* Tile 3: Optional Practice Quiz */}
-                            <Link
-                                href={`${route('staff.courses.modules.edit', [course.id, activityModalModule.id])}?tab=quizzes`}
+                            <button
+                                type="button"
+                                onClick={() => router.post(route('staff.courses.modules.quizzes.store', [course.id, activityModalModule.id]))}
                                 className="p-4 rounded-md border-2 border-[#E5E7EB] hover:border-[#1D4ED8] hover:bg-[#F8FAFC] text-left transition-all group"
                             >
                                 <span className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D4ED8]"><PenLineIcon className="h-5 w-5" /></span>
                                 <h4 className="font-extrabold text-sm text-[#0F172A] group-hover:text-[#1D4ED8]">
-                                    Optional Practice Quiz
+                                    {t('studio.am.quizT')}
                                 </h4>
                                 <p className="text-xs text-[#475569] mt-1">
-                                    Add quick knowledge check questions attached to this specific module.
+                                    {t('studio.am.quizD')}
                                 </p>
                                 <span className="inline-block mt-3 text-[11px] font-bold text-[#1D4ED8]">
-                                    Build Unit Quiz →
+                                    {t('studio.am.quizB')}
                                 </span>
-                            </Link>
+                            </button>
 
                             {/* Tile 3: Optional Practice Quiz */}
                         </div>
@@ -2463,7 +2554,7 @@ export default function Edit({
                                 onClick={() => setShowActivityModal(false)}
                                 className="px-4 py-2 bg-white border-2 border-[#E5E7EB] hover:border-[#111827] text-[#111827] text-xs font-bold rounded-md transition-colors"
                             >
-                                Close
+                                {t('common.close')}
                             </button>
                         </div>
                     </div>
@@ -2481,10 +2572,10 @@ export default function Edit({
                         <div className="flex items-start justify-between gap-3">
                             <div>
                                 <span className="text-[10px] uppercase font-black px-2 py-0.5 bg-amber-500 text-white rounded">
-                                    Coordinator Action
+                                    {t('studio.ra.badge')}
                                 </span>
                                 <h3 className="font-display text-lg font-extrabold text-[#111827] leading-snug mt-1">
-                                    Reassign Subject Lecturer
+                                    {t('studio.ra.title')}
                                 </h3>
                             </div>
                             <button
@@ -2497,15 +2588,15 @@ export default function Edit({
                         </div>
 
                         <p className="text-xs text-gray-600">
-                            Subject: <span className="font-bold text-[#111827]">&ldquo;{course.title}&rdquo;</span>
+                            {t('studio.ra.subject')} <span className="font-bold text-[#111827]">&ldquo;{course.title}&rdquo;</span>
                             <br />
-                            Currently assigned: <span className="font-bold text-[#111827]">{instructor?.name || 'Unassigned'}</span>
+                            {t('studio.ra.current')} <span className="font-bold text-[#111827]">{instructor?.name || t('studio.ra.unassigned')}</span>
                         </p>
 
                         <form onSubmit={handleReassign} className="space-y-4">
                             <div>
                                 <label className="block text-xs font-bold text-[#111827] mb-1">
-                                    Select New Lecturer
+                                    {t('studio.ra.select')}
                                 </label>
                                 <select
                                     value={selectedReassignInstructorId}
@@ -2513,7 +2604,7 @@ export default function Edit({
                                     required
                                     className="block w-full px-3 py-2 bg-white border-2 border-gray-300 rounded-md text-sm text-[#111827] focus:border-[#111827] focus:outline-none"
                                 >
-                                    <option value="">-- Choose Instructor --</option>
+                                    <option value="">{t('studio.ra.choose')}</option>
                                     {instructors.map((ins) => (
                                         <option key={ins.id} value={ins.id}>
                                             {ins.name} ({ins.email})
@@ -2529,14 +2620,14 @@ export default function Edit({
                                     disabled={isReassigning}
                                     className="border-2 border-[#E5E7EB] hover:bg-[#F3F4F6] text-[#111827] font-bold text-xs px-4 py-2 rounded transition-colors"
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={isReassigning || !selectedReassignInstructorId}
                                     className="bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs px-4 py-2 rounded transition-colors disabled:opacity-50"
                                 >
-                                    {isReassigning ? 'Reassigning...' : 'Confirm Reassignment'}
+                                    {isReassigning ? t('studio.ra.reassigning') : t('studio.ra.confirm')}
                                 </button>
                             </div>
                         </form>
@@ -2557,13 +2648,13 @@ export default function Edit({
                     >
                         <div className="px-5 py-3 border-b border-[#E5E7EB] flex items-center justify-between gap-3">
                             <div className="min-w-0">
-                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Learner preview</p>
+                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('studio.pv.learnerPreview')}</p>
                                 <h3 className="font-display font-extrabold text-[#111827] truncate">{previewChapter.title}</h3>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setPreviewChapter(null)}
-                                aria-label="Close preview"
+                                aria-label={t('studio.pv.closePreview')}
                                 className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-[#111827] hover:bg-[#F3F4F6] rounded-md transition-colors"
                             >
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -2572,7 +2663,7 @@ export default function Edit({
                             </button>
                         </div>
                         <iframe
-                            title="Learner preview"
+                            title={t('studio.pv.learnerPreview')}
                             src={`${route('staff.courses.modules.preview', [course.id, previewChapter.id])}?embed=1`}
                             className="flex-1 w-full border-0"
                         />
@@ -2591,22 +2682,25 @@ export default function Edit({
                                 </h3>
                                 {previewMaterial.items ? (
                                     <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                                        {previewMaterial.items.length} MATERIAL{previewMaterial.items.length === 1 ? '' : 'S'}
+                                        {previewMaterial.items.length === 1 ? t('studio.pm.one') : t('studio.pm.many', { count: previewMaterial.items.length })}
                                     </span>
                                 ) : (() => {
                                     const url = safeUrl(previewMaterial.url) || '';
                                     const isPdf = isPdfFile(url, previewMaterial.contentType);
                                     const isVid = isVideoUrl(url, previewMaterial.contentType);
+                                    if (getOfficeFileKind(url)) {
+                                        return <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-orange-50 text-orange-700 border border-orange-200 shrink-0">{getOfficeFileKind(url) === 'ppt' ? 'PPT' : 'DOC'}</span>;
+                                    }
                                     if (isPdf) {
-                                        return <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-rose-50 text-rose-700 border border-rose-200 shrink-0">PDF DOCUMENT</span>;
+                                        return <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-rose-50 text-rose-700 border border-rose-200 shrink-0">{t('studio.pm.pdfDoc')}</span>;
                                     }
                                     if (isVid) {
-                                        return <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-200 shrink-0">VIDEO EMBED</span>;
+                                        return <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-200 shrink-0">{t('studio.pm.videoEmbed')}</span>;
                                     }
-                                    return <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-50 text-amber-700 border border-amber-200 shrink-0">EXTERNAL LINK</span>;
+                                    return <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-50 text-amber-700 border border-amber-200 shrink-0">{t('studio.pm.extLink')}</span>;
                                 })()}
                                 <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-white text-[#111827] border border-gray-300 shrink-0">
-                                    Preview
+                                    {t('studio.mc.preview')}
                                 </span>
                             </div>
                             <button
@@ -2632,11 +2726,15 @@ export default function Edit({
                                 const isPdf = isPdfFile(url, item.contentType);
                                 const isVid = isVideoUrl(url, item.contentType);
 
+                                if (getOfficeFileKind(url)) {
+                                    return <OfficePreview url={url} title={item.title} kind={getOfficeFileKind(url)} />;
+                                }
+
                                 if (isPdf) {
                                     return (
                                         <div className="space-y-3">
                                             <div className="p-3 bg-white border-2 border-[#E5E7EB] rounded-md flex items-center justify-between gap-3">
-                                                <span className="text-xs font-bold text-gray-700">PDF Document Preview</span>
+                                                <span className="text-xs font-bold text-gray-700">{t('studio.pm.pdfPreview')}</span>
                                                 <a
                                                     href={url}
                                                     download
@@ -2644,7 +2742,7 @@ export default function Edit({
                                                     rel="noopener noreferrer"
                                                     className="px-4 py-2 bg-[#111827] hover:bg-gray-800 text-white font-extrabold text-xs rounded transition-colors inline-flex items-center gap-1.5"
                                                 >
-                                                    <span>⬇ Download PDF Document</span>
+                                                    <span>⬇ {t('studio.pm.download')}</span>
                                                 </a>
                                             </div>
                                             <div className="border-2 border-[#E5E7EB] rounded-md overflow-hidden bg-white">
@@ -2670,8 +2768,8 @@ export default function Edit({
 
                                 return (
                                     <div className="bg-white border-2 border-[#E5E7EB] rounded-md p-8 text-center space-y-4">
-                                        <p className="text-sm font-bold text-[#111827]">External Resource Link</p>
-                                        <p className="text-xs text-gray-600 break-all">{url || 'No URL provided'}</p>
+                                        <p className="text-sm font-bold text-[#111827]">{t('studio.pm.extRes')}</p>
+                                        <p className="text-xs text-gray-600 break-all">{url || t('studio.pm.noUrl')}</p>
                                         {url && (
                                             <a
                                                 href={url}
@@ -2679,7 +2777,7 @@ export default function Edit({
                                                 rel="noopener noreferrer"
                                                 className="inline-block px-5 py-2.5 bg-[#111827] hover:bg-gray-800 text-white font-bold text-xs rounded transition-colors"
                                             >
-                                                Open Link in New Tab ↗
+                                                {t('studio.pm.openLink')}
                                             </a>
                                         )}
                                     </div>
@@ -2696,7 +2794,7 @@ export default function Edit({
                                 onClick={() => setPreviewMaterial(null)}
                                 className="px-4 py-2 bg-[#F3F4F6] hover:bg-gray-200 text-[#111827] font-bold text-xs rounded transition-colors"
                             >
-                                Close Preview
+                                {t('studio.pm.closeBtn')}
                             </button>
                         </div>
                     </div>

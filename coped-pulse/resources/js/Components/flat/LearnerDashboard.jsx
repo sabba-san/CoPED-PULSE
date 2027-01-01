@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { CheckIcon, TargetIcon, TrophyIcon } from '@/Components/flat/icons';
-import { useT } from '@/i18n/courseMalay';
+import { useT } from '@/i18n/Preferences';
 
 const formatDate = (dateString, locale) => {
     if (!dateString) return '';

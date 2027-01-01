@@ -21,6 +21,7 @@ class Course extends Model
         'status',
         'course_mode',
         'academic_year',
+        'badge',
         'category_logo',
         'billing_type',
         'price',

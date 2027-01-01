@@ -9,6 +9,7 @@ use App\Models\Course;
 use App\Models\ForumPost;
 use App\Models\Lesson;
 use App\Models\Module;
+use App\Support\OfficePdfConverter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Schema;
@@ -57,6 +58,7 @@ class LessonController extends Controller
         $file = $request->file('file');
         $filename = time().'_'.preg_replace('/\s+/', '_', $file->getClientOriginalName());
         $path = $file->storeAs('lessons', $filename, 'public');
+        OfficePdfConverter::convert($path);
         $validated['content_url'] = '/storage/'.$path;
 
         $ext = strtolower($file->getClientOriginalExtension());
@@ -88,12 +90,14 @@ class LessonController extends Controller
             'content_type' => $validated['content_type'],
             'content_url' => $validated['content_url'] ?? null,
             'transcript' => ! empty($validated['transcript']) ? $validated['transcript'] : null,
+            'checkpoints' => $validated['content_type'] === 'link' ? Lesson::normalizeCheckpoints($validated['checkpoints'] ?? null) : null,
             'order' => ($module->lessons()->max('order') ?? 0) + 1,
         ]));
 
         $this->postForumPrompt($request, $module, $lesson);
 
-        return back()->with('success', 'Subtopic added.');
+        return redirect()->route('staff.courses.edit', ['course' => $course->id, 'tab' => 'curriculum'])
+            ->with('success', 'Subtopic added.');
     }
 
     public function update(UpdateLessonRequest $request, Course $course, Module $module, Lesson $lesson)

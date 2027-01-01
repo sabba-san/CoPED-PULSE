@@ -1,7 +1,8 @@
-import { usePage } from '@inertiajs/react';
-
-/** English text on the page => Bahasa Melayu. Mathematics Year 2 is the only course that uses it. */
-const MALAY = {
+/**
+ * Malay for the course pages, looked up by the English text itself: t('Mark Complete').
+ * Preferences.jsx accepts these and the dotted keys of the other files.
+ */
+const ms = {
     // Top menu, alerts and profile menu
     'Browse Catalog': 'Layari Katalog',
     'My Courses': 'Kursus Saya',
@@ -404,37 +405,80 @@ const MALAY = {
     'This is a test version. The certificate opens after testing.': 'Ini ialah versi ujian. Sijil dibuka selepas ujian.',
     'Finish every module first. The Final Assessment opens after that.': 'Habiskan semua bab dahulu. Penilaian Akhir dibuka selepas itu.',
     'Complete all modules and pass the Final Assessment with 100% to unlock your certificate.': 'Habiskan semua bab dan lulus Penilaian Akhir dengan 100% untuk membuka sijil anda.',
+
+    // Added when both versions of the site were joined
+    'Mini quiz': 'Kuiz mini',
+    'Brief Notes': 'Nota Ringkas',
+    'Paper Practice & Quiz': 'Latihan Kertas & Kuiz',
+    'Log in to keep learning or to manage your courses.': 'Log masuk untuk terus belajar atau mengurus kursus anda.',
+    'Word Document': 'Dokumen Word',
+    'PDF Document': 'Dokumen PDF',
+    'Video Lecture': 'Kuliah Video',
+    'External Resource': 'Sumber Luar',
+    'Rejoin · Paid': 'Sertai semula · Dibayar',
+    'Rejoin · Already paid': 'Sertai semula · Sudah dibayar',
+    'Course Certificate': 'Sijil Kursus',
+    'Leave course': 'Tinggalkan kursus',
+    'Log In': 'Log Masuk',
+    'Log In to your account': 'Log masuk ke akaun anda',
+    'Logging in...': 'Sedang log masuk...',
+    'Create your learner account to get started.': 'Cipta akaun pelajar anda untuk bermula.',
+    'Topic steps': 'Langkah topik',
+    'finished': 'selesai',
+    'Quiz :number': 'Kuiz :number',
+    'Paper & Scan Assignment': 'Tugasan Kertas & Imbasan',
+    'Use Sample Student Paper Scan (Demo)': 'Gunakan Contoh Imbasan Kertas Murid (Demo)',
+    'Take Photo / Upload Worked Paper': 'Tangkap Gambar / Muat Naik Kertas Jalan Kerja',
+    'File selected: :name': 'Fail dipilih: :name',
+    'Paper Scan Preview:': 'Pratonton Imbasan Kertas:',
+    'The system checks the final answer you type. It does not check the photo.': 'Sistem menyemak jawapan akhir yang anda taip. Gambar tidak disemak oleh sistem.',
+    'Result:': 'Keputusan:',
+    '✓ Your final answer is correct.': '✓ Jawapan akhir anda betul.',
+    'Mini-Quiz (:count question)': 'Kuiz Pantas (:count soalan)',
+    'Mini-Quiz (:count questions)': 'Kuiz Pantas (:count soalan)',
+    'Enroll to open this assignment.': 'Daftar untuk membuka tugasan ini.',
+    'Topic :number completed': 'Topik :number selesai',
+    'Replay video': 'Main semula video',
+    'Could not leave this course. Please try again.': 'Tidak dapat meninggalkan kursus ini. Sila cuba lagi.',
+    'Leave this course?': 'Tinggalkan kursus ini?',
+    'Your payment and progress are kept.': 'Bayaran dan kemajuan anda disimpan.',
+    'Your progress is kept.': 'Kemajuan anda disimpan.',
+    'Stay in course': 'Kekal dalam kursus',
+    'Leaving…': 'Sedang keluar…',
+    'Leads to: :title': 'Menuju ke: :title',
+    'Back to Video': 'Kembali ke Video',
+    'TEST VERSION': 'VERSI UJIAN',
+    'DONE': 'SELESAI',
+
+    // Instructor pages
+    'Please enter a course title.': 'Sila masukkan tajuk kursus.',
+    'Upload lecture slides, PDF handbooks, or doc worksheets (up to :limit).': 'Muat naik slaid kuliah, buku panduan PDF atau lembaran kerja (sehingga :limit).',
+    'Upload material (mp4, PDF, DOCX, PPTX up to :limit)': 'Muat naik bahan (mp4, PDF, DOCX, PPTX sehingga :limit)',
+    'mp4, PDF, DOC, DOCX, PPT, PPTX up to :limit': 'mp4, PDF, DOC, DOCX, PPT, PPTX sehingga :limit',
+    'Fun look with a badge, rounder cards and confetti. Every learner in this course gets it automatically.': 'Gaya ceria dengan lencana, kad yang lebih bulat dan konfeti. Setiap pelajar dalam kursus ini mendapatnya secara automatik.',
+    'Modules in this course: :count. Set 0 for no free preview. Progress is saved only after a learner enrolls.': 'Bab dalam kursus ini: :count. Tetapkan 0 jika tiada bab percuma. Kemajuan disimpan hanya selepas pelajar mendaftar.',
+    'Title': 'Tajuk',
+    'e.g. Final project submission': 'cth. Penghantaran projek akhir',
+    'Date': 'Tarikh',
+    'Note for learners (optional)': 'Nota untuk pelajar (pilihan)',
+    'What learners need to submit or do by this date': 'Perkara yang perlu dihantar atau dibuat sebelum tarikh ini',
+    'Save': 'Simpan',
+    'Add date': 'Tambah tarikh',
+    'LEARNER PREVIEW': 'PAPARAN PELAJAR',
+    'This is how learners see their Dates page. It updates as you add, edit or delete dates.': 'Beginilah pelajar melihat halaman Tarikh mereka. Paparan dikemas kini apabila anda menambah, mengubah atau memadam tarikh.',
+    'The learner\'s enrollment date': 'Tarikh pendaftaran pelajar',
+    'Add deadlines and milestones, for example assignment due dates. Learners see them on their Dates page. They are reminders and do not lock anything.': 'Tambah tarikh akhir dan pencapaian, contohnya tarikh akhir tugasan. Pelajar melihatnya pada halaman Tarikh mereka. Ini hanya peringatan dan tidak mengunci apa-apa.',
+    'No dates yet. Add the first one above.': 'Belum ada tarikh. Tambah yang pertama di atas.',
+    'Delete this date?': 'Padam tarikh ini?',
+    '":title" will be removed from the learners’ Dates page.': '":title" akan dibuang daripada halaman Tarikh pelajar.',
 };
 
 /** Texts that arrive with their values already filled in. */
-const MALAY_FILLED = [
+export const filledMalay = [
     [/^Due in (\d+) days?$/, 'Tamat dalam $1 hari'],
     [/^Module completed: (.+) \((\d+)\/(\d+) modules done · ([\d.]+)% course progress\)\.$/, 'Bab selesai: $1 ($2/$3 bab selesai · kemajuan kursus $4%).'],
     [/^Assessment passed! All (\d+) questions correct\. Your certificate is now unlocked\.$/, 'Penilaian lulus! Semua $1 soalan betul. Sijil anda kini dibuka.'],
     [/^Assessment needs review: (\d+) of (\d+) answers correct\. Check the highlighted questions below or click Restart Quiz\.$/, 'Penilaian perlu disemak: $1 daripada $2 jawapan betul. Semak soalan yang berwarna di bawah atau klik Mulakan Semula Kuiz.'],
 ];
 
-const isMathsYear2 = (course) =>
-    /matematik/i.test(course?.title ?? '') && /tahun\s*2\b/i.test(`${course.title} ${course.academic_year ?? ''}`);
-
-function toMalay(text) {
-    if (Object.hasOwn(MALAY, text)) return MALAY[text];
-    const filled = MALAY_FILLED.find(([pattern]) => pattern.test(text));
-    return filled ? text.replace(...filled) : text;
-}
-
-/**
- * const t = useT(); t('Passed on :date', { date })
- * Malay on the learner pages of Mathematics Year 2, the English text unchanged everywhere else.
- */
-export function useT() {
-    const { component, props } = usePage();
-    const isMalay = component.startsWith('design_v1/Learner/Course/') && isMathsYear2(props.course);
-    const t = (text, values = {}) =>
-        Object.entries(values).reduce(
-            (result, [name, value]) => result.replace(`:${name}`, () => value),
-            isMalay ? toMalay(text) : text
-        );
-    t.isMalay = isMalay;
-    return t;
-}
+export default { en: {}, ms };

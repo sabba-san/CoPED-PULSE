@@ -3,11 +3,11 @@ import { Link, usePage } from '@inertiajs/react';
 import logo from '@/images/logo.png';
 import ChatNotificationBell from '@/Components/ChatNotificationBell';
 import UserProfileDropdown from '@/Components/UserProfileDropdown';
-import { useT } from '@/i18n/courseMalay';
+import { useT } from '@/i18n/Preferences';
 
 export default function LearnerLayout({ children, wide = false }) {
-    const { url, props } = usePage();
     const t = useT();
+    const { url, props } = usePage();
     const flash = props?.flash;
     const { unreadChatSummary } = props;
     const totalUnread = unreadChatSummary?.total_unread || 0;

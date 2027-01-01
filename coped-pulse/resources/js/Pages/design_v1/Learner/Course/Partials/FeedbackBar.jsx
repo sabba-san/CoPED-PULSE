@@ -1,11 +1,13 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { useT } from '@/i18n/Preferences';
 
 /**
  * Thumbs up/down + report, posted instantly without reload.
  * Keyed by module from the parent so state resets per module.
  */
 export default function FeedbackBar({ course, module, initial = null }) {
+    const t = useT();
     const [reportOpen, setReportOpen] = useState(false);
     const [report, setReport] = useState('');
     const [sending, setSending] = useState(false);
@@ -49,7 +51,7 @@ export default function FeedbackBar({ course, module, initial = null }) {
                     type="button"
                     disabled={sending}
                     onClick={() => react('up')}
-                    title="Helpful"
+                    title={t('lp.fb.helpful')}
                     aria-pressed={reaction === 'up'}
                     className={btn(reaction === 'up', 'text-emerald-600 bg-emerald-50')}
                 >
@@ -59,7 +61,7 @@ export default function FeedbackBar({ course, module, initial = null }) {
                     type="button"
                     disabled={sending}
                     onClick={() => react('down')}
-                    title="Not helpful"
+                    title={t('lp.fb.notHelpful')}
                     aria-pressed={reaction === 'down'}
                     className={btn(reaction === 'down', 'text-red-600 bg-red-50')}
                 >
@@ -72,7 +74,7 @@ export default function FeedbackBar({ course, module, initial = null }) {
                         initial?.has_report || reportOpen ? 'text-amber-700 bg-amber-50' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'
                     }`}
                 >
-                    {initial?.has_report ? '✓ Reported' : 'Report'}
+                    {initial?.has_report ? `✓ ${t('lp.fb.reported')}` : t('lp.fb.report')}
                 </button>
             </div>
             {reportOpen && (
@@ -81,7 +83,7 @@ export default function FeedbackBar({ course, module, initial = null }) {
                         type="text"
                         value={report}
                         onChange={(e) => setReport(e.target.value)}
-                        placeholder="What's wrong with this lesson?"
+                        placeholder={t('lp.fb.placeholder')}
                         maxLength={2000}
                         className="flex-1 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:bg-white focus:border-indigo-500 focus:outline-none"
                     />
@@ -90,7 +92,7 @@ export default function FeedbackBar({ course, module, initial = null }) {
                         disabled={sending || !report.trim()}
                         className="px-3 py-2 text-xs font-bold text-white bg-gray-900 rounded-lg disabled:opacity-40"
                     >
-                        Send
+                        {t('lp.fb.send')}
                     </button>
                 </form>
             )}

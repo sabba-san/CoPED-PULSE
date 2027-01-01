@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
+import { useT } from '@/i18n/Preferences';
 
 const methodMarks = {
     fpx: 'FPX',
@@ -16,6 +17,7 @@ function formatCurrency(amount) {
 }
 
 export default function Payment({ course, paymentMethods }) {
+    const t = useT();
     const form = useForm({
         payment_method: 'fpx',
         payment_provider: 'maybank2u',
@@ -56,7 +58,7 @@ export default function Payment({ course, paymentMethods }) {
 
     return (
         <LearnerLayout>
-            <Head title={`Sandbox Payment · ${course.title}`} />
+            <Head title={t('learner.pay.head', { title: course.title })} />
 
             <div className="mx-auto max-w-4xl space-y-6 pb-36 lg:pb-6">
                 <header className="flex flex-wrap items-center justify-between gap-3">
@@ -65,30 +67,30 @@ export default function Payment({ course, paymentMethods }) {
                         className="inline-flex min-h-11 items-center gap-2 rounded-md border-2 border-[#E5E7EB] bg-white px-3 text-sm font-bold text-[#111827] transition-colors hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]"
                     >
                         <span aria-hidden="true">←</span>
-                        Back to Browse Catalog
+                        {t('learner.pay.backCatalog')}
                     </Link>
                     <span className="inline-flex items-center gap-2 rounded-full border border-[#FCD34D] bg-[#FFFBEB] px-3 py-1.5 text-xs font-bold text-[#92400E]">
                         <span className="h-2 w-2 rounded-full bg-[#D97706]" />
-                        Sandbox
+                        {t('learner.pay.sandbox')}
                     </span>
                 </header>
 
                 <div className="space-y-2 border-b-2 border-[#E5E7EB] pb-5">
                     <h1 className="font-display text-2xl font-extrabold text-[#111827] sm:text-3xl">
-                        Course checkout
+                        {t('learner.pay.checkout')}
                     </h1>
                     <p className="text-sm text-[#4B5563]">
-                        Choose a payment method to continue with this sandbox demo.
+                        {t('learner.pay.choose')}
                     </p>
                 </div>
 
                 <form id="sandbox-payment-form" onSubmit={submitPayment} className="space-y-4">
                         <div className="flex items-center justify-between gap-4">
-                            <h2 className="font-display text-base font-extrabold text-[#111827]">Payment method</h2>
-                            <span className="text-xs font-semibold text-[#6B7280]">No real charge</span>
+                            <h2 className="font-display text-base font-extrabold text-[#111827]">{t('learner.pay.method')}</h2>
+                            <span className="text-xs font-semibold text-[#6B7280]">{t('learner.pay.noCharge')}</span>
                         </div>
 
-                        <div className="space-y-3" role="radiogroup" aria-label="Payment method">
+                        <div className="space-y-3" role="radiogroup" aria-label={t('learner.pay.method')}>
                             {Object.entries(paymentMethods).map(([methodId, method]) => {
                                 const isSelected = form.data.payment_method === methodId;
 
@@ -114,7 +116,7 @@ export default function Payment({ course, paymentMethods }) {
                                                     {method.label}
                                                     {method.popular && (
                                                         <span className="rounded border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#065F46]">
-                                                            Popular
+                                                            {t('learner.pay.popular')}
                                                         </span>
                                                     )}
                                                 </span>
@@ -134,7 +136,7 @@ export default function Payment({ course, paymentMethods }) {
                                             <div className="space-y-3 border-t-2 border-[#E5E7EB] px-4 pb-4 pt-3">
                                                 {methodId === 'fpx' && (
                                                     <ProviderOptions
-                                                        label="Select your bank"
+                                                        label={t('learner.pay.selectBank')}
                                                         providers={selectedProviders}
                                                         selectedProvider={form.data.payment_provider}
                                                         onSelect={(provider) => form.setData('payment_provider', provider)}
@@ -149,7 +151,7 @@ export default function Payment({ course, paymentMethods }) {
                                                         <div>
                                                             <p className="text-sm font-bold text-[#111827]">DuitNow QR Sandbox</p>
                                                             <p className="mt-1 text-xs leading-relaxed text-[#6B7280]">
-                                                                Confirm below to simulate QR payment verification. This is not a scannable payment code.
+                                                                {t('learner.pay.qrNote')}
                                                             </p>
                                                         </div>
                                                     </div>
@@ -158,20 +160,20 @@ export default function Payment({ course, paymentMethods }) {
                                                 {methodId === 'card' && (
                                                     <div className="space-y-3">
                                                         <p className="text-xs leading-relaxed text-[#6B7280]">
-                                                            Sandbox only. Use the test-card button; never enter real card details. These fields stay in this page and are not sent to CoPED PULSE.
+                                                            {t('learner.pay.cardNote')}
                                                         </p>
-                                                        <label className="sr-only" htmlFor="sandbox-card-name">Cardholder name</label>
+                                                        <label className="sr-only" htmlFor="sandbox-card-name">{t('learner.pay.cardName')}</label>
                                                         <input
                                                             id="sandbox-card-name"
                                                             autoComplete="off"
                                                             className={inputClassName}
                                                             maxLength={100}
-                                                            placeholder="Cardholder name"
+                                                            placeholder={t('learner.pay.cardName')}
                                                             required
                                                             value={cardDetails.name}
                                                             onChange={(event) => updateCardDetail('name', event.target.value)}
                                                         />
-                                                        <label className="sr-only" htmlFor="sandbox-card-number">Test card number</label>
+                                                        <label className="sr-only" htmlFor="sandbox-card-number">{t('learner.pay.cardNumber')}</label>
                                                         <input
                                                             id="sandbox-card-number"
                                                             autoComplete="off"
@@ -179,14 +181,14 @@ export default function Payment({ course, paymentMethods }) {
                                                             inputMode="numeric"
                                                             maxLength={23}
                                                             pattern="[0-9 ]{12,23}"
-                                                            placeholder="Test card number"
+                                                            placeholder={t('learner.pay.cardNumber')}
                                                             required
                                                             value={cardDetails.number}
                                                             onChange={(event) => updateCardDetail('number', event.target.value)}
                                                         />
                                                         <div className="grid grid-cols-2 gap-3">
                                                             <div>
-                                                                <label className="sr-only" htmlFor="sandbox-card-expiry">Expiry date</label>
+                                                                <label className="sr-only" htmlFor="sandbox-card-expiry">{t('learner.pay.expiry')}</label>
                                                                 <input
                                                                     id="sandbox-card-expiry"
                                                                     autoComplete="off"
@@ -200,7 +202,7 @@ export default function Payment({ course, paymentMethods }) {
                                                                 />
                                                             </div>
                                                             <div>
-                                                                <label className="sr-only" htmlFor="sandbox-card-cvv">Test security code</label>
+                                                                <label className="sr-only" htmlFor="sandbox-card-cvv">{t('learner.pay.securityCode')}</label>
                                                                 <input
                                                                     id="sandbox-card-cvv"
                                                                     autoComplete="off"
@@ -220,14 +222,14 @@ export default function Payment({ course, paymentMethods }) {
                                                             onClick={fillTestCard}
                                                             className="min-h-11 w-full rounded-md border-2 border-[#E5E7EB] bg-[#F3F4F6] px-4 text-sm font-bold text-[#111827] transition-colors hover:bg-[#E5E7EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]"
                                                         >
-                                                            Fill Test Card
+                                                            {t('learner.pay.fillCard')}
                                                         </button>
                                                     </div>
                                                 )}
 
                                                 {methodId === 'ewallet' && (
                                                     <ProviderOptions
-                                                        label="Select your e-Wallet"
+                                                        label={t('learner.pay.selectWallet')}
                                                         providers={selectedProviders}
                                                         selectedProvider={form.data.payment_provider}
                                                         onSelect={(provider) => form.setData('payment_provider', provider)}
@@ -254,7 +256,7 @@ export default function Payment({ course, paymentMethods }) {
                     <div className="flex items-start justify-between gap-4 border-b-2 border-[#E5E7EB] pb-4">
                         <div className="min-w-0">
                             <h2 id="order-summary-title" className="text-xs font-bold uppercase tracking-wider text-[#6B7280]">
-                                Order summary
+                                {t('learner.pay.orderSummary')}
                             </h2>
                             <p className="mt-2 break-words font-display text-base font-extrabold text-[#111827] sm:text-lg">
                                 {course.title}
@@ -268,24 +270,24 @@ export default function Payment({ course, paymentMethods }) {
                         </span>
                     </div>
                     <div className="flex items-center justify-between gap-4 text-sm">
-                        <span className="text-[#4B5563]">Course fee</span>
+                        <span className="text-[#4B5563]">{t('learner.pay.courseFee')}</span>
                         <span className="font-bold text-[#111827]">{formatCurrency(price)}</span>
                     </div>
                 </section>
 
                 <section
-                    aria-label="Sandbox total and confirmation"
+                    aria-label={t('learner.pay.totalAria')}
                     className="fixed inset-x-0 bottom-14 z-30 border-t-2 border-[#111827] bg-white px-4 py-4 lg:static lg:mt-6 lg:rounded-lg lg:border-2 lg:border-[#E5E7EB] lg:px-5"
                 >
                     <div className="mx-auto max-w-4xl">
                         <div className="mb-3 flex items-center justify-between gap-4">
-                            <span className="text-sm text-[#4B5563]">Total · Sandbox</span>
+                            <span className="text-sm text-[#4B5563]">{t('learner.pay.totalSandbox')}</span>
                             <span className="font-display text-lg font-extrabold text-[#111827]">
                                 {formatCurrency(price)}
                             </span>
                         </div>
                         <p className="mb-3 text-center text-xs text-[#6B7280]">
-                            This is a demo. No money is charged and no card details are stored.
+                            {t('learner.pay.demoNote')}
                         </p>
                         <button
                             type="submit"
@@ -293,7 +295,7 @@ export default function Payment({ course, paymentMethods }) {
                             disabled={form.processing}
                             className="inline-flex min-h-12 w-full items-center justify-center rounded-md bg-[#111827] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            {form.processing ? 'Simulating payment…' : `Confirm & Pay · ${formatCurrency(price)}`}
+                            {form.processing ? t('learner.pay.simulating') : t('learner.pay.confirm', { amount: formatCurrency(price) })}
                         </button>
                     </div>
                 </section>

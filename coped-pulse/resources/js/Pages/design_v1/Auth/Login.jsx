@@ -3,27 +3,29 @@ import logo from '@/images/logo.png';
 import FlatInput from '@/Components/flat/FlatInput';
 import { CheckIcon } from '@/Components/flat/icons';
 import AuthShowcase from './Partials/AuthShowcase';
+import { useT } from '@/i18n/Preferences';
 
 const DEMO_ACCOUNTS = [
     {
-        label: 'Learner',
+        label: 'auth.demoLearner',
         email: 'learn@gmail.com',
     },
     {
-        label: 'Learner (Certified)',
+        label: 'auth.demoCertified',
         email: 'abbasabudzarr@gmail.com',
     },
     {
-        label: 'Instructor',
+        label: 'auth.demoInstructor',
         email: 'instruct@gmail.com',
     },
     {
-        label: 'Coordinator',
+        label: 'auth.demoCoordinator',
         email: 'coordinator@coped.org',
     },
 ];
 
 export default function Login() {
+    const t = useT();
     const form = useForm({
         email: '',
         password: '',
@@ -45,13 +47,13 @@ export default function Login() {
 
     return (
         <>
-            <Head title="Log In" />
+            <Head title={t('Log In')} />
 
             <div className="min-h-[100dvh] bg-white font-sans text-[#111827] antialiased">
                 {/* Clean Institutional Mobile Top Navbar (< lg) */}
                 <div className="lg:hidden bg-white border-b border-[#E5E7EB] px-4 sm:px-6 h-16 flex items-center justify-between">
-                    <Link href={route('home')} className="flex shrink-0 items-center gap-2" aria-label="CoPED PULSE home">
-                        <img src={logo} alt="CoPED PULSE logo" className="h-7 w-auto" />
+                    <Link href={route('home')} className="flex shrink-0 items-center gap-2" aria-label={t('CoPED PULSE home')}>
+                        <img src={logo} alt={t('CoPED PULSE logo')} className="h-7 w-auto" />
                         <span className="font-display text-base font-extrabold tracking-tight text-[#111827]">
                             CoPED PULSE
                         </span>
@@ -60,7 +62,7 @@ export default function Login() {
                         href={route('home')}
                         className="text-xs font-semibold text-[#4B5563] hover:text-[#111827] border border-[#E5E7EB] rounded-md px-3 py-1.5 transition-colors"
                     >
-                        ← Back to home
+                        {t('← Back to home')}
                     </Link>
                 </div>
 
@@ -74,20 +76,20 @@ export default function Login() {
                             {/* Clean Section Heading Above the Form (Zero Emojis) */}
                             <div className="mb-6 sm:mb-8">
                                 <span className="text-[11px] font-bold uppercase tracking-widest text-[#2563EB]">
-                                    UUM CoPED · Learning Portal
+                                    {t('UUM CoPED · Learning Portal')}
                                 </span>
                                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827] mt-1 font-display">
-                                    Log In to your account
+                                    {t('Log In to your account')}
                                 </h1>
                                 <p className="text-sm text-[#4B5563] mt-1 leading-relaxed">
-                                    Enter your credentials to access your courses and learning records.
+                                    {t('Enter your credentials to access your courses and learning records.')}
                                 </p>
                             </div>
 
                             {/* Primary Login Form */}
                             <form className="flex flex-col gap-4 sm:gap-5" onSubmit={submit}>
                                 <FlatInput
-                                    label="Email address"
+                                    label={t('Email address')}
                                     id="email"
                                     name="email"
                                     type="email"
@@ -95,13 +97,13 @@ export default function Login() {
                                     required
                                     value={form.data.email}
                                     onChange={(e) => form.setData('email', e.target.value)}
-                                    placeholder="you@example.com"
+                                    placeholder={t('you@example.com')}
                                     inputClassName="bg-white border border-[#CBD5E1] focus:border-[#2563EB] focus:bg-[#F8FAFC] text-[#111827] rounded-lg px-3.5 py-2.5 text-sm font-medium"
                                     error={form.errors.email}
                                 />
 
                                 <FlatInput
-                                    label="Password"
+                                    label={t('Password')}
                                     id="password"
                                     name="password"
                                     type="password"
@@ -109,7 +111,7 @@ export default function Login() {
                                     required
                                     value={form.data.password}
                                     onChange={(e) => form.setData('password', e.target.value)}
-                                    placeholder="Your password"
+                                    placeholder={t('Your password')}
                                     inputClassName="bg-white border border-[#CBD5E1] focus:border-[#2563EB] focus:bg-[#F8FAFC] text-[#111827] rounded-lg px-3.5 py-2.5 text-sm font-medium"
                                     error={form.errors.password}
                                 />
@@ -124,7 +126,7 @@ export default function Login() {
                                         className="h-4 w-4 cursor-pointer rounded border-gray-300 text-[#2563EB] focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
                                     />
                                     <label htmlFor="remember" className="ml-2 cursor-pointer select-none text-sm font-medium text-gray-600">
-                                        Remember me for 30 days
+                                        {t('Remember me for 30 days')}
                                     </label>
                                 </div>
 
@@ -134,19 +136,19 @@ export default function Login() {
                                     disabled={form.processing}
                                     className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-sm py-3 px-4 rounded-lg transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
                                 >
-                                    {form.processing ? 'Logging in...' : 'Log In'}
+                                    {form.processing ? t('Logging in...') : t('Log In')}
                                 </button>
                             </form>
 
                             {/* Divider & Registration Link */}
                             <div className="mt-6 border-t border-[#E5E7EB] pt-5 text-center">
                                 <p className="text-sm text-gray-600">
-                                    New to CoPED PULSE?{' '}
+                                    {t('New to CoPED PULSE?')}{' '}
                                     <Link
                                         href={route('register')}
                                         className="font-bold text-[#2563EB] hover:text-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                                     >
-                                        Register
+                                        {t('Register')}
                                     </Link>
                                 </p>
                             </div>
@@ -155,10 +157,10 @@ export default function Login() {
                             <div className="mt-6 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-3.5">
                                 <div className="flex items-center justify-between">
                                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#475569]">
-                                        Demo Quick Access
+                                        {t('Demo Quick Access')}
                                     </span>
                                     <span className="text-[11px] font-mono text-[#64748B]">
-                                        Password: password
+                                        {t('Password:')} password
                                     </span>
                                 </div>
                                 <div className="grid grid-cols-2 gap-2 mt-2.5">
@@ -175,7 +177,7 @@ export default function Login() {
                                                         : 'bg-white hover:bg-[#F1F5F9] text-[#1E293B] border border-[#CBD5E1] rounded-md px-3 py-2 text-xs font-semibold text-left flex items-center justify-between transition-colors'
                                                 }
                                             >
-                                                <span className="truncate">{acc.label}</span>
+                                                <span className="truncate">{t(acc.label)}</span>
                                                 {isSelected && <CheckIcon className="h-3.5 w-3.5 text-[#2563EB] shrink-0" />}
                                             </button>
                                         );

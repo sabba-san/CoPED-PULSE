@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonMaterial;
 use App\Models\Module;
+use App\Support\OfficePdfConverter;
 use Illuminate\Http\Request;
 
 class LessonMaterialController extends Controller
@@ -88,7 +89,9 @@ class LessonMaterialController extends Controller
 
         $file = $request->file('file');
         $filename = time().'_'.preg_replace('/\s+/', '_', $file->getClientOriginalName());
-        $url = '/storage/'.$file->storeAs('lessons', $filename, 'public');
+        $storedPath = $file->storeAs('lessons', $filename, 'public');
+        OfficePdfConverter::convert($storedPath);
+        $url = '/storage/'.$storedPath;
 
         $extension = strtolower($file->getClientOriginalExtension());
         $type = match (true) {

@@ -16,7 +16,7 @@ import {
     XMarkIcon,
 } from '@/Components/flat/icons';
 import { isModCeria } from '@/Utils/courseGroups';
-import { useT } from '@/i18n/courseMalay';
+import { useT } from '@/i18n/Preferences';
 
 export default function Introduction({ course, isEnrolled, hasPaid = false, hasLeft = false, freeModules = 0, ratingSummary, reviews = [], myRating = null }) {
     const t = useT();

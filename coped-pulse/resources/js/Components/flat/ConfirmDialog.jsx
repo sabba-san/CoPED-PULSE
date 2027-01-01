@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useT } from '@/i18n/courseMalay';
+import { useT } from '@/i18n/Preferences';
 
 const confirmTones = {
     danger: 'bg-[#DC2626] hover:bg-[#B91C1C] focus-visible:ring-[#DC2626]',
@@ -113,6 +113,7 @@ export default function ConfirmDialog({
  * ask({ title, message, confirmLabel, onConfirm }) and render {confirmDialog} in the JSX.
  */
 export function useConfirmDialog() {
+    const t = useT();
     const [request, setRequest] = useState(null);
 
     const ask = useCallback((options) => setRequest(options), []);

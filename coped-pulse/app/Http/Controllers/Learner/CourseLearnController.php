@@ -135,6 +135,7 @@ class CourseLearnController extends Controller
             'modules' => fn ($query) => $query->visible(),
             'modules.lessons' => fn ($query) => $query->visible(),
             'modules.lessons.materials',
+            'modules.quizzes',
             'assessments',
         ]);
     }

@@ -1,3 +1,5 @@
+import { useT } from '@/i18n/Preferences';
+
 export default function StatCard({ value, label, sub = null, tone = 'bg-[#F3F4F6] text-[#111827]', icon = null }) {
     return (
         <div className="bg-white rounded-lg border-2 border-[#E5E7EB] p-5 space-y-3">
@@ -20,11 +22,12 @@ export default function StatCard({ value, label, sub = null, tone = 'bg-[#F3F4F6
 }
 
 export function ProgressBar({ pct, done = false }) {
+    const t = useT();
     const clamped = Math.min(100, Math.max(0, Math.round(Number(pct ?? 0))));
     return (
         <div>
             <div className="flex justify-between text-xs font-bold mb-1">
-                <span className="text-gray-500">Progress</span>
+                <span className="text-gray-500">{t('qf.progress')}</span>
                 <span className={done ? 'text-[#10B981]' : 'text-[#111827]'}>{clamped}%</span>
             </div>
             <div

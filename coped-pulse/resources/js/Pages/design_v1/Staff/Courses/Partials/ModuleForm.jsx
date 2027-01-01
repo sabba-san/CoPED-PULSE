@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { useT } from '@/i18n/Preferences';
 import { formatEmbedUrl, isVideoUrl, safeUrl } from '@/Utils/mediaUtils';
 
 const MAX_MODULE_FILE_SIZE = 15 * 1024 * 1024;
@@ -13,6 +14,7 @@ const formatBytes = (bytes) => {
 };
 
 export default function ModuleForm({ course }) {
+    const t = useT();
     const { data, setData, post, processing, errors, reset } = useForm({
         title: '',
         description: '',
@@ -28,7 +30,7 @@ export default function ModuleForm({ course }) {
         if (!file) return;
         if (file.size > MAX_MODULE_FILE_SIZE) {
             setFileAlert(
-                `File is too large. "${file.name}" is ${formatBytes(file.size)} - limit is ${MAX_MODULE_FILE_LABEL}. Please choose a smaller file.`
+                t('studio.mf.tooLarge', { name: file.name, size: formatBytes(file.size), limit: MAX_MODULE_FILE_LABEL })
             );
             setData('file', null);
             const input = document.getElementById('module-file-input');
@@ -53,30 +55,30 @@ export default function ModuleForm({ course }) {
 
     return (
         <div className="pt-6 border-t-2 border-[#E5E7EB]">
-            <h3 className="text-lg font-bold text-[#111827] mb-4">Add New Module</h3>
+            <h3 className="text-lg font-bold text-[#111827] mb-4">{t('studio.mf.addTitle')}</h3>
             <form onSubmit={submit} className="space-y-5">
                 <div>
-                    <label htmlFor="module_title" className="block text-sm font-bold text-[#111827] mb-2">Module Title</label>
+                    <label htmlFor="module_title" className="block text-sm font-bold text-[#111827] mb-2">{t('studio.mf.moduleTitle')}</label>
                     <input
                         id="module_title"
                         type="text"
                         value={data.title}
                         onChange={(e) => setData('title', e.target.value)}
                         required
-                        placeholder="e.g., Introduction to Safeguarding"
+                        placeholder={t('studio.mf.titlePh')}
                         className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] placeholder:text-gray-400 focus:bg-white focus:border-[#10B981] focus:outline-none transition-colors"
                     />
                     {errors.title && <p className="mt-2 text-red-600 text-sm font-medium">{errors.title}</p>}
                 </div>
 
                 <div>
-                    <label htmlFor="module_desc" className="block text-sm font-bold text-[#111827] mb-2">Description (Optional)</label>
+                    <label htmlFor="module_desc" className="block text-sm font-bold text-[#111827] mb-2">{t('studio.mf.descLabel')}</label>
                     <textarea
                         id="module_desc"
                         rows={3}
                         value={data.description}
                         onChange={(e) => setData('description', e.target.value)}
-                        placeholder="What will learners accomplish in this module?"
+                        placeholder={t('studio.mf.descPh')}
                         className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] placeholder:text-gray-400 focus:bg-white focus:border-[#10B981] focus:outline-none transition-colors resize-none"
                     />
                     {errors.description && <p className="mt-2 text-red-600 text-sm font-medium">{errors.description}</p>}
@@ -84,7 +86,7 @@ export default function ModuleForm({ course }) {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                        <label htmlFor="module_content_type" className="block text-sm font-bold text-[#111827] mb-2">Content Type</label>
+                        <label htmlFor="module_content_type" className="block text-sm font-bold text-[#111827] mb-2">{t('studio.mf.contentType')}</label>
                         <select
                             id="module_content_type"
                             value={data.content_type}
@@ -94,8 +96,8 @@ export default function ModuleForm({ course }) {
                             }}
                             className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none transition-colors"
                         >
-                            <option value="link">External Link - open in new tab</option>
-                            <option value="file">Upload Document / Slide (PDF, DOCX, PPTX)</option>
+                            <option value="link">{t('studio.mf.optLink')}</option>
+                            <option value="file">{t('studio.mf.optFile')}</option>
                         </select>
                         {errors.content_type && <p className="mt-2 text-red-600 text-sm font-medium">{errors.content_type}</p>}
                     </div>
@@ -103,7 +105,7 @@ export default function ModuleForm({ course }) {
                     {data.content_type === 'link' && (
                         <div className="space-y-3">
                             <div>
-                                <label htmlFor="module_media" className="block text-sm font-bold text-[#111827] mb-2">Media URL (YouTube or Direct Video)</label>
+                                <label htmlFor="module_media" className="block text-sm font-bold text-[#111827] mb-2">{t('studio.mf.mediaUrl')}</label>
                                 <input
                                     id="module_media"
                                     type="text"
@@ -121,14 +123,14 @@ export default function ModuleForm({ course }) {
                                     <div className="p-2 bg-[#1F2937] text-white flex items-center justify-between text-xs font-bold border-b border-gray-700">
                                         <div className="inline-flex items-center gap-1.5">
                                             <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse-dot" />
-                                            <span>Inline Video Preview</span>
+                                            <span>{t('studio.mf.inlinePreview')}</span>
                                         </div>
-                                        <span className="text-gray-400 text-[11px]">Will embed inline for learners</span>
+                                        <span className="text-gray-400 text-[11px]">{t('studio.mf.willEmbed')}</span>
                                     </div>
                                     <div className="aspect-video w-full">
                                         <iframe
                                             src={formatEmbedUrl(data.media_url)}
-                                            title="Module Video Preview"
+                                            title={t('studio.mf.videoPreviewTitle')}
                                             className="w-full h-full border-0"
                                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                                             allowFullScreen
@@ -142,7 +144,7 @@ export default function ModuleForm({ course }) {
 
                 {data.content_type === 'file' && (
                     <div>
-                        <label className="block text-sm font-bold text-[#111827] mb-2">Upload Document / Slide (PDF, DOCX, PPTX)</label>
+                        <label className="block text-sm font-bold text-[#111827] mb-2">{t('studio.mf.optFile')}</label>
                         <div
                             onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
                             onDragLeave={() => setIsDragging(false)}
@@ -164,11 +166,11 @@ export default function ModuleForm({ course }) {
                                 onChange={(e) => { if (e.target.files?.[0]) handleModuleFile(e.target.files[0]); }}
                             />
                             {data.file ? (
-                                <div className="text-sm text-emerald-700 font-bold">Selected file: {data.file.name}</div>
+                                <div className="text-sm text-emerald-700 font-bold">{t('studio.mf.selected', { name: data.file.name })}</div>
                             ) : (
                                 <div className="space-y-1 text-sm text-gray-600">
-                                    <p><span className="font-bold text-[#10B981]">Click to upload</span> or drag and drop</p>
-                                    <p className="text-xs text-gray-500">PDF, DOC, DOCX, PPT, PPTX up to 15MB</p>
+                                    <p><span className="font-bold text-[#10B981]">{t('studio.mf.clickUpload')}</span> {t('studio.mf.orDrag')}</p>
+                                    <p className="text-xs text-gray-500">{t('studio.mf.fileTypes')}</p>
                                 </div>
                             )}
                         </div>
@@ -183,7 +185,7 @@ export default function ModuleForm({ course }) {
                         disabled={processing || !!fileAlert}
                         className="px-6 py-3 text-sm font-bold text-white bg-[#111827] rounded-md hover:bg-gray-800 transition-colors disabled:opacity-50"
                     >
-                        {processing ? 'Adding...' : 'Add Module'}
+                        {processing ? t('studio.mf.adding') : t('studio.mf.addBtn')}
                     </button>
                 </div>
             </form>

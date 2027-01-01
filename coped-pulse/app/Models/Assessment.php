@@ -14,6 +14,7 @@ class Assessment extends Model
     protected $fillable = [
         'course_id',
         'module_id',
+        'module_quiz_id',
         'question',
         'option_a',
         'option_b',
