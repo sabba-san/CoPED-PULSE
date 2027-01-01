@@ -494,7 +494,7 @@ export function WelcomeLoginScreen({
                       {isKidsTrack
                         ? lang === 'ms'
                           ? 'Tahap: Tahun 1–3 (KSSR)'
-                          : 'Level: Tahun 1–3 (Primary)'
+                          : 'Level: Year 1–3 (Primary)'
                         : learnerPrefs?.track === 'school'
                         ? lang === 'ms'
                           ? 'Tahap: Sekolah Menengah (KSSM)'
@@ -518,10 +518,10 @@ export function WelcomeLoginScreen({
                       {isKidsTrack
                         ? lang === 'ms'
                           ? 'Bukan Tahun 1–3?'
-                          : 'Not Tahun 1–3?'
+                          : 'Not Year 1–3?'
                         : lang === 'ms'
                         ? 'Murid Tahun 1–3?'
-                        : 'Tahun 1–3 child?'}
+                        : 'Year 1–3 child?'}
                     </button>
                   </div>
                 )}
@@ -595,7 +595,7 @@ export function WelcomeLoginScreen({
                     >
                       {lang === 'ms'
                         ? 'Akaun Tahun 1–3 menggunakan e-mel ibu bapa atau penjaga, bukan e-mel anak.'
-                        : "Tahun 1–3 accounts use a parent or guardian's email, not the child's."}
+                        : "Year 1–3 accounts use a parent or guardian's email, not the child's."}
                     </p>
                   )}
                   {signupErrors.email && (

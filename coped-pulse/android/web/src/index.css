@@ -486,6 +486,17 @@ a,
   --step-from: -24px;
 }
 
+/* The next lesson card slides in from the side it was called from (--step-from). */
+.card-in {
+  animation: stepIn 240ms var(--ease-screen) backwards;
+}
+
+/* Hides a sliding card past the edge of the screen without making the page scroll sideways. */
+.swipe-clip {
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
 .fade-in {
   animation: fadeIn var(--motion-fade) ease-out backwards;
 }
@@ -654,6 +665,7 @@ a,
     transition: none;
   }
   .screen-in,
+  .card-in,
   .step-in {
     animation: fadeIn var(--motion-fade) ease-out backwards;
   }

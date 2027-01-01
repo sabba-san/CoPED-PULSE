@@ -435,7 +435,7 @@ export function ProfileTab({
                   >
                     <div className="flex flex-col gap-1">
                       <span className="self-start px-2 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent-text)] text-[10.5px] font-display font-bold">
-                        {schoolCert ? 'Sijil Tamat Kursus' : 'Sijil UUM CoPED'}
+                        {t(schoolCert ? 'cert.schoolTitle' : 'cert.uumTitle')}
                       </span>
                       <h3 className="font-display text-[15px] font-semibold text-[var(--text-primary)] leading-snug">
                         {cert.title}
@@ -497,7 +497,7 @@ export function ProfileTab({
                 data-testid="cert-modal-kind-label"
                 className="text-[11px] text-[var(--accent-text)] uppercase font-display font-bold tracking-wider"
               >
-                {isSchoolCertRecord(previewCert) ? 'Sijil Tamat Kursus' : 'Sijil UUM CoPED'}
+                {t(isSchoolCertRecord(previewCert) ? 'cert.schoolTitle' : 'cert.uumTitle')}
               </span>
               <h4 className="font-display text-[17px] font-bold text-[var(--text-primary)] mt-1 leading-snug">
                 {previewCert.title}
@@ -509,7 +509,7 @@ export function ProfileTab({
 
             <div className="w-full bg-[var(--bg-subtle)] rounded-xl p-3.5 flex flex-col space-y-2 text-[13px] text-left">
               <div className="flex justify-between gap-2">
-                <span className="text-[var(--text-secondary)]">ID Sijil</span>
+                <span className="text-[var(--text-secondary)]">{t('profile.certId')}</span>
                 <span className="font-mono font-semibold text-[var(--text-primary)]">
                   {previewCert.verifyCode}
                 </span>

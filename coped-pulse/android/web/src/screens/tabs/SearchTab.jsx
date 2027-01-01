@@ -74,7 +74,8 @@ export function SearchTab({
       });
     }
     return list;
-  }, [normalized, scope, sortMode, courseRatings]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- COURSES changes with the language
+  }, [normalized, scope, sortMode, courseRatings, lang]);
 
   const matchingPathways = useMemo(() => {
     if (!normalized) return [];
@@ -88,7 +89,8 @@ export function SearchTab({
   const matchingTopics = useMemo(() => {
     if (!normalized) return [];
     return SEARCHABLE_TOPICS.filter((topic) => !isComingSoon(topic.courseId) && topic.keywords.includes(normalized));
-  }, [normalized]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [normalized, lang]);
 
   const scopeTabs = [
     { id: 'all', label: t('search.filterAll') },

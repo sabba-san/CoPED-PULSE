@@ -35,6 +35,7 @@ function Stepper({ label, value, min, max, step = 1, onChange }) {
 export const SHAPES = {
   triangle: 'M24 5 44 42H4Z',
   circle: 'M24 4a20 20 0 1 1 0 40a20 20 0 1 1 0-40Z',
+  square: 'M6 6H42V42H6Z',
   rectangle: 'M3 12H45V36H3Z',
   pyramid: 'M24 4 45 34 27 45 3 34ZM24 4 27 45',
   pentagon: 'M24 4 43 18 36 40H12L5 18Z',
@@ -64,8 +65,8 @@ function Picture({ picture }) {
 function Blocks({ problem, value, onChange }) {
   const { t } = useI18n();
   const places = [
-    { label: 'Puluh', add: '+10', tint: 'bg-[#DBEAFE]', button: 'bg-[#2563EB]', size: 10 },
-    { label: 'Sa', add: '+1', tint: 'bg-[#FEF3C7]', button: 'bg-[#B45309]', size: 1 },
+    { label: t('place.tens'), add: '+10', tint: 'bg-[#DBEAFE]', button: 'bg-[#2563EB]', size: 10 },
+    { label: t('place.ones'), add: '+1', tint: 'bg-[#FEF3C7]', button: 'bg-[#B45309]', size: 1 },
   ];
   const set = (place, count) => onChange(value.map((v, i) => (i === place ? count : v)));
   return (
@@ -99,7 +100,7 @@ function Blocks({ problem, value, onChange }) {
           </div>
         ))}
       </div>
-      <Readout>{`${value[0]} puluh ${value[1]} sa = ${value[0] * 10 + value[1]}`}</Readout>
+      <Readout>{`${t('activity.tensOnes', { tens: value[0], ones: value[1] })} = ${value[0] * 10 + value[1]}`}</Readout>
     </>
   );
 }
@@ -160,13 +161,13 @@ function Money({ problem, value, onChange }) {
   );
 }
 
-export function ClockFace({ hour, minute, label }) {
+export function ClockFace({ hour, minute, label, className = 'w-52 h-52 mx-auto' }) {
   const hand = (deg, length) => {
     const rad = ((deg - 90) * Math.PI) / 180;
     return { x1: 100, y1: 100, x2: 100 + length * Math.cos(rad), y2: 100 + length * Math.sin(rad) };
   };
   return (
-    <svg viewBox="0 0 200 200" className="w-52 h-52 mx-auto" role="img" aria-label={label}>
+    <svg viewBox="0 0 200 200" className={className} role="img" aria-label={label}>
       <circle cx="100" cy="100" r="94" fill="var(--bg-surface)" stroke="var(--border-strong)" strokeWidth="4" />
       {Array.from({ length: 12 }, (_, i) => {
         const p = hand((i + 1) * 30, 76);

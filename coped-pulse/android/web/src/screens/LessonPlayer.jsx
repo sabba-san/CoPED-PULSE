@@ -24,6 +24,7 @@ import {
 } from '@phosphor-icons/react';
 import { BottomSheet } from '../components/BottomSheet';
 import { KidsLessonCards } from '../components/KidsLessonCards';
+import { SwipeCard } from '../components/SwipeCard';
 import { MarkdownContent } from '../components/MarkdownContent';
 import { splitLessonCards } from '../data/lessonCards';
 import { SchoolActivity } from '../components/SchoolActivity';
@@ -33,7 +34,9 @@ import { VideoLectureCard } from '../components/VideoLectureCard';
 import { useI18n } from '../i18n/I18nContext';
 import { CourseQnaPanel } from '../components/CourseQnaPanel';
 import { CourseForumsPanel } from '../components/CourseForumsPanel';
+import { DEMO_MODE } from '../data/demoAccounts';
 import { SCHOOL_ACTIVITIES } from '../data/schoolActivities';
+import { localizeKssr } from '../data/kssrEnglish';
 import { getDiscussionForums, useForumVersion } from '../data/forumStore';
 import { AssignmentCard } from '../components/AssignmentCard';
 import { getAssignmentsForCourse, getRequiredAssignmentStatus, getSubmission, useAssignmentVersion } from '../data/assignmentStore';
@@ -416,7 +419,7 @@ export function LessonPlayer({
   };
 
   // Interactive Lab computations
-  const schoolActivities = SCHOOL_ACTIVITIES[activeModule?.id];
+  const schoolActivities = useMemo(() => localizeKssr(SCHOOL_ACTIVITIES[activeModule?.id], isKidsOnly ? lang : 'ms'), [activeModule?.id, isKidsOnly, lang]);
   const labKind = getLabForModule(course, activeModule);
 
   const pyTerms = useMemo(() => {
@@ -790,6 +793,46 @@ export function LessonPlayer({
     />
   );
 
+  /** Textbook note or outside link of the lesson. */
+  const referenceCards = (
+    <>
+      {/* KPM Textbook Summary Card (No 702MB PDF bloat) */}
+      {activeSubLesson?.contentType === 'textbook_summary' && (
+        <div className="rounded-2xl bg-[var(--success-tint)] border border-[var(--success-border)] p-4 flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <BookOpen size={19} weight="duotone" className="text-[var(--success)] shrink-0" aria-hidden="true" />
+            <span className="font-display text-[13px] font-bold text-[var(--success-text)]">
+              {t('lesson.textbookSummary')}
+            </span>
+          </div>
+          <p className="text-[12.5px] text-[var(--success-text)]/90 leading-relaxed">
+            {t('lesson.textbookOfflineNote')}
+          </p>
+        </div>
+      )}
+
+      {/* External Reference Link Card (e.g. IMO, CISA, PMI, MQA) */}
+      {activeSubLesson?.contentType === 'link' && activeSubLesson?.contentUrl && !subLessonVideoUrl && (
+        <a
+          href={activeSubLesson.contentUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="pressable rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] p-4 flex items-center justify-between gap-3"
+        >
+          <div className="min-w-0">
+            <p className="text-[11px] font-display font-semibold text-[var(--accent-text)] uppercase">
+              {t('lesson.openResource')}
+            </p>
+            <p className="font-display text-[14px] font-semibold text-[var(--text-primary)] truncate mt-0.5">
+              {activeSubLesson.title}
+            </p>
+          </div>
+          <ArrowSquareOut size={18} weight="bold" className="text-[var(--accent-text)] shrink-0" aria-hidden="true" />
+        </a>
+      )}
+    </>
+  );
+
   /** Transcript and handout: part of the lesson page, or the parents' section for Tahun 1-3. */
   const lessonExtras = (
     <>
@@ -1079,54 +1122,40 @@ export function LessonPlayer({
               </div>
             )}
 
-            {!isKidsOnly && videoCard}
-
-            {/* KPM Textbook Summary Card (No 702MB PDF bloat) */}
-            {activeSubLesson?.contentType === 'textbook_summary' && (
-              <div className="rounded-2xl bg-[var(--success-tint)] border border-[var(--success-border)] p-4 flex flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <BookOpen size={19} weight="duotone" className="text-[var(--success)] shrink-0" aria-hidden="true" />
-                  <span className="font-display text-[13px] font-bold text-[var(--success-text)]">
-                    {t('lesson.textbookSummary')}
-                  </span>
-                </div>
-                <p className="text-[12.5px] text-[var(--success-text)]/90 leading-relaxed">
-                  {t('lesson.textbookOfflineNote')}
-                </p>
-              </div>
-            )}
-
-            {/* External Reference Link Card (e.g. IMO, CISA, PMI, MQA) */}
-            {activeSubLesson?.contentType === 'link' && activeSubLesson?.contentUrl && !subLessonVideoUrl && (
-              <a
-                href={activeSubLesson.contentUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="pressable rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] p-4 flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <p className="text-[11px] font-display font-semibold text-[var(--accent-text)] uppercase">
-                    {t('lesson.openResource')}
-                  </p>
-                  <p className="font-display text-[14px] font-semibold text-[var(--text-primary)] truncate mt-0.5">
-                    {activeSubLesson.title}
-                  </p>
-                </div>
-                <ArrowSquareOut size={18} weight="bold" className="text-[var(--accent-text)] shrink-0" aria-hidden="true" />
-              </a>
-            )}
+            {isKidsOnly && referenceCards}
 
             {/* Main Lesson Article & Module Overview Card */}
             {isKidsOnly ? (
             <>
-            <KidsLessonCards lessonId={activeSubLesson?.id} title={activeSubLesson?.title || activeModule?.title} cards={kidsCards} index={shownCard}>
+            <KidsLessonCards
+              lesson={activeSubLesson}
+              title={activeSubLesson?.title || activeModule?.title}
+              cards={kidsCards}
+              index={shownCard}
+              position={lessonIndex * 100 + shownCard}
+              fill={!videoCard}
+              // Sliding stays inside the lessons; going on to the next stage takes a tap.
+              onNext={hasNextCard || hasNextLesson ? handlePrimaryAction : null}
+              onBack={hasPreviousCard || hasPreviousLesson ? goBack : null}
+            >
               {lessonExtras}
             </KidsLessonCards>
             {/* Under the card, so a small phone shows the first rule without scrolling. */}
             {videoCard}
             </>
             ) : (
-            <article key={activeSubLesson?.id} className="fade-in bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
+            <SwipeCard
+              key={activeModule?.id}
+              cardKey={activeSubLesson?.id}
+              position={lessonIndex}
+              onNext={hasNextLesson ? handlePrimaryAction : null}
+              onBack={hasPreviousLesson ? goBack : null}
+              announce={activeSubLesson?.title}
+            >
+            <div className="flex flex-col gap-4">
+            {videoCard}
+            {referenceCards}
+            <article data-testid="lesson-article" className="bg-[var(--bg-surface)] rounded-2xl p-5 card-elevated border border-[var(--border-hairline)]/60 flex flex-col gap-3">
               <div className="space-y-1">
                 <p className="text-[11.5px] font-display font-semibold text-[var(--accent-text)]">
                   {course.title}
@@ -1154,6 +1183,8 @@ export function LessonPlayer({
 
               {lessonExtras}
             </article>
+            </div>
+            </SwipeCard>
             )}
           </section>
         )}
@@ -1175,7 +1206,7 @@ export function LessonPlayer({
 
             {labKind === 'school' && (
               <SchoolActivity
-                key={activeModule.id}
+                key={`${activeModule.id}-${lang}`}
                 problems={schoolActivities}
                 kids={isKidsOnly}
                 onSolved={() => setSolvedActivityModuleId(activeModule.id)}
@@ -1749,6 +1780,20 @@ print("Total =", total)`}
                   </div>
                 )}
 
+                {DEMO_MODE && !quizSubmitted && (
+                  <button
+                    type="button"
+                    data-action="demo-fill-quiz"
+                    onClick={() => {
+                      setAnswersByQId((prev) => ({ ...prev, ...Object.fromEntries(visibleQuizzes.map((q) => [q.id, q.correctKey])) }));
+                      setQuizIndex(visibleQuizzes.length - 1);
+                    }}
+                    className="pressable min-h-[44px] px-4 rounded-xl border border-dashed border-[var(--warm-border)] bg-[var(--warm-tint)] text-[var(--warm-text)] font-display text-[13px] font-semibold"
+                  >
+                    {lang === 'ms' ? 'Ujian: isi jawapan betul' : 'Test: fill in right answers'}
+                  </button>
+                )}
+
                 {/* Question Dots Switcher */}
                 {visibleQuizzes.length > 1 && (
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -2031,7 +2076,7 @@ print("Total =", total)`}
         })}
       >
         <div className="space-y-3 pb-2">
-          <div className="max-h-[50dvh] overflow-y-auto scroll-contain space-y-2 pr-0.5">
+          <div className="max-h-[50dvh] overflow-y-auto scroll-contain space-y-2 -mx-1 px-1 py-1">
             {modules.map((mod, idx) => {
               const active = idx === moduleIndex;
               const isDone = completedSet.has(mod.id);

@@ -636,7 +636,7 @@ export function SettingsModal({
               {learnerPrefs?.track === 'school' && (
                 <div className="grid grid-cols-3 gap-1.5 pt-1">
                   {[
-                    { id: 'kids', label: 'Tahun 1–3' },
+                    { id: 'kids', label: t('intro.level.kids') },
                     { id: 'teen', label: 'Tingkatan 1/4/5' },
                     { id: 'addmath', label: 'Add Math' },
                   ].map((lvl) => {

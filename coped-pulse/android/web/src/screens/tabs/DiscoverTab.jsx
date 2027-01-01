@@ -53,7 +53,7 @@ const PROFESSIONAL_CHIPS = [
 
 const SCHOOL_CHIPS = [
   { id: 'all', labelMs: 'Semua Sekolah', labelEn: 'All School' },
-  { id: 'kids', labelMs: 'Tahun 1–3', labelEn: 'Tahun 1–3' },
+  { id: 'kids', labelMs: 'Tahun 1–3', labelEn: 'Year 1–3' },
   { id: 'teen', labelMs: 'Tingkatan 1 / 4 / 5', labelEn: 'Tingkatan 1 / 4 / 5' },
   { id: 'addmath', labelMs: 'Add Math', labelEn: 'Add Math' },
 ];
@@ -95,7 +95,9 @@ export function DiscoverTab({
 
   const spotlightCourse = useMemo(
     () => COURSES.find((c) => c.isSpotlight) || COURSES[0],
-    []
+    // COURSES changes with the language
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lang]
   );
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -122,7 +124,8 @@ export function DiscoverTab({
       if (activeFilter === 'free') return Number(course.price || 0) === 0;
       return getCourseCategory(course) === activeFilter;
     });
-  }, [audienceTrack, activeFilter, schoolFilter, normalizedQuery]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audienceTrack, activeFilter, schoolFilter, normalizedQuery, lang]);
 
   const showSpotlight =
     audienceTrack === 'professional' &&

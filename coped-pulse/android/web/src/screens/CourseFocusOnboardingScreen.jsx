@@ -15,7 +15,7 @@ export function CourseFocusOnboardingScreen({
   onComplete,
   onSkip,
 }) {
-  const { t, len } = useI18n();
+  const { t, lang, len } = useI18n();
   const [selectedIds, setSelectedIds] = useState(() =>
     Array.from(
       new Set(
@@ -39,7 +39,8 @@ export function CourseFocusOnboardingScreen({
         courses: COURSES.filter((course) => course.audience === 'career'),
       },
     ],
-    []
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- COURSES changes with the language
+    [lang]
   );
 
   const toggleCourse = (courseId) => {

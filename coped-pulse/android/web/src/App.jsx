@@ -2037,7 +2037,8 @@ function AppShell() {
             <ScreenTransition covered={Boolean(enrollmentReceipt || authModalOpen)}>
               {activeLesson && (
                 <LessonPlayer
-                  course={activeLesson.course}
+                  // Looked up again, so an open lesson follows a language change.
+                  course={COURSES.find((c) => c.id === activeLesson.course.id) || activeLesson.course}
                   node={activeLesson.node}
                   initialStage={activeLesson.initialStage}
                   initialSection={activeLesson.initialSection}

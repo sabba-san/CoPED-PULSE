@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { setContentLanguage } from '../data/courseStore';
 import { TRANSLATIONS } from './translations';
 
 const LANG_STORAGE_KEY = 'coped_pulse_lang_v2';
@@ -14,6 +15,19 @@ export function localizeLength(text, lang) {
   return String(text ?? '').replace(/[a-z]+/gi, (word) => LENGTH_WORDS[lang]?.[word.toLowerCase()] ?? word);
 }
 
+function readSavedLang() {
+  try {
+    const saved = localStorage.getItem(LANG_STORAGE_KEY);
+    if (VALID_LANGS.has(saved)) return saved;
+  } catch {
+    // ignore
+  }
+  return 'en';
+}
+
+// Before the first screen, so course text never starts in the other language.
+setContentLanguage(readSavedLang());
+
 const I18nContext = createContext({
   lang: 'en',
   setLang: () => {},
@@ -22,19 +36,12 @@ const I18nContext = createContext({
 });
 
 export function I18nProvider({ children }) {
-  const [lang, setLangState] = useState(() => {
-    try {
-      const saved = localStorage.getItem(LANG_STORAGE_KEY);
-      if (saved && VALID_LANGS.has(saved)) return saved;
-    } catch {
-      // ignore
-    }
-    return 'en';
-  });
+  const [lang, setLangState] = useState(readSavedLang);
 
   const setLang = useCallback((nextLang) => {
     const resolved = VALID_LANGS.has(nextLang) ? nextLang : 'en';
     setLangState(resolved);
+    setContentLanguage(resolved);
     try {
       localStorage.setItem(LANG_STORAGE_KEY, resolved);
     } catch {
