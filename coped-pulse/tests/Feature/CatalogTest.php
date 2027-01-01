@@ -286,7 +286,7 @@ class CatalogTest extends TestCase
                 ->where('hasLeft', true)
             );
 
-        $this->post(route('learner.catalog.enroll', $course))->assertRedirect(route('portal'));
+        $this->post(route('learner.catalog.enroll', $course))->assertRedirect(route('learner.course.learn', $course));
 
         $restored = $learner->enrollments()->sole();
         $this->assertSame($enrollment->id, $restored->id);
@@ -303,7 +303,7 @@ class CatalogTest extends TestCase
         $learner->enrollments()->create(['course_id' => $course->id, 'progress' => 40]);
 
         $this->actingAs($learner)->delete(route('learner.course.unenroll', $course));
-        $this->post(route('learner.catalog.enroll', $course))->assertRedirect(route('portal'));
+        $this->post(route('learner.catalog.enroll', $course))->assertRedirect(route('learner.course.learn', $course));
 
         $this->assertEquals(40, $learner->enrollments()->sole()->progress);
     }

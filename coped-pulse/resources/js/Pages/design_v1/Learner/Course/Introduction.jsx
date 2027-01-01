@@ -16,8 +16,10 @@ import {
     XMarkIcon,
 } from '@/Components/flat/icons';
 import { isModCeria } from '@/Utils/courseGroups';
+import { useT } from '@/i18n/courseMalay';
 
 export default function Introduction({ course, isEnrolled, hasPaid = false, hasLeft = false, freeModules = 0, ratingSummary, reviews = [], myRating = null }) {
+    const t = useT();
     const [showConfirmation, setShowConfirmation] = useState(false);
     const [activeSection, setActiveSection] = useState('about');
     const reviewForm = useForm({
@@ -27,13 +29,13 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
     const price = Number(course.price || 0);
     const isCommercial = course.billing_type !== 'free' && price > 0;
     const mustPay = isCommercial && !hasPaid;
-    const canTry = !isEnrolled && freeModules > 0;
+    const canTry = !isEnrolled && mustPay && freeModules > 0;
     const courseRatingSummary = ratingSummary || { count: 0, average: null, distribution: {} };
     const sections = [
-        { id: 'about', label: 'About' },
-        { id: 'outcomes', label: 'Outcomes' },
-        { id: 'courses', label: 'Syllabus' },
-        { id: 'reviews', label: 'Reviews' },
+        { id: 'about', label: t('About') },
+        { id: 'outcomes', label: t('Outcomes') },
+        { id: 'courses', label: t('Syllabus') },
+        { id: 'reviews', label: t('Reviews') },
     ];
 
     const [showSuccess, setShowSuccess] = useState(false);
@@ -66,16 +68,16 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
 
     return (
         <LearnerLayout>
-            <Head title={`${course.title} · Course Introduction`} />
+            <Head title={t(':title · Course Introduction', { title: course.title })} />
 
             <div className="max-w-5xl mx-auto space-y-5">
-                <CourseBackLink href={route('learner.catalog')} label="Back to Browse Catalog" />
+                <CourseBackLink href={route('learner.catalog')} label={t('Back to Browse Catalog')} />
 
                 <article className={`${isModCeria(course) ? 'mod-ceria ' : ''}bg-white border-2 border-[#E5E7EB] rounded-lg overflow-hidden`}>
                     <CourseLogoBadge
                         category={course.category_logo}
                         size="tile"
-                        subtitle={`${course.modules_count ?? 0} modules`}
+                        subtitle={t(':count modules', { count: course.modules_count ?? 0 })}
                         courseId={course.id}
                         coverImage={course.cover_image_url}
                         coverZoom={course.cover_zoom}
@@ -88,12 +90,12 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                         <header>
                             <div className="flex flex-wrap items-center gap-2 mb-3">
                                 <span className="inline-flex items-center px-2.5 py-1 bg-[#F3F4F6] text-[#374151] rounded text-xs font-bold">
-                                    {course.academic_year || 'Course'}
+                                    {course.academic_year || t('Course')}
                                 </span>
                                 <ModCeriaBadge course={course} />
                                 {isEnrolled && (
                                     <span className="inline-flex items-center px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded text-xs font-bold">
-                                        Enrolled
+                                        {t('Enrolled')}
                                     </span>
                                 )}
                             </div>
@@ -101,7 +103,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                 {course.title}
                             </h1>
                             <p className="text-sm text-gray-600 mt-2">
-                                Instructor: {course.instructor?.name || 'Faculty Instructor'}
+                                {t('Instructor: :name', { name: course.instructor?.name || t('Faculty Instructor') })}
                             </p>
                         </header>
 
@@ -109,7 +111,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
 
                         <nav
                             className="-mx-6 sm:-mx-8 sticky top-14 sm:top-16 z-20 border-y border-[#E5E7EB] bg-white px-4 sm:px-8"
-                            aria-label="Course introduction sections"
+                            aria-label={t('Course introduction sections')}
                         >
                             <div className="flex gap-2 overflow-x-auto">
                                 {sections.map((section) => (
@@ -142,15 +144,15 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                     className={`col-start-1 row-start-1 ${activeSection === 'about' ? 'visible' : 'invisible'}`}
                                 >
                                     <h2 id="course-about-heading" className="text-lg font-extrabold text-[#111827] mb-2">
-                                        About this course
+                                        {t('About this course')}
                                     </h2>
                                     <p className="text-sm leading-7 text-gray-600 whitespace-pre-line">
-                                        {course.description || 'Course information will be available soon.'}
+                                        {course.description || t('Course information will be available soon.')}
                                     </p>
 
                                     <div className="mt-8">
                                         <h2 className="text-lg font-extrabold text-[#111827] mb-3">
-                                            What you&apos;ll learn
+                                            {t("What you'll learn")}
                                         </h2>
                                         {course.modules?.length ? (
                                             <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -165,47 +167,47 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                             </ul>
                                         ) : (
                                             <p className="text-sm leading-6 text-gray-600">
-                                                Learning outcomes will be available soon.
+                                                {t('Learning outcomes will be available soon.')}
                                             </p>
                                         )}
                                     </div>
 
                                     <div className="mt-8">
                                         <h2 className="text-lg font-extrabold text-[#111827] mb-3">
-                                            Details to know
+                                            {t('Details to know')}
                                         </h2>
                                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                             <div className="flex items-start gap-3 rounded-lg border border-[#E5E7EB] bg-white p-4">
                                                 <GraduationCapIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#2563EB]" />
                                                 <div>
-                                                    <p className="text-sm font-bold text-[#111827]">Instructor</p>
+                                                    <p className="text-sm font-bold text-[#111827]">{t('Instructor')}</p>
                                                     <p className="mt-1 text-sm text-[#64748B]">
-                                                        {course.instructor?.name || 'Faculty Instructor'}
+                                                        {course.instructor?.name || t('Faculty Instructor')}
                                                     </p>
                                                 </div>
                                             </div>
                                             <div className="flex items-start gap-3 rounded-lg border border-[#E5E7EB] bg-white p-4">
                                                 <CircleCheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#10B981]" />
                                                 <div>
-                                                    <p className="text-sm font-bold text-[#111827]">Passing standard</p>
+                                                    <p className="text-sm font-bold text-[#111827]">{t('Passing standard')}</p>
                                                     <p className="mt-1 text-sm text-[#64748B]">
-                                                        100% required on the final assessment
+                                                        {t('100% required on the final assessment')}
                                                     </p>
                                                 </div>
                                             </div>
                                             <div className="flex items-start gap-3 rounded-lg border border-[#E5E7EB] bg-white p-4">
                                                 <BookOpenIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#2563EB]" />
                                                 <div>
-                                                    <p className="text-sm font-bold text-[#111827]">Curriculum structure</p>
+                                                    <p className="text-sm font-bold text-[#111827]">{t('Curriculum structure')}</p>
                                                     <p className="mt-1 text-sm text-[#64748B]">
-                                                        {course.modules_count ?? course.modules?.length ?? 0} interactive modules
+                                                        {t(':count interactive modules', { count: course.modules_count ?? course.modules?.length ?? 0 })}
                                                     </p>
                                                 </div>
                                             </div>
                                             <div className="flex items-start gap-3 rounded-lg border border-[#E5E7EB] bg-white p-4">
                                                 <BookOpenIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#10B981]" />
                                                 <div>
-                                                    <p className="text-sm font-bold text-[#111827]">Institutional partner</p>
+                                                    <p className="text-sm font-bold text-[#111827]">{t('Institutional partner')}</p>
                                                     <p className="mt-1 text-sm text-[#64748B]">
                                                         Universiti Utara Malaysia · CoPED
                                                     </p>
@@ -221,7 +223,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                     className={`col-start-1 row-start-1 ${activeSection === 'outcomes' ? 'visible' : 'invisible'}`}
                                 >
                                     <h2 id="course-outcomes-heading" className="text-lg font-extrabold text-[#111827] mb-3">
-                                        Learning outcomes
+                                        {t('Learning outcomes')}
                                     </h2>
                                     {course.modules?.length ? (
                                         <ul className="space-y-3">
@@ -231,7 +233,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                     <div>
                                                         <h3 className="text-sm font-bold text-[#111827]">{module.title}</h3>
                                                         <p className="mt-1 whitespace-pre-line text-sm leading-6 text-gray-600">
-                                                            {module.description || 'Explore this topic through the course materials and activities.'}
+                                                            {module.description || t('Explore this topic through the course materials and activities.')}
                                                         </p>
                                                     </div>
                                                 </li>
@@ -239,7 +241,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                         </ul>
                                     ) : (
                                         <p className="text-sm leading-6 text-gray-600">
-                                            Learning outcomes will be available soon.
+                                            {t('Learning outcomes will be available soon.')}
                                         </p>
                                     )}
                                 </section>
@@ -252,14 +254,14 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                     <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
                                         <div>
                                             <h2 id="course-list-heading" className="text-lg font-extrabold text-[#111827]">
-                                                Course contents
+                                                {t('Course contents')}
                                             </h2>
                                             <p className="mt-1 text-sm text-gray-600">
-                                                Browse the modules included in this course.
+                                                {t('Browse the modules included in this course.')}
                                             </p>
                                         </div>
                                         <span className="text-xs font-bold text-[#64748B]">
-                                            {course.modules_count ?? 0} modules
+                                            {t(':count modules', { count: course.modules_count ?? 0 })}
                                         </span>
                                     </div>
                                     {course.modules?.length ? (
@@ -273,18 +275,18 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                         <h3 className="text-sm font-bold text-[#111827]">{module.title}</h3>
                                                         {module.lessons_count > 0 && (
                                                             <p className="mt-1 text-xs text-[#64748B]">
-                                                                {module.lessons_count} lessons
+                                                                {t(':count lessons', { count: module.lessons_count })}
                                                             </p>
                                                         )}
                                                     </div>
                                                     {canTry && (index < freeModules ? (
                                                         <span className="shrink-0 rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800">
-                                                            FREE
+                                                            {t('FREE')}
                                                         </span>
                                                     ) : (
                                                         <span className="shrink-0 text-[#64748B]">
                                                             <LockIcon className="h-4 w-4" />
-                                                            <span className="sr-only">Opens after you enroll</span>
+                                                            <span className="sr-only">{t('Opens after you enroll')}</span>
                                                         </span>
                                                     ))}
                                                 </li>
@@ -292,7 +294,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                         </ol>
                                     ) : (
                                         <p className="text-sm leading-6 text-gray-600">
-                                            Course modules will be available soon.
+                                            {t('Course modules will be available soon.')}
                                         </p>
                                     )}
                                 </section>
@@ -303,7 +305,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                     className={`col-start-1 row-start-1 ${activeSection === 'reviews' ? 'visible' : 'invisible'}`}
                                 >
                                     <h2 id="course-reviews-heading" className="text-lg font-extrabold text-[#111827] mb-4">
-                                        Learner reviews
+                                        {t('Learner reviews')}
                                     </h2>
                                     <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(220px,0.7fr)_minmax(0,1.3fr)]">
                                         <div className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-5">
@@ -312,12 +314,12 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                 <p className="text-4xl font-black text-[#111827]">
                                                     {courseRatingSummary.average.toFixed(1)}
                                                 </p>
-                                                <div className="mt-1 text-lg tracking-wide text-amber-500" aria-label={`${courseRatingSummary.average} out of 5 stars`}>
+                                                <div className="mt-1 text-lg tracking-wide text-amber-500" aria-label={t(':count out of 5 stars', { count: courseRatingSummary.average })}>
                                                     {'★'.repeat(Math.round(courseRatingSummary.average))}
                                                     <span className="text-[#CBD5E1]">{'★'.repeat(5 - Math.round(courseRatingSummary.average))}</span>
                                                 </div>
                                                 <p className="mt-1 text-xs text-[#64748B]">
-                                                    Average rating from {courseRatingSummary.count} {courseRatingSummary.count === 1 ? 'learner' : 'learners'}
+                                                    {t(courseRatingSummary.count === 1 ? 'Average rating from :count learner' : 'Average rating from :count learners', { count: courseRatingSummary.count })}
                                                 </p>
                                                 <div className="mt-5 space-y-2">
                                                     {[5, 4, 3, 2, 1].map((rating) => {
@@ -325,7 +327,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                         const width = (count / courseRatingSummary.count) * 100;
                                                         return (
                                                             <div key={rating} className="flex items-center gap-2 text-xs">
-                                                                <span className="w-12 shrink-0 text-[#475569]">{rating} stars</span>
+                                                                <span className="w-12 shrink-0 text-[#475569]">{t(':count stars', { count: rating })}</span>
                                                                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E2E8F0]">
                                                                     <div className="h-full rounded-full bg-[#2563EB]" style={{ width: `${width}%` }} />
                                                                 </div>
@@ -337,9 +339,9 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                 </>
                                             ) : (
                                                 <div className="flex h-full flex-col justify-center">
-                                                    <p className="text-2xl font-black text-[#111827]">No ratings yet</p>
+                                                    <p className="text-2xl font-black text-[#111827]">{t('No ratings yet')}</p>
                                                     <p className="mt-2 text-sm text-[#64748B]">
-                                                        Be the first learner to rate this course.
+                                                        {t('Be the first learner to rate this course.')}
                                                     </p>
                                                 </div>
                                             )}
@@ -352,20 +354,20 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                     className="rounded-lg border border-[#E2E8F0] bg-white p-4 sm:p-5"
                                                 >
                                                     <h3 className="font-display text-base font-extrabold text-[#111827]">
-                                                        {myRating ? 'Update your review' : 'Share your experience'}
+                                                        {myRating ? t('Update your review') : t('Share your experience')}
                                                     </h3>
                                                     <p className="mt-1 text-xs text-[#64748B]">
-                                                        Your rating helps other learners choose a course.
+                                                        {t('Your rating helps other learners choose a course.')}
                                                     </p>
 
-                                                    <div className="mt-3 flex items-center gap-1" role="radiogroup" aria-label="Your course rating">
+                                                    <div className="mt-3 flex items-center gap-1" role="radiogroup" aria-label={t('Your course rating')}>
                                                         {[1, 2, 3, 4, 5].map((rating) => (
                                                             <button
                                                                 key={rating}
                                                                 type="button"
                                                                 role="radio"
                                                                 aria-checked={Number(reviewForm.data.rating) === rating}
-                                                                aria-label={`${rating} star${rating === 1 ? '' : 's'}`}
+                                                                aria-label={t(rating === 1 ? ':count star' : ':count stars', { count: rating })}
                                                                 onClick={() => reviewForm.setData('rating', rating)}
                                                                 className={`rounded-md p-1 text-3xl leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] ${
                                                                     Number(reviewForm.data.rating) >= rating
@@ -378,8 +380,8 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                         ))}
                                                         <span className="ml-2 text-xs font-semibold text-[#64748B]">
                                                             {Number(reviewForm.data.rating) > 0
-                                                                ? `${reviewForm.data.rating} out of 5`
-                                                                : 'Select a rating'}
+                                                                ? t(':count out of 5', { count: reviewForm.data.rating })
+                                                                : t('Select a rating')}
                                                         </span>
                                                     </div>
                                                     {reviewForm.errors.rating && (
@@ -389,7 +391,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                     )}
 
                                                     <label htmlFor="course-review-text" className="mt-3 block text-xs font-bold text-[#334155]">
-                                                        Write a few words (optional)
+                                                        {t('Write a few words (optional)')}
                                                     </label>
                                                     <textarea
                                                         id="course-review-text"
@@ -397,7 +399,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                         onChange={(event) => reviewForm.setData('review', event.target.value)}
                                                         maxLength={500}
                                                         rows={3}
-                                                        placeholder="What did you like about this course?"
+                                                        placeholder={t('What did you like about this course?')}
                                                         className="mt-1 w-full resize-y rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm text-[#111827] placeholder:text-[#94A3B8] focus:border-[#3B82F6] focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/20"
                                                     />
                                                     <div className="mt-1 flex justify-between text-[11px] text-[#64748B]">
@@ -405,7 +407,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                             <span className="font-semibold text-[#B91C1C]" role="alert">
                                                                 {reviewForm.errors.review}
                                                             </span>
-                                                        ) : <span>Keep it helpful and respectful.</span>}
+                                                        ) : <span>{t('Keep it helpful and respectful.')}</span>}
                                                         <span>{reviewForm.data.review.length}/500</span>
                                                     </div>
                                                     <div className="mt-3 flex justify-end">
@@ -414,15 +416,15 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                             disabled={Number(reviewForm.data.rating) < 1 || reviewForm.processing}
                                                             className="rounded-lg bg-[#111827] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#1F2937] disabled:cursor-not-allowed disabled:opacity-50"
                                                         >
-                                                            {reviewForm.processing ? 'Submitting…' : myRating ? 'Update review' : 'Submit review'}
+                                                            {reviewForm.processing ? t('Submitting…') : myRating ? t('Update review') : t('Submit review')}
                                                         </button>
                                                     </div>
                                                 </form>
                                             ) : (
                                                 <div className="rounded-lg border border-[#E2E8F0] bg-[#F9FAFB] p-4">
-                                                    <p className="text-sm font-bold text-[#111827]">Want to review this course?</p>
+                                                    <p className="text-sm font-bold text-[#111827]">{t('Want to review this course?')}</p>
                                                     <p className="mt-1 text-xs text-[#64748B]">
-                                                        Enroll in the course to leave a rating and short review.
+                                                        {t('Enroll in the course to leave a rating and short review.')}
                                                     </p>
                                                 </div>
                                             )}
@@ -431,9 +433,9 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                 {reviews.map((review, index) => (
                                                     <article key={`${review.created_at}-${index}`} className="rounded-lg border border-[#E5E7EB] bg-white p-4">
                                                         <div className="flex flex-wrap items-center justify-between gap-2">
-                                                            <span className="text-sm font-bold text-[#111827]">Learner review</span>
+                                                            <span className="text-sm font-bold text-[#111827]">{t('Learner review')}</span>
                                                             <time className="text-xs text-[#64748B]" dateTime={review.created_at}>
-                                                                {new Date(review.created_at).toLocaleDateString('en-US', {
+                                                                {new Date(review.created_at).toLocaleDateString(t.isMalay ? 'ms-MY' : 'en-US', {
                                                                     year: 'numeric',
                                                                     month: 'short',
                                                                     day: 'numeric',
@@ -441,7 +443,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                             </time>
                                                         </div>
                                                         <div className="mt-1 flex items-center gap-2">
-                                                            <span className="tracking-wide text-amber-500" aria-label={`${review.rating} out of 5 stars`}>
+                                                            <span className="tracking-wide text-amber-500" aria-label={t(':count out of 5 stars', { count: review.rating })}>
                                                                 {'★'.repeat(review.rating)}
                                                                 <span className="text-[#CBD5E1]">{'★'.repeat(5 - review.rating)}</span>
                                                             </span>
@@ -455,14 +457,14 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                             </p>
                                                         ) : (
                                                             <p className="mt-3 text-xs italic text-[#94A3B8]">
-                                                                No written review provided.
+                                                                {t('No written review provided.')}
                                                             </p>
                                                         )}
                                                     </article>
                                                 ))}
                                                 {courseRatingSummary.count > reviews.length && (
                                                     <p className="text-center text-xs text-[#64748B]">
-                                                        Showing the latest {reviews.length} ratings.
+                                                        {t('Showing the latest :count ratings.', { count: reviews.length })}
                                                     </p>
                                                 )}
                                             </div>
@@ -475,10 +477,10 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                     <footer className="border-t-2 border-[#E5E7EB] bg-[#F9FAFB] p-6 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
                             <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
-                                Course fee
+                                {t('Course fee')}
                             </p>
                             <p className="text-lg font-black text-[#111827]">
-                                {hasPaid ? 'Already paid' : isCommercial ? `RM ${price.toFixed(2)}` : 'Free'}
+                                {hasPaid ? t('Already paid') : isCommercial ? `RM ${price.toFixed(2)}` : t('Free')}
                             </p>
                         </div>
                         {isEnrolled ? (
@@ -486,28 +488,18 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                 href={route('learner.course.learn', course.id)}
                                 className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-sm rounded transition-colors"
                             >
-                                Continue Learning
+                                {t('Continue Learning')}
                                 <ArrowRightIcon className="w-4 h-4" />
                             </Link>
                         ) : (
-                            <div className="flex flex-col gap-3 sm:flex-row">
-                                {canTry && (
-                                    <Link
-                                        href={route('learner.course.trial', course.id)}
-                                        className="inline-flex items-center justify-center min-h-[48px] px-6 border-2 border-[#111827] bg-white hover:bg-[#F3F4F6] text-[#111827] font-bold text-sm rounded transition-colors"
-                                    >
-                                        Try {freeModules} of {course.modules_count} modules free
-                                    </Link>
-                                )}
-                                <button
-                                    type="button"
-                                    onClick={handleEnroll}
-                                    className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 bg-[#111827] hover:bg-gray-800 text-white font-bold text-sm rounded transition-colors"
-                                >
-                                    {!mustPay && (hasPaid || hasLeft) ? 'Rejoin Course' : 'Enroll in Course'}
-                                    <ArrowRightIcon className="w-4 h-4" />
-                                </button>
-                            </div>
+                            <button
+                                type="button"
+                                onClick={canTry ? () => router.visit(route('learner.course.trial', course.id)) : handleEnroll}
+                                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 bg-[#111827] hover:bg-gray-800 text-white font-bold text-sm rounded transition-colors"
+                            >
+                                {canTry ? t('Try free topics') : !mustPay && (hasPaid || hasLeft) ? t('Rejoin Course') : t('Enroll')}
+                                <ArrowRightIcon className="w-4 h-4" />
+                            </button>
                         )}
                     </footer>
                 </article>
@@ -524,7 +516,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                         <div className="flex items-start justify-between border-b-2 border-[#E5E7EB] pb-4">
                             <div>
                                 <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#10B981]">
-                                    Sandbox Checkout
+                                    {t('Sandbox Checkout')}
                                 </span>
                                 <h2
                                     id="enrollment-confirmation-title"
@@ -536,7 +528,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                             <button
                                 type="button"
                                 onClick={() => setShowConfirmation(false)}
-                                aria-label="Close confirmation"
+                                aria-label={t('Close confirmation')}
                                 className="text-gray-400 hover:text-[#111827] p-1"
                             >
                                 <XMarkIcon className="w-5 h-5" />
@@ -545,19 +537,19 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
 
                         <div className="border-2 border-[#E5E7EB] rounded-md divide-y-2 divide-[#E5E7EB] text-sm">
                             <div className="p-3.5 flex items-center justify-between gap-4">
-                                <span className="font-semibold text-gray-600">Plan</span>
+                                <span className="font-semibold text-gray-600">{t('Plan')}</span>
                                 <span className="font-extrabold text-[#111827] text-right">
-                                    {course.billing_type === 'subscription' ? 'Subscription' : 'One-time purchase'}
+                                    {course.billing_type === 'subscription' ? t('Subscription') : t('One-time purchase')}
                                 </span>
                             </div>
                             <div className="p-3.5 flex items-center justify-between bg-amber-50/50">
-                                <span className="font-semibold text-gray-700">Course fee</span>
+                                <span className="font-semibold text-gray-700">{t('Course fee')}</span>
                                 <span className="font-black text-[#111827]">RM {price.toFixed(2)}</span>
                             </div>
                         </div>
 
                         <p className="text-xs text-gray-500">
-                            Choose a payment method on the next screen. This demo does not charge real money.
+                            {t('Choose a payment method on the next screen. This demo does not charge real money.')}
                         </p>
 
                         <div className="flex items-center justify-end gap-3 pt-2">
@@ -566,14 +558,14 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                 onClick={() => setShowConfirmation(false)}
                                 className="px-5 py-2.5 text-xs font-bold text-[#111827] bg-[#F3F4F6] hover:bg-gray-200 rounded transition-colors"
                             >
-                                Cancel
+                                {t('Cancel')}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => router.visit(route('learner.payment.create', course.id))}
                                 className="px-6 py-2.5 text-xs font-bold text-white bg-[#10B981] hover:bg-emerald-600 rounded transition-colors"
                             >
-                                Continue to Payment · RM {price.toFixed(2)}
+                                {t('Continue to Payment · RM :price', { price: price.toFixed(2) })}
                             </button>
                         </div>
                     </div>

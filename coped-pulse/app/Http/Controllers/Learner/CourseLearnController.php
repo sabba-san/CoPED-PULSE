@@ -40,6 +40,8 @@ class CourseLearnController extends Controller
             'initialTab' => $request->query('tab') === 'learner-dashboard'
                 ? 'learner-dashboard'
                 : 'course',
+            // Set once, right after enrolling: start on the lesson's notes instead of its video.
+            'openNotes' => (bool) $request->session()->get('open_notes'),
             'enrollment' => $enrollment,
             'finalUnlocked' => $enrollment->canTakeFinalAssessment(),
             ...$this->progressProps($user, $course),
@@ -77,7 +79,6 @@ class CourseLearnController extends Controller
         }
 
         $this->loadVisibleCurriculum($course);
-        $course->load('instructor:id,name');
 
         $freeModules = $course->modules->take($freeCount)->values();
         $lockedModules = $course->modules->skip($freeCount);
@@ -130,6 +131,7 @@ class CourseLearnController extends Controller
     private function loadVisibleCurriculum(Course $course): void
     {
         $course->load([
+            'instructor:id,name',
             'modules' => fn ($query) => $query->visible(),
             'modules.lessons' => fn ($query) => $query->visible(),
             'modules.lessons.materials',

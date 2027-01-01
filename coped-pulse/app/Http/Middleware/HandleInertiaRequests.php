@@ -7,6 +7,7 @@ use App\Models\CourseMessage;
 use App\Models\Enrollment;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
@@ -58,6 +59,8 @@ class HandleInertiaRequests extends Middleware
                 ...(new Ziggy)->toArray(),
                 'location' => $request->url(),
             ],
+            // 15 MB is our own rule, but PHP's upload settings may allow less.
+            'maxUploadBytes' => fn (): int => (int) min(15 * 1024 * 1024, UploadedFile::getMaxFilesize()),
             'unreadChatSummary' => fn () => $this->getUnreadChatSummary($request->user()),
         ];
     }

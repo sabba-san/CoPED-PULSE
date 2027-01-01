@@ -14,6 +14,9 @@ class LessonMaterialController extends Controller
     /** Max upload: 15MB (must stay below PHP post_max_size/upload_max_filesize). */
     private const MAX_FILE_KB = 15360;
 
+    /** Same types as the page's file picker, which drag and drop goes around. */
+    private const FILE_TYPES = 'mimes:mp4,mov,webm,m4v,pdf,doc,docx,ppt,pptx';
+
     /**
      * Attach another material (video, PDF or link) to a subtopic.
      */
@@ -24,7 +27,7 @@ class LessonMaterialController extends Controller
         $validated = $request->validate([
             'title' => ['nullable', 'string', 'max:255'],
             'content_url' => ['nullable', 'url', 'max:2048', 'required_without:file'],
-            'file' => ['nullable', 'file', 'max:'.self::MAX_FILE_KB, 'required_without:content_url'],
+            'file' => ['nullable', 'file', self::FILE_TYPES, 'max:'.self::MAX_FILE_KB, 'required_without:content_url'],
         ]);
 
         [$type, $url] = $this->resolveSource($request, $validated['content_url'] ?? null);
@@ -47,7 +50,7 @@ class LessonMaterialController extends Controller
         $validated = $request->validate([
             'title' => ['nullable', 'string', 'max:255'],
             'content_url' => ['nullable', 'url', 'max:2048'],
-            'file' => ['nullable', 'file', 'max:'.self::MAX_FILE_KB],
+            'file' => ['nullable', 'file', self::FILE_TYPES, 'max:'.self::MAX_FILE_KB],
         ]);
 
         $attributes = ['title' => $validated['title'] ?? null];

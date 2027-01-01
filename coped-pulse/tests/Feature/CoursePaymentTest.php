@@ -75,7 +75,9 @@ class CoursePaymentTest extends TestCase
         ]);
         $payment = CoursePayment::query()->sole();
 
-        $response->assertRedirect(route('learner.payment.show', $payment));
+        $response->assertRedirect(route('learner.course.learn', $course))
+            ->assertSessionHas('open_notes', true)
+            ->assertSessionHas('success', fn (string $message): bool => str_contains($message, $payment->reference));
         $this->assertDatabaseHas('course_payments', [
             'id' => $payment->id,
             'user_id' => $learner->id,
@@ -219,7 +221,7 @@ class CoursePaymentTest extends TestCase
 
         $this->actingAs($learner)
             ->post(route('learner.payment.store', $course), ['payment_method' => 'fpx', 'payment_provider' => 'maybank2u'])
-            ->assertRedirect(route('learner.payment.show', CoursePayment::query()->sole()));
+            ->assertRedirect(route('learner.course.learn', $course));
 
         $this->assertSame($enrollment->id, $learner->enrollments()->sole()->id);
     }

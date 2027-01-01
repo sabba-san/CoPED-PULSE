@@ -114,9 +114,11 @@ class CatalogController extends Controller
                 ->with('success', 'Subscribed and enrolled! Welcome to your course.');
         }
 
-        return redirect()->route('portal')->with('success', $hadLeft
-            ? 'Welcome back! Your progress is still here.'
-            : 'Successfully enrolled in course!');
+        return redirect()->route('learner.course.learn', $course)
+            ->with('open_notes', true)
+            ->with('success', $hadLeft
+                ? 'Welcome back! Your progress is still here.'
+                : 'Successfully enrolled in course!');
     }
 
     public function unenroll(Course $course, Request $request)

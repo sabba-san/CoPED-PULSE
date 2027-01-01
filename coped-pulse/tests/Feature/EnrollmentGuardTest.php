@@ -59,11 +59,13 @@ class EnrollmentGuardTest extends TestCase
 
         $response = $this->actingAs($learner)->post(route('learner.catalog.enroll', $course));
 
-        $response->assertRedirect(route('portal'));
+        $response->assertRedirect(route('learner.course.learn', $course));
         $this->assertDatabaseHas('enrollments', [
             'user_id' => $learner->id,
             'course_id' => $course->id,
         ]);
+        $this->get(route('learner.course.learn', $course))->assertInertia(fn ($page) => $page->where('openNotes', true));
+        $this->get(route('learner.course.learn', $course))->assertInertia(fn ($page) => $page->where('openNotes', false));
     }
 
     public function test_learner_enroll_with_redirect_to_learn(): void

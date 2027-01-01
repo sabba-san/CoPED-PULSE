@@ -36,7 +36,8 @@ class CourseController extends Controller
             $query->where('instructor_id', $user->id);
         }
 
-        $courses = $query->latest()->paginate(10)->withQueryString();
+        // The whole list, as on the dashboard: search, tabs and counts must cover every course, not one page.
+        $courses = $query->latest()->get();
 
         $instructors = User::where('role', 'staff')->orderBy('name')->get(['id', 'name', 'email']);
 
@@ -74,7 +75,7 @@ class CourseController extends Controller
             'bundle_title' => ['nullable', 'string', 'max:255'],
             'bundle_url' => ['nullable', 'url', 'max:500'],
             'instructor_id' => ['nullable', 'exists:users,id'],
-        ]);
+        ], ['title.required' => 'Please enter a course title.']);
 
         $themeColors = collect(['blue', 'emerald', 'amber', 'navy', 'rose', 'charcoal']);
         $validated['course_mode'] = ! empty($validated['course_mode']) ? $validated['course_mode'] : 'certification';
@@ -195,7 +196,7 @@ class CourseController extends Controller
             'mod_ceria' => ['nullable', 'boolean'],
             'free_modules' => ['nullable', 'integer', 'min:0', 'max:100'],
             'instructor_id' => ['nullable', 'exists:users,id'],
-        ]);
+        ], ['title.required' => 'Please enter a course title.']);
 
         if (array_key_exists('course_mode', $validated)) {
             $validated['course_mode'] = ! empty($validated['course_mode']) ? $validated['course_mode'] : ($course->course_mode ?: 'certification');

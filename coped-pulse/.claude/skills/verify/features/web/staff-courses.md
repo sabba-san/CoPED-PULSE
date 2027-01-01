@@ -4,18 +4,18 @@ Staff manage courses from `/dashboard` and `/staff/courses`. In the UI, modules 
 
 ## Sub-features
 
-- `dashboard`: stat cards, course table, "+ Create new course", and "Open Studio" for each course.
+- `dashboard`: stat cards, course table, "+ Create new course", and "Open Studio" for each course. `/staff/courses` ("My Courses") lists the same courses; its search and tab counts cover every page.
 - `create`: `/staff/courses/create`.
 - `curriculum`: `/staff/courses/{course}/edit`. "+ Add topic section" creates a topic and opens `/staff/courses/{course}/modules/{module}/edit`. There is no module index or create page. "+ Add discussion forum chapter" adds a forum chapter.
 - `hide`: per topic `[aria-label="Toggle visibility of <title>"]` (`modules.is_hidden`), per subtopic the same, plus a quiz switch (`quizzes_enabled`). The notes and quiz tabs can be switched off on the module edit page (`notes_enabled`, `quizzes_enabled`).
-- `materials`: a subtopic can hold several links or files (`staff.courses.modules.lessons.materials.*`). Subtopic types are link, file or forum.
+- `materials`: a subtopic can hold several links or files (`staff.courses.modules.lessons.materials.*`). Subtopic types are link, file or forum. The upload boxes take a click or a dropped file. Their size limit is 15 MB or PHP's own upload limit if that is lower (2 MB on a default PHP), so start PHP with `-d upload_max_filesize=20M -d post_max_size=25M` to test big files. Proven on 2027-01-01 in `.verify-evidence/web-20270101-122917/` (after-07).
 - `delete-confirm`: every delete opens the in-app dialog (`div[role=alertdialog]`, focus on Cancel), never `window.confirm`.
 - `learner-view`: "Switch to learner view" shows the topic in `iframe[title="Learner view"]` (`staff.courses.modules.preview`).
 - `cover`: course header picture upload, adjust and remove (`staff.courses.cover.*`).
 - `assessments`: `/staff/courses/{course}/assessments`.
 - `mod-ceria`: Course Settings → General → "Mod Ceria" switch (`[aria-labelledby=mod-ceria-label]`) → `/^Save All Course Info$/`. Saved in `courses.mod_ceria`; null means nobody chose, so it is on for school courses and off for the rest. Learners have no setting: they get the "MOD CERIA" badge (My Courses, catalog, course page, lesson page), rounder cards, and `.confetti` only when a mini-quiz scores 100% or the final is passed. Proven on 2026-12-30 in the website-test folder's `.verify-evidence/web-20261230-185522/` (a1-*).
 - `dates`: `/staff/courses/{course}/edit` → `/^Dates \(\d+\)$/`: `#course-date-title-new`, `#course-date-due_on-new` (a date field: press the digits, `type` cannot fill it), `/^Add date$/`, with Edit, Delete and a learner preview. Saved in `course_dates`. Learners see them on `/learner/courses/{course}/learn?tab=dates`, never in the free trial, which has no Dates page. They are reminders and lock nothing. Proven on 2026-12-31 in the website-test folder's `.verify-evidence/web-20261231-084248/` (d01 to d07).
-- `save-course`: `/^Save All Course Info$/` goes to `/staff/courses`. When a field is refused, the page stays and opens the tab with the error. School courses keep a textbook path such as `/books/x.pdf` in `cert_url`; until 2026-12-30 that made every save of a school course fail without a message.
+- `save-course`: `/^Save All Course Info$/` goes to `/staff/courses`. When a field is refused, the page stays and opens the tab with the error. School courses keep a textbook path such as `/books/x.pdf` in `cert_url`; until 2026-12-30 that made every save of a school course fail without a message. An empty title shows "Please enter a course title." under `#title` and puts the cursor there, on the edit page and on `/staff/courses/create`. Proven on 2027-01-01 in `.verify-evidence/web-20270101-122917/` (after-06).
 
 ## How to get to it (user POV)
 

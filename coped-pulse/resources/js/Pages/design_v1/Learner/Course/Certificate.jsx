@@ -3,6 +3,7 @@ import { Head, usePage } from '@inertiajs/react';
 import LearnerLayout from '@/Layouts/design_v1/LearnerLayout';
 import CourseBackLink from '@/Components/flat/CourseBackLink';
 import CourseLogoBadge, { LOGO_CONFIG } from '@/Components/flat/CourseLogoBadge';
+import { useT } from '@/i18n/courseMalay';
 
 const PRINT_CSS = `
 @page { size: A4 landscape; margin: 0; }
@@ -17,21 +18,65 @@ const PRINT_CSS = `
 }
 `;
 
-function formatDate(value) {
+function formatDate(value, locale) {
     if (!value) return '';
     const d = new Date(value);
     if (Number.isNaN(d.getTime())) return '';
-    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
+    return d.toLocaleDateString(locale, { day: '2-digit', month: 'long', year: 'numeric' });
 }
 
-function escapePdfText(str) {
-    if (!str) return '';
-    const ascii = String(str)
+// The PDF's built-in font covers Latin letters and signs such as ® and ·.
+function toPdfText(str) {
+    return String(str ?? '')
         .replace(/[\u2018\u2019]/g, "'")
         .replace(/[\u201C\u201D]/g, '"')
         .replace(/[\u2013\u2014]/g, '-')
-        .replace(/[^\x20-\x7E]/g, ' ');
-    return ascii.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+        .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ');
+}
+
+function escapePdfText(str) {
+    return toPdfText(str)
+        .replace(/[\\()]/g, '\\$&')
+        .replace(/[\xA0-\xFF]/g, (char) => `\\${char.charCodeAt(0).toString(8)}`);
+}
+
+// Helvetica-Bold letter widths for characters 32 to 126, in 1/1000 of the font size.
+const BOLD_WIDTHS = [
+    278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556,
+    556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778,
+    667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611,
+    611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584,
+];
+const boldTextWidth = (text, size) =>
+    [...text].reduce((total, char) => total + (BOLD_WIDTHS[char.charCodeAt(0) - 32] ?? 760), 0) * (size / 1000);
+
+function wrapBoldText(text, size, maxWidth) {
+    const lines = [''];
+    for (const word of text.split(/\s+/).filter(Boolean)) {
+        const joined = lines.at(-1) ? `${lines.at(-1)} ${word}` : word;
+        if (boldTextWidth(joined, size) <= maxWidth) {
+            lines[lines.length - 1] = joined;
+            continue;
+        }
+        if (lines.at(-1)) lines.push('');
+        // A single word wider than the line is split instead of running off the page.
+        for (const char of word) {
+            if (boldTextWidth(lines.at(-1) + char, size) > maxWidth) lines.push('');
+            lines[lines.length - 1] += char;
+        }
+    }
+    return lines;
+}
+
+/** Use the first [size, maxLines] option the text fits in; the last one is the fallback. */
+function fitBoldText(str, maxWidth, options) {
+    const text = toPdfText(str);
+    for (const [size, maxLines] of options) {
+        const lines = wrapBoldText(text, size, maxWidth);
+        if (lines.length <= maxLines) return { size, lines };
+    }
+    const [size] = options.at(-1);
+    return { size, lines: wrapBoldText(text, size, maxWidth) };
 }
 
 function estimateTextWidth(text, fontSize) {
@@ -48,23 +93,37 @@ function estimateTextWidth(text, fontSize) {
     return width;
 }
 
-function generateCertificatePdf({ learnerName, courseTitle, completedOn, verificationId, academicYear, instructorName }) {
+function generateCertificatePdf({ t, learnerName, courseTitle, completedOn, verificationId, academicYear, instructorName }) {
     const width = 842;
     const height = 595;
 
-    const certTitle = 'CERTIFICATE OF COMPLETION';
-    const subTitle1 = 'This is proudly presented to';
-    const subTitle2 = 'for successfully completing the self-paced program';
-    const masteryBadge = 'FINAL ASSESSMENT PASSED WITH 100% MASTERY';
-    const footerNote = 'Issued by Centre for Professional & Executive Development (CoPED), Universiti Utara Malaysia.';
+    const certTitle = t('CERTIFICATE OF COMPLETION');
+    const subTitle1 = t('This is proudly presented to');
+    const subTitle2 = t('for successfully completing the self-paced program');
+    const masteryBadge = t('FINAL ASSESSMENT PASSED WITH 100% MASTERY');
+    const footerNote = t('Issued by Centre for Professional & Executive Development (CoPED), Universiti Utara Malaysia.');
 
     const certTitleX = Math.max(50, Math.round((width - estimateTextWidth(certTitle, 26)) / 2));
     const subTitle1X = Math.max(50, Math.round((width - estimateTextWidth(subTitle1, 13)) / 2));
-    const learnerX = Math.max(50, Math.round((width - estimateTextWidth(learnerName, 28)) / 2));
     const subTitle2X = Math.max(50, Math.round((width - estimateTextWidth(subTitle2, 13)) / 2));
-    const courseTitleX = Math.max(50, Math.round((width - estimateTextWidth(courseTitle, 22)) / 2));
     const masteryX = Math.max(50, Math.round((width - estimateTextWidth(masteryBadge, 11)) / 2));
     const footerNoteX = Math.max(50, Math.round((width - estimateTextWidth(footerNote, 9)) / 2));
+
+    const boldLines = ({ size, lines }, y, color, x = null) =>
+        lines.flatMap((line, index) => [
+            'BT',
+            `/F2 ${size} Tf`,
+            `${color} rg`,
+            `${(x ?? (width - boldTextWidth(line, size)) / 2).toFixed(1)} ${(y - index * size * 1.2).toFixed(1)} Td`,
+            `(${escapePdfText(line)}) Tj`,
+            'ET',
+        ]);
+    const INK = '0.07 0.09 0.15';
+    const GREEN = '0.06 0.73 0.51';
+    const nameText = fitBoldText(learnerName, 720, [[28, 1], [22, 1], [17, 2], [11, 3]]);
+    const titleText = fitBoldText(courseTitle, 720, [[22, 2], [18, 2], [14, 3], [11, 5]]);
+    const masteryY = Math.min(250, 280 - (titleText.lines.length - 1) * titleText.size * 1.2 - 28);
+    const metaText = (value, maxWidth) => fitBoldText(value, maxWidth, [[11, 2], [9, 4], [7, 7]]);
 
     const streamLines = [
         'q',
@@ -84,7 +143,7 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
         // Emerald accent divider
         '0.06 0.73 0.51 RG',
         '2 w',
-        `45 ${height - 90} ${width - 90} 0 re`,
+        `45 ${height - 97} ${width - 90} 0 re`,
         'S',
         'Q',
         // Header
@@ -104,7 +163,7 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
         '/F2 12 Tf',
         '0.06 0.73 0.51 rg',
         '645 520 Td',
-        `(${escapePdfText('DIGITAL CERTIFICATE')}) Tj`,
+        `(${escapePdfText(t('DIGITAL CERTIFICATE'))}) Tj`,
         'ET',
         // Main certificate titles
         'BT',
@@ -119,28 +178,18 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
         `${subTitle1X} 405 Td`,
         `(${escapePdfText(subTitle1)}) Tj`,
         'ET',
-        'BT',
-        '/F2 28 Tf',
-        '0.06 0.73 0.51 rg',
-        `${learnerX} 355 Td`,
-        `(${escapePdfText(learnerName)}) Tj`,
-        'ET',
+        ...boldLines(nameText, nameText.lines.length > 1 ? 368 : 355, GREEN),
         'BT',
         '/F1 13 Tf',
         '0.3 0.35 0.42 rg',
         `${subTitle2X} 320 Td`,
         `(${escapePdfText(subTitle2)}) Tj`,
         'ET',
-        'BT',
-        '/F2 22 Tf',
-        '0.07 0.09 0.15 rg',
-        `${courseTitleX} 280 Td`,
-        `(${escapePdfText(courseTitle)}) Tj`,
-        'ET',
+        ...boldLines(titleText, 280, INK),
         'BT',
         '/F2 11 Tf',
         '0.06 0.73 0.51 rg',
-        `${masteryX} 250 Td`,
+        `${masteryX} ${masteryY.toFixed(1)} Td`,
         `(${escapePdfText(masteryBadge)}) Tj`,
         'ET',
         // Metadata separator
@@ -155,42 +204,30 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
         '/F2 9 Tf',
         '0.4 0.45 0.52 rg',
         '70 155 Td',
-        `(${escapePdfText('ACADEMIC YEAR')}) Tj`,
-        '/F2 11 Tf',
-        '0.07 0.09 0.15 rg',
-        '0 -18 Td',
-        `(${escapePdfText(academicYear)}) Tj`,
+        `(${escapePdfText(t('ACADEMIC YEAR'))}) Tj`,
         'ET',
+        ...boldLines(metaText(academicYear, 165), 137, INK, 70),
         'BT',
         '/F2 9 Tf',
         '0.4 0.45 0.52 rg',
         '250 155 Td',
-        `(${escapePdfText('COMPLETED ON')}) Tj`,
-        '/F2 11 Tf',
-        '0.07 0.09 0.15 rg',
-        '0 -18 Td',
-        `(${escapePdfText(completedOn)}) Tj`,
+        `(${escapePdfText(t('COMPLETED ON'))}) Tj`,
         'ET',
+        ...boldLines(metaText(completedOn, 175), 137, INK, 250),
         'BT',
         '/F2 9 Tf',
         '0.4 0.45 0.52 rg',
         '440 155 Td',
-        `(${escapePdfText('INSTRUCTOR')}) Tj`,
-        '/F2 11 Tf',
-        '0.07 0.09 0.15 rg',
-        '0 -18 Td',
-        `(${escapePdfText(instructorName)}) Tj`,
+        `(${escapePdfText(t('INSTRUCTOR'))}) Tj`,
         'ET',
+        ...boldLines(metaText(instructorName, 175), 137, INK, 440),
         'BT',
         '/F2 9 Tf',
         '0.4 0.45 0.52 rg',
         '630 155 Td',
-        `(${escapePdfText('VERIFICATION ID')}) Tj`,
-        '/F2 10 Tf',
-        '0.06 0.73 0.51 rg',
-        '0 -18 Td',
-        `(${escapePdfText(verificationId)}) Tj`,
+        `(${escapePdfText(t('VERIFICATION ID'))}) Tj`,
         'ET',
+        ...boldLines(metaText(verificationId, 150), 137, GREEN, 630),
         // Footer note
         'BT',
         '/F1 9 Tf',
@@ -207,8 +244,8 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
         '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
         '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
         `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n`,
-        '4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
-        '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n',
+        '4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n',
+        '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n',
         `6 0 obj\n<< /Length ${streamLength} >>\nstream\n${streamContent}\nendstream\nendobj\n`
     ];
 
@@ -234,22 +271,26 @@ function generateCertificatePdf({ learnerName, courseTitle, completedOn, verific
 
 export default function Certificate({ course, enrollment }) {
     const { auth } = usePage().props;
-    const learnerName = auth?.user?.name || 'CoPED Learner';
+    const t = useT();
+    const learnerName = auth?.user?.name || t('CoPED Learner');
     const config = LOGO_CONFIG[course.category_logo] || LOGO_CONFIG.general;
     const Emblem = config.icon;
 
-    const completedOn = formatDate(enrollment.completed_at || enrollment.updated_at);
+    const completedOn = formatDate(enrollment.completed_at || enrollment.updated_at, t.isMalay ? 'ms-MY' : 'en-GB');
     const verificationId = `COPED-${enrollment.id}-${course.id}`;
-    const instructorName = course.instructor?.name || 'Faculty Instructor';
+    const instructorName = course.instructor?.name || t('Faculty Instructor');
     const academicYear = course.academic_year || '2026 / 2027';
+
+    // Computers refuse file names longer than 255 characters.
+    const sanitizedTitle = (course.title || t('Course')).replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 80);
 
     const [shareNote, setShareNote] = useState('');
 
     const buildPdfFile = () => {
-        const sanitizedTitle = (course.title || 'Course').replace(/[^a-zA-Z0-9_-]/g, '_');
         const pdfString = generateCertificatePdf({
+            t,
             learnerName,
-            courseTitle: course.title || 'Course',
+            courseTitle: course.title || t('Course'),
             completedOn: completedOn || 'N/A',
             verificationId,
             academicYear,
@@ -276,7 +317,7 @@ export default function Certificate({ course, enrollment }) {
 
         if (navigator.canShare?.({ files: [file] })) {
             try {
-                await navigator.share({ files: [file], title: `Certificate: ${course.title}` });
+                await navigator.share({ files: [file], title: t('Certificate: :title', { title: course.title }) });
                 return;
             } catch (error) {
                 // The learner closed the share menu.
@@ -287,22 +328,12 @@ export default function Certificate({ course, enrollment }) {
         }
 
         downloadPdf(file);
-        setShareNote('This browser can’t share files directly, so the PDF was downloaded. Attach it in WhatsApp, email or another app.');
-    };
-
-    const handlePrint = () => {
-        const sanitizedTitle = (course.title || 'Course').replace(/[^a-zA-Z0-9_-]/g, '_');
-        const prevTitle = document.title;
-        document.title = `CoPED-PULSE-Certificate-${sanitizedTitle}`;
-        window.print();
-        setTimeout(() => {
-            document.title = prevTitle;
-        }, 1000);
+        setShareNote(t('This browser can’t share files directly, so the PDF was downloaded. Attach it in WhatsApp, email or another app.'));
     };
 
     return (
         <LearnerLayout>
-            <Head title={`Certificate: ${course.title}`} />
+            <Head title={t('Certificate: :title', { title: course.title })} />
             <style>{PRINT_CSS}</style>
 
             <div className="max-w-5xl mx-auto space-y-5 print:space-y-0 print:max-w-none print:p-8">
@@ -316,7 +347,7 @@ export default function Certificate({ course, enrollment }) {
                             className="inline-flex items-center justify-center gap-2 bg-[#10B981] hover:bg-[#059669] text-white font-bold text-sm px-5 py-2.5 rounded-xl border border-[#059669] transition-colors duration-200"
                         >
                             <span>&#11015;</span>
-                            <span>Download Certificate (PDF)</span>
+                            <span>{t('Download Certificate (PDF)')}</span>
                         </button>
                         <button
                             type="button"
@@ -324,15 +355,7 @@ export default function Certificate({ course, enrollment }) {
                             className="inline-flex items-center justify-center gap-2 bg-[#111827] hover:bg-gray-800 text-white font-bold text-sm px-5 py-2.5 rounded-xl border border-[#111827] transition-colors duration-200"
                         >
                             <span aria-hidden="true">&#10150;</span>
-                            <span>Share PDF</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handlePrint}
-                            className="inline-flex items-center justify-center gap-2 bg-white hover:bg-[#F8FAFC] text-[#111827] font-bold text-sm px-4 py-2.5 rounded-xl border border-[#E2E8F0] transition-colors duration-200"
-                        >
-                            <span>&#128438;</span>
-                            <span>Print / Browser Copy</span>
+                            <span>{t('Share PDF')}</span>
                         </button>
                     </div>
                 </div>
@@ -343,7 +366,7 @@ export default function Certificate({ course, enrollment }) {
 
                 {/* CoPED PULSE Certificate Frame */}
                 <section
-                    aria-label="Certificate of Completion"
+                    aria-label={t('Certificate of Completion')}
                     className="relative bg-white border border-[#111827] rounded-xl p-8 print:border-4 print:p-6 break-inside-avoid"
                 >
                     <div className="border border-[#E2E8F0] rounded-lg p-6 print:p-4 text-center space-y-5 print:space-y-3">
@@ -367,39 +390,39 @@ export default function Certificate({ course, enrollment }) {
 
                         <div className="border-t-2 border-[#111827] pt-5 print:pt-3 space-y-2">
                             <p className="text-xs font-black uppercase tracking-[0.3em] text-gray-500">
-                                Certificate of Completion
+                                {t('Certificate of Completion')}
                             </p>
-                            <p className="text-sm text-gray-600">This is proudly presented to</p>
+                            <p className="text-sm text-gray-600">{t('This is proudly presented to')}</p>
                             <h1 className="font-display text-4xl print:text-3xl font-black text-[#111827] break-words">
                                 {learnerName}
                             </h1>
                             <p className="text-sm text-gray-600">
-                                for successfully completing the self-paced program
+                                {t('for successfully completing the self-paced program')}
                             </p>
                             <h2 className="font-display text-2xl print:text-xl font-extrabold text-[#111827] break-words">
                                 {course.title}
                             </h2>
                             <p className="text-xs font-bold text-gray-600">
-                                Final Assessment passed with 100%
+                                {t('Final Assessment passed with 100%')}
                             </p>
                         </div>
 
                         {/* Metadata strip */}
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-t-2 border-[#E5E7EB] pt-4 print:pt-3 text-left">
                             <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Academic Year</p>
+                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('Academic Year')}</p>
                                 <p className="text-sm font-bold text-[#111827]">{course.academic_year || '2026 / 2027'}</p>
                             </div>
                             <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Completed On</p>
+                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('Completed On')}</p>
                                 <p className="text-sm font-bold text-[#111827]">{completedOn || 'N/A'}</p>
                             </div>
                             <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Instructor</p>
+                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('Instructor')}</p>
                                 <p className="text-sm font-bold text-[#111827] break-words">{instructorName}</p>
                             </div>
                             <div>
-                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">Verification ID</p>
+                                <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">{t('Verification ID')}</p>
                                 <p className="text-sm font-black text-[#111827] font-mono break-all">{verificationId}</p>
                             </div>
                         </div>
@@ -409,17 +432,17 @@ export default function Certificate({ course, enrollment }) {
                 {/* Industry Certification Next-Step Card */}
                 {course.cert_title && (
                     <section
-                        aria-label="Industry certification pathway"
+                        aria-label={t('Industry certification pathway')}
                         className="bg-[#FEF3C7] border border-[#F59E0B] rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden"
                     >
                         <div className="flex items-start gap-3">
                             <span className="text-2xl shrink-0 print:text-xl">&#127891;</span>
                             <div>
                                 <h3 className="font-display font-extrabold text-base print:text-sm text-[#111827]">
-                                    Industry Certification Pathway: {course.cert_title}
+                                    {t('Industry Certification Pathway: :title', { title: course.cert_title })}
                                 </h3>
                                 <p className="text-xs text-gray-700 mt-0.5">
-                                    You have completed the CoPED preparation curriculum. Use the link below to register for your external certification exam.
+                                    {t('You have completed the CoPED preparation curriculum. Use the link below to register for your external certification exam.')}
                                 </p>
                                 {course.cert_url && (
                                     <p className="hidden print:block text-[10px] font-bold text-gray-700 mt-1 break-all">
@@ -435,7 +458,7 @@ export default function Certificate({ course, enrollment }) {
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center justify-center gap-1.5 bg-[#111827] hover:bg-[#3B82F6] text-white font-bold text-xs px-5 py-2.5 rounded shrink-0 transition-colors duration-200 print:hidden"
                             >
-                                <span>Register at {course.cert_title} Portal</span>
+                                <span>{t('Register at :title Portal', { title: course.cert_title })}</span>
                                 <span>&#8599;</span>
                             </a>
                         )}

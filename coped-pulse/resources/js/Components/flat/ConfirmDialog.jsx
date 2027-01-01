@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useT } from '@/i18n/courseMalay';
 
 const confirmTones = {
     danger: 'bg-[#DC2626] hover:bg-[#B91C1C] focus-visible:ring-[#DC2626]',
@@ -10,6 +11,7 @@ const confirmTones = {
  * Flat in-app replacement for window.confirm().
  * Escape, the backdrop and Cancel all call onCancel; focus starts on Cancel
  * so a stray Enter never confirms a destructive action.
+ * Pass onCancelButton when that button does more than close the dialog.
  */
 export default function ConfirmDialog({
     open,
@@ -21,7 +23,9 @@ export default function ConfirmDialog({
     processing = false,
     onConfirm,
     onCancel,
+    onCancelButton = onCancel,
 }) {
+    const t = useT();
     const titleId = useId();
     const messageId = useId();
     const cancelRef = useRef(null);
@@ -72,7 +76,7 @@ export default function ConfirmDialog({
                 className="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6"
             >
                 <h2 id={titleId} className="font-display text-lg font-bold tracking-tight text-[#0F172A]">
-                    {title}
+                    {t(title)}
                 </h2>
                 {message && (
                     <p id={messageId} className="mt-2 text-[15px] leading-relaxed text-[#475569]">
@@ -83,11 +87,11 @@ export default function ConfirmDialog({
                     <button
                         ref={cancelRef}
                         type="button"
-                        onClick={onCancel}
+                        onClick={onCancelButton}
                         disabled={processing}
                         className="min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-[#0F172A] hover:bg-[#F1F5F9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2 disabled:opacity-60"
                     >
-                        {cancelLabel}
+                        {t(cancelLabel)}
                     </button>
                     <button
                         type="button"
@@ -95,7 +99,7 @@ export default function ConfirmDialog({
                         disabled={processing}
                         className={`min-h-[44px] rounded-xl px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60 ${confirmTones[tone] ?? confirmTones.danger}`}
                     >
-                        {processing ? 'Working…' : confirmLabel}
+                        {processing ? t('Working…') : t(confirmLabel)}
                     </button>
                 </div>
             </div>

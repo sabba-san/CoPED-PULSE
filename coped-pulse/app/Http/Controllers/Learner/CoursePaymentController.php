@@ -133,11 +133,11 @@ class CoursePaymentController extends Controller
             return $payment;
         });
 
-        if (! $payment) {
-            return redirect()->route('learner.course.learn', $course);
-        }
+        $redirect = redirect()->route('learner.course.learn', $course)->with('open_notes', true);
 
-        return redirect()->route('learner.payment.show', $payment);
+        return $payment
+            ? $redirect->with('success', "Demo payment complete. No money was charged. Reference: {$payment->reference}")
+            : $redirect;
     }
 
     public function show(CoursePayment $payment, Request $request): Response

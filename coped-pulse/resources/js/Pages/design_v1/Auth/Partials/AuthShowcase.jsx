@@ -175,7 +175,7 @@ const SHOWCASE_SLIDES = [
     },
     {
         title: 'Welcome back.',
-        description: 'Sign in to keep learning or to manage your courses.',
+        description: 'Log in to keep learning or to manage your courses.',
         kind: 'welcome',
         theme: 'blue',
         items: [
@@ -380,19 +380,6 @@ export default function AuthShowcase() {
                                             Teach on CoPED PULSE
                                             <ArrowRightIcon className="h-4 w-4" />
                                         </Link>
-                                    )}
-
-                                    {slide.kind === 'cta' && (
-                                        <div className="mt-6 flex flex-col gap-4">
-                                            <Link
-                                                href={route('register')}
-                                                tabIndex={activeSlide === index ? 0 : -1}
-                                                className="inline-flex w-fit items-center gap-2 rounded-md bg-[#111827] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#F59E0B]"
-                                            >
-                                                Start free
-                                                <ArrowRightIcon className="h-4 w-4" />
-                                            </Link>
-                                        </div>
                                     )}
                                 </section>
                             ))}

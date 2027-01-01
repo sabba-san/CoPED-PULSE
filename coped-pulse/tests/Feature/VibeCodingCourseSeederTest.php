@@ -47,7 +47,7 @@ class VibeCodingCourseSeederTest extends TestCase
 
         $this->actingAs($learner)
             ->post(route('learner.catalog.enroll', $course))
-            ->assertRedirect(route('portal'));
+            ->assertRedirect(route('learner.course.learn', $course));
 
         foreach ($course->modules as $module) {
             $this->post(route('learner.course.module.complete', [$course, $module]));

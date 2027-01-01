@@ -94,6 +94,16 @@ class FreeTrialTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('freeModules', 0));
     }
 
+    public function test_free_course_never_has_a_trial(): void
+    {
+        $this->course->update(['billing_type' => 'free', 'price' => 0, 'free_modules' => 2]);
+
+        $this->actingAs($this->learner)->get(route('learner.catalog.show', $this->course))
+            ->assertInertia(fn (Assert $page) => $page->where('freeModules', 0));
+        $this->actingAs($this->learner)->get(route('learner.course.trial', $this->course))
+            ->assertRedirect(route('learner.catalog.show', $this->course));
+    }
+
     public function test_trial_never_enrolls_and_learning_actions_stay_closed(): void
     {
         $module = $this->course->modules()->first();

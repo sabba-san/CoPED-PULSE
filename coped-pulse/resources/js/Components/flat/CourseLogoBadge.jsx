@@ -1,4 +1,5 @@
 import React from 'react';
+import { useT } from '@/i18n/courseMalay';
 
 export const BookIcon = (props) => (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
@@ -170,6 +171,7 @@ export default function CourseLogoBadge({
     artworkCompact = false,
     className = '',
 }) {
+    const t = useT();
     const config = LOGO_CONFIG[category] || LOGO_CONFIG.charcoal || LOGO_CONFIG.general;
     const IconComponent = config.icon || BookIcon;
     const artwork = !coverImage && courseId ? getCourseArtwork(courseId, category) : null;
@@ -239,7 +241,7 @@ export default function CourseLogoBadge({
                             {config.label}
                         </span>
                         <span className="text-[7px] font-bold leading-tight">
-                            {subtitle || config.title}
+                            {subtitle || t(config.title)}
                         </span>
                     </div>
                 ) : (
@@ -251,7 +253,7 @@ export default function CourseLogoBadge({
                             {config.label}
                         </span>
                         <span className="relative z-10 text-[11px] font-bold mt-1 leading-tight line-clamp-1">
-                            {subtitle || config.title}
+                            {subtitle || t(config.title)}
                         </span>
                     </>
                 )

@@ -134,7 +134,7 @@ export default function Register() {
                                         href={route('login')}
                                         className="font-bold text-[#2563EB] hover:text-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                                     >
-                                        Sign In
+                                        Log In
                                     </Link>
                                 </p>
                             </div>

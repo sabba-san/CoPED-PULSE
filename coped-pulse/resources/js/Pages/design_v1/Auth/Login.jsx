@@ -45,7 +45,7 @@ export default function Login() {
 
     return (
         <>
-            <Head title="Sign In" />
+            <Head title="Log In" />
 
             <div className="min-h-[100dvh] bg-white font-sans text-[#111827] antialiased">
                 {/* Clean Institutional Mobile Top Navbar (< lg) */}
@@ -77,7 +77,7 @@ export default function Login() {
                                     UUM CoPED · Learning Portal
                                 </span>
                                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827] mt-1 font-display">
-                                    Sign In to your account
+                                    Log In to your account
                                 </h1>
                                 <p className="text-sm text-[#4B5563] mt-1 leading-relaxed">
                                     Enter your credentials to access your courses and learning records.
@@ -134,7 +134,7 @@ export default function Login() {
                                     disabled={form.processing}
                                     className="w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-sm py-3 px-4 rounded-lg transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
                                 >
-                                    {form.processing ? 'Signing in...' : 'Sign In'}
+                                    {form.processing ? 'Logging in...' : 'Log In'}
                                 </button>
                             </form>
 

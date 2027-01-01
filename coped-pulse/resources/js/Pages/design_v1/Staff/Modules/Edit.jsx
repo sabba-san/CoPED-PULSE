@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import StaffLayout from '@/Layouts/design_v1/StaffLayout';
 import QuestionCard from '../Partials/QuestionCard';
 import QuestionEditForm from '../Partials/QuestionEditForm';
@@ -8,20 +8,13 @@ import { formatEmbedUrl, isPdfFile, isVideoUrl, safeUrl } from '@/Utils/mediaUti
 import CourseBackLink from '@/Components/flat/CourseBackLink';
 import ForumPanel from '@/Components/ForumPanel';
 import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
+import { fileTooLargeMessage, formatMegabytes } from '@/Utils/uploadLimit';
 import { MANIPULATIVE_MODES, YEAR_LEVEL_LABELS } from '@/Utils/interactiveModes';
-
-const MAX_MODULE_FILE_SIZE = 15 * 1024 * 1024; // 15MB - must stay below PHP post_max_size
-const MAX_MODULE_FILE_LABEL = '15MB';
-
-const formatBytes = (bytes) => {
-    if (!bytes && bytes !== 0) return '';
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
 
 export default function Edit({ course, module, assessments }) {
     const quizzes = assessments || [];
+    const { maxUploadBytes } = usePage().props;
+    const maxUploadLabel = formatMegabytes(maxUploadBytes);
     const [ask, confirmDialog] = useConfirmDialog();
 
     const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
@@ -77,12 +70,23 @@ export default function Edit({ course, module, assessments }) {
         return () => clearTimeout(t);
     }, [toast]);
 
+    // A file dropped just outside an upload box would otherwise open in the browser and close this page.
+    useEffect(() => {
+        const ignoreDrop = (event) => event.preventDefault();
+        window.addEventListener('dragover', ignoreDrop);
+        window.addEventListener('drop', ignoreDrop);
+        return () => {
+            window.removeEventListener('dragover', ignoreDrop);
+            window.removeEventListener('drop', ignoreDrop);
+        };
+    }, []);
+
     const pop = (text) => setToast({ id: Date.now(), text });
 
     const handleFile = (file, apply, inputId = null) => {
         if (!file) return;
-        if (file.size > MAX_MODULE_FILE_SIZE) {
-            setFileAlert(`File is too large. "${file.name}" is ${formatBytes(file.size)} - limit is ${MAX_MODULE_FILE_LABEL}. Please choose a smaller file.`);
+        if (file.size > maxUploadBytes) {
+            setFileAlert(fileTooLargeMessage(file, maxUploadBytes));
             if (inputId) {
                 const input = document.getElementById(inputId);
                 if (input) input.value = '';
@@ -561,7 +565,7 @@ export default function Edit({ course, module, assessments }) {
                                                             </div>
                                                             ) : (
                                                             <div className="sm:col-span-2">
-                                                                <label className="block text-xs font-bold text-[#111827] mb-1">Upload material (mp4, PDF, DOCX, PPTX up to 15MB)</label>
+                                                                <label className="block text-xs font-bold text-[#111827] mb-1">Upload material (mp4, PDF, DOCX, PPTX up to {maxUploadLabel})</label>
                                                                 <input
                                                                     id="lesson-edit-file-input"
                                                                     type="file"
@@ -675,7 +679,7 @@ export default function Edit({ course, module, assessments }) {
                                                         </div>
                                                     ) : (
                                                         <div>
-                                                            <label className="block text-xs font-bold text-[#111827] mb-1">Upload material (mp4, PDF, DOCX, PPTX up to 15MB)</label>
+                                                            <label className="block text-xs font-bold text-[#111827] mb-1">Upload material (mp4, PDF, DOCX, PPTX up to {maxUploadLabel})</label>
                                                             <input
                                                                 id="material-file-input"
                                                                 type="file"
@@ -1318,7 +1322,7 @@ export default function Edit({ course, module, assessments }) {
                                             </div>
                                             ) : (
                                             <div className="sm:col-span-2">
-                                                <label className="block text-sm font-bold text-[#111827] mb-2">Upload material (mp4, PDF, DOCX, PPTX up to 15MB)</label>
+                                                <label className="block text-sm font-bold text-[#111827] mb-2">Upload material (mp4, PDF, DOCX, PPTX up to {maxUploadLabel})</label>
                                                 <input
                                                     id="lesson-file-input"
                                                     type="file"
@@ -1346,7 +1350,7 @@ export default function Edit({ course, module, assessments }) {
                                                     ) : (
                                                         <div className="space-y-1 text-sm text-gray-600">
                                                             <p><span className="font-bold text-[#10B981]">Click to upload</span> or drag and drop</p>
-                                                            <p className="text-xs text-gray-500">mp4, PDF, DOC, DOCX, PPT, PPTX up to 15MB</p>
+                                                            <p className="text-xs text-gray-500">mp4, PDF, DOC, DOCX, PPT, PPTX up to {maxUploadLabel}</p>
                                                         </div>
                                                     )}
                                                 </div>

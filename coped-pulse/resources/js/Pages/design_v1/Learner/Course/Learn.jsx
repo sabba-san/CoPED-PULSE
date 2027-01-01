@@ -40,23 +40,24 @@ import Confetti from '@/Components/flat/Confetti';
 import TestVersionNote from '@/Components/flat/TestVersionNote';
 import ForumPanel from '@/Components/ForumPanel';
 import { describeCourseDate } from '@/Utils/courseDates';
-import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
+import ConfirmDialog, { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
 import { safeUrl, formatEmbedUrl, getYouTubeId, isVideoUrl, isPdfFile } from '@/Utils/mediaUtils';
 import { renderMathText } from '@/Utils/mathTypography';
 import { containsAnswer, containsAllAnswers } from '@/Utils/paperAnswer';
 import { isModCeria } from '@/Utils/courseGroups';
+import { useT } from '@/i18n/courseMalay';
 
 const CERT_CHAPTER_STEPS = [
-    { key: 'watch', id: 'watch', label: '1. Watch & Materials', shortLabel: '1. Watch' },
-    { key: 'guide', id: 'guide', label: '2. Study Guide & Notes', shortLabel: '2. Guide' },
-    { key: 'quiz', id: 'quiz', label: '3. Mini-Quiz & Complete', shortLabel: '3. Quiz' },
+    { key: 'watch', label: 'Video' },
+    { key: 'guide', label: 'Notes' },
+    { key: 'quiz', label: 'Mini quiz' },
 ];
 
 const SCHOOL_CHAPTER_STEPS = [
-    { key: 'watch', id: 'watch', label: '1. Video', shortLabel: 'Video' },
-    { key: 'interact', id: 'interact', label: '2. Aktiviti Interaktif', shortLabel: 'Aktiviti' },
-    { key: 'guide', id: 'guide', label: '3. Nota Ringkas', shortLabel: 'Nota' },
-    { key: 'quiz', id: 'quiz', label: '4. Latihan Kertas & Kuiz', shortLabel: 'Latihan & Kuiz' },
+    { key: 'watch', label: 'Video' },
+    { key: 'interact', label: 'Aktiviti Interaktif', shortLabel: 'Aktiviti' },
+    { key: 'guide', label: 'Nota Ringkas', shortLabel: 'Nota' },
+    { key: 'quiz', label: 'Latihan Kertas & Kuiz', shortLabel: 'Kuiz' },
 ];
 
 const buildDemoWorksheetSvg = (yearLevel) => {
@@ -164,19 +165,19 @@ const scrollToAnchor = (id) => requestAnimationFrame(() => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
-const timeAgo = (dateStr) => {
-    if (!dateStr) return 'Never';
+const timeAgo = (dateStr, t) => {
+    if (!dateStr) return t('Never');
     const date = new Date(dateStr);
     const now = new Date();
     const diffSec = Math.floor((now - date) / 1000);
-    if (diffSec < 60) return 'Just now';
+    if (diffSec < 60) return t('Just now');
     const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `${diffMin}m ago`;
+    if (diffMin < 60) return t(':countm ago', { count: diffMin });
     const diffHours = Math.floor(diffMin / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffHours < 24) return t(':counth ago', { count: diffHours });
     const diffDays = Math.floor(diffHours / 24);
-    if (diffDays < 30) return `${diffDays}d ago`;
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    if (diffDays < 30) return t(':countd ago', { count: diffDays });
+    return date.toLocaleDateString(t.isMalay ? 'ms-MY' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 };
 
 const INLINE_ICON = 'inline-block h-3.5 w-3.5 align-[-2px] mr-1 shrink-0';
@@ -199,7 +200,9 @@ export default function Learn({
     preview = false,
     previewModuleId = null,
     trial = null,
+    openNotes = false,
 }) {
+    const t = useT();
     const modules = course.modules || [];
     const allAssessments = course.assessments || [];
     const assessments = allAssessments.filter((q) => !q.module_id);
@@ -209,6 +212,7 @@ export default function Learn({
     const embed = embedParam === '1';
     const coursePreview = embedParam === 'course';
     const [ask, confirmDialog] = useConfirmDialog();
+    const [showEnrollPrompt, setShowEnrollPrompt] = useState(false);
     const currentUser = auth?.user;
 
     const isCompleted = Boolean(enrollment?.completed_at);
@@ -404,7 +408,7 @@ export default function Learn({
             const m = modules.find((mod) => mod.id === moduleId);
             setAutoCompletedNotice({
                 moduleId,
-                title: m?.title || 'Module',
+                title: m?.title || t('Module'),
                 manual: true,
             });
             router.post(route('learner.course.module.complete', [course.id, moduleId]), {}, {
@@ -430,7 +434,7 @@ export default function Learn({
             setAutoCompletedNotice({
                 moduleId,
                 lessonId,
-                title: lessonObj?.title || m?.title || 'Subtopic',
+                title: lessonObj?.title || m?.title || t('Subtopic'),
                 manual: true,
             });
             router.post(route('learner.course.module.lesson.complete', args), {}, {
@@ -439,12 +443,12 @@ export default function Learn({
         }
     };
 
-    const markCurrentSubtopicOrModuleComplete = (manual = false) => {
+    const markCurrentSubtopicOrModuleComplete = (manual = false, showNotice = true) => {
         // The instructor preview never records learner progress.
         if (!activeModule || preview) return;
         if (selectedLesson?.id) {
             if (!doneLessonSet.has(selectedLesson.id)) {
-                setAutoCompletedNotice({
+                if (showNotice) setAutoCompletedNotice({
                     moduleId: activeModule.id,
                     lessonId: selectedLesson.id,
                     title: selectedLesson.title,
@@ -459,7 +463,7 @@ export default function Learn({
             return;
         }
         if (!doneSet.has(activeModule.id)) {
-            setAutoCompletedNotice({
+            if (showNotice) setAutoCompletedNotice({
                 moduleId: activeModule.id,
                 title: activeModule.title,
                 manual,
@@ -479,22 +483,10 @@ export default function Learn({
         }
     };
 
-    const handleAutoVideoComplete = (targetModule) => {
-        if (!targetModule || preview || doneSet.has(targetModule.id)) return;
-        const hasModuleMiniQuiz = allAssessments.some((a) => a.module_id === targetModule.id);
-        const hasSubtopics = Array.isArray(targetModule.lessons) && targetModule.lessons.length > 0;
-        // Only auto-tick on video end when the chapter is video-only (no mini-quiz and no subtopics)
-        if (hasModuleMiniQuiz || hasSubtopics) return;
-
-        setAutoCompletedNotice({
-            moduleId: targetModule.id,
-            title: targetModule.title,
-            manual: false,
-        });
-
-        router.post(route('learner.course.module.complete', [course.id, targetModule.id]), {}, {
-            preserveScroll: true,
-        });
+    // The player says "Topic 1.1 completed", so the topic is ticked off too, without a second notice.
+    const handleVideoEnded = () => {
+        finishStep('watch');
+        markCurrentSubtopicOrModuleComplete(false, false);
     };
 
     // Quick notes scratchpad (saved per course in localStorage & debounced cloud autosave)
@@ -535,7 +527,7 @@ export default function Learn({
         autosaveTimerRef.current = setTimeout(async () => {
             if (!activeModule?.id) {
                 setAutosaveStatus('saved');
-                setLastSavedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+                setLastSavedTime(new Date().toLocaleTimeString(t.isMalay ? 'ms-MY' : [], { hour: '2-digit', minute: '2-digit' }));
                 return;
             }
             try {
@@ -551,7 +543,7 @@ export default function Learn({
                 });
                 if (res.ok) {
                     setAutosaveStatus('saved');
-                    setLastSavedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+                    setLastSavedTime(new Date().toLocaleTimeString(t.isMalay ? 'ms-MY' : [], { hour: '2-digit', minute: '2-digit' }));
                 } else {
                     setAutosaveStatus('saved-local');
                 }
@@ -588,7 +580,7 @@ export default function Learn({
                 });
                 if (res.ok) {
                     setAutosaveStatus('saved');
-                    setLastSavedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+                    setLastSavedTime(new Date().toLocaleTimeString(t.isMalay ? 'ms-MY' : [], { hour: '2-digit', minute: '2-digit' }));
                 } else {
                     setAutosaveStatus('saved-local');
                 }
@@ -682,7 +674,7 @@ export default function Learn({
         setSelectedAnswers({});
         form.clearErrors();
         setCurrentQuizIndex(0);
-        showQuizToast('restart', '↻ Quiz reset. Select your answers and submit when ready.');
+        showQuizToast('restart', t('↻ Quiz reset. Select your answers and submit when ready.'));
         scrollToAnchor('final-assessment-section');
     };
 
@@ -691,7 +683,7 @@ export default function Learn({
         // Never submit an incomplete attempt: jump to the first gap instead.
         if (!allAnswered) {
             if (firstUnansweredIndex >= 0) goToQuestion(firstUnansweredIndex);
-            showQuizToast('restart', `Answer all ${assessments.length} questions before submitting (Q${firstUnansweredIndex + 1} is still blank).`);
+            showQuizToast('restart', t('Answer all :total questions before submitting (Q:number is still blank).', { total: assessments.length, number: firstUnansweredIndex + 1 }));
             return;
         }
         form.post(route('learner.course.assess', course.id), {
@@ -705,14 +697,14 @@ export default function Learn({
                 if (passed) {
                     celebrate();
                     setShowQuizModal(false);
-                    showQuizToast('pass', '✓ Assessment Passed! All answers correct. Certificate unlocked.');
+                    showQuizToast('pass', t('✓ Assessment Passed! All answers correct. Certificate unlocked.'));
                 } else {
                     const correct = res?.correct ?? 0;
                     const total = res?.total ?? assessments.length;
                     const correctIds = Array.isArray(res?.correct_ids) ? res.correct_ids : [];
                     const firstWrong = assessments.findIndex((a) => !correctIds.includes(a.id));
                     if (firstWrong >= 0) goToQuestion(firstWrong);
-                    showQuizToast('fail', `✗ ${correct} of ${total} Correct. Showing Q${firstWrong + 1}: review it, then use the question pills to check the rest.`);
+                    showQuizToast('fail', t('✗ :correct of :total Correct. Showing Q:number: review it, then use the question pills to check the rest.', { correct, total, number: firstWrong + 1 }));
                 }
                 scrollToAnchor('final-assessment-section');
             },
@@ -721,6 +713,8 @@ export default function Learn({
 
     const totalQuestions = assessments.length;
     const hasSubmittedQuiz = Boolean(quizResult && Array.isArray(quizResult.correct_ids));
+    // After a pass, Submit comes back once the learner restarts and answers again.
+    const canSubmitQuiz = !isCompleted || (answeredCount > 0 && !hasSubmittedQuiz);
     const correctCount = hasSubmittedQuiz ? (quizResult.correct ?? quizResult.correct_ids.length) : 0;
     const unfinishedCount = modules.filter((m) => !doneSet.has(m.id)).length;
     const renderLockedFinalNotice = () => (
@@ -728,23 +722,23 @@ export default function Learn({
             <LockIcon className="w-10 h-10 text-[#64748B] mx-auto" />
             <p className="text-sm text-[#0F172A] font-bold">
                 {course.is_test_version
-                    ? 'The Final Assessment and certificate open after testing.'
-                    : 'Finish every chapter to open the Final Assessment.'}
+                    ? t('The Final Assessment and certificate open after testing.')
+                    : t('Finish every chapter to open the Final Assessment.')}
             </p>
             {unfinishedCount > 0 && !course.is_test_version && (
                 <p className="text-xs text-[#64748B]">
-                    {unfinishedCount} {unfinishedCount === 1 ? 'chapter' : 'chapters'} left.
+                    {t(unfinishedCount === 1 ? ':count chapter left.' : ':count chapters left.', { count: unfinishedCount })}
                 </p>
             )}
             <button type="button" onClick={() => setActiveTab('course')} className={BTN_PRIMARY}>
-                Back to chapters
+                {t('Back to chapters')}
             </button>
         </div>
     );
 
     const formatDate = (dateString) => {
-        if (!dateString) return 'Pending';
-        return new Date(dateString).toLocaleDateString('en-US', {
+        if (!dateString) return t('Pending');
+        return new Date(dateString).toLocaleDateString(t.isMalay ? 'ms-MY' : 'en-US', {
             year: 'numeric',
             month: 'long',
             day: 'numeric',
@@ -864,27 +858,76 @@ export default function Learn({
         </div>
     );
 
-    // Notes and quiz tabs are optional: an instructor can hide them per chapter.
-    const isStepEnabled = (step) =>
-        (step.id !== 'interact' || interactiveEnabled) &&
-        (step.id !== 'guide' || activeModule?.notes_enabled !== false) &&
-        (step.id !== 'quiz' || activeModule?.quizzes_enabled !== false);
+    const kssrYearLevel = useMemo(() => {
+        const text = `${course?.title || ''} ${course?.academic_year || ''} ${course?.description || ''} ${course?.category || ''}`;
+        // KSSM secondary levels return strings; keep them away from Number() coercion.
+        if (/tingkatan\s*5\b|form\s*5\b/i.test(text)) return 'F5';
+        if (/matematik\s*tambahan|add(itional)?\s*math/i.test(text)) return 'F4_ADD';
+        if (/tingkatan\s*1\b|form\s*1\b/i.test(text)) return 'F1';
+        if (/tingkatan\s*4\b|form\s*4\b/i.test(text)) return 'F4';
+        if (/tahun\s*2|standard\s*2|darjah\s*2/i.test(text)) return 2;
+        if (/tahun\s*3|standard\s*3|darjah\s*3/i.test(text)) return 3;
+        return 1;
+    }, [course?.title, course?.academic_year, course?.description, course?.category]);
+
+    // Instructor-authored Imbasan Kertas task: null worksheet = built-in task, enabled:false = hidden
+    const authoredWorksheet = activeModule?.worksheet?.enabled ? activeModule.worksheet : null;
+    // Tingkatan 5 has no built-in task, so the tab only shows when an instructor writes one.
+    const showPaperTab = isKssrCourse && activeModule?.worksheet?.enabled !== false && (authoredWorksheet || kssrYearLevel !== 'F5');
+
+    // A step shows only when this topic has it. Notes and quiz can also be hidden per chapter.
+    const hasStep = {
+        watch: hasWatchStep,
+        interact: interactiveEnabled,
+        guide:
+            activeModule?.notes_enabled !== false &&
+            Boolean(selectedLesson?.content || selectedLesson?.transcript || activeModule?.transcript || (!selectedLesson && activeModule?.description)),
+        quiz:
+            activeModule?.quizzes_enabled !== false &&
+            Boolean(showPaperTab || allAssessments.some((a) => a.module_id === activeModule?.id)),
+    };
+    const firstStepIsVideo = selectedLesson
+        ? isVideoUrl(activeSafeUrl, selectedLesson.contentType) || (!activeSafeUrl && extraMaterials.some((m) => m.kind === 'video'))
+        : isVideoUrl(activeSafeUrl, activeModule?.content_type);
+    const firstStepLabel = forumViewBase
+        ? (isKssrCourse ? 'Forum' : 'Discussion')
+        : firstStepIsVideo ? 'Video' : (isKssrCourse ? 'Bahan' : 'Materials');
 
     const activeChapterSteps = (isKssrCourse ? SCHOOL_CHAPTER_STEPS : CERT_CHAPTER_STEPS)
-        .filter(isStepEnabled)
-        .map((s, i) => ({ ...s, label: s.label.replace(/^\d+\./, `${i + 1}.`) }));
+        .filter((step) => hasStep[step.key])
+        .map((step) => (step.key === 'watch' ? { ...step, label: firstStepLabel } : step));
 
-    const stepKeys = activeChapterSteps.map((st) => st.key).filter((key) => key !== 'watch' || hasWatchStep);
+    const stepKeys = activeChapterSteps.map((st) => st.key);
     const stepAfter = (key) => stepKeys[stepKeys.indexOf(key) + 1] ?? null;
     const stepBefore = (key) => stepKeys[stepKeys.indexOf(key) - 1] ?? null;
-    const stepName = (key) =>
-        ({
-            watch: isKssrCourse ? 'Video' : 'Video',
-            interact: 'Aktiviti Interaktif',
-            guide: isKssrCourse ? 'Nota Ringkas' : 'Study Guide & Notes',
-            quiz: isKssrCourse ? 'Latihan Kertas & Kuiz' : 'Chapter Mini-Quiz',
-        })[key];
+    const stepName = (key) => activeChapterSteps.find((step) => step.key === key)?.label;
+
+    // Steps this learner finished, kept in the browser. Lesson completion itself is saved on the server.
+    const finishedStepsKey = `coped_steps_${currentUser?.id}_${course.id}`;
+    const [finishedSteps, setFinishedSteps] = useState(() => {
+        if (preview) return [];
+        try {
+            return JSON.parse(localStorage.getItem(finishedStepsKey)) ?? [];
+        } catch {
+            return [];
+        }
+    });
+    // The mini quiz belongs to the chapter, so its tick is shared by all topics in it.
+    const stepId = (key) => (key === 'quiz' || !selectedLesson?.id ? `m${activeModule?.id}:${key}` : `${selectedLesson.id}:${key}`);
+    const isStepFinished = (key) =>
+        finishedSteps.includes(stepId(key)) ||
+        (isCurrentViewDone && !stepKeys.some((k) => k !== 'quiz' && finishedSteps.includes(stepId(k))));
+    const finishStep = (key) => {
+        if (isStepFinished(key)) return;
+        const next = [...finishedSteps, stepId(key)];
+        setFinishedSteps(next);
+        if (preview) return;
+        try {
+            localStorage.setItem(finishedStepsKey, JSON.stringify(next));
+        } catch {}
+    };
     const goToNextStep = (key) => {
+        finishStep(key);
         const next = stepAfter(key);
         if (next) {
             goToStep(next);
@@ -904,21 +947,21 @@ export default function Learn({
         }
     };
     const previousStepLabel = (key) =>
-        stepBefore(key) ? `Back to ${stepName(stepBefore(key))}` : previousLesson ? 'Previous Subtopic' : 'Previous Chapter';
+        stepBefore(key) ? t('Back to :step', { step: stepName(stepBefore(key)) }) : previousLesson ? t('Previous Subtopic') : t('Previous Chapter');
     const continueLabel = nextLesson
-        ? 'Continue to Next Subtopic →'
+        ? t('Continue to Next Subtopic →')
         : nextModule
-        ? 'Continue to Next Chapter →'
+        ? t('Continue to Next Chapter →')
         : trial
-        ? 'Enroll to continue →'
-        : 'Proceed to Final Assessment →';
-    const nextStepLabel = (key) => (stepAfter(key) ? `Next: ${stepName(stepAfter(key))} →` : continueLabel);
+        ? t('Enroll to continue →')
+        : t('Proceed to Final Assessment →');
+    const nextStepLabel = (key) => (stepAfter(key) ? t('Next: :step →', { step: stepName(stepAfter(key)) }) : continueLabel);
 
     // Step sequence: 'watch' | 'interact' (school) | 'guide' | 'quiz'
-    const [chosenStep, setChapterStep] = useState('watch');
+    const [chosenStep, setChapterStep] = useState(() => (openNotes && !forumViewBase && stepKeys.includes('guide') ? 'guide' : 'watch'));
     const noWatchStep = stepKeys.includes('guide') ? 'guide' : (stepKeys[0] ?? 'watch');
     const chapterStep = chosenStep === 'watch' && !hasWatchStep ? noWatchStep : chosenStep;
-    const activeStepIndex = activeChapterSteps.findIndex((s) => s.id === chapterStep);
+    const topicNumber = activeLessonIndex >= 0 ? `${activeIndex + 1}.${activeLessonIndex + 1}` : `${activeIndex + 1}`;
 
     // Collapsible Quick Notes drawer & Step 4 Quiz/Paper Sub-Toggle
     const [showNotesDrawer, setShowNotesDrawer] = useState(false);
@@ -974,6 +1017,56 @@ export default function Learn({
         scrollToAnchor('final-assessment-section');
     };
 
+    const renderStepTabs = (className = '') => activeChapterSteps.length > 0 && (
+        <div
+            className={`flex border-b border-[#E2E8F0] bg-[#F8FAFC] ${className}`}
+            role="tablist"
+            aria-label={isKssrCourse ? 'Langkah topik' : 'Topic steps'}
+        >
+            {activeChapterSteps.map((step, index) => {
+                const isCurrent = chapterStep === step.key;
+                const isFinished = isStepFinished(step.key);
+
+                return (
+                    <button
+                        key={step.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={isCurrent}
+                        onClick={() => goToStep(step.key)}
+                        className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 border-b-2 px-2 py-2.5 transition-colors sm:flex-row sm:gap-2 sm:py-3 ${
+                            isCurrent
+                                ? 'border-b-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8] font-extrabold'
+                                : isFinished
+                                ? 'border-b-transparent bg-[#ECFDF5]/60 text-[#065F46] hover:bg-[#ECFDF5] font-bold'
+                                : 'border-b-transparent text-[#475569] hover:bg-[#F1F5F9] font-bold'
+                        }`}
+                    >
+                        {index > 0 && (
+                            <ArrowRightIcon className="absolute left-0 top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 text-[#94A3B8]" />
+                        )}
+                        <span
+                            className={`w-5 h-5 rounded-full text-[11px] font-black flex items-center justify-center shrink-0 border ${
+                                isFinished
+                                    ? 'bg-[#10B981] text-white border-[#10B981]'
+                                    : isCurrent
+                                    ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                                    : 'bg-white text-[#475569] border-[#CBD5E1]'
+                            }`}
+                        >
+                            {isFinished ? '✓' : index + 1}
+                        </span>
+                        <span className="max-w-full truncate text-xs leading-tight sm:text-sm">
+                            <span className="hidden sm:inline">{step.label}</span>
+                            <span className="sm:hidden">{step.shortLabel ?? step.label}</span>
+                            {isFinished && <span className="sr-only">{isKssrCourse ? ' (selesai)' : ' (finished)'}</span>}
+                        </span>
+                    </button>
+                );
+            })}
+        </div>
+    );
+
     const renderCourseMaterialButton = () => (
         <button
                 type="button"
@@ -994,7 +1087,7 @@ export default function Learn({
                         : 'text-[#334155] font-semibold hover:bg-[#F8FAFC]'
                 }`}
             >
-                <span className="min-w-0 truncate">Course Material</span>
+                <span className="min-w-0 truncate">{t('Course Material')}</span>
                 <svg
                     className={`w-4 h-4 shrink-0 transition-transform ${courseMenuExpanded ? 'rotate-180' : ''}`}
                     fill="none"
@@ -1010,11 +1103,11 @@ export default function Learn({
     const renderSectionLinks = () => (
         <>
             {[
-                { id: 'learner-dashboard', label: 'Learner Dashboard' },
-                { id: 'dates', label: 'Dates' },
-                { id: 'assessment', label: 'Progress & Assessment' },
-                { id: 'notes', label: 'Course Tools & Notes' },
-                { id: 'chat', label: 'Chat with Instructor' },
+                { id: 'learner-dashboard', label: t('Learner Dashboard') },
+                { id: 'dates', label: t('Dates') },
+                { id: 'assessment', label: t('Progress & Assessment') },
+                { id: 'notes', label: t('Course Tools & Notes') },
+                { id: 'chat', label: t('Chat with Instructor') },
             ].map((section) => (
                 <button
                     key={section.id}
@@ -1037,22 +1130,22 @@ export default function Learn({
     );
 
     const renderSectionNavigation = (courseCurriculum = null) => (
-        <nav className="bg-white border border-[#E2E8F0] rounded-xl p-3 space-y-1" aria-label="Course sections">
+        <nav className="bg-white border border-[#E2E8F0] rounded-xl p-3 space-y-1" aria-label={t('Course sections')}>
             <div className="flex items-center justify-between gap-2 px-2.5 pb-2">
                 <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#64748B]">
-                    Course Menu
+                    {t('Course Menu')}
                 </p>
                 <button
                     type="button"
                     onClick={() => setDesktopSidebarOpen(false)}
-                    aria-label="Hide course menu"
+                    aria-label={t('Hide course menu')}
                     aria-controls="course-curriculum-sidebar"
                     aria-expanded={desktopSidebarOpen}
-                    title="Hide course menu"
+                    title={t('Hide course menu')}
                     className={`hidden lg:inline-flex ${CURRICULUM_TOGGLE_CLASS}`}
                 >
                     <ArrowRightIcon className="w-3.5 h-3.5 rotate-180" />
-                    <span>Hide</span>
+                    <span>{t('Hide')}</span>
                 </button>
             </div>
             {renderCourseMaterialButton()}
@@ -1084,14 +1177,14 @@ export default function Learn({
             <button
                 type="button"
                 onClick={() => setDesktopSidebarOpen(true)}
-                aria-label="Show course menu"
+                aria-label={t('Show course menu')}
                 aria-controls="course-curriculum-sidebar"
                 aria-expanded={desktopSidebarOpen}
-                title="Show course menu"
+                title={t('Show course menu')}
                 className={CURRICULUM_TOGGLE_CLASS}
             >
                 <ArrowRightIcon className="w-3.5 h-3.5" />
-                <span>Show menu</span>
+                <span>{t('Show menu')}</span>
             </button>
         </div>
     );
@@ -1103,14 +1196,18 @@ export default function Learn({
         } else if (nextModule) {
             goToModule(nextModule.id);
         } else if (trial) {
-            router.visit(route('learner.catalog.show', course.id));
+            setShowEnrollPrompt(true);
         } else if (!preview) {
             proceedToFinalAssessment();
         }
     };
 
     // Keep selectedLesson synchronized if activeModuleId changes via external state
+    const syncedModuleIdRef = useRef(activeModuleId);
     useEffect(() => {
+        // The first render already has the right lesson and step.
+        if (syncedModuleIdRef.current === activeModuleId) return;
+        syncedModuleIdRef.current = activeModuleId;
         const targetMod = modules.find((m) => m.id === activeModuleId);
         if (!selectedLesson || !(targetMod?.lessons || []).some((l) => l.id === selectedLesson.id)) {
             setSelectedLesson(getDefaultLessonForModule(targetMod));
@@ -1125,8 +1222,8 @@ export default function Learn({
         : (isPdfFile(activeModule?.media_url) ? 'pdf' : (activeModule?.content_type || 'link'));
 
     const activeMediaTitle = selectedLesson
-        ? `${activeModule?.title || 'Chapter'} · ${selectedLesson.title}`
-        : (activeModule?.title || 'Lesson Unit');
+        ? `${activeModule?.title || t('Chapter')} · ${selectedLesson.title}`
+        : (activeModule?.title || t('Lesson Unit'));
 
     // Active reading article content (from selected lesson or active module)
     const activeArticleContent = selectedLesson
@@ -1134,8 +1231,8 @@ export default function Learn({
         : (activeModule?.transcript || activeModule?.description);
 
     const activeArticleTitle = selectedLesson
-        ? `Article: ${selectedLesson.title}`
-        : `Chapter Reading Guide: ${activeModule?.title || 'Unit Overview'}`;
+        ? t('Article: :title', { title: selectedLesson.title })
+        : t('Chapter Reading Guide: :title', { title: activeModule?.title || t('Unit Overview') });
 
     // Mini-quiz practice assessments for active chapter
     const activeModuleQuizzes = useMemo(() => {
@@ -1161,6 +1258,7 @@ export default function Learn({
         if (correct > 0 && correct === activeModuleQuizzes.length) {
             celebrate();
         }
+        finishStep('quiz');
         // Auto-tick only the currently viewed subtopic (or chapter if it has 0 subtopics)
         markCurrentSubtopicOrModuleComplete(false);
     };
@@ -1174,24 +1272,7 @@ export default function Learn({
         setMiniChecked(null);
     };
 
-    const kssrYearLevel = useMemo(() => {
-        const text = `${course?.title || ''} ${course?.academic_year || ''} ${course?.description || ''} ${course?.category || ''}`;
-        // KSSM secondary levels return strings; keep them away from Number() coercion.
-        if (/tingkatan\s*5\b|form\s*5\b/i.test(text)) return 'F5';
-        if (/matematik\s*tambahan|add(itional)?\s*math/i.test(text)) return 'F4_ADD';
-        if (/tingkatan\s*1\b|form\s*1\b/i.test(text)) return 'F1';
-        if (/tingkatan\s*4\b|form\s*4\b/i.test(text)) return 'F4';
-        if (/tahun\s*2|standard\s*2|darjah\s*2/i.test(text)) return 2;
-        if (/tahun\s*3|standard\s*3|darjah\s*3/i.test(text)) return 3;
-        return 1;
-    }, [course?.title, course?.academic_year, course?.description, course?.category]);
-
     const isSecondaryMath = ['F1', 'F4', 'F4_ADD', 'F5'].includes(kssrYearLevel);
-
-    // Instructor-authored Imbasan Kertas task: null worksheet = built-in task, enabled:false = hidden
-    const authoredWorksheet = activeModule?.worksheet?.enabled ? activeModule.worksheet : null;
-    // Tingkatan 5 has no built-in task, so the tab only shows when an instructor writes one.
-    const showPaperTab = isKssrCourse && activeModule?.worksheet?.enabled !== false && (authoredWorksheet || kssrYearLevel !== 'F5');
 
     // Penilaian Hibrid (Paper Worksheet & Scan/Photo Upload) State
     const hybridTask = useMemo(() => {
@@ -1320,6 +1401,7 @@ export default function Learn({
         }
         setHybridError('');
         setHybridSubmitted(true);
+        finishStep('quiz');
         markCurrentSubtopicOrModuleComplete(false);
     };
 
@@ -1494,8 +1576,19 @@ export default function Learn({
 
     return (
         <LearnerLayout wide>
-            <Head title={`Learn: ${course.title}`} />
+            <Head title={t('Learn: :title', { title: course.title })} />
             {confirmDialog}
+            <ConfirmDialog
+                open={showEnrollPrompt}
+                title={t('Enroll to continue')}
+                message={t('Pay for this course to open every topic and save your progress.')}
+                confirmLabel={t('Payment')}
+                cancelLabel={t('Home')}
+                tone="primary"
+                onConfirm={() => router.visit(route('learner.payment.create', course.id))}
+                onCancelButton={() => router.visit(route('portal'))}
+                onCancel={() => setShowEnrollPrompt(false)}
+            />
             {confettiRun > 0 && <Confetti key={confettiRun} />}
 
             {quizToast && (
@@ -1514,7 +1607,7 @@ export default function Learn({
                     <button
                         type="button"
                         onClick={() => setQuizToast(null)}
-                        aria-label="Dismiss notification"
+                        aria-label={t('Dismiss notification')}
                         className="px-1.5 py-0.5 rounded hover:bg-black/5 font-black text-xs shrink-0"
                     >
                         ✕
@@ -1523,7 +1616,7 @@ export default function Learn({
             )}
 
             <div className={`${modCeria ? 'mod-ceria ' : ''}${embed || coursePreview ? 'space-y-4 fixed inset-0 z-[100] bg-white overflow-auto p-4' : 'space-y-4'}`}>
-                {!embed && !coursePreview && (trial ? <CourseBackLink href={route('learner.catalog.show', course.id)} label="Back to course page" /> : <CourseBackLink />)}
+                {!embed && !coursePreview && (trial ? <CourseBackLink href={route('learner.catalog.show', course.id)} label={t('Back to course page')} /> : <CourseBackLink />)}
 
                 {/* Compact Khan-Academy Style Top Header Bar */}
                 <div className={`${embed || coursePreview ? 'hidden ' : ''}py-2.5 px-4 sm:px-5 bg-white border border-[#E2E8F0] rounded-xl space-y-3 w-full min-w-0 overflow-hidden`}>
@@ -1569,7 +1662,7 @@ export default function Learn({
                                 ) : (
                                     <div className="space-y-1">
                                         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#64748B]">
-                                            <span className="truncate">Instructed by {course.instructor?.name || 'Faculty Instructor'}</span>
+                                            <span className="truncate">Instructed by {course.instructor?.name || t('Faculty Instructor')}</span>
                                             {course.academic_year && (
                                                 <span className="text-[10px] font-bold text-[#1E40AF] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-md">
                                                     <CalendarIcon className={INLINE_ICON} />{course.academic_year}
@@ -1604,13 +1697,13 @@ export default function Learn({
                             <div className="flex flex-wrap items-center gap-3 shrink-0">
                                 <div>
                                     <p className="text-sm font-extrabold text-[#111827]">
-                                        Free modules: {modules.length} of {modules.length + trial.lockedModules.length}
+                                        {t('Free modules: :open of :total', { open: modules.length, total: modules.length + trial.lockedModules.length })}
                                     </p>
-                                    <p className="text-xs font-semibold text-[#64748B]">Progress is saved after you enroll.</p>
+                                    <p className="text-xs font-semibold text-[#64748B]">{t('Progress is saved after you enroll.')}</p>
                                 </div>
-                                <Link href={route('learner.catalog.show', course.id)} className={BTN_PRIMARY}>
-                                    Enroll to continue
-                                </Link>
+                                <button type="button" onClick={() => setShowEnrollPrompt(true)} className={BTN_PRIMARY}>
+                                    {t('Enroll to continue')}
+                                </button>
                             </div>
                         ) : (
                         <div className="flex items-center gap-3 sm:gap-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 py-2.5 shrink-0">
@@ -1636,7 +1729,7 @@ export default function Learn({
                                     onClick={() => setActiveTab('assessment')}
                                     className="bg-[#0F172A] hover:bg-[#1E293B] text-white font-bold text-xs px-3.5 py-2 rounded-lg transition-colors shrink-0"
                                 >
-                                    Take Final Assessment
+                                    {t('Take Final Assessment')}
                                 </button>
                             )}
                             {isCompleted && (
@@ -1644,7 +1737,7 @@ export default function Learn({
                                     href={route('learner.course.certificate', course.id)}
                                     className="bg-[#10B981] hover:bg-[#059669] text-white font-bold text-xs px-3.5 py-2 rounded-lg transition-colors shrink-0 inline-flex items-center gap-1"
                                 >
-                                    <GraduationCapIcon className={INLINE_ICON} />View Certificate
+                                    <GraduationCapIcon className={INLINE_ICON} />{t('View Certificate')}
                                 </Link>
                             )}
                         </div>
@@ -1657,14 +1750,14 @@ export default function Learn({
                             <div className="flex items-center gap-2.5">
                                 <CircleCheckIcon className="w-5 h-5 text-white shrink-0" />
                                 <span>
-                                    Course Completed! You have passed the Final Assessment with 100%. Your verified record is issued.
+                                    {t('Course Completed! You have passed the Final Assessment with 100%. Your verified record is issued.')}
                                 </span>
                             </div>
                             <Link
                                 href={route('learner.course.certificate', course.id)}
                                 className="inline-flex items-center justify-center gap-1.5 bg-[#0F172A] hover:bg-white hover:text-[#0F172A] text-white font-bold text-xs px-3.5 py-1.5 rounded-lg shrink-0 transition-colors"
                             >
-                                <span><GraduationCapIcon className={INLINE_ICON} />View &amp; Download Certificate PDF</span>
+                                <span><GraduationCapIcon className={INLINE_ICON} />{t('View & Download Certificate PDF')}</span>
                             </Link>
                         </div>
                     )}
@@ -1687,13 +1780,13 @@ export default function Learn({
                                 <div id="course-curriculum-content" className="ml-4 border-l-2 border-[#E2E8F0] pl-2 py-1 space-y-2">
                                     <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[#E2E8F0]">
                                         <h3 className="min-w-0 flex-1 truncate font-display font-extrabold text-xs text-[#0F172A] uppercase tracking-wider">
-                                            Curriculum ({modules.length + (trial?.lockedModules.length ?? 0)} {isKssrCourse ? 'Bab' : 'Modules'})
+                                            {t('Curriculum (:count :unit)', { count: modules.length + (trial?.lockedModules.length ?? 0), unit: isKssrCourse ? 'Bab' : 'Modules' })}
                                         </h3>
                                     </div>
 
                                     {modules.length === 0 ? (
                                         <p className="text-xs text-[#64748B] py-4 text-center">
-                                            No modules added to this course yet.
+                                            {t('No modules added to this course yet.')}
                                         </p>
                                     ) : (
                                         <div
@@ -1765,7 +1858,7 @@ export default function Learn({
                                                                                 : 'bg-gray-100 text-gray-700 border-gray-200'
                                                                         }`}
                                                                     >
-                                                                        {m.content_type === 'forum' ? 'FORUM' : isEmbed ? 'EMBED' : 'LINK'}
+                                                                        {m.content_type === 'forum' ? 'FORUM' : isEmbed ? t('EMBED') : t('LINK')}
                                                                     </span>
                                                                 )}
                                                                 {mLessons.length > 0 && (
@@ -1794,7 +1887,7 @@ export default function Learn({
                                                                     const isVideo = isVideoUrl(lessonSafe, lesson.content_type);
                                                                     const isForumLesson = lesson.content_type === 'forum';
                                                                     const LessonIcon = isForumLesson ? MessageCircleIcon : isPdf ? FileTextIcon : isVideo ? PlayCircleIcon : BookOpenIcon;
-                                                                    const pillLabel = isForumLesson ? 'FORUM' : isPdf ? 'PDF' : isVideo ? 'VIDEO' : 'GUIDE';
+                                                                    const pillLabel = isForumLesson ? 'FORUM' : isPdf ? 'PDF' : isVideo ? 'VIDEO' : t('GUIDE');
 
                                                                     const cleanSubTitle = lesson.title.replace(/^Subtopik\s*[\d.]+\s*[:\-]\s*/i, '');
                                                                     const displayTitle = `${idx + 1}.${lIdx + 1} ${cleanSubTitle}`;
@@ -1873,7 +1966,7 @@ export default function Learn({
                                                 >
                                                     <LockIcon className="h-3.5 w-3.5 shrink-0" />
                                                     <span className="min-w-0 flex-1 truncate" title={title}>{title}</span>
-                                                    <span className="sr-only">Locked. Enroll to open.</span>
+                                                    <span className="sr-only">{t('Locked. Enroll to open.')}</span>
                                                 </div>
                                             ))}
                                         </div>
@@ -1914,7 +2007,7 @@ export default function Learn({
                                                 onClick={() => setActiveTab('assessment')}
                                                 className="w-full bg-[#0F172A] hover:bg-[#1E293B] text-white font-bold text-xs py-2.5 px-3 rounded-lg flex items-center justify-between transition-colors cursor-pointer"
                                             >
-                                                <span>Final Assessment ({assessments.length} Questions)</span>
+                                                <span>{t('Final Assessment (:count Questions)', { count: assessments.length })}</span>
                                                 {finalUnlocked ? <ArrowRightIcon className="w-3.5 h-3.5" /> : <LockIcon className="w-3.5 h-3.5" />}
                                             </button>
                                         </div>
@@ -1929,17 +2022,17 @@ export default function Learn({
                                             >
                                                 <div className="flex items-center gap-2 min-w-0">
                                                     <GraduationCapIcon className="h-4 w-4 shrink-0" />
-                                                    <span className="truncate">Certificate</span>
+                                                    <span className="truncate">{t('Certificate')}</span>
                                                 </div>
-                                                <span className="text-[10px] font-extrabold uppercase shrink-0">View &amp; Download 1-Page PDF →</span>
+                                                <span className="text-[10px] font-extrabold uppercase shrink-0">{t('View & Download 1-Page PDF →')}</span>
                                             </Link>
                                         ) : (
                                             <div className="w-full p-2.5 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] text-[#64748B] font-semibold text-xs flex items-center gap-2">
                                                 <LockIcon className="h-4 w-4 shrink-0" />
                                                 <span className="text-[11px] leading-tight">
                                                     {course.is_test_version
-                                                        ? 'Certificate opens after testing'
-                                                        : 'Finish every chapter and pass the Final Exam (100%) to unlock certificate'}
+                                                        ? t('Certificate opens after testing')
+                                                        : t('Finish every chapter and pass the Final Exam (100%) to unlock certificate')}
                                                 </span>
                                             </div>
                                         )}
@@ -1961,34 +2054,7 @@ export default function Learn({
                                             id="course-stage-top"
                                             className="scroll-mt-20 bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 space-y-4"
                                         >
-                                            {forumView.lessonId && (
-                                                <div
-                                                    className={`grid ${
-                                                        isKssrCourse ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'
-                                                    } -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 border-b border-[#E2E8F0] bg-[#F8FAFC] divide-x divide-[#E2E8F0] rounded-t-xl overflow-hidden`}
-                                                    role="tablist"
-                                                    aria-label="Chapter learning steps"
-                                                >
-                                                    {activeChapterSteps.filter((step) => step.key !== 'watch').map((step, sIdx) => (
-                                                        <button
-                                                            key={step.key}
-                                                            type="button"
-                                                            role="tab"
-                                                            aria-selected={false}
-                                                            onClick={() => goToStep(step.key)}
-                                                            className="px-3 py-3 transition-colors flex items-center justify-center gap-2 bg-[#F8FAFC] text-[#475569] hover:bg-[#F1F5F9] font-bold"
-                                                        >
-                                                            <span className="w-5 h-5 rounded-full text-[11px] font-black flex items-center justify-center shrink-0 border bg-white text-[#475569] border-[#CBD5E1]">
-                                                                {sIdx + 1}
-                                                            </span>
-                                                            <span className="text-xs sm:text-sm leading-tight truncate">
-                                                                <span className="hidden sm:inline">{step.label.replace(/^\d+\.\s*/, '')}</span>
-                                                                <span className="sm:hidden">{step.shortLabel.replace(/^\d+\.\s*/, '')}</span>
-                                                            </span>
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            )}
+                                            {forumView.lessonId && renderStepTabs('-mx-4 sm:-mx-5 -mt-4 sm:-mt-5 rounded-t-xl overflow-hidden')}
                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <div className="min-w-0">
                                                     <p className="text-[10px] font-black uppercase tracking-wider text-gray-500">
@@ -2020,7 +2086,7 @@ export default function Learn({
                                             {activeLessons.length > 0 && renderSubtopicPills()}
                                             {trial ? (
                                                 <p className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center text-sm font-semibold text-[#64748B]">
-                                                    Enroll to read and join this discussion.
+                                                    {t('Enroll to read and join this discussion.')}
                                                 </p>
                                             ) : (
                                             <ForumPanel
@@ -2041,56 +2107,7 @@ export default function Learn({
                                         id="course-stage-top"
                                         className="scroll-mt-20 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden"
                                     >
-                                        {/* Step Tab Bar (4 Steps for School Mode, 3 Steps for Certification Mode) */}
-                                        <div
-                                            className={`grid ${
-                                                isKssrCourse ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'
-                                            } border-b border-[#E2E8F0] bg-[#F8FAFC] divide-x divide-[#E2E8F0]`}
-                                            role="tablist"
-                                            aria-label="Chapter learning steps"
-                                        >
-                                            {activeChapterSteps.map((step, sIdx) => {
-                                                const isActiveStep = chapterStep === step.key;
-                                                const isPastStep = sIdx < activeStepIndex;
-
-                                                if (step.key === 'watch') {
-                                                    return null;
-                                                }
-
-                                                return (
-                                                    <button
-                                                        key={step.key}
-                                                        type="button"
-                                                        role="tab"
-                                                        aria-selected={isActiveStep}
-                                                        onClick={() => goToStep(step.key)}
-                                                        className={`px-3 py-3 text-left sm:text-center transition-colors flex items-center justify-center gap-2 ${
-                                                            isActiveStep
-                                                                ? 'bg-[#EFF6FF] text-[#1D4ED8] border-b-2 border-b-[#2563EB] font-extrabold'
-                                                                : isPastStep
-                                                                ? 'bg-[#ECFDF5]/60 text-[#065F46] hover:bg-[#ECFDF5] font-bold'
-                                                                : 'bg-[#F8FAFC] text-[#475569] hover:bg-[#F1F5F9] font-bold'
-                                                        }`}
-                                                    >
-                                                        <span
-                                                            className={`w-5 h-5 rounded-full text-[11px] font-black flex items-center justify-center shrink-0 border ${
-                                                                isActiveStep
-                                                                    ? 'bg-[#2563EB] text-white border-[#2563EB]'
-                                                                    : isPastStep
-                                                                    ? 'bg-[#10B981] text-white border-[#10B981]'
-                                                                    : 'bg-white text-[#475569] border-[#CBD5E1]'
-                                                            }`}
-                                                        >
-                                                            {isPastStep ? '✓' : sIdx}
-                                                        </span>
-                                                        <span className="text-xs sm:text-sm leading-tight truncate">
-                                                            <span className="hidden sm:inline">{step.label.replace(/^\d+\.\s*/, '')}</span>
-                                                            <span className="sm:hidden">{step.shortLabel.replace(/^\d+\.\s*/, '')}</span>
-                                                        </span>
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
+                                        {renderStepTabs()}
 
                                         <div className="p-4 sm:p-6 space-y-4">
                                             {/* Compact 1-Line Module & Subtopic Header */}
@@ -2145,11 +2162,11 @@ export default function Learn({
                                                         <div>
                                                             <p className="font-extrabold text-xs text-[#065F46]">
                                                                 {autoCompletedNotice.lessonId
-                                                                    ? 'Subtopic Marked Complete!'
-                                                                    : 'Chapter Marked Complete!'}
+                                                                    ? t('Subtopic Marked Complete!')
+                                                                    : t('Chapter Marked Complete!')}
                                                             </p>
                                                             <p className="text-[11px] text-[#047857]">
-                                                                "{autoCompletedNotice.title}" has been ticked off.
+                                                                {t('":title" has been ticked off.', { title: autoCompletedNotice.title })}
                                                             </p>
                                                         </div>
                                                     </div>
@@ -2168,8 +2185,8 @@ export default function Learn({
                                                         >
                                                             <span>
                                                                 {nextLesson
-                                                                    ? `Next Subtopic: ${nextLesson.title}`
-                                                                    : `Next Chapter: ${nextModule.title}`}
+                                                                    ? t('Next Subtopic: :title', { title: nextLesson.title })
+                                                                    : t('Next Chapter: :title', { title: nextModule.title })}
                                                             </span>
                                                             <span>→</span>
                                                         </button>
@@ -2195,7 +2212,9 @@ export default function Learn({
                                                             contentType={activeContentType}
                                                             popupQuiz={activeModuleQuizzes[0] || null}
                                                             isKidTheme={isKssrCourse}
-                                                            onEnded={() => handleAutoVideoComplete(activeModule)}
+                                                            onEnded={handleVideoEnded}
+                                                            endedText={isKssrCourse ? `Topik ${topicNumber} selesai` : `Topic ${topicNumber} completed`}
+                                                            nextLabel={nextStepLabel('watch')}
                                                             onNext={() => goToNextStep('watch')}
                                                         />
                                                         </div>
@@ -2203,10 +2222,10 @@ export default function Learn({
                                                         <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-8 text-center space-y-2">
                                                             <BookOpenIcon className="w-10 h-10 text-gray-400 mx-auto" />
                                                             <h3 className="font-display font-bold text-base text-[#0F172A]">
-                                                                Lecture Notes &amp; Content
+                                                                {t('Lecture Notes & Content')}
                                                             </h3>
                                                             <p className="text-xs text-[#64748B] max-w-md mx-auto">
-                                                                No external media URL attached to this chapter. Proceed to the next step to continue learning.
+                                                                {t('No external media URL attached to this chapter. Proceed to the next step to continue learning.')}
                                                             </p>
                                                         </div>
                                                     )}
@@ -2219,7 +2238,7 @@ export default function Learn({
                                                         <VideoPlayer
                                                             module={activeModule}
                                                             mediaUrl={m.safe}
-                                                            activeTitle={m.title || `${activeModule?.title || 'Chapter'} · ${selectedLesson.title}`}
+                                                            activeTitle={m.title || `${activeModule?.title || t('Chapter')} · ${selectedLesson.title}`}
                                                             contentType={m.kind}
                                                             popupQuiz={null}
                                                             isKidTheme={isKssrCourse}
@@ -2236,7 +2255,7 @@ export default function Learn({
                                                             onClick={() => prevModule && goToModule(prevModule.id)}
                                                             className={BTN_SECONDARY}
                                                         >
-                                                            <span>← Previous Chapter</span>
+                                                            <span>{t('← Previous Chapter')}</span>
                                                         </button>
                                                         <button
                                                             type="button"
@@ -2292,7 +2311,7 @@ export default function Learn({
                                                                 </span>
                                                                 {activeArticleContent && (
                                                                     <span className="text-xs font-bold text-[#64748B]">
-                                                                        ~{Math.max(1, Math.ceil(activeArticleContent.split(/\s+/).length / 180))} min read
+                                                                        {t('~:count min read', { count: Math.max(1, Math.ceil(activeArticleContent.split(/\s+/).length / 180)) })}
                                                                     </span>
                                                                 )}
                                                             </div>
@@ -2307,7 +2326,7 @@ export default function Learn({
                                                                 }`}
                                                             >
                                                                 <PenLineIcon className="h-4 w-4" />
-                                                                <span>{showNotesDrawer ? 'Hide Quick Notes' : 'Quick Study Notes'}</span>
+                                                                <span>{showNotesDrawer ? t('Hide Quick Notes') : t('Quick Study Notes')}</span>
                                                             </button>
                                                             )}
                                                         </div>
@@ -2317,20 +2336,20 @@ export default function Learn({
                                                             <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 space-y-3">
                                                                 <div className="flex items-center justify-between gap-2">
                                                                     <h4 className="font-display font-extrabold text-sm text-[#0F172A]">
-                                                                        Quick Study Notes
+                                                                        {t('Quick Study Notes')}
                                                                     </h4>
                                                                     <div className="flex items-center gap-2">
                                                                         {autosaveStatus === 'saving' ? (
                                                                             <span className="text-xs text-amber-600 font-bold animate-pulse">
-                                                                                Saving...
+                                                                                {t('Saving...')}
                                                                             </span>
                                                                         ) : autosaveStatus === 'saved' ? (
                                                                             <span className="text-xs text-[#10B981] font-bold">
-                                                                                ✓ Autosaved to cloud {lastSavedTime ? `at ${lastSavedTime}` : ''}
+                                                                                {lastSavedTime ? t('✓ Autosaved to cloud at :time', { time: lastSavedTime }) : t('✓ Autosaved to cloud')}
                                                                             </span>
                                                                         ) : autosaveStatus === 'saved-local' ? (
                                                                             <span className="text-xs text-blue-600 font-bold">
-                                                                                ✓ Saved locally
+                                                                                {t('✓ Saved locally')}
                                                                             </span>
                                                                         ) : null}
                                                                     </div>
@@ -2339,7 +2358,7 @@ export default function Learn({
                                                                     rows={4}
                                                                     value={courseNotes}
                                                                     onChange={handleNotesChange}
-                                                                    placeholder="Type your key takeaways here while reading the study guide..."
+                                                                    placeholder={t('Type your key takeaways here while reading the study guide...')}
                                                                     className="w-full p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-sm text-[#0F172A] placeholder:text-gray-400 focus:outline-none focus:border-[#2563EB] focus:bg-white"
                                                                 />
                                                                 <div className="flex items-center justify-between gap-2">
@@ -2349,10 +2368,10 @@ export default function Learn({
                                                                         disabled={isSavingNotes}
                                                                         className="px-3.5 py-1.5 bg-[#0F172A] hover:bg-[#1E293B] text-white font-extrabold text-xs rounded-lg transition-colors disabled:opacity-50"
                                                                     >
-                                                                        {isSavingNotes ? 'Saving...' : 'Save Notes Now'}
+                                                                        {isSavingNotes ? t('Saving...') : t('Save Notes Now')}
                                                                     </button>
                                                                     <span className="text-[11px] text-[#64748B]">
-                                                                        Debounced cloud autosave (800ms)
+                                                                        {t('Debounced cloud autosave (800ms)')}
                                                                     </span>
                                                                 </div>
                                                             </div>
@@ -2374,7 +2393,7 @@ export default function Learn({
                                                                 />
                                                             ) : (
                                                                 <p className="text-sm text-[#475569] leading-relaxed">
-                                                                    {activeModule.description || 'Review the materials in Step 1 and record your key takeaways in Quick Study Notes.'}
+                                                                    {activeModule.description || t('Review the materials in Step 1 and record your key takeaways in Quick Study Notes.')}
                                                                 </p>
                                                             )}
                                                         </div>
@@ -2442,14 +2461,14 @@ export default function Learn({
                                                                     <div>
                                                                         <div className="flex items-center gap-2">
                                                                             <span className="text-[10px] font-black uppercase tracking-wider bg-[#10B981] text-white px-2.5 py-0.5 rounded-md">
-                                                                                MINI-QUIZ PRACTICE
+                                                                                {t('MINI-QUIZ PRACTICE')}
                                                                             </span>
                                                                             <span className="text-xs font-bold text-[#0F172A]">
-                                                                                {activeModuleQuizzes.length} {activeModuleQuizzes.length === 1 ? 'Question' : 'Questions'}
+                                                                                {t(activeModuleQuizzes.length === 1 ? ':count Question' : ':count Questions', { count: activeModuleQuizzes.length })}
                                                                             </span>
                                                                         </div>
                                                                         <p className="text-xs text-[#64748B] mt-1">
-                                                                            Formative self-check for {activeModule?.title}. Select an answer for each question to test your understanding.
+                                                                            {t('Formative self-check for :title. Select an answer for each question to test your understanding.', { title: activeModule?.title })}
                                                                         </p>
                                                                     </div>
                                                                     {miniChecked && (
@@ -2461,14 +2480,14 @@ export default function Learn({
                                                                                         : 'bg-amber-100 text-amber-800 border-amber-300'
                                                                                 }`}
                                                                             >
-                                                                                Score: {miniChecked.correct} / {miniChecked.total} ({miniChecked.score}%)
+                                                                                {t('Score: :correct / :total (:score%)', miniChecked)}
                                                                             </span>
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={resetMiniQuiz}
                                                                                 className="text-xs font-bold text-[#475569] hover:text-[#0F172A] underline"
                                                                             >
-                                                                                ↻ Try Again
+                                                                                {t('↻ Try Again')}
                                                                             </button>
                                                                         </div>
                                                                     )}
@@ -2494,7 +2513,7 @@ export default function Learn({
                                                                             >
                                                                                 <div className="flex items-start justify-between gap-3 mb-2.5">
                                                                                     <p className="font-extrabold text-[#0F172A] leading-snug text-sm sm:text-base">
-                                                                                        <span className="text-[#64748B] font-mono mr-1.5">Q{qIdx + 1}.</span>{' '}
+                                                                                        <span className="text-[#64748B] font-mono mr-1.5">{t('Q:number.', { number: qIdx + 1 })}</span>{' '}
                                                                                         {renderMathText(mq.question, isSecondaryMath)}
                                                                                     </p>
                                                                                     {miniChecked && (
@@ -2505,7 +2524,7 @@ export default function Learn({
                                                                                                     : 'bg-rose-100 text-rose-800'
                                                                                             }`}
                                                                                         >
-                                                                                            {isCorrect ? '✓ Correct' : '✕ Review'}
+                                                                                            {isCorrect ? t('✓ Correct') : t('✕ Review')}
                                                                                         </span>
                                                                                     )}
                                                                                 </div>
@@ -2566,8 +2585,8 @@ export default function Learn({
                                                                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                                                                     <span className="text-[11px] text-[#64748B]">
                                                                         {miniChecked
-                                                                            ? 'Review the highlighted answers above, or click Retry to test again.'
-                                                                            : 'Review the answers after submitting.'}
+                                                                            ? t('Review the highlighted answers above, or click Retry to test again.')
+                                                                            : t('Review the answers after submitting.')}
                                                                     </span>
                                                                     <div className="flex items-center gap-2">
                                                                         {miniChecked ? (
@@ -2576,7 +2595,7 @@ export default function Learn({
                                                                                 onClick={resetMiniQuiz}
                                                                                 className="px-4 py-2 bg-white border border-[#CBD5E1] hover:border-[#0F172A] text-[#0F172A] text-xs font-bold rounded-lg transition-colors"
                                                                             >
-                                                                                ↻ Retry Quiz
+                                                                                {t('↻ Retry Quiz')}
                                                                             </button>
                                                                         ) : (
                                                                             <button
@@ -2585,7 +2604,7 @@ export default function Learn({
                                                                                 onClick={checkMiniQuiz}
                                                                                 className="px-5 py-2 bg-[#10B981] hover:bg-emerald-600 disabled:bg-gray-200 disabled:text-gray-400 text-white text-xs font-extrabold rounded-lg transition-colors"
                                                                             >
-                                                                                Check Answers
+                                                                                {t('Check Answers')}
                                                                             </button>
                                                                         )}
                                                                     </div>
@@ -2594,10 +2613,10 @@ export default function Learn({
                                                         ) : (
                                                             <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-6 text-center space-y-1.5">
                                                                 <p className="font-display font-extrabold text-sm text-[#0F172A]">
-                                                                    Ready to Complete Chapter {activeIndex + 1}
+                                                                    {t('Ready to Complete Chapter :number', { number: activeIndex + 1 })}
                                                                 </p>
                                                                 <p className="text-xs text-[#64748B]">
-                                                                    No practice questions for this chapter. Mark this chapter as complete below and continue.
+                                                                    {t('No practice questions for this chapter. Mark this chapter as complete below and continue.')}
                                                                 </p>
                                                             </div>
                                                         )
@@ -2637,7 +2656,7 @@ export default function Learn({
                                 ) : (
                                     <div className="bg-white border border-dashed border-[#CBD5E1] rounded-xl p-12 text-center">
                                         <p className="text-[#64748B] font-medium text-sm">
-                                            No module selected. Choose a chapter from the curriculum on the left.
+                                            {t('No module selected. Choose a chapter from the curriculum on the left.')}
                                         </p>
                                     </div>
                                 )}
@@ -2672,10 +2691,10 @@ export default function Learn({
                     <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 sm:p-8 w-full space-y-6">
                         <div>
                             <h2 className="font-display font-extrabold text-2xl text-[#0F172A]">
-                                Important Dates &amp; Milestones
+                                {t('Important Dates & Milestones')}
                             </h2>
                             <p className="text-xs text-[#64748B] mt-1">
-                                Self-paced timeline tracking your course enrollment, study progress, and assessment deadlines.
+                                {t('Self-paced timeline tracking your course enrollment, study progress, and assessment deadlines.')}
                             </p>
                         </div>
 
@@ -2686,13 +2705,13 @@ export default function Learn({
                                 <span className="absolute -left-[31px] top-1.5 w-3.5 h-3.5 rounded-full bg-[#2563EB] border-2 border-white" />
                                 <div>
                                     <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                                        Enrollment Confirmed
+                                        {t('Enrollment Confirmed')}
                                     </span>
                                     <h3 className="font-display font-bold text-base text-[#0F172A]">
                                         {formatDate(enrollment?.created_at)}
                                     </h3>
                                     <p className="text-xs text-[#64748B] mt-0.5">
-                                        Enrollment confirmed in CoPED PULSE. Self-paced course window activated.
+                                        {t('Enrollment confirmed in CoPED PULSE. Self-paced course window activated.')}
                                     </p>
                                 </div>
                             </div>
@@ -2703,21 +2722,21 @@ export default function Learn({
                                 <div>
                                     <div className="flex items-center gap-2">
                                         <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                                            Current Date
+                                            {t('Current Date')}
                                         </span>
                                         <span className="bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-[10px] font-extrabold px-2 py-0.5 rounded">
-                                            Today
+                                            {t('Today')}
                                         </span>
                                     </div>
                                     <h3 className="font-display font-bold text-base text-[#0F172A]">
-                                        {new Date().toLocaleDateString('en-US', {
+                                        {new Date().toLocaleDateString(t.isMalay ? 'ms-MY' : 'en-US', {
                                             year: 'numeric',
                                             month: 'long',
                                             day: 'numeric',
                                         })}
                                     </h3>
                                     <p className="text-xs text-[#64748B] mt-0.5">
-                                        Active study session. Current progress: {progressPct}% completed.
+                                        {t('Active study session. Current progress: :percent% completed.', { percent: progressPct })}
                                     </p>
                                 </div>
                             </div>
@@ -2735,9 +2754,9 @@ export default function Learn({
                                         <div>
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                                                    Deadline
+                                                    {t('Deadline')}
                                                 </span>
-                                                <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded border ${badgeClass}`}>{label}</span>
+                                                <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded border ${badgeClass}`}>{t(label)}</span>
                                             </div>
                                             <h3 className="font-display font-bold text-base text-[#0F172A]">{item.title}</h3>
                                             <p className="text-xs font-semibold text-[#475569] mt-0.5">{formatDate(day)}</p>
@@ -2756,19 +2775,19 @@ export default function Learn({
                                 />
                                 <div>
                                     <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                                        Grading Gate
+                                        {t('Grading Gate')}
                                     </span>
                                     <h3 className="font-display font-bold text-base text-[#0F172A]">
-                                        Final Assessment (100% Mastery Required)
+                                        {t('Final Assessment (100% Mastery Required)')}
                                     </h3>
                                     <p className="text-xs text-[#64748B] mt-0.5">
                                         {isCompleted
-                                            ? 'Passed with 100% score. Requirement fulfilled.'
+                                            ? t('Passed with 100% score. Requirement fulfilled.')
                                             : finalUnlocked
-                                            ? 'Ready. You can take the assessment now.'
+                                            ? t('Ready. You can take the assessment now.')
                                             : course.is_test_version
-                                            ? 'Opens after testing.'
-                                            : 'Locked. Finish every chapter to open it.'}
+                                            ? t('Opens after testing.')
+                                            : t('Locked. Finish every chapter to open it.')}
                                     </p>
                                     {!isCompleted && finalUnlocked && assessments.length > 0 && (
                                         <button
@@ -2776,7 +2795,7 @@ export default function Learn({
                                             onClick={() => setActiveTab('assessment')}
                                             className="mt-2 text-xs font-bold text-[#2563EB] underline hover:text-[#1D4ED8]"
                                         >
-                                            Go to Final Assessment →
+                                            {t('Go to Final Assessment →')}
                                         </button>
                                     )}
                                 </div>
@@ -2791,17 +2810,17 @@ export default function Learn({
                                 />
                                 <div>
                                     <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                                        Certificate Unlocked
+                                        {t('Certificate Unlocked')}
                                     </span>
                                     <h3 className="font-display font-bold text-base text-[#0F172A]">
-                                        Verified Record
+                                        {t('Verified Record')}
                                     </h3>
                                     <p className="text-xs text-[#64748B] mt-0.5">
                                         {isCompleted
-                                            ? `Verified record unlocked on ${formatDate(enrollment?.completed_at)}.`
+                                            ? t('Verified record unlocked on :date.', { date: formatDate(enrollment?.completed_at) })
                                             : course.is_test_version
-                                            ? 'Opens after testing.'
-                                            : 'Complete all modules and pass the Final Assessment to unlock your record.'}
+                                            ? t('Opens after testing.')
+                                            : t('Complete all modules and pass the Final Assessment to unlock your record.')}
                                     </p>
                                 </div>
                             </div>
@@ -2824,30 +2843,30 @@ export default function Learn({
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-[#E2E8F0]">
                                 <div>
                                     <h2 className="font-display font-extrabold text-xl text-[#0F172A]">
-                                        Final Assessment Mastery
+                                        {t('Final Assessment Mastery')}
                                     </h2>
                                     <p className="text-xs text-[#64748B] mt-0.5">
                                         {course.is_test_version
-                                            ? 'This part opens after testing.'
-                                            : 'Answer all questions correctly (100% mastery) to unlock your verified certificate.'}
+                                            ? t('This part opens after testing.')
+                                            : t('Answer all questions correctly (100% mastery) to unlock your verified certificate.')}
                                     </p>
                                 </div>
                                 <div className="shrink-0">
                                     {isCompleted ? (
                                         <span className="px-3 py-1 rounded-lg text-xs font-black bg-[#ECFDF5] border border-[#10B981] text-[#047857]">
-                                            ✓ Passed 100% · Certificate Unlocked
+                                            {t('✓ Passed 100% · Certificate Unlocked')}
                                         </span>
                                     ) : hasSubmittedQuiz ? (
                                         <span className="px-3 py-1 rounded-lg text-xs font-black bg-[#FEF2F2] border border-[#EF4444] text-[#B91C1C]">
-                                            Needs Review · {correctCount} / {totalQuestions} Correct
+                                            {t('Needs Review · :correct / :total Correct', { correct: correctCount, total: totalQuestions })}
                                         </span>
                                     ) : !finalUnlocked ? (
                                         <span className="px-3 py-1 rounded-lg text-xs font-black bg-[#F8FAFC] border border-[#CBD5E1] text-[#475569]">
-                                            <LockIcon className={INLINE_ICON} />Locked
+                                            <LockIcon className={INLINE_ICON} />{t('Locked')}
                                         </span>
                                     ) : (
                                         <span className="px-3 py-1 rounded-lg text-xs font-black bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8]">
-                                            Pending Attempt ({totalQuestions} Questions)
+                                            {t('Pending Attempt (:total Questions)', { total: totalQuestions })}
                                         </span>
                                     )}
                                 </div>
@@ -2860,17 +2879,17 @@ export default function Learn({
                                 <div className="space-y-2">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <h3 className="font-display font-extrabold text-lg text-[#0F172A]">
-                                            Final Assessment
+                                            {t('Final Assessment')}
                                         </h3>
                                         <span className="bg-[#2563EB] text-white text-[11px] font-black px-2.5 py-0.5 rounded-md">
-                                            100% Mastery
+                                            {t('100% Mastery')}
                                         </span>
                                         <span className="text-xs text-[#64748B] font-semibold">
-                                            {assessments.length} {assessments.length === 1 ? 'question' : 'questions'} · 1 question at a time
+                                            {t(assessments.length === 1 ? ':count question · 1 question at a time' : ':count questions · 1 question at a time', { count: assessments.length })}
                                         </span>
                                     </div>
                                     {finalUnlocked && assessments.length > 0 && (
-                                        <div className="flex flex-wrap items-center gap-1.5 pt-1" role="tablist" aria-label="Assessment question stepper">
+                                        <div className="flex flex-wrap items-center gap-1.5 pt-1" role="tablist" aria-label={t('Assessment question stepper')}>
                                             {assessments.map((item, idx) => {
                                                 const isActive = idx === qIndex;
                                                 const isAnswered = Boolean(activeAnswers[item.id] || quizResult?.submitted?.[item.id]);
@@ -2902,7 +2921,7 @@ export default function Learn({
                                                         onClick={() => goToQuestion(idx)}
                                                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors ${pillClass}`}
                                                     >
-                                                        <span>Q{idx + 1}</span>
+                                                        <span>{t('Q:number', { number: idx + 1 })}</span>
                                                         {hasSubmittedQuiz ? (
                                                             <span>{itemCorrect ? '✓' : '✗'}</span>
                                                         ) : (
@@ -2926,7 +2945,7 @@ export default function Learn({
                                         onClick={handleRestartQuiz}
                                         className="px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-xs font-extrabold transition-colors shrink-0"
                                     >
-                                        ↻ Restart Quiz
+                                        {t('↻ Restart Quiz')}
                                     </button>
                                 )}
                             </div>
@@ -2936,7 +2955,7 @@ export default function Learn({
                                     <div className="py-12 text-center border border-dashed border-[#CBD5E1] rounded-xl">
                                         <ClipboardCheckIcon className="w-12 h-12 text-gray-300 mx-auto mb-2" />
                                         <p className="text-sm text-[#64748B] font-medium">
-                                            No assessment questions available for this course yet.
+                                            {t('No assessment questions available for this course yet.')}
                                         </p>
                                     </div>
                                 ) : !finalUnlocked ? (
@@ -2959,11 +2978,11 @@ export default function Learn({
                                                             : 'border-[#E2E8F0] bg-[#F8FAFC]'
                                                     }`}
                                                 >
-                                                    <legend className="sr-only">Question {qIndex + 1}</legend>
+                                                    <legend className="sr-only">{t('Question :number', { number: qIndex + 1 })}</legend>
                                                     <div className="flex items-start justify-between gap-3">
                                                         <div className="flex items-start gap-3">
                                                             <span className="text-xs font-black text-white bg-[#2563EB] px-2.5 py-1 rounded-lg shrink-0 mt-0.5">
-                                                                Q{qIndex + 1} of {assessments.length}
+                                                                {t('Q:number of :total', { number: qIndex + 1, total: assessments.length })}
                                                             </span>
                                                             <p className="font-extrabold text-base sm:text-lg text-[#0F172A] leading-snug">
                                                                 {renderMathText(q.question, isSecondaryMath)}
@@ -2977,7 +2996,7 @@ export default function Learn({
                                                                         : 'bg-[#FEF2F2] border-[#EF4444] text-[#B91C1C]'
                                                                 }`}
                                                             >
-                                                                {isCorrect ? '✓ Correct' : '✗ Incorrect - Review this topic and try again'}
+                                                                {isCorrect ? t('✓ Correct') : t('✗ Incorrect - Review this topic and try again')}
                                                             </span>
                                                         )}
                                                     </div>
@@ -2998,14 +3017,14 @@ export default function Learn({
                                                                         optionClass = 'border border-[#10B981] bg-[#ECFDF5] text-[#047857] font-bold';
                                                                         badge = (
                                                                             <span className="text-xs font-extrabold text-[#047857] shrink-0">
-                                                                                ✓ Correct Answer
+                                                                                {t('✓ Correct Answer')}
                                                                             </span>
                                                                         );
                                                                     } else {
                                                                         optionClass = 'border border-[#EF4444] bg-[#FEF2F2] text-[#B91C1C] font-bold';
                                                                         badge = (
                                                                             <span className="text-xs font-extrabold text-[#B91C1C] shrink-0">
-                                                                                ✗ Your Answer - Incorrect
+                                                                                {t('✗ Your Answer - Incorrect')}
                                                                             </span>
                                                                         );
                                                                     }
@@ -3013,7 +3032,7 @@ export default function Learn({
                                                                     optionClass = 'border border-[#10B981] bg-[#ECFDF5] text-[#047857] font-bold';
                                                                     badge = (
                                                                         <span className="text-xs font-extrabold text-[#047857] shrink-0">
-                                                                            ✓ Correct Answer
+                                                                            {t('✓ Correct Answer')}
                                                                         </span>
                                                                     );
                                                                 }
@@ -3073,8 +3092,8 @@ export default function Learn({
                                                             <div className="p-3.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-xs text-[#1E40AF] flex items-center gap-2.5">
                                                                 <LightbulbIcon className="h-4 w-4 shrink-0 mt-0.5" />
                                                                 <span>
-                                                                    <span className="font-extrabold">Review Hint: </span>
-                                                                    Review Chapter {hintIdx}: "{hintMod?.title || 'Course Material'}" to master this concept before retrying.
+                                                                    <span className="font-extrabold">{t('Review Hint:')} </span>
+                                                                    {t('Review Chapter :number: ":title" to master this concept before retrying.', { number: hintIdx, title: hintMod?.title || t('Course Material') })}
                                                                 </span>
                                                             </div>
                                                         );
@@ -3103,11 +3122,11 @@ export default function Learn({
                                                 onClick={() => goToQuestion(qIndex - 1)}
                                                 className={BTN_SECONDARY}
                                             >
-                                                <span>← Previous Question</span>
+                                                <span>{t('← Previous Question')}</span>
                                             </button>
 
                                             <div className="text-center text-xs font-extrabold text-[#0F172A] px-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg">
-                                                Answered {answeredCount} of {assessments.length}
+                                                {t('Answered :done of :total', { done: answeredCount, total: assessments.length })}
                                             </div>
 
                                             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -3117,30 +3136,29 @@ export default function Learn({
                                                         onClick={() => goToQuestion(qIndex + 1)}
                                                         className={BTN_PRIMARY}
                                                     >
-                                                        <span>Next Question →</span>
+                                                        <span>{t('Next Question →')}</span>
                                                     </button>
                                                 )}
 
-                                                {isCompleted ? (
+                                                {isCompleted && (
                                                     <Link
                                                         href={route('learner.course.certificate', course.id)}
                                                         className="w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-2 bg-[#0F172A] hover:bg-[#10B981] text-white font-extrabold text-xs sm:text-sm px-5 py-2 rounded-lg transition-colors"
                                                     >
-                                                        <span><GraduationCapIcon className={INLINE_ICON} />View &amp; Download Certificate PDF →</span>
+                                                        <span><GraduationCapIcon className={INLINE_ICON} />{t('View & Download Certificate PDF →')}</span>
                                                     </Link>
-                                                ) : (
-                                                    (qIndex === assessments.length - 1 || allAnswered) && (
-                                                        <button
-                                                            type="submit"
-                                                            disabled={form.processing || !allAnswered}
-                                                            title={!allAnswered ? 'Answer all questions before submitting' : 'Submit Final Assessment'}
-                                                            className={BTN_SUCCESS}
-                                                        >
-                                                            <span>
-                                                                {form.processing ? 'Submitting...' : 'Submit Final Assessment ✓'}
-                                                            </span>
-                                                        </button>
-                                                    )
+                                                )}
+                                                {canSubmitQuiz && (qIndex === assessments.length - 1 || allAnswered) && (
+                                                    <button
+                                                        type="submit"
+                                                        disabled={form.processing || !allAnswered}
+                                                        title={!allAnswered ? t('Answer all questions before submitting') : t('Submit Final Assessment')}
+                                                        className={BTN_SUCCESS}
+                                                    >
+                                                        <span>
+                                                            {form.processing ? t('Submitting...') : t('Submit Final Assessment ✓')}
+                                                        </span>
+                                                    </button>
                                                 )}
                                             </div>
                                         </div>
@@ -3165,24 +3183,24 @@ export default function Learn({
                             <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                                 <div>
                                     <h2 className="font-display font-extrabold text-xl text-[#0F172A]">
-                                        Course Study Notes
+                                        {t('Course Study Notes')}
                                     </h2>
                                     <p className="text-xs text-[#64748B] mt-0.5">
-                                        Personal scratchpad saved locally in your browser and synced to your account.
+                                        {t('Personal scratchpad saved locally in your browser and synced to your account.')}
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     {autosaveStatus === 'saving' ? (
                                         <span className="text-xs text-amber-600 font-bold animate-pulse">
-                                            Saving...
+                                            {t('Saving...')}
                                         </span>
                                     ) : autosaveStatus === 'saved' ? (
                                         <span className="text-xs text-[#10B981] font-bold">
-                                            ✓ Autosaved to cloud {lastSavedTime ? `at ${lastSavedTime}` : ''}
+                                            {lastSavedTime ? t('✓ Autosaved to cloud at :time', { time: lastSavedTime }) : t('✓ Autosaved to cloud')}
                                         </span>
                                     ) : autosaveStatus === 'saved-local' ? (
                                         <span className="text-xs text-blue-600 font-bold">
-                                            ✓ Saved locally
+                                            {t('✓ Saved locally')}
                                         </span>
                                     ) : null}
                                 </div>
@@ -3192,7 +3210,7 @@ export default function Learn({
                                 rows={10}
                                 value={courseNotes}
                                 onChange={handleNotesChange}
-                                placeholder="Type your full study notes, lecture takeaways, and questions here..."
+                                placeholder={t('Type your full study notes, lecture takeaways, and questions here...')}
                                 className="w-full p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] placeholder:text-gray-400 focus:outline-none focus:border-[#2563EB] focus:bg-white"
                             />
 
@@ -3204,19 +3222,19 @@ export default function Learn({
                                         disabled={isSavingNotes}
                                         className="px-4 py-2 bg-[#0F172A] hover:bg-[#1E293B] text-white font-extrabold text-xs rounded-lg transition-colors disabled:opacity-50"
                                     >
-                                        {isSavingNotes ? 'Saving...' : 'Save Notes Now'}
+                                        {isSavingNotes ? t('Saving...') : t('Save Notes Now')}
                                     </button>
                                     <span className="text-xs text-[#64748B]">
-                                        Debounced cloud autosave (800ms)
+                                        {t('Debounced cloud autosave (800ms)')}
                                     </span>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => {
                                         ask({
-                                            title: 'Clear all notes?',
-                                            message: 'All your study notes for this course will be removed. This cannot be undone.',
-                                            confirmLabel: 'Clear notes',
+                                            title: t('Clear all notes?'),
+                                            message: t('All your study notes for this course will be removed. This cannot be undone.'),
+                                            confirmLabel: t('Clear notes'),
                                             onConfirm: () => {
                                                 setCourseNotes('');
                                                 localStorage.removeItem(`coped_notes_${course.id}`);
@@ -3225,7 +3243,7 @@ export default function Learn({
                                     }}
                                     className="text-xs text-red-600 hover:underline font-bold"
                                 >
-                                    Clear Notes
+                                    {t('Clear Notes')}
                                 </button>
                             </div>
                         </div>
@@ -3245,16 +3263,16 @@ export default function Learn({
                         <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
                                 <h2 className="font-display font-extrabold text-xl text-[#0F172A]">
-                                    Chat with Instructor
+                                    {t('Chat with Instructor')}
                                 </h2>
                                 <p className="text-xs text-[#64748B] mt-0.5">
-                                    Ask questions directly to your instructor or collaborate with classmates in the course group chat.
+                                    {t('Ask questions directly to your instructor or collaborate with classmates in the course group chat.')}
                                 </p>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F0FDF4] text-[#166534] border border-[#BBF7D0] text-xs font-bold">
                                     <span className="w-2 h-2 rounded-full bg-[#22C55E] animate-pulse"></span>
-                                    Active Discussion
+                                    {t('Active Discussion')}
                                 </span>
                             </div>
                         </div>
@@ -3272,12 +3290,12 @@ export default function Learn({
                             >
                                 <div className="flex items-center gap-1.5 min-w-0">
                                     <MessageCircleIcon className="h-4 w-4 shrink-0" />
-                                    <span className="truncate">Instructor Q&amp;A</span>
+                                    <span className="truncate">{t('Instructor Q&A')}</span>
                                 </div>
                                 <span className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
                                     chatMode === 'direct' ? 'bg-blue-700 text-blue-100' : 'bg-blue-50 text-blue-700'
                                 }`}>
-                                    Private
+                                    {t('Private')}
                                 </span>
                             </button>
 
@@ -3292,12 +3310,12 @@ export default function Learn({
                             >
                                 <div className="flex items-center gap-1.5 min-w-0">
                                     <MegaphoneIcon className="h-4 w-4 shrink-0" />
-                                    <span className="truncate">Class Group</span>
+                                    <span className="truncate">{t('Class Group')}</span>
                                 </div>
                                 <span className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
                                     chatMode === 'group' ? 'bg-blue-700 text-blue-100' : 'bg-gray-100 text-gray-700'
                                 }`}>
-                                    All Students
+                                    {t('All Students')}
                                 </span>
                             </button>
                         </div>
@@ -3313,18 +3331,18 @@ export default function Learn({
                                     <div>
                                         <h3 className="text-sm font-extrabold text-[#0F172A]">
                                             {chatMode === 'direct'
-                                                ? `Direct Message with ${course.instructor?.name || 'Instructor'}`
-                                                : 'Course Class Group Chat'}
+                                                ? t('Direct Message with :name', { name: course.instructor?.name || t('Instructor') })
+                                                : t('Course Class Group Chat')}
                                         </h3>
                                         <p className="text-xs text-[#64748B]">
                                             {chatMode === 'direct'
-                                                ? 'Private 1-on-1 discussion between you and your instructor.'
-                                                : 'Classroom broadcast thread visible to all students and instructors.'}
+                                                ? t('Private 1-on-1 discussion between you and your instructor.')
+                                                : t('Classroom broadcast thread visible to all students and instructors.')}
                                         </p>
                                     </div>
                                 </div>
                                 <span className="text-[10px] font-bold text-[#64748B] bg-white border border-[#E2E8F0] px-2.5 py-1 rounded-lg self-start sm:self-auto">
-                                    {activeChatMessages.length} Messages
+                                    {t(':count Messages', { count: activeChatMessages.length })}
                                 </span>
                             </div>
 
@@ -3334,12 +3352,12 @@ export default function Learn({
                                     <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-2">
                                         <MessageCircleIcon className="h-8 w-8 text-[#94A3B8]" />
                                         <h4 className="text-sm font-bold text-[#334155]">
-                                            No messages here yet.
+                                            {t('No messages here yet.')}
                                         </h4>
                                         <p className="text-xs text-[#64748B] max-w-sm">
                                             {chatMode === 'direct'
-                                                ? 'Have a question about a module or quiz? Send a message directly to your lecturer.'
-                                                : 'Say hello to your fellow classmates and start the discussion!'}
+                                                ? t('Have a question about a module or quiz? Send a message directly to your lecturer.')
+                                                : t('Say hello to your fellow classmates and start the discussion!')}
                                         </p>
                                     </div>
                                 ) : (
@@ -3355,15 +3373,15 @@ export default function Learn({
                                             >
                                                 <div className="flex items-center gap-1.5 mb-1 px-1">
                                                     <span className="text-[11px] font-extrabold text-[#334155]">
-                                                        {isMine ? 'You' : msg.sender?.name || 'User'}
+                                                        {isMine ? t('You') : msg.sender?.name || t('User')}
                                                     </span>
                                                     {isStaff && (
                                                         <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-purple-100 text-purple-800 border border-purple-200">
-                                                            Lecturer
+                                                            {t('Lecturer')}
                                                         </span>
                                                     )}
                                                     <span className="text-[10px] text-[#94A3B8]">
-                                                        {timeAgo(msg.created_at)}
+                                                        {timeAgo(msg.created_at, t)}
                                                     </span>
                                                 </div>
                                                 <div
@@ -3396,8 +3414,8 @@ export default function Learn({
                                         }}
                                         placeholder={
                                             chatMode === 'direct'
-                                                ? `Ask a question to ${course.instructor?.name || 'your lecturer'} (Press Enter to send)...`
-                                                : 'Write a message to the class (Press Enter to send)...'
+                                                ? t('Ask a question to :name (Press Enter to send)...', { name: course.instructor?.name || t('your lecturer') })
+                                                : t('Write a message to the class (Press Enter to send)...')
                                         }
                                         className="w-full p-2.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl text-xs text-[#0F172A] focus:bg-white focus:border-[#2563EB] focus:outline-none resize-none"
                                     />
@@ -3407,7 +3425,7 @@ export default function Learn({
                                     disabled={!newMessage.trim() || isSending}
                                     className="px-4 py-2.5 bg-[#2563EB] text-white text-xs font-extrabold rounded-xl hover:bg-[#1D4ED8] transition-colors disabled:opacity-40 shrink-0 h-[46px] flex items-center gap-1.5"
                                 >
-                                    <span>{isSending ? 'Sending...' : 'Send Message'}</span>
+                                    <span>{isSending ? t('Sending...') : t('Send Message')}</span>
                                     <span>→</span>
                                 </button>
                             </form>

@@ -67,6 +67,24 @@ class LessonMaterialTest extends TestCase
         $this->assertSame(2, $materials[1]->order);
     }
 
+    public function test_a_dropped_file_of_the_wrong_type_is_refused(): void
+    {
+        Storage::fake('public');
+        $page = UploadedFile::fake()->createWithContent('page.html', '<script>alert(1)</script>');
+
+        $this->actingAs($this->staff)
+            ->post($this->storeUrl(), ['file' => $page])
+            ->assertSessionHasErrors('file');
+
+        $material = $this->lesson->materials()->create(['content_type' => 'link', 'content_url' => 'https://vimeo.com/1', 'order' => 1]);
+        $this->post(
+            route('staff.courses.modules.lessons.materials.update', [$this->course, $this->module, $this->lesson, $material]),
+            ['_method' => 'put', 'file' => $page]
+        )->assertSessionHasErrors('file');
+
+        $this->assertSame('https://vimeo.com/1', $material->fresh()->content_url);
+    }
+
     public function test_a_material_needs_a_link_or_a_file(): void
     {
         $this->actingAs($this->staff)

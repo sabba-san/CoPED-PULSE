@@ -38,6 +38,54 @@ class StaffCourseTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_saving_a_course_without_a_title_says_what_is_missing(): void
+    {
+        $staff = $this->staff();
+        $course = Course::factory()->published()->forInstructor($staff)->create(['title' => 'Kept title']);
+        $form = ['title' => '', 'status' => 'draft'];
+        $error = ['title' => 'Please enter a course title.'];
+
+        $this->actingAs($staff)->put(route('staff.courses.update', $course), $form)->assertSessionHasErrors($error);
+        $this->post(route('staff.courses.store'), $form)->assertSessionHasErrors($error);
+
+        $this->assertSame('Kept title', $course->fresh()->title);
+        $this->assertDatabaseCount('courses', 1);
+    }
+
+    public function test_my_courses_and_dashboard_list_the_same_courses(): void
+    {
+        $staff = $this->staff();
+        Course::factory()->count(12)->published()->forInstructor($staff)->create();
+        $mine = Course::pluck('id')->sort()->values()->all();
+        Course::factory()->published()->forInstructor($this->staff())->create();
+
+        foreach ([route('staff.courses.index'), route('dashboard')] as $url) {
+            $this->actingAs($staff)->get($url)->assertInertia(fn ($page) => $page
+                ->where('courses', fn ($courses) => collect($courses)->pluck('id')->sort()->values()->all() === $mine));
+        }
+    }
+
+    public function test_instructor_edit_shows_on_the_learner_pages(): void
+    {
+        $staff = $this->staff();
+        $learner = User::factory()->learner()->create();
+        $course = Course::factory()->published()->forInstructor($staff)->create(['title' => 'Old title']);
+        $learner->enrollments()->create(['course_id' => $course->id]);
+
+        $this->actingAs($staff)
+            ->put(route('staff.courses.update', $course), ['title' => 'New title', 'status' => 'published'])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($learner)->get(route('portal'))
+            ->assertInertia(fn ($page) => $page->where('enrollments.data.0.course.title', 'New title'));
+        $this->get(route('learner.catalog.show', $course))
+            ->assertInertia(fn ($page) => $page->where('course.title', 'New title'));
+        $this->get(route('learner.course.learn', $course))
+            ->assertInertia(fn ($page) => $page
+                ->where('course.title', 'New title')
+                ->where('course.instructor.name', $staff->name));
+    }
+
     public function test_staff_can_view_course_create_form(): void
     {
         $staff = $this->staff();

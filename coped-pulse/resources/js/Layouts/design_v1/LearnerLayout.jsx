@@ -3,9 +3,11 @@ import { Link, usePage } from '@inertiajs/react';
 import logo from '@/images/logo.png';
 import ChatNotificationBell from '@/Components/ChatNotificationBell';
 import UserProfileDropdown from '@/Components/UserProfileDropdown';
+import { useT } from '@/i18n/courseMalay';
 
 export default function LearnerLayout({ children, wide = false }) {
     const { url, props } = usePage();
+    const t = useT();
     const flash = props?.flash;
     const { unreadChatSummary } = props;
     const totalUnread = unreadChatSummary?.total_unread || 0;
@@ -15,24 +17,24 @@ export default function LearnerLayout({ children, wide = false }) {
         : 'w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8';
 
     const navLinks = [
-        { name: 'Browse Catalog', href: route('learner.catalog'), active: url.startsWith('/learner/catalog') },
-        { name: 'My Courses', href: route('portal'), active: url.startsWith('/portal') },
+        { name: t('Browse Catalog'), href: route('learner.catalog'), active: url.startsWith('/learner/catalog') },
+        { name: t('My Courses'), href: route('portal'), active: url.startsWith('/portal') },
     ];
 
     return (
-        <div className="min-h-screen bg-[#F9FAFB] text-[#111827] font-sans w-full max-w-[100vw] overflow-x-hidden">
+        <div lang={t.isMalay ? 'ms' : undefined} className="min-h-screen bg-[#F9FAFB] text-[#111827] font-sans w-full max-w-[100vw] overflow-x-hidden">
             {/* Top Navigation */}
             <nav className="sticky top-0 z-50 bg-white border-b-2 border-[#E5E7EB] print:hidden w-full max-w-full">
                 <div className={containerClass}>
                     <div className="flex justify-between h-14 sm:h-16 items-center w-full max-w-full gap-2">
                         <div className="flex items-center space-x-3 sm:space-x-8">
-                            <Link href={route('portal')} className="flex items-center space-x-2 sm:space-x-3 shrink-0" aria-label="CoPED PULSE Home">
-                                <img src={logo} alt="CoPED PULSE Logo" className="h-7 sm:h-8 w-auto" />
+                            <Link href={route('portal')} className="flex items-center space-x-2 sm:space-x-3 shrink-0" aria-label={t('CoPED PULSE Home')}>
+                                <img src={logo} alt={t('CoPED PULSE Logo')} className="h-7 sm:h-8 w-auto" />
                                 <span className="text-sm sm:text-xl font-display font-black tracking-tight text-[#111827]">
                                     CoPED PULSE
                                 </span>
                                 <span className="hidden sm:inline px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-[#111827] text-white">
-                                    Learner
+                                    {t('Learner')}
                                 </span>
                             </Link>
                             
@@ -66,7 +68,7 @@ export default function LearnerLayout({ children, wide = false }) {
                 <div className={`${containerClass} pt-4 sm:pt-6 print:hidden`}>
                     <div className="bg-emerald-50 border-2 border-[#10B981] text-[#065F46] rounded-md px-4 sm:px-5 py-3 text-sm font-bold flex items-center gap-2">
                         <span className="w-5 h-5 bg-[#10B981] text-white rounded-full flex items-center justify-center text-xs font-black shrink-0">✓</span>
-                        <span>{flash.success}</span>
+                        <span>{t(flash.success)}</span>
                     </div>
                 </div>
             )}
@@ -74,7 +76,7 @@ export default function LearnerLayout({ children, wide = false }) {
                 <div className={`${containerClass} pt-4 sm:pt-6 print:hidden`}>
                     <div className="bg-[#FEF3C7] border-2 border-[#F59E0B] text-[#111827] rounded-md px-4 sm:px-5 py-3 text-sm font-bold flex items-center gap-2">
                         <span className="w-5 h-5 bg-[#F59E0B] text-[#111827] rounded-full flex items-center justify-center text-xs font-black shrink-0">!</span>
-                        <span>{flash.error}</span>
+                        <span>{t(flash.error)}</span>
                     </div>
                 </div>
             )}
@@ -86,7 +88,7 @@ export default function LearnerLayout({ children, wide = false }) {
 
             {/* Sticky Mobile Bottom Navigation Bar: 4-Column Flat App Bar */}
             <nav
-                aria-label="Mobile Bottom Navigation"
+                aria-label={t('Mobile Bottom Navigation')}
                 className="md:hidden fixed bottom-0 inset-x-0 z-40 w-full max-w-full bg-white border-t-2 border-[#111827] print:hidden"
             >
                 <div className="grid grid-cols-4 w-full max-w-full divide-x-2 divide-gray-200">
@@ -99,7 +101,7 @@ export default function LearnerLayout({ children, wide = false }) {
                         }`}
                     >
                         <span className="text-base leading-none mb-1 shrink-0">📚</span>
-                        <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">Catalog</span>
+                        <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">{t('Catalog')}</span>
                     </Link>
 
                     <Link
@@ -111,7 +113,7 @@ export default function LearnerLayout({ children, wide = false }) {
                         }`}
                     >
                         <span className="text-base leading-none mb-1 shrink-0">🏠</span>
-                        <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">Courses</span>
+                        <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">{t('Courses')}</span>
                     </Link>
 
                     <button
@@ -122,7 +124,7 @@ export default function LearnerLayout({ children, wide = false }) {
                                 ? 'bg-[#111827] text-white font-black'
                                 : 'text-gray-700 hover:bg-[#F3F4F6] font-bold'
                         }`}
-                        aria-label="Open Alerts Drawer"
+                        aria-label={t('Open Alerts Drawer')}
                     >
                         <div className="relative inline-block mb-1 shrink-0">
                             <span className="text-base leading-none">💬</span>
@@ -133,7 +135,7 @@ export default function LearnerLayout({ children, wide = false }) {
                             )}
                         </div>
                         <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">
-                            Alerts{totalUnread > 0 ? ` (${totalUnread})` : ''}
+                            {t('Alerts')}{totalUnread > 0 ? ` (${totalUnread})` : ''}
                         </span>
                     </button>
 
@@ -146,7 +148,7 @@ export default function LearnerLayout({ children, wide = false }) {
                         }`}
                     >
                         <span className="text-base leading-none mb-1 shrink-0">👤</span>
-                        <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">Profile</span>
+                        <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">{t('Profile')}</span>
                     </Link>
                 </div>
             </nav>
@@ -164,11 +166,11 @@ export default function LearnerLayout({ children, wide = false }) {
                         <div className="p-3.5 bg-[#111827] text-white flex items-center justify-between shrink-0">
                             <div className="flex items-center gap-2">
                                 <span id="mobile-alerts-title" className="font-extrabold text-sm uppercase tracking-wide">
-                                    Course Chat Alerts
+                                    {t('Course Chat Alerts')}
                                 </span>
                                 {totalUnread > 0 && (
                                     <span className="bg-[#10B981] text-white text-xs font-bold px-2 py-0.5 rounded">
-                                        {totalUnread} New
+                                        {t(':count New', { count: totalUnread })}
                                     </span>
                                 )}
                             </div>
@@ -176,7 +178,7 @@ export default function LearnerLayout({ children, wide = false }) {
                                 type="button"
                                 onClick={() => setMobileAlertsOpen(false)}
                                 className="text-gray-400 hover:text-white text-sm font-bold px-2 py-1 leading-none"
-                                aria-label="Close Alerts Dialog"
+                                aria-label={t('Close Alerts Dialog')}
                             >
                                 ✕
                             </button>
@@ -197,14 +199,14 @@ export default function LearnerLayout({ children, wide = false }) {
                                                 {item.course_title}
                                             </span>
                                             <span className="text-[10px] text-gray-500 font-semibold shrink-0">
-                                                Open Chat →
+                                                {t('Open Chat →')}
                                             </span>
                                         </div>
                                         <div className="text-xs font-bold text-gray-800 mb-0.5">
                                             {item.sender_name}
                                             {item.sender_role === 'staff' && (
                                                 <span className="ml-1 text-[10px] text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200">
-                                                    Instructor
+                                                    {t('Instructor')}
                                                 </span>
                                             )}
                                         </div>
@@ -216,22 +218,22 @@ export default function LearnerLayout({ children, wide = false }) {
                             ) : (
                                 <div className="p-6 text-center text-sm text-gray-600">
                                     <span className="block text-3xl mb-2">🎉</span>
-                                    <p className="font-bold text-[#111827] mb-1">No unread alerts</p>
-                                    <p className="text-xs text-gray-500 mb-4">You are all caught up with your instructors and class chats.</p>
+                                    <p className="font-bold text-[#111827] mb-1">{t('No unread alerts')}</p>
+                                    <p className="text-xs text-gray-500 mb-4">{t('You are all caught up with your instructors and class chats.')}</p>
                                     <div className="flex flex-col gap-2">
                                         <Link
                                             href={route('portal')}
                                             onClick={() => setMobileAlertsOpen(false)}
                                             className="w-full bg-[#111827] hover:bg-black text-white font-bold text-xs py-2.5 px-4 rounded transition-colors text-center"
                                         >
-                                            View My Enrolled Courses
+                                            {t('View My Enrolled Courses')}
                                         </Link>
                                         <Link
                                             href={route('learner.catalog')}
                                             onClick={() => setMobileAlertsOpen(false)}
                                             className="w-full border-2 border-[#111827] text-[#111827] hover:bg-[#F3F4F6] font-bold text-xs py-2 px-4 rounded transition-colors text-center"
                                         >
-                                            Browse Course Catalog
+                                            {t('Browse Course Catalog')}
                                         </Link>
                                     </div>
                                 </div>
@@ -241,14 +243,14 @@ export default function LearnerLayout({ children, wide = false }) {
                         {/* Footer */}
                         <div className="p-3 bg-gray-50 border-t-2 border-gray-100 flex items-center justify-between text-xs shrink-0">
                             <span className="text-[11px] text-gray-500 font-medium">
-                                Direct Q&amp;A and group updates
+                                {t('Direct Q&A and group updates')}
                             </span>
                             <button
                                 type="button"
                                 onClick={() => setMobileAlertsOpen(false)}
                                 className="px-3 py-1.5 font-bold text-xs bg-white border border-gray-300 rounded hover:bg-gray-100 text-[#111827] transition-colors"
                             >
-                                Close
+                                {t('Close')}
                             </button>
                         </div>
                     </div>

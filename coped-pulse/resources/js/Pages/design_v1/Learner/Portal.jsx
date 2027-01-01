@@ -8,18 +8,6 @@ import ModCeriaBadge from '@/Components/flat/ModCeriaBadge';
 import { isModCeria } from '@/Utils/courseGroups';
 import SortMenu from '@/Components/flat/SortMenu';
 
-const leaveCourseMessage = (course, paidAmount) => {
-    const ringgit = (amount) => `RM ${Number(amount).toFixed(2)}`;
-
-    if (paidAmount) {
-        return `You paid ${ringgit(paidAmount)} for this course. Your payment and progress are kept, so you can rejoin for free. Leaving does not give a refund.`;
-    }
-    if (course.billing_type !== 'free' && Number(course.price) > 0) {
-        return `Your progress is kept. This course costs ${ringgit(course.price)} if you want to join again.`;
-    }
-    return 'Your progress is kept. You can rejoin from the catalog.';
-};
-
 export default function Portal({ enrollments, lastSession, courseRatings = [], paidAmounts = {} }) {
     const { unreadChatSummary } = usePage().props;
     const [activeFilter, setActiveFilter] = useState('all'); // 'all', 'in-progress', 'not-started', 'completed', 'free', 'subscription'
@@ -773,7 +761,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                 {courseToUnenroll.title}
                             </p>
                             <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                                {leaveCourseMessage(courseToUnenroll, paidAmounts[courseToUnenroll.id])}
+                                {paidAmounts[courseToUnenroll.id] ? 'Your payment and progress are kept.' : 'Your progress is kept.'}
                             </p>
                             <div className="mt-6 flex justify-end gap-2">
                                 <button

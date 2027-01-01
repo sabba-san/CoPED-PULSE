@@ -1,15 +1,18 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, usePage } from '@inertiajs/react';
+import { useT } from '@/i18n/courseMalay';
 
 export default function ChatNotificationBell({ isStaff = false }) {
-    const { unreadChatSummary } = usePage().props;
+    const { auth, unreadChatSummary } = usePage().props;
+    const t = useT();
     const [isOpen, setIsOpen] = useState(false);
     const [toastMessage, setToastMessage] = useState(null);
-    const [toastDismissed, setToastDismissed] = useState(false);
     const dropdownRef = useRef(null);
 
     const totalUnread = unreadChatSummary?.total_unread || 0;
     const latestItems = unreadChatSummary?.latest_items || [];
+    const latestItem = latestItems[0];
+    const userId = auth?.user?.id;
 
     // Close dropdown on outside click
     useEffect(() => {
@@ -22,12 +25,25 @@ export default function ChatNotificationBell({ isStaff = false }) {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // Show floating toast for the latest incoming unread message
+    // Show each new message once. This bell is rebuilt on every page, so the last shown id is kept in the browser.
     useEffect(() => {
-        if (latestItems.length > 0 && !toastDismissed) {
-            setToastMessage(latestItems[0]);
+        if (!latestItem) return;
+        const key = `chat_toast_last_shown_${userId}`;
+        try {
+            if (latestItem.id <= Number(localStorage.getItem(key))) return;
+            localStorage.setItem(key, latestItem.id);
+        } catch {
+            return;
         }
-    }, [latestItems, toastDismissed]);
+        setToastMessage(latestItem);
+    }, [latestItem?.id, userId]);
+
+    // The toast sits over the page's Save buttons, so it leaves by itself. The bell keeps the unread count.
+    useEffect(() => {
+        if (!toastMessage) return undefined;
+        const timer = setTimeout(() => setToastMessage(null), 6000);
+        return () => clearTimeout(timer);
+    }, [toastMessage]);
 
     const getChatLink = (courseId) => {
         return isStaff
@@ -42,8 +58,8 @@ export default function ChatNotificationBell({ isStaff = false }) {
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
                 className="relative p-2 rounded-md border-2 border-gray-200 bg-white text-gray-700 hover:text-black hover:border-black transition-colors focus:outline-none"
-                aria-label={`Chat Notifications (${totalUnread} unread)`}
-                title={`Chat Notifications (${totalUnread} unread)`}
+                aria-label={t('Chat Notifications (:count unread)', { count: totalUnread })}
+                title={t('Chat Notifications (:count unread)', { count: totalUnread })}
             >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -67,10 +83,10 @@ export default function ChatNotificationBell({ isStaff = false }) {
                     {/* Header */}
                     <div className="p-3 bg-[#111827] text-white flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <span className="font-extrabold text-sm uppercase tracking-wide">Course Chat Messages</span>
+                            <span className="font-extrabold text-sm uppercase tracking-wide">{t('Course Chat Messages')}</span>
                             {totalUnread > 0 && (
                                 <span className="bg-[#10B981] text-white text-xs font-bold px-2 py-0.5 rounded">
-                                    {totalUnread} New
+                                    {t(':count New', { count: totalUnread })}
                                 </span>
                             )}
                         </div>
@@ -88,7 +104,7 @@ export default function ChatNotificationBell({ isStaff = false }) {
                         {latestItems.length === 0 ? (
                             <div className="p-6 text-center text-sm text-gray-500 font-medium">
                                 <span className="block text-2xl mb-1">🎉</span>
-                                No unread messages. You are all caught up!
+                                {t('No unread messages. You are all caught up!')}
                             </div>
                         ) : (
                             latestItems.map((item) => (
@@ -107,7 +123,7 @@ export default function ChatNotificationBell({ isStaff = false }) {
                                         {item.sender_name}
                                         {item.sender_role === 'staff' && (
                                             <span className="ml-1 text-[10px] text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200">
-                                                Instructor
+                                                {t('Instructor')}
                                             </span>
                                         )}
                                     </div>
@@ -123,7 +139,7 @@ export default function ChatNotificationBell({ isStaff = false }) {
                     {latestItems.length > 0 && (
                         <div className="p-2 bg-gray-50 border-t-2 border-gray-100 text-center">
                             <span className="text-[11px] text-gray-500 font-semibold">
-                                Click any message to open the course chat
+                                {t('Click any message to open the course chat')}
                             </span>
                         </div>
                     )}
@@ -131,14 +147,14 @@ export default function ChatNotificationBell({ isStaff = false }) {
             )}
 
             {/* Responsive Floating Toast Banner for New Messages */}
-            {toastMessage && !toastDismissed && totalUnread > 0 && (
+            {toastMessage && totalUnread > 0 && (
                 <div className="fixed inset-x-3 top-16 sm:top-auto sm:bottom-5 sm:left-auto sm:right-6 sm:w-96 max-w-sm z-50 bg-white border-2 border-[#111827] rounded-md p-4">
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1">
                                 <span className="w-2.5 h-2.5 bg-[#10B981] rounded-full inline-block animate-pulse"></span>
                                 <span className="text-xs font-extrabold text-[#111827] uppercase tracking-wider truncate">
-                                    New Message in {toastMessage.course_title}
+                                    {t('New Message in :course', { course: toastMessage.course_title })}
                                 </span>
                             </div>
                             <p className="text-xs font-bold text-gray-800">
@@ -150,23 +166,23 @@ export default function ChatNotificationBell({ isStaff = false }) {
                             <div className="flex items-center gap-2">
                                 <Link
                                     href={getChatLink(toastMessage.course_id)}
-                                    onClick={() => setToastDismissed(true)}
+                                    onClick={() => setToastMessage(null)}
                                     className="px-3 py-1.5 text-xs font-bold text-white bg-[#111827] rounded hover:bg-black transition-colors"
                                 >
-                                    Open Chat →
+                                    {t('Open Chat →')}
                                 </Link>
                                 <button
                                     type="button"
-                                    onClick={() => setToastDismissed(true)}
+                                    onClick={() => setToastMessage(null)}
                                     className="px-3 py-1.5 text-xs font-bold text-gray-600 bg-gray-100 rounded hover:bg-gray-200 transition-colors"
                                 >
-                                    Dismiss
+                                    {t('Dismiss')}
                                 </button>
                             </div>
                         </div>
                         <button
                             type="button"
-                            onClick={() => setToastDismissed(true)}
+                            onClick={() => setToastMessage(null)}
                             className="text-gray-400 hover:text-black text-xs font-bold"
                         >
                             ✕

@@ -32,15 +32,9 @@ export default function Welcome() {
                         <div className="flex items-center gap-1.5 sm:gap-3">
                             <Link
                                 href={route('login')}
-                                className="rounded-md px-3 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#111827] transition-all duration-200 hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-                            >
-                                Sign In
-                            </Link>
-                            <Link
-                                href={route('register')}
                                 className="rounded-md bg-[#3B82F6] px-3 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white transition-all duration-200 hover:scale-105 hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                             >
-                                Start free
+                                Log In
                             </Link>
                         </div>
                     </nav>
@@ -62,12 +56,9 @@ export default function Welcome() {
                                 Instructors publish modules and quizzes. Learners enroll, learn, and complete at 100%.
                             </p>
                             <div className="mt-8 flex flex-wrap gap-3">
-                                <FlatButton href={route('register')} variant="onBlue">
-                                    Start free
+                                <FlatButton href={route('login')} variant="onBlue">
+                                    Log In
                                     <ArrowRightIcon className="h-4 w-4" />
-                                </FlatButton>
-                                <FlatButton href={route('login')} variant="outlineWhite">
-                                    Sign In
                                 </FlatButton>
                             </div>
                         </div>
@@ -265,8 +256,8 @@ export default function Welcome() {
                                 Start teaching or start learning today.
                             </h2>
                         </div>
-                        <FlatButton href={route('register')} variant="dark">
-                            Start free
+                        <FlatButton href={route('login')} variant="dark">
+                            Log In
                             <ArrowRightIcon className="h-4 w-4" />
                         </FlatButton>
                     </div>

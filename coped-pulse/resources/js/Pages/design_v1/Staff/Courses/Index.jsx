@@ -3,18 +3,22 @@ import { Head, Link, router } from '@inertiajs/react';
 import StaffLayout from '@/Layouts/design_v1/StaffLayout';
 import CourseRow from './Partials/CourseRow';
 
+const COURSES_PER_PAGE = 10;
+const PAGER_BUTTON = 'inline-flex h-9 min-w-9 items-center justify-center whitespace-nowrap rounded-md border-2 px-3 text-xs font-bold transition-colors';
+const PAGER_IDLE = 'border-[#E5E7EB] bg-white text-gray-700 hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:bg-[#F3F4F6] disabled:text-gray-400';
+
 export default function Index({
-    courses,
+    courses = [],
     instructors = [],
     isCoordinator = false,
     selectedInstructorId = null,
 }) {
-    const allCourses = courses.data || [];
-    const liveCount = allCourses.filter((course) => course.status === 'published').length;
-    const draftCount = allCourses.length - liveCount;
+    const liveCount = courses.filter((course) => course.status === 'published').length;
+    const draftCount = courses.length - liveCount;
 
     const [filterTab, setFilterTab] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
+    const [page, setPage] = useState(1);
     const [activeMenuCourseId, setActiveMenuCourseId] = useState(null);
 
     useEffect(() => {
@@ -28,13 +32,16 @@ export default function Index({
         return () => document.removeEventListener('click', handleClickOutside);
     }, [activeMenuCourseId]);
 
-    const filteredCourses = allCourses.filter((course) => {
+    const filteredCourses = courses.filter((course) => {
         if (filterTab === 'live' && course.status !== 'published') return false;
         if (filterTab === 'draft' && course.status === 'published') return false;
 
         const query = searchQuery.trim().toLowerCase();
         return !query || (course.title || '').toLowerCase().includes(query);
     });
+    const pageCount = Math.ceil(filteredCourses.length / COURSES_PER_PAGE);
+    const currentPage = Math.min(page, pageCount || 1);
+    const displayedCourses = filteredCourses.slice((currentPage - 1) * COURSES_PER_PAGE, currentPage * COURSES_PER_PAGE);
 
     return (
         <StaffLayout>
@@ -63,14 +70,17 @@ export default function Index({
                 <div className="flex flex-wrap items-center gap-2">
                     <div className="flex items-center gap-1 rounded-md border-2 border-[#E5E7EB] bg-white p-1">
                         {[
-                            { id: 'all', label: `All (${courses.total ?? allCourses.length})` },
+                            { id: 'all', label: `All (${courses.length})` },
                             { id: 'live', label: `Published (${liveCount})` },
                             { id: 'draft', label: `Drafts (${draftCount})` },
                         ].map((filter) => (
                             <button
                                 key={filter.id}
                                 type="button"
-                                onClick={() => setFilterTab(filter.id)}
+                                onClick={() => {
+                                    setFilterTab(filter.id);
+                                    setPage(1);
+                                }}
                                 aria-pressed={filterTab === filter.id}
                                 className={`min-h-8 rounded px-3 py-1 text-xs font-bold transition-colors ${
                                     filterTab === filter.id
@@ -117,7 +127,10 @@ export default function Index({
                     <input
                         type="search"
                         value={searchQuery}
-                        onChange={(event) => setSearchQuery(event.target.value)}
+                        onChange={(event) => {
+                            setSearchQuery(event.target.value);
+                            setPage(1);
+                        }}
                         placeholder="Search courses by title..."
                         className="w-full rounded-md border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#111827] placeholder-gray-400 focus:border-[#111827] focus:outline-none"
                     />
@@ -134,7 +147,7 @@ export default function Index({
                 </label>
             </div>
 
-            {allCourses.length === 0 ? (
+            {courses.length === 0 ? (
                 <div className="rounded-lg border-2 border-dashed border-[#CBD5E1] bg-white px-4 py-16 text-center">
                     <h2 className="mb-1 font-display text-lg font-extrabold text-[#111827]">
                         No courses created yet
@@ -167,7 +180,7 @@ export default function Index({
                 </div>
             ) : (
                 <div className="space-y-4">
-                    {filteredCourses.map((course) => (
+                    {displayedCourses.map((course) => (
                         <CourseRow
                             key={course.id}
                             course={course}
@@ -182,30 +195,25 @@ export default function Index({
                 </div>
             )}
 
-            {courses.links && courses.links.length > 3 && (
+            {pageCount > 1 && (
                 <nav aria-label="Course pagination" className="mt-6 flex flex-wrap justify-center gap-2">
-                    {courses.links.map((link, index) =>
-                        link.url ? (
-                            <Link
-                                key={index}
-                                href={link.url}
-                                aria-current={link.active ? 'page' : undefined}
-                                className={`inline-flex h-9 min-w-9 items-center justify-center whitespace-nowrap rounded-md border-2 px-3 text-xs font-bold transition-colors ${
-                                    link.active
-                                        ? 'border-[#111827] bg-[#111827] text-white'
-                                        : 'border-[#E5E7EB] bg-white text-gray-700 hover:bg-[#F3F4F6]'
-                                }`}
-                                dangerouslySetInnerHTML={{ __html: link.label }}
-                            />
-                        ) : (
-                            <span
-                                key={index}
-                                aria-disabled="true"
-                                className="inline-flex h-9 min-w-9 items-center justify-center whitespace-nowrap rounded-md border-2 border-[#E5E7EB] bg-[#F3F4F6] px-3 text-xs font-bold text-gray-400"
-                                dangerouslySetInnerHTML={{ __html: link.label }}
-                            />
-                        )
-                    )}
+                    <button type="button" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1} className={`${PAGER_BUTTON} ${PAGER_IDLE}`}>
+                        « Previous
+                    </button>
+                    {Array.from({ length: pageCount }, (_, index) => index + 1).map((number) => (
+                        <button
+                            key={number}
+                            type="button"
+                            onClick={() => setPage(number)}
+                            aria-current={number === currentPage ? 'page' : undefined}
+                            className={`${PAGER_BUTTON} ${number === currentPage ? 'border-[#111827] bg-[#111827] text-white' : PAGER_IDLE}`}
+                        >
+                            {number}
+                        </button>
+                    ))}
+                    <button type="button" onClick={() => setPage(currentPage + 1)} disabled={currentPage === pageCount} className={`${PAGER_BUTTON} ${PAGER_IDLE}`}>
+                        Next »
+                    </button>
                 </nav>
             )}
         </StaffLayout>

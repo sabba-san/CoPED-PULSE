@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { focusField } from '@/Utils/focusField';
 import StaffLayout from '@/Layouts/design_v1/StaffLayout';
 import CourseLogoBadge, {
     LOGO_CONFIG,
@@ -68,11 +69,10 @@ function billingSummary(data) {
 
 export default function Create({ instructors = [], isCoordinator = false }) {
     const [currentStep, setCurrentStep] = useState(1);
-    const [stepError, setStepError] = useState('');
     // Auto-random theme color default so lazy instructors have a nice color pre-picked
     const [initialTheme] = useState(() => getRandomThemeKey());
 
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, post, processing, errors, setError, clearErrors } = useForm({
         title: '',
         description: '',
         status: 'draft',
@@ -90,13 +90,16 @@ export default function Create({ instructors = [], isCoordinator = false }) {
     const progressPct = Math.round((currentStep / STEPS.length) * 100);
     const progressWidth = currentStep === 1 ? 'w-1/3' : currentStep === 2 ? 'w-2/3' : 'w-full';
 
-    // If the server rejects a field, jump to the earliest wizard step that owns it.
+    // If a field is rejected, jump to the earliest wizard step that owns it and put the cursor in that field.
     useEffect(() => {
         const failingSteps = Object.keys(errors)
             .map((key) => FIELD_STEP[key])
             .filter(Boolean);
         if (failingSteps.length > 0) {
-            setCurrentStep(Math.min(...failingSteps));
+            const step = Math.min(...failingSteps);
+            const field = Object.keys(errors).find((key) => FIELD_STEP[key] === step);
+            setCurrentStep(step);
+            requestAnimationFrame(() => focusField(field));
         }
     }, [errors]);
 
@@ -104,11 +107,9 @@ export default function Create({ instructors = [], isCoordinator = false }) {
 
     const goToStep = (target) => {
         if (target > 1 && !titleIsValid()) {
-            setStepError('Please enter a Course Title before continuing.');
-            setCurrentStep(1);
+            setError('title', 'Please enter a course title.');
             return;
         }
-        setStepError('');
         setCurrentStep(target);
     };
 
@@ -134,8 +135,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
 
     const saveImmediately = () => {
         if (!titleIsValid()) {
-            setStepError('Please enter a Course Title before saving.');
-            setCurrentStep(1);
+            setError('title', 'Please enter a course title.');
             return;
         }
         post(route('staff.courses.store'));
@@ -207,12 +207,6 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                         );
                     })}
                 </nav>
-
-                {stepError && (
-                    <div className="bg-[#FEF3C7] border-2 border-[#F59E0B] text-[#111827] rounded-md px-5 py-3 text-sm font-bold">
-                        {stepError}
-                    </div>
-                )}
 
                 <form onSubmit={submit} className="space-y-8">
                     {/* PAGE 1: Course Identity */}
@@ -289,13 +283,15 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                         value={data.title}
                                         onChange={(e) => {
                                             setData('title', e.target.value);
-                                            if (stepError) setStepError('');
+                                            if (errors.title) clearErrors('title');
                                         }}
                                         placeholder="e.g. Pengurusan Projek Profesional (CAPM® Exam Preparation)"
-                                        className={INPUT_CLASS}
+                                        aria-invalid={Boolean(errors.title)}
+                                        aria-describedby={errors.title ? 'title-error' : undefined}
+                                        className={`${INPUT_CLASS} aria-invalid:border-red-600!`}
                                     />
                                     {errors.title && (
-                                        <p className="mt-2 text-red-600 text-sm font-medium">{errors.title}</p>
+                                        <p id="title-error" className="mt-2 text-red-600 text-sm font-medium">{errors.title}</p>
                                     )}
                                 </div>
 

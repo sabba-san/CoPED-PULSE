@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useConfirmDialog } from '@/Components/flat/ConfirmDialog';
+import { useT } from '@/i18n/courseMalay';
 
 const POLL_MS = 15000;
 
 const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content;
 
-const formatWhen = (iso) => {
+const formatWhen = (iso, locale) => {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '';
-    return d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
 
 function PostBody({ post, onReply, onDelete }) {
+    const t = useT();
+
     return (
         <div className="flex gap-3">
             <div
@@ -27,19 +30,19 @@ function PostBody({ post, onReply, onDelete }) {
                     <span className="text-sm font-extrabold text-[#111827]">{post.author.name}</span>
                     {post.author.is_staff && (
                         <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-[#111827] text-white">
-                            Instructor
+                            {t('Instructor')}
                         </span>
                     )}
-                    <span className="text-[11px] font-semibold text-gray-500">{formatWhen(post.created_at)}</span>
+                    <span className="text-[11px] font-semibold text-gray-500">{formatWhen(post.created_at, t.isMalay ? 'ms-MY' : undefined)}</span>
                 </div>
                 <p className="mt-1 text-sm text-[#111827] whitespace-pre-wrap break-words">{post.body}</p>
                 <div className="mt-1.5 flex items-center gap-3 text-xs font-bold">
                     <button type="button" onClick={() => onReply(post)} className="text-[#3B82F6] hover:underline">
-                        Reply
+                        {t('Reply')}
                     </button>
                     {post.can_delete && (
                         <button type="button" onClick={() => onDelete(post)} className="text-red-600 hover:underline">
-                            Delete
+                            {t('Delete')}
                         </button>
                     )}
                 </div>
@@ -53,6 +56,7 @@ function PostBody({ post, onReply, onDelete }) {
  * Shared by the learner course page and the instructor module editor.
  */
 export default function ForumPanel({ courseId, moduleId, lessonId = null, title = 'Discussion Forum', description = null }) {
+    const t = useT();
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -134,9 +138,9 @@ export default function ForumPanel({ courseId, moduleId, lessonId = null, title 
 
     const remove = (post) =>
         ask({
-            title: 'Delete message?',
-            message: 'This message will be removed for everyone. This cannot be undone.',
-            confirmLabel: 'Delete message',
+            title: t('Delete message?'),
+            message: t('This message will be removed for everyone. This cannot be undone.'),
+            confirmLabel: t('Delete message'),
             onConfirm: () => deletePost(post),
         });
 
@@ -156,7 +160,7 @@ export default function ForumPanel({ courseId, moduleId, lessonId = null, title 
                     <div className="min-w-0">
                         <h3 className="font-display font-extrabold text-base text-[#111827] truncate">{title}</h3>
                         <p className="text-xs font-semibold text-gray-500">
-                            {posts.length} message{posts.length === 1 ? '' : 's'} · Open to everyone in this course
+                            {t(posts.length === 1 ? ':count message · Open to everyone in this course' : ':count messages · Open to everyone in this course', { count: posts.length })}
                         </p>
                     </div>
                 </div>
@@ -164,21 +168,21 @@ export default function ForumPanel({ courseId, moduleId, lessonId = null, title 
 
             {description?.trim() && (
                 <div className="px-5 py-4 border-b-2 border-[#E5E7EB] bg-[#F3F4F6]">
-                    <p className="text-[10px] font-black uppercase tracking-wider text-gray-500 mb-1">Discussion description</p>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-gray-500 mb-1">{t('Discussion description')}</p>
                     <p className="text-sm font-semibold text-[#111827] whitespace-pre-wrap break-words">{description}</p>
                 </div>
             )}
 
             <div className="px-5 py-4 space-y-5 max-h-[55vh] overflow-y-auto">
                 {loading ? (
-                    <div className="space-y-3" aria-label="Loading discussion">
+                    <div className="space-y-3" aria-label={t('Loading discussion')}>
                         {[0, 1, 2].map((i) => (
                             <div key={i} className="h-12 rounded-md bg-[#F3F4F6] animate-pulse" />
                         ))}
                     </div>
                 ) : topLevel.length === 0 ? (
                     <p className="text-center text-sm font-semibold text-gray-500 py-8">
-                        No messages yet. Start the discussion below.
+                        {t('No messages yet. Start the discussion below.')}
                     </p>
                 ) : (
                     topLevel.map((post) => (
@@ -197,12 +201,12 @@ export default function ForumPanel({ courseId, moduleId, lessonId = null, title 
             </div>
 
             <form onSubmit={submit} className="px-5 py-4 border-t-2 border-[#E5E7EB] space-y-2">
-                {error && <p className="text-xs font-bold text-red-600" role="alert">{error}</p>}
+                {error && <p className="text-xs font-bold text-red-600" role="alert">{t(error)}</p>}
                 {replyTo && (
                     <div className="flex items-center justify-between gap-2 text-xs font-bold text-gray-600 bg-[#F3F4F6] rounded px-3 py-1.5">
-                        <span className="truncate">Replying to {replyTo.author.name}</span>
+                        <span className="truncate">{t('Replying to :name', { name: replyTo.author.name })}</span>
                         <button type="button" onClick={() => setReplyTo(null)} className="text-[#111827] hover:underline shrink-0">
-                            Cancel
+                            {t('Cancel')}
                         </button>
                     </div>
                 )}
@@ -212,7 +216,7 @@ export default function ForumPanel({ courseId, moduleId, lessonId = null, title 
                     maxLength={3000}
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
-                    placeholder="Write a message to the class..."
+                    placeholder={t('Write a message to the class...')}
                     className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] resize-y focus:bg-white focus:border-[#10B981] focus:outline-none"
                 />
                 <div className="flex justify-end">
@@ -221,7 +225,7 @@ export default function ForumPanel({ courseId, moduleId, lessonId = null, title 
                         disabled={sending || !body.trim()}
                         className="px-5 py-2 rounded-md bg-[#10B981] hover:bg-[#059669] text-white font-extrabold text-sm disabled:bg-[#9CA3AF] disabled:hover:bg-[#9CA3AF]"
                     >
-                        {sending ? 'Sending...' : replyTo ? 'Post Reply' : 'Post Message'}
+                        {sending ? t('Sending...') : replyTo ? t('Post Reply') : t('Post Message')}
                     </button>
                 </div>
             </form>

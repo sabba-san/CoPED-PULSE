@@ -27,6 +27,8 @@ import {
     safeUrl,
 } from '@/Utils/mediaUtils';
 import { isModCeria } from '@/Utils/courseGroups';
+import { focusField } from '@/Utils/focusField';
+import { fileTooLargeMessage, formatMegabytes } from '@/Utils/uploadLimit';
 import CourseDatesPanel from './Partials/CourseDatesPanel';
 import CourseLogoBadge, { LOGO_CONFIG, COURSE_THEME_COLORS, RANDOM_THEME_KEYS } from '@/Components/flat/CourseLogoBadge';
 
@@ -56,7 +58,7 @@ export default function Edit({
     reviews = [],
     courseDates = [],
 }) {
-    const { flash } = usePage().props;
+    const { flash, maxUploadBytes } = usePage().props;
     const modules = course.modules || [];
     const enrollments = course.enrollments || [];
     const instructor = course.instructor;
@@ -342,10 +344,12 @@ export default function Edit({
         put(route('staff.courses.update', course), {
             preserveScroll: true,
             // Open the tab with the problem, so a failed save is never silent.
-            onError: (failed) =>
+            onError: (failed) => {
                 setSettingsTab(
-                    failed.cert_title || failed.cert_url ? 'cert' : failed.billing_type || failed.price || failed.free_modules ? 'pricing' : 'identity'
-                ),
+                    failed.title ? 'identity' : failed.cert_title || failed.cert_url ? 'cert' : failed.billing_type || failed.price || failed.free_modules ? 'pricing' : 'identity'
+                );
+                requestAnimationFrame(() => focusField(failed.title ? 'title' : Object.keys(failed)[0]));
+            },
         });
     };
 
@@ -753,7 +757,17 @@ export default function Edit({
                                                 id="course-bundle-file"
                                                 type="file"
                                                 accept=".pdf,application/pdf"
-                                                onChange={(event) => bundleUploadForm.setData('bundle_file', event.target.files?.[0] || null)}
+                                                onChange={(event) => {
+                                                    const file = event.target.files?.[0] || null;
+                                                    const tooLarge = file && file.size > maxUploadBytes;
+                                                    bundleUploadForm.setData('bundle_file', tooLarge ? null : file);
+                                                    if (tooLarge) {
+                                                        bundleUploadForm.setError('bundle_file', fileTooLargeMessage(file, maxUploadBytes));
+                                                        event.target.value = '';
+                                                    } else {
+                                                        bundleUploadForm.clearErrors('bundle_file');
+                                                    }
+                                                }}
                                                 className="block w-full text-[11px] text-[#475569] file:mr-2 file:rounded-md file:border file:border-[#CBD5E1] file:bg-white file:px-2 file:py-1.5 file:text-[10px] file:font-bold file:text-[#334155]"
                                             />
                                             {bundleUploadForm.errors.bundle_file && (
@@ -1048,10 +1062,12 @@ export default function Edit({
                                         value={data.title}
                                         onChange={(e) => setData('title', e.target.value)}
                                         required
-                                        className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none transition-colors"
+                                        aria-invalid={Boolean(errors.title)}
+                                        aria-describedby={errors.title ? 'title-error' : undefined}
+                                        className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] focus:bg-white focus:border-[#10B981] focus:outline-none transition-colors aria-invalid:border-red-600!"
                                     />
                                     {errors.title && (
-                                        <p className="mt-2 text-red-600 text-sm font-medium">{errors.title}</p>
+                                        <p id="title-error" className="mt-2 text-red-600 text-sm font-medium">{errors.title}</p>
                                     )}
                                 </div>
 
@@ -1407,8 +1423,8 @@ export default function Edit({
                                 )}
                             </div>
 
-                            {/* Free modules sit in the Enrollment & Access tab, under the price. */}
-                            <div className={`bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-2 ${settingsTab === 'pricing' ? '' : 'hidden'}`}>
+                            {/* Free modules sit in the Enrollment & Access tab, under the price. Only a paid course has them. */}
+                            <div className={`bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-2 ${settingsTab === 'pricing' && data.billing_type !== 'free' && Number(data.price) > 0 ? '' : 'hidden'}`}>
                                 <label htmlFor="free_modules" className="block text-sm font-bold text-[#111827]">
                                     Free modules (learners can open the first N modules without paying)
                                 </label>
@@ -2396,7 +2412,7 @@ export default function Edit({
                                     Slide / PDF Document
                                 </h4>
                                 <p className="text-xs text-[#475569] mt-1">
-                                    Upload lecture slides, PDF handbooks, or doc worksheets (up to 15MB).
+                                    Upload lecture slides, PDF handbooks, or doc worksheets (up to {formatMegabytes(maxUploadBytes)}).
                                 </p>
                                 <span className="inline-block mt-3 text-[11px] font-bold text-[#1D4ED8]">
                                     Upload Document →

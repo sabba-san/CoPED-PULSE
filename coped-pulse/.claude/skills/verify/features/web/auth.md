@@ -4,14 +4,16 @@ Email and password login. Learners land in the learner area; staff land on `/das
 
 ## Sub-features
 
-- `login`: `/login` with `#email`, `#password`, `#remember`, and `button[type=submit]` ("Sign In").
+- `login`: `/login` with `#email`, `#password`, `#remember`, and `button[type=submit]` ("Log In").
 - `role-landing`: a learner with no saved course group goes to `/learner/course-group-preference`, then `/portal` after choosing one. Later logins go to `/portal`. Staff and coordinators go to `/dashboard`.
+- `home`: `/` has only "Log In" buttons (top bar, hero, amber band), all to `/login`. New people register from the link on `/login`.
+- `chat-toast`: an unread chat message pops up once per user and browser (`localStorage` key `chat_toast_last_shown_<user id>`), for 6 seconds. Changing page or refreshing does not show it again; a newer message does. The bell keeps the unread count. Proven on 2027-01-01 in `.verify-evidence/web-20270101-login-toast/`.
 - `logout`: the account menu `#user-profile-menu-button` → "Log Out". This POSTs `/logout` and lands on `/`.
 - `register`: `/register`, which creates a learner. Staff roles can't sign themselves up.
 
 ## How to get to it (user POV)
 
-- Open the site, go to `/login`, enter email and password, and choose Sign In.
+- Open the site, go to `/login`, enter email and password, and choose Log In.
 
 ## Driving it with drive.mjs
 
