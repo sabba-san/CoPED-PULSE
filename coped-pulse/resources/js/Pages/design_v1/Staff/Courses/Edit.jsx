@@ -720,7 +720,7 @@ export default function Edit({
                                                             }`}
                                                         >
                                                             <span className="min-w-0 truncate">
-                                                                {t('studio.topicNTitle', { n: idx + 1, title: m.title })}
+                                                                {/^Topi[ck] \d+\b/i.test(m.title) ? m.title : t('studio.topicNTitle', { n: idx + 1, title: m.title })}
                                                             </span>
                                                             <span className="flex items-center gap-1.5 shrink-0">
                                                                 <span className="text-[10px] text-[#64748B]">

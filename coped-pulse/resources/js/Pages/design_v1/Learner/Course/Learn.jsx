@@ -3020,7 +3020,7 @@ export default function Learn({
                                                     }`}
                                                 >
                                                     <legend className="sr-only">{t('Question :number', { number: qIndex + 1 })}</legend>
-                                                    <div className="flex items-start justify-between gap-3">
+                                                    <div className="flex flex-col sm:flex-row items-start justify-between gap-3">
                                                         <div className="flex items-start gap-3">
                                                             <span className="text-xs font-black text-white bg-[#2563EB] px-2.5 py-1 rounded-lg shrink-0 mt-0.5">
                                                                 {t('Q:number of :total', { number: qIndex + 1, total: assessments.length })}
