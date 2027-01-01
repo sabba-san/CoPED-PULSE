@@ -20,7 +20,7 @@ class CatalogController extends Controller
             ? $category
             : null;
 
-        $query = Course::with('instructor')
+        $query = Course::with('instructor:id,name')
             ->withCount(['modules' => fn ($q) => $q->visible()])
             ->where('status', 'published');
 
@@ -53,7 +53,7 @@ class CatalogController extends Controller
         abort_if($course->status !== 'published', 404);
 
         $course->load([
-            'instructor',
+            'instructor:id,name',
             'modules' => fn ($query) => $query
                 ->visible()
                 ->select('id', 'course_id', 'title', 'description', 'order')

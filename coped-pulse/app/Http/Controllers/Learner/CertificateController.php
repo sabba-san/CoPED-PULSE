@@ -27,7 +27,7 @@ class CertificateController extends Controller
                     : 'Complete all modules and pass the Final Assessment with 100% to unlock your certificate.');
         }
 
-        $course->load('instructor:id,name,email');
+        $course->load('instructor:id,name');
 
         return Inertia::render('design_v1/Learner/Course/Certificate', [
             'course' => $course,

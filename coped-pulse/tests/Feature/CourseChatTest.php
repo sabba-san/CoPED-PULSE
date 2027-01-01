@@ -282,4 +282,44 @@ class CourseChatTest extends TestCase
 
         $this->assertNotNull($msg->fresh()->read_at);
     }
+
+    public function test_chat_never_sends_other_peoples_email_or_phone_to_the_browser(): void
+    {
+        $instructor = $this->staff(['email' => 'teacher@private.test', 'phone' => '0111111111']);
+        $course = Course::factory()->published()->forInstructor($instructor)->create();
+        $learner = $this->learner(['email' => 'reader@private.test', 'phone' => '0122222222']);
+        $former = $this->learner(['email' => 'former@private.test', 'phone' => '0133333333']);
+        Enrollment::create(['user_id' => $learner->id, 'course_id' => $course->id, 'progress' => 0]);
+
+        foreach ([[$instructor, null], [$instructor, $learner], [$former, null], [$former, $instructor]] as [$sender, $recipient]) {
+            CourseMessage::create([
+                'course_id' => $course->id,
+                'sender_id' => $sender->id,
+                'recipient_id' => $recipient?->id,
+                'body' => 'Hello',
+            ]);
+        }
+
+        $chat = route('courses.chat.messages.index', $course);
+        $learnerSees = [
+            $this->actingAs($learner)->getJson($chat)->assertOk()->assertJsonCount(3)->assertJsonPath('0.sender.name', $instructor->name),
+            $this->actingAs($learner)->postJson(route('courses.chat.messages.store', $course), ['body' => 'Hi', 'recipient_id' => $instructor->id])->assertCreated(),
+            $this->actingAs($learner)->get(route('learner.course.learn', $course))->assertOk(),
+        ];
+        $instructorSees = [
+            $this->actingAs($instructor)->getJson($chat)->assertOk(),
+            $this->actingAs($instructor)->get(route('staff.courses.edit', $course))->assertOk(),
+        ];
+
+        foreach ($learnerSees as $response) {
+            foreach (['teacher@private.test', '0111111111', 'former@private.test', '0133333333'] as $detail) {
+                $this->assertStringNotContainsString($detail, $response->getContent());
+            }
+        }
+        foreach ($instructorSees as $response) {
+            foreach (['former@private.test', '0133333333'] as $detail) {
+                $this->assertStringNotContainsString($detail, $response->getContent());
+            }
+        }
+    }
 }

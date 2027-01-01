@@ -75,7 +75,7 @@ Route::middleware('auth')->group(function () {
         $lastSession = (clone $base)
             ->whereNull('completed_at')
             ->where('progress', '>', 0)
-            ->with('course.instructor')
+            ->with('course.instructor:id,name')
             ->latest('updated_at')
             ->first();
 
@@ -85,7 +85,7 @@ Route::middleware('auth')->group(function () {
             ->latest('completed_at')
             ->get();
 
-        $enrollments = (clone $base)->with('course.instructor')
+        $enrollments = (clone $base)->with('course.instructor:id,name')
             ->latest()
             ->paginate(request()->query('view') === 'grid' ? 6 : 5)
             ->appends(request()->query());

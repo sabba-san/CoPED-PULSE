@@ -168,7 +168,7 @@ class CourseController extends Controller
             'isCoordinator' => auth()->user()->isCoordinator(),
             'chatMessages' => CourseMessage::where('course_id', $course->id)
                 ->visibleToStaff([$course->instructor_id, auth()->id()])
-                ->with(['sender:id,name,email,role,phone', 'recipient:id,name,email,role,phone'])
+                ->with(['sender:id,name,role', 'recipient:id,name,role'])
                 ->orderBy('created_at', 'asc')
                 ->limit(200)
                 ->get(),
