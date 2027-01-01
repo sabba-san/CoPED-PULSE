@@ -34,3 +34,4 @@ Proven on 2026-12-20 in `.verify-evidence/web-20261220-084522/` (w13–w16): hid
 ## Gotchas
 
 - The module title input on `/staff/courses/{c}/modules/{m}/edit` has no id. Select it by its label ("Topic / Module Title").
+- The Course Index on `/staff/courses/{c}/edit` adds "Topic N:" in front of a title, except when the title already starts with "Topic N" or "Topik N" (CAPM, course 15).
