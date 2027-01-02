@@ -1777,8 +1777,6 @@ export default function Edit({
                     )}
 
                     {/* TAB 4: GRADES */}
-                    {courseTab === 'dates' && <CourseDatesPanel course={course} dates={courseDates} />}
-
                     {courseTab === 'grades' && (
                         <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b-2 border-[#E5E7EB]">
