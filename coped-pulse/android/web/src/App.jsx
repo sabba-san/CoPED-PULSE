@@ -32,6 +32,7 @@ import {
   getOwnerJourney,
   markGuestModuleCompleted,
   mergeGuestIntoUserJourney,
+  ownerKey,
   saveCoursePosition,
   updateLearnerPrefs,
   useJourneyVersion,
@@ -47,8 +48,10 @@ import {
   useAssignmentVersion,
 } from './data/assignmentStore';
 import { DEMO_ACCOUNTS, DEMO_MODE, isInstructorRole } from './data/demoAccounts';
+import { moveAccountEmail } from './utils/accountEmail';
 import { hashPassword, verifyAccountPassword } from './utils/passwordHash';
 import { pushBackHandler } from './utils/backStack';
+import { moveGuestSaved, readSavedCourses } from './utils/savedCourses';
 import {
   buildEnrollmentRows,
   buildFeedbackThreads,
@@ -92,6 +95,7 @@ const USER_SESSIONS_STORAGE_KEY = 'coped_pulse_user_sessions_v2';
 const PATHWAY_STORAGE_KEY = 'coped_pulse_pathway_v2';
 const RECENT_SEARCHES_STORAGE_KEY = 'coped_pulse_recent_searches_v2';
 const SAVED_COURSES_STORAGE_KEY = 'coped_pulse_saved_v2';
+const NOTICE_AFTER_RELOAD_KEY = 'coped_pulse_notice_after_reload';
 
 const DEFAULT_USER = {
   name: 'Nadia Rahman',
@@ -287,15 +291,13 @@ function AppShell() {
     migrateLearnerState(readJson(LEARNER_STATE_STORAGE_KEY, EMPTY_LEARNER_STATE))
   );
 
-  const [savedIds, setSavedIds] = useState(() =>
-    Array.from(
-      new Set(
-        readJson(SAVED_COURSES_STORAGE_KEY, [])
-          .map((id) => normalizeCourseId(id))
-          .filter((id) => COURSES.some((c) => c.id === id))
-      )
+  const savedOwner = ownerKey(session?.authenticated ? session.email : null);
+  const [savedByOwner, setSavedByOwner] = useState(() =>
+    readSavedCourses(readJson(SAVED_COURSES_STORAGE_KEY, {}), session?.authenticated ? session.email : null, (ids) =>
+      Array.from(new Set(ids.map((id) => normalizeCourseId(id)).filter((id) => COURSES.some((c) => c.id === id))))
     )
   );
+  const savedIds = useMemo(() => savedByOwner[savedOwner] || [], [savedByOwner, savedOwner]);
 
   const enrolledIds = learnerState.enrolledIds || [];
   const completedNodeIds = learnerState.completedNodeIds || {};
@@ -401,6 +403,13 @@ function AppShell() {
     setTimeout(() => setGlobalNotice(''), 2600);
   };
 
+  useEffect(() => {
+    const noticeKey = sessionStorage.getItem(NOTICE_AFTER_RELOAD_KEY);
+    if (!noticeKey) return;
+    sessionStorage.removeItem(NOTICE_AFTER_RELOAD_KEY);
+    showNotice(t(noticeKey));
+  }, []);
+
   const openSignIn = (action = null, initialTab = 'login') => {
     setPendingAuthAction(action);
     setAuthModalInitialTab(initialTab === 'register' ? 'register' : 'login');
@@ -493,11 +502,11 @@ function AppShell() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(SAVED_COURSES_STORAGE_KEY, JSON.stringify(savedIds));
+      localStorage.setItem(SAVED_COURSES_STORAGE_KEY, JSON.stringify(savedByOwner));
     } catch {
       // ignore
     }
-  }, [savedIds]);
+  }, [savedByOwner]);
 
   useEffect(() => {
     if (!session?.authenticated || !session?.email) return;
@@ -544,11 +553,12 @@ function AppShell() {
   }, [recentSearches]);
 
   const handleToggleSaveCourse = (courseId) => {
-    setSavedIds((prev) => {
-      const exists = prev.includes(courseId);
-      showNotice(exists ? t('toast.removedSaved') : t('toast.savedCourse'));
-      return exists ? prev.filter((id) => id !== courseId) : [courseId, ...prev];
-    });
+    const exists = savedIds.includes(courseId);
+    showNotice(exists ? t('toast.removedSaved') : t('toast.savedCourse'));
+    setSavedByOwner((prev) => ({
+      ...prev,
+      [savedOwner]: exists ? savedIds.filter((id) => id !== courseId) : [courseId, ...savedIds],
+    }));
   };
 
   const handleAddRecentSearch = (term) => {
@@ -701,9 +711,11 @@ function AppShell() {
 
     // Never inherit the previous account's profile: start from the snapshot or defaults.
     const baseUser = withoutPassword(savedSnapshot?.user) || { ...DEFAULT_USER, photoDataUrl: null };
+    // A name changed in Settings is kept in the snapshot, not in the account.
+    const name = savedSnapshot?.user?.name || loggedUser.name || baseUser.name;
     setUser({
       ...baseUser,
-      name: loggedUser.name || baseUser.name,
+      name,
       email: loggedUser.email,
       phone: savedSnapshot?.user?.phone ?? loggedUser.phone ?? '',
       roleLabel: savedSnapshot?.user?.roleLabel || loggedUser.roleLabel,
@@ -730,7 +742,7 @@ function AppShell() {
       setEnrollmentReceipt(null);
       setLearnerState(savedSnapshot?.learnerState || EMPTY_LEARNER_STATE);
       setActiveTab('ins-overview');
-      showNotice(t('toast.welcomeBack', { name: loggedUser.name.split(' ')[0] }));
+      showNotice(t('toast.welcomeBack', { name: name.split(' ')[0] }));
       return;
     }
 
@@ -756,6 +768,7 @@ function AppShell() {
     });
 
     mergeGuestCapmLabs(loggedUser.email);
+    setSavedByOwner((prev) => moveGuestSaved(prev, loggedUser.email));
 
     const pendingEnrollTarget =
       action?.type === 'enroll-course' || action?.type === 'enroll-topic'
@@ -819,7 +832,7 @@ function AppShell() {
       // Paid: back to the lesson, where Enroll opens the payment page.
       showNotice(
         isPendingPaidEnroll
-          ? t('toast.welcomeBack', { name: loggedUser.name.split(' ')[0] })
+          ? t('toast.welcomeBack', { name: name.split(' ')[0] })
           : t('toast.enrolledProgressSaved')
       );
     } else if (action?.type === 'enroll-course') {
@@ -859,7 +872,7 @@ function AppShell() {
       const targetCourse = COURSES.find((c) => c.id === action.courseId);
       if (targetCourse) setCourseToRate(targetCourse);
     } else {
-      showNotice(t('toast.welcomeBack', { name: loggedUser.name.split(' ')[0] }));
+      showNotice(t('toast.welcomeBack', { name: name.split(' ')[0] }));
     }
   };
 
@@ -1095,6 +1108,36 @@ function AppShell() {
     }
     completeSessionEntry(googleAccount, { isNewAccount: !existingAcc });
     return { ok: true };
+  };
+
+  const isDemoUser = DEMO_MODE && DEMO_ACCOUNTS.some((acc) => acc.email === session?.email);
+
+  /** Save Settings changes. Returns the message key of an error, or nothing when saved. */
+  const handleUpdateProfile = (patch) => {
+    const from = session.email;
+    const to = patch.email?.toLowerCase() ?? from.toLowerCase();
+    if (to === from.toLowerCase()) {
+      setUser((prev) => ({ ...prev, ...patch, email: from }));
+      return undefined;
+    }
+
+    const hasEmail = (acc) => acc.email.toLowerCase() === to;
+    const account = registeredAccounts.find((acc) => acc.email.toLowerCase() === from.toLowerCase());
+    // Google always signs in with its own email, and demo accounts are fixed.
+    if (!account || account.authProvider === 'google') return 'settings.errEmailFixed';
+    if (registeredAccounts.some(hasEmail) || (DEMO_MODE && DEMO_ACCOUNTS.some(hasEmail))) return 'auth.errEmailExists';
+
+    const moved = moveAccountEmail({
+      accountsKey: ACCOUNTS_STORAGE_KEY,
+      profileKey: PROFILE_STORAGE_KEY,
+      from,
+      to,
+      profile: patch,
+    });
+    if (!moved) return 'settings.errEmailNotSaved';
+    sessionStorage.setItem(NOTICE_AFTER_RELOAD_KEY, 'settings.noticeProfileSaved');
+    window.location.reload();
+    return undefined;
   };
 
   const handleEnrollCourse = (courseId, paymentInfo = null) => {
@@ -1488,7 +1531,9 @@ function AppShell() {
 
   const handleCourseDeleted = (courseId) => {
     pruneAllLearnerSnapshots(courseId);
-    setSavedIds((prev) => prev.filter((id) => id !== courseId));
+    setSavedByOwner((prev) =>
+      Object.fromEntries(Object.entries(prev).map(([owner, ids]) => [owner, ids.filter((id) => id !== courseId)]))
+    );
     setCourseRatings((prev) => {
       if (!prev[courseId]) return prev;
       const { [courseId]: _removed, ...rest } = prev;
@@ -2047,15 +2092,13 @@ function AppShell() {
                   }}
                   activeOrgId={activeOrgId}
                   onOpenSignIn={() => openSignIn(null)}
-                  onUpdateProfile={(patch) =>
-                    setUser((prev) => ({ ...prev, ...patch }))
-                  }
+                  onUpdateProfile={handleUpdateProfile}
                   onUpdatePassword={async (newPass) => {
                     const passwordHash = await hashPassword(user.email, newPass);
                     setRegisteredAccounts((prev) =>
                       prev.map((acc) =>
                         acc.email.toLowerCase() === user.email.toLowerCase()
-                          ? withoutPassword({ ...acc, passwordHash })
+                          ? withoutPassword({ ...acc, passwordHash, passwordSalt: undefined })
                           : acc
                       )
                     );
@@ -2075,14 +2118,15 @@ function AppShell() {
                       COURSES.find((c) => c.id === visibleEnrolledIds[0]) || COURSES.find((c) => !isComingSoon(c.id));
                     openLessonWithOptionalFtue(targetCourse, targetCourse.nodes[0], true);
                   }}
-                  onClearEnrollments={() => {
+                  // Only for testing with the demo accounts: one tap clears the courses, without asking.
+                  onClearEnrollments={isDemoUser ? () => {
                     setLearnerState((prev) => ({
                       ...prev,
                       enrolledIds: [],
                       lastSession: null,
                     }));
                     setActiveTab(instructorMode ? 'ins-overview' : 'courses');
-                  }}
+                  } : undefined}
                   onSignOut={handleSignOut}
                   isInstructor={isInstructor}
                   onSwitchRole={handleSwitchRole}
@@ -2150,12 +2194,12 @@ function AppShell() {
   );
 }
 
+/** The lesson player never runs a final that is too short, so the modules' own quizzes decide instead. */
+const hasScoredFinal = (course) => (course.finalAssessments || []).length >= MIN_SCORED_QUESTIONS;
+
 function courseMeetsCertificateQuizRequirement(course) {
   if (!course) return false;
-  const finals = course.finalAssessments || [];
-  if (finals.length > 0) {
-    return finals.length >= MIN_SCORED_QUESTIONS;
-  }
+  if (hasScoredFinal(course)) return true;
   const modsWithQuiz = (course.syllabusModules || []).filter((m) => (m.quizzes || []).length > 0);
   return modsWithQuiz.length > 0 && modsWithQuiz.every((m) => m.quizzes.length >= MIN_SCORED_QUESTIONS);
 }
@@ -2174,8 +2218,7 @@ function getFinalAssessmentHostModuleId(course, completedNodeIds = []) {
 function hasPassedCourseFinalAssessment(course, courseJourney, completedNodeIds = []) {
   if (!course) return false;
   const moduleScores = courseJourney?.moduleScores || {};
-  const finals = course.finalAssessments || [];
-  if (finals.length > 0) {
+  if (hasScoredFinal(course)) {
     const scoreRecords = Object.values(moduleScores);
     if (scoreRecords.some((record) => record?.finalAssessmentPassed === true)) {
       return true;
@@ -2197,7 +2240,8 @@ function canIssueCourseCertificate({
   courseJourney = null,
   existingCertificates = [],
 }) {
-  if (!course) return false;
+  // Like the website's test version: no certificate until the course opens.
+  if (!course || isComingSoon(course.id)) return false;
   const alreadyHasCert = existingCertificates.some(
     (c) => c.courseId === course.id || c.title === course.title
   );

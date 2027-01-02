@@ -9,7 +9,7 @@ export async function hashPassword(email, password) {
 /** True when the password matches the stored hash or a legacy plain entry. Passwordless (Google) accounts never match. */
 export async function verifyAccountPassword(account, password) {
   if (account.passwordHash) {
-    return account.passwordHash === (await hashPassword(account.email, password));
+    return account.passwordHash === (await hashPassword(account.passwordSalt || account.email, password));
   }
   return Boolean(account.password) && account.password === password;
 }

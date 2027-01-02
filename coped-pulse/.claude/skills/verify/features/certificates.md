@@ -8,6 +8,7 @@ When a learner completes a course, the "Congratulations!" sheet appears. The cer
 - `list`: Profile → "Official Certificates (N)", each with "View Certificate" and "Share PDF" (`[data-action="share-certificate"]`).
 - `share`: the APK opens the phone's share sheet with the PDF (`CopedNative.shareCertificatePdf`). A browser shares text only.
 - `download`: the preview → download button. The APK saves a PDF to Downloads/CoPED-PULSE and opens it. In Chrome it falls back to a PNG download.
+- `coming-soon`: a coming-soon course (Vibe Coding) gives no certificate, like the website's test version. Its last button says "Complete", and the Completed tab and course page say "Certificate opens after testing". Proven on 2027-01-02 in `.verify-evidence/20270102-123851/`. A final with fewer than 5 questions never runs, so the modules' own quizzes decide instead.
 - `pass-mark`: the final quiz needs 5 questions and a 100% score. 4 out of 5 shows "Not Passed Yet (Need 100%)" and "Retry Quiz". Only Vibe Coding (`web-25`) passes at 80% (`passMarkFor` in `learningConfig.js`).
 - `gate`: every module done and the quiz rules met. Assignments never hold it back. A learner left waiting by an old required assignment gets the certificate the next time the app opens.
 

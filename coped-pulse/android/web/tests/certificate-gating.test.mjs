@@ -18,7 +18,8 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_DIR = path.resolve(__dirname, '../../..');
-const ASSET_DIR = path.join(REPO_DIR, 'android/app/src/main/assets');
+// The bundle inside the APK, or a fresh build: CERT_TEST_ASSETS=<vite outDir>.
+const ASSET_DIR = process.env.CERT_TEST_ASSETS || path.join(REPO_DIR, 'android/app/src/main/assets');
 const COURSES_PATH = path.join(REPO_DIR, 'android/web/src/data/webCourses.json');
 
 function resolveChromeBinary() {
@@ -286,7 +287,7 @@ const EMAIL = 'test.learner@example.test';
       })()`);
     }
 
-    async function takeFinalQuiz({ course = web20, shouldPass, clickTileText = null, fromCompletedTab = false }) {
+    async function takeFinalQuiz({ course = web20, questions = course.finalAssessments, shouldPass, clickTileText = null, fromCompletedTab = false }) {
       const title = JSON.stringify(course.title.split(':')[0]);
       if (fromCompletedTab) {
         await evalJs(`(() => {
@@ -329,8 +330,7 @@ const EMAIL = 'test.learner@example.test';
       })()`);
       await new Promise((r) => setTimeout(r, 300));
 
-      for (let i = 0; i < course.finalAssessments.length; i += 1) {
-        const q = course.finalAssessments[i];
+      for (const q of questions) {
         const pickKey = shouldPass
           ? q.correctKey
           : q.options.find((o) => o.key !== q.correctKey)?.key || q.correctKey;
@@ -582,6 +582,26 @@ const EMAIL = 'test.learner@example.test';
     await seedAndBoot({ course: web20, completedNodeIds: web20Prior, moduleScores: {}, hasAssignment: true, assignmentPassed: false });
     const r19 = await takeFinalQuiz({ shouldPass: true });
     record('T19_KIDS_ASG_NEVER_BLOCKS', r19.length === 1, `certs=${r19.length}`);
+
+    // 20-21. Vibe Coding: its 2-question final is too short to run, so its 5-question module quizzes decide.
+    // No certificate while the course is coming soon; the same course once it is open gives one.
+    const web25 = COURSES.find((c) => c.id === 'web-25');
+    const web25Open = { ...web25, id: 'test-web25-open' };
+    const quizzes = Object.fromEntries(web25.syllabusModules.map((m) => [m.id, m.quizzes]));
+    const passed = { status: 'passed', scorePct: 100, passed: true, finalAssessmentPassed: false };
+    for (const [id, course, expected] of [['T20_SHORT_FINAL_MODULES_PASSED', web25Open, 1], ['T21_COMING_SOON_NO_CERT', web25, 0]]) {
+      const ids = course.nodes.map((n) => n.id);
+      const last = ids.at(-1);
+      await seedAndBoot({
+        course,
+        completedNodeIds: ids.slice(0, -1),
+        moduleScores: Object.fromEntries(ids.slice(0, -1).map((moduleId) => [moduleId, passed])),
+        extraCourses: course === web25 ? [] : [course],
+      });
+      const certs = await takeFinalQuiz({ course, questions: quizzes[last], shouldPass: true });
+      const finished = await evalJs(`JSON.parse(localStorage.getItem('coped_pulse_learner_state_v2')).completedNodeIds['${course.id}'].includes('${last}')`);
+      record(id, finished && certs.length === expected, `finished=${finished}, certs=${certs.length}`);
+    }
 
     // 18. A saved streak only shows when there is real activity behind it
     const shownStreak = async (hasActivity) => {

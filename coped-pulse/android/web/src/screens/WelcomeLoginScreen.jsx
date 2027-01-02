@@ -14,13 +14,12 @@ import { BottomSheet } from '../components/BottomSheet';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { DEMO_ACCOUNTS, DEMO_MODE, DEMO_PASSWORD, isInstructorRole } from '../data/demoAccounts';
 import { useI18n } from '../i18n/I18nContext';
+import { EMAIL_PATTERN } from '../utils/accountEmail';
 
 // Temporary support contact for the demo.
 const SUPPORT_EMAIL = 'abbasabudzarr@gmail.com';
-const SUPPORT_PHONE = '0123456789';
 
 const MIN_PASSWORD_LENGTH = 6;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function WelcomeLoginScreen({
   onAuthenticate,
@@ -456,14 +455,9 @@ export function WelcomeLoginScreen({
                   >
                     {loginStatus}
                     {loginStatus === t('auth.forgotNotice') && (
-                      <span className="flex flex-col">
-                        <a href={`mailto:${SUPPORT_EMAIL}`} className="py-3 underline font-semibold">
-                          {SUPPORT_EMAIL}
-                        </a>
-                        <a href={`tel:${SUPPORT_PHONE}`} className="py-3 underline font-semibold">
-                          {SUPPORT_PHONE}
-                        </a>
-                      </span>
+                      <a href={`mailto:${SUPPORT_EMAIL}`} className="block py-3 underline font-semibold">
+                        {SUPPORT_EMAIL}
+                      </a>
                     )}
                   </div>
                 )}

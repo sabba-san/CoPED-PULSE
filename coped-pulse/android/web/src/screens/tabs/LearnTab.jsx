@@ -21,7 +21,7 @@ import {
 import { CourseActionsMenu } from '../../components/CourseActionsMenu';
 import { getPlanarTokens } from '../../components/PlanarCourseCard';
 import { COURSES } from '../../data/curriculum';
-import { coursePriceLabel } from '../../config/learningConfig';
+import { coursePriceLabel, isComingSoon } from '../../config/learningConfig';
 import { useI18n } from '../../i18n/I18nContext';
 
 function NodeKindIcon({ kind, completed }) {
@@ -537,8 +537,9 @@ export function LearnTab({
                   </h4>
                   <div className="flex items-center justify-between pt-1">
                     <span className="text-[13px] text-[var(--text-secondary)]">
-                      {t('myCourses.gradeLabel')}
+                      {t(isComingSoon(course.id) ? 'common.certAfterTesting' : 'myCourses.gradeLabel')}
                     </span>
+                    {!isComingSoon(course.id) && (
                     <button
                       type="button"
                       onClick={onGoProfile}
@@ -547,6 +548,7 @@ export function LearnTab({
                       <DownloadSimple size={15} weight="bold" aria-hidden="true" />
                       <span>{t('myCourses.certificateBtn')}</span>
                     </button>
+                    )}
                   </div>
                 </article>
               ))

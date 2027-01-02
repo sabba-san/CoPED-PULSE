@@ -15,6 +15,7 @@ import { TopicSheet } from './TopicPicker';
 import { ORGANIZATIONS } from '../data/curriculum';
 import { getChosenTopics, getInterestGroup } from '../data/interestTopics';
 import { useI18n } from '../i18n/I18nContext';
+import { EMAIL_PATTERN } from '../utils/accountEmail';
 
 export function SettingsModal({
   isAuthenticated = true,
@@ -150,15 +151,19 @@ export function SettingsModal({
       setProfileError(t('settings.errNameRequired'));
       return;
     }
-    if (!email.trim() || !email.includes('@')) {
+    if (!EMAIL_PATTERN.test(email.trim())) {
       setProfileError(t('settings.errEmailInvalid'));
       return;
     }
-    onUpdateProfile({
+    const errorKey = onUpdateProfile({
       name: name.trim(),
       email: email.trim(),
       phone: phone.trim(),
     });
+    if (errorKey) {
+      setProfileError(t(errorKey));
+      return;
+    }
     setProfileNotice(t('settings.noticeProfileSaved'));
     setTimeout(() => setProfileNotice(''), 2600);
   };
@@ -729,7 +734,7 @@ export function SettingsModal({
                   </span>
                   <CaretRight size={18} className="text-[var(--text-outline)] shrink-0" />
                 </button>
-                ) : (
+                ) : onClearEnrollments && (
                 <button
                   type="button"
                   onClick={() => {

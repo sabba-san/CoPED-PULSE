@@ -448,7 +448,7 @@ export function CourseIntroductionScreen({
                   {t('detail.certificate')}
                 </span>
                 <span className="text-[13.5px] font-display font-semibold text-[var(--text-primary)]">
-                  {t('detail.certificateValue')}
+                  {t(isComingSoon(course.id) ? 'common.certAfterTesting' : 'detail.certificateValue')}
                 </span>
               </div>
             </section>

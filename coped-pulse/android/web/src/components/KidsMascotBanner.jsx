@@ -317,14 +317,14 @@ export function KidsConceptCourseHome({
       icon: Star,
       ring: 'bg-[#FEF3C7] text-[#D97706] border-[#FBBF24]',
       label: lang === 'ms' ? 'Peneroka' : 'Explorer',
-      sub: lang === 'ms' ? '1+ Topik' : '1+ Topic',
+      sub: lang === 'ms' ? '1+ Modul' : '1+ Module',
     },
     {
       id: 'champ',
       unlocked: completedCount >= halfTarget,
       icon: Trophy,
       ring: 'bg-[#E0F2FE] text-[#0284C7] border-[#38BDF8]',
-      label: lang === 'ms' ? 'Juara Topik' : 'Topic Champ',
+      label: lang === 'ms' ? 'Juara Modul' : 'Module Champ',
       sub: `${Math.min(completedCount, halfTarget)}/${halfTarget}`,
     },
     {

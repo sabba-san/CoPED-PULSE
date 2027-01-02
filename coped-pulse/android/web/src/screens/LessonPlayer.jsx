@@ -678,7 +678,7 @@ export function LessonPlayer({
       : isQuizPassed
       ? mustEnrollNext
         ? t('trial.enrollToContinue')
-        : willCompleteCourse
+        : willCompleteCourse && !comingSoon
         ? t('lesson.finishCourseGetCert')
         : nextIncompleteIndex >= 0
         ? lang === 'ms'
@@ -859,11 +859,11 @@ export function LessonPlayer({
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[12.5px] font-semibold text-[var(--text-primary)]">
-              {lang === 'ms' ? 'Bahan Bacaan Luar Talian' : 'Offline Chapter Handout'}
+              {lang === 'ms' ? 'Bahan Bacaan Luar Talian' : 'Offline Module Handout'}
             </p>
             <p className="text-[11.5px] text-[var(--text-muted)] truncate">
               {lang === 'ms'
-                ? 'Simpan nota bab & transkrip ke peranti anda'
+                ? 'Simpan nota modul & transkrip ke peranti anda'
                 : 'Save module notes & transcript to your device'}
             </p>
           </div>
@@ -1922,7 +1922,7 @@ print("Total =", total)`}
                   )
                 )}
 
-                {quizSubmitted && isQuizPassed && isEnrolled && (
+                {quizSubmitted && isQuizPassed && isEnrolled && !comingSoon && (
                   willCompleteCourse || remainingCount === 0 ? (
                     <button
                       type="button"
