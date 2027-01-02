@@ -10,7 +10,7 @@ import {
     CircleCheckIcon,
     ClipboardCheckIcon,
     GraduationCapIcon,
-    LinkIcon,
+    MessageCircleIcon,
     ShieldCheckIcon,
 } from '@/Components/flat/icons';
 
@@ -50,10 +50,10 @@ export default function Welcome({ trialCourses = [] }) {
                     <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-2 lg:px-8 lg:pt-24">
                         <div className="overflow-hidden break-words">
                             <h1 className="font-display text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold leading-tight sm:leading-none tracking-tight break-words">
-                                Publish courses. Enroll in seconds. Prove completion.
+                                Learn Mathematics, project management and AI at your own pace.
                             </h1>
                             <p className="mt-4 sm:mt-5 max-w-[65ch] text-sm sm:text-base leading-relaxed text-blue-50 break-words">
-                                Instructors publish modules and quizzes. Learners enroll, learn, and complete at 100%.
+                                CoPED PULSE is the online learning site of CoPED, School of Computing, UUM. Take school Mathematics (KSSR and KSSM), prepare for the CAPM® exam, or build your first app with AI.
                             </p>
                             <div className="mt-8 flex flex-wrap gap-3">
                                 <FlatButton href={route('login')} variant="onBlue">
@@ -141,7 +141,7 @@ export default function Welcome({ trialCourses = [] }) {
                         How it works for learners
                     </h2>
                     <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-gray-600">
-                        Three moves from discovery to a verifiable completion.
+                        Choose a course, learn one topic at a time, then earn your certificate.
                     </p>
 
                     <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -149,27 +149,27 @@ export default function Welcome({ trialCourses = [] }) {
                             <FlatIconBadge>
                                 <BookOpenIcon className="h-6 w-6" />
                             </FlatIconBadge>
-                            <h3 className="mt-5 font-display text-xl font-bold">Browse catalog</h3>
+                            <h3 className="mt-5 font-display text-xl font-bold">Choose a course</h3>
                             <p className="mt-2 text-sm leading-relaxed text-blue-50">
-                                Explore published courses only. Drafts and archived content stay hidden.
+                                Browse the catalog and enroll. Some courses are free and some are paid, and some let you try free topics first.
                             </p>
                         </FlatCard>
                         <FlatCard tone="blue">
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#3B82F6] text-white transition-transform duration-200 group-hover:scale-110">
                                 <ArrowRightIcon className="h-6 w-6" />
                             </div>
-                            <h3 className="mt-5 font-display text-xl font-bold">One-click enroll</h3>
+                            <h3 className="mt-5 font-display text-xl font-bold">Learn topic by topic</h3>
                             <p className="mt-2 text-sm leading-relaxed text-gray-600">
-                                Enroll instantly. Your portal tracks enrolled and completed with a live bar.
+                                Watch videos, read notes, do the activities and check yourself with mini quizzes. Your progress is saved as you go.
                             </p>
                         </FlatCard>
                         <FlatCard tone="green">
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#10B981] text-white transition-transform duration-200 group-hover:scale-110">
                                 <ClipboardCheckIcon className="h-6 w-6" />
                             </div>
-                            <h3 className="mt-5 font-display text-xl font-bold">Learn and pass quiz</h3>
+                            <h3 className="mt-5 font-display text-xl font-bold">Pass and get your certificate</h3>
                             <p className="mt-2 text-sm leading-relaxed text-gray-600">
-                                Study embeds or links, take the final assessment, and finish at 100%.
+                                Finish every module, then answer all the final assessment questions correctly. You can try again if you miss one.
                             </p>
                         </FlatCard>
                     </div>
@@ -183,11 +183,11 @@ export default function Welcome({ trialCourses = [] }) {
                                 How it works for instructors
                             </h2>
                             <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-gray-300">
-                                Publish training, attach content, add a quiz, then watch completions land.
+                                Build your course, guide your learners and see how they are doing.
                             </p>
                             <div className="mt-6">
-                                <FlatButton href={route('register')} variant="accent">
-                                    Teach on CoPED PULSE
+                                <FlatButton href={route('login')} variant="accent">
+                                    Log in to teach
                                     <ArrowRightIcon className="h-4 w-4" />
                                 </FlatButton>
                             </div>
@@ -198,9 +198,9 @@ export default function Welcome({ trialCourses = [] }) {
                                     1
                                 </div>
                                 <div>
-                                    <h3 className="font-display font-bold">Create course</h3>
+                                    <h3 className="font-display font-bold">Create your course</h3>
                                     <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                                        Move through draft, published, and archived. Only published appears in the catalog.
+                                        Set the price and how many topics visitors can try for free. Learners see the course only after you publish it.
                                     </p>
                                 </div>
                             </div>
@@ -209,9 +209,9 @@ export default function Welcome({ trialCourses = [] }) {
                                     2
                                 </div>
                                 <div>
-                                    <h3 className="font-display font-bold">Add modules and quiz</h3>
+                                    <h3 className="font-display font-bold">Add lessons and quizzes</h3>
                                     <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                                        Attach each module as a link or an embed, then write quiz questions with four options.
+                                        Add videos, notes, files, quizzes and assignments. You can also ask questions inside a video.
                                     </p>
                                 </div>
                             </div>
@@ -220,9 +220,9 @@ export default function Welcome({ trialCourses = [] }) {
                                     3
                                 </div>
                                 <div>
-                                    <h3 className="font-display font-bold">Track progress</h3>
+                                    <h3 className="font-display font-bold">Follow your learners</h3>
                                     <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                                        Enrollments carry progress to 100 with timestamps for every learner.
+                                        See their progress and grades, mark assignments, set important dates and chat with them.
                                     </p>
                                 </div>
                             </div>
@@ -233,43 +233,43 @@ export default function Welcome({ trialCourses = [] }) {
                 {/* Capabilities: muted section, 2-col card grid with visual diversity */}
                 <FlatSection bg="muted">
                     <h2 className="font-display text-2xl font-extrabold tracking-tight md:text-3xl">
-                        Built for accountable training
+                        More than videos and notes
                     </h2>
                     <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
                         <FlatCard tone="white">
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#3B82F6] text-white transition-transform duration-200 group-hover:scale-110">
                                 <ShieldCheckIcon className="h-6 w-6" />
                             </div>
-                            <h3 className="mt-4 font-display text-lg font-bold">Role gating</h3>
+                            <h3 className="mt-4 font-display text-lg font-bold">Certificate you can download</h3>
                             <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                                Staff and learner areas stay separate by role.
+                                Pass the final assessment and save your certificate as a PDF.
                             </p>
                         </FlatCard>
                         <FlatCard tone="blue">
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#3B82F6] transition-transform duration-200 group-hover:scale-110">
-                                <LinkIcon className="h-6 w-6" />
+                                <MessageCircleIcon className="h-6 w-6" />
                             </div>
-                            <h3 className="mt-4 font-display text-lg font-bold">Embed vs Link</h3>
+                            <h3 className="mt-4 font-display text-lg font-bold">Chat and discussions</h3>
                             <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                                Show slides inline or open media in a new tab.
+                                Ask your instructor directly, or join the class chat and topic discussions.
                             </p>
                         </FlatCard>
                         <FlatCard tone="green">
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#10B981] transition-transform duration-200 group-hover:scale-110">
                                 <ClipboardCheckIcon className="h-6 w-6" />
                             </div>
-                            <h3 className="mt-4 font-display text-lg font-bold">Quiz-gated completion</h3>
+                            <h3 className="mt-4 font-display text-lg font-bold">Activities for the topic</h3>
                             <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                                Completion unlocks at a 100% quiz score.
+                                Practise with number tools for Mathematics and hands-on labs for CAPM® and AI.
                             </p>
                         </FlatCard>
                         <FlatCard tone="amber">
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#D97706] transition-transform duration-200 group-hover:scale-110">
                                 <ChartColumnIcon className="h-6 w-6" />
                             </div>
-                            <h3 className="mt-4 font-display text-lg font-bold">Progress bars</h3>
+                            <h3 className="mt-4 font-display text-lg font-bold">Progress you can see</h3>
                             <p className="mt-1 text-sm leading-relaxed text-gray-700">
-                                Every enrollment shows live progress to completion.
+                                Learners see how far they are in each course. Instructors see it for the whole class.
                             </p>
                         </FlatCard>
                     </div>
@@ -283,7 +283,7 @@ export default function Welcome({ trialCourses = [] }) {
                                 <GraduationCapIcon className="h-8 w-8" />
                             </div>
                             <h2 className="max-w-md font-display text-2xl font-extrabold tracking-tight md:text-3xl">
-                                Start teaching or start learning today.
+                                Ready to start? Log in or create a free account.
                             </h2>
                         </div>
                         <FlatButton href={route('login')} variant="dark">
@@ -302,7 +302,7 @@ export default function Welcome({ trialCourses = [] }) {
                                 CoPED PULSE
                             </span>
                             <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-gray-300 break-words">
-                                A lightweight LMS where instructors publish courses and learners prove completion.
+                                Online courses by CoPED, School of Computing, Universiti Utara Malaysia.
                             </p>
                         </div>
                         <div className="rounded-lg bg-[#F3F4F6] p-5 text-[#111827] min-w-0 break-words overflow-hidden">
