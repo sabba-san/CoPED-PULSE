@@ -75,9 +75,7 @@ class CoursePaymentTest extends TestCase
         ]);
         $payment = CoursePayment::query()->sole();
 
-        $response->assertRedirect(route('learner.course.learn', $course))
-            ->assertSessionHas('open_notes', true)
-            ->assertSessionHas('success', fn (string $message): bool => str_contains($message, $payment->reference));
+        $response->assertRedirect(route('learner.payment.show', $payment));
         $this->assertDatabaseHas('course_payments', [
             'id' => $payment->id,
             'user_id' => $learner->id,
@@ -163,6 +161,31 @@ class CoursePaymentTest extends TestCase
         $this->assertDatabaseCount('course_payments', 0);
     }
 
+    public function test_receipt_shows_the_payment_and_leads_to_the_lesson_notes(): void
+    {
+        $learner = $this->learner();
+        $course = $this->paidCourse();
+        $this->actingAs($learner)->post(route('learner.payment.store', $course), [
+            'payment_method' => 'fpx',
+            'payment_provider' => 'maybank2u',
+        ]);
+        $payment = CoursePayment::query()->sole();
+
+        $this->get(route('learner.payment.show', $payment))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('design_v1/Learner/PaymentSuccess')
+                ->where('payment.reference', $payment->reference)
+                ->where('payment.amount', '150.00')
+                ->where('payment.learner', $learner->name)
+                ->where('payment.paidAt', $payment->confirmed_at->toIso8601String())
+                ->where('payment.course.id', $course->id)
+            );
+        $this->get(route('portal'))
+            ->assertInertia(fn (Assert $page) => $page->where("receiptIds.{$course->id}", $payment->id));
+        $this->get(route('learner.course.learn', ['course' => $course, 'notes' => 1]))
+            ->assertInertia(fn (Assert $page) => $page->where('openNotes', true));
+    }
+
     public function test_learner_cannot_view_another_learners_payment_receipt(): void
     {
         $learner = $this->learner();
@@ -221,7 +244,7 @@ class CoursePaymentTest extends TestCase
 
         $this->actingAs($learner)
             ->post(route('learner.payment.store', $course), ['payment_method' => 'fpx', 'payment_provider' => 'maybank2u'])
-            ->assertRedirect(route('learner.course.learn', $course));
+            ->assertRedirect(route('learner.payment.show', CoursePayment::query()->sole()));
 
         $this->assertSame($enrollment->id, $learner->enrollments()->sole()->id);
     }

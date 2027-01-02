@@ -40,8 +40,8 @@ class CourseLearnController extends Controller
             'initialTab' => $request->query('tab') === 'learner-dashboard'
                 ? 'learner-dashboard'
                 : 'course',
-            // Set once, right after enrolling: start on the lesson's notes instead of its video.
-            'openNotes' => (bool) $request->session()->get('open_notes'),
+            // Right after enrolling, or from a payment receipt: start on the lesson's notes instead of its video.
+            'openNotes' => $request->session()->get('open_notes') || $request->boolean('notes'),
             'enrollment' => $enrollment,
             'finalUnlocked' => $enrollment->canTakeFinalAssessment(),
             ...$this->progressProps($user, $course),

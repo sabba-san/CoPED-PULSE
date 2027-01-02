@@ -426,6 +426,7 @@ const ms = {
     'Rejoin · Already paid': 'Sertai semula · Sudah dibayar',
     'Course Certificate': 'Sijil Kursus',
     'Leave course': 'Tinggalkan kursus',
+    'View receipt': 'Lihat resit',
     'Log In': 'Log Masuk',
     'Log In to your account': 'Log masuk ke akaun anda',
     'Logging in...': 'Sedang log masuk...',

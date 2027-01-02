@@ -133,11 +133,9 @@ class CoursePaymentController extends Controller
             return $payment;
         });
 
-        $redirect = redirect()->route('learner.course.learn', $course)->with('open_notes', true);
-
         return $payment
-            ? $redirect->with('success', "Demo payment complete. No money was charged. Reference: {$payment->reference}")
-            : $redirect;
+            ? redirect()->route('learner.payment.show', $payment)
+            : redirect()->route('learner.course.learn', $course)->with('open_notes', true);
     }
 
     public function show(CoursePayment $payment, Request $request): Response
@@ -156,6 +154,8 @@ class CoursePaymentController extends Controller
             'payment' => [
                 'reference' => $payment->reference,
                 'amount' => $payment->amount,
+                'paidAt' => $payment->confirmed_at->toIso8601String(),
+                'learner' => $request->user()->name,
                 'method' => $method['label'],
                 'provider' => $method['providers'][$payment->payment_provider] ?? 'Sandbox',
                 'course' => [

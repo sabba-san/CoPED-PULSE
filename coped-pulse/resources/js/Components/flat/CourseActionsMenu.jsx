@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from '@inertiajs/react';
 import { useT } from '@/i18n/Preferences';
 
 const MENU_WIDTH = 176;
-const MENU_HEIGHT = 136;
+const MENU_HEIGHT = 176;
 const VIEWPORT_GAP = 8;
 
-export default function CourseActionsMenu({ course, placement, onRate, onShare, onUnenroll }) {
+export default function CourseActionsMenu({ course, placement, receiptId, onRate, onShare, onUnenroll }) {
     const t = useT();
     const [isOpen, setIsOpen] = useState(false);
     const [position, setPosition] = useState(null);
@@ -117,6 +118,15 @@ export default function CourseActionsMenu({ course, placement, onRate, onShare, 
                     >
                         {t('Share')}
                     </button>
+                    {receiptId && (
+                        <Link
+                            href={route('learner.payment.show', receiptId)}
+                            role="menuitem"
+                            className="block w-full rounded-md px-3 py-2.5 text-left text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+                        >
+                            {t('View receipt')}
+                        </Link>
+                    )}
                     <button
                         type="button"
                         role="menuitem"

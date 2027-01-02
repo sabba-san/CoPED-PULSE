@@ -9,6 +9,10 @@ function formatCurrency(amount) {
 
 export default function PaymentSuccess({ payment }) {
     const t = useT();
+    const paidAt = new Date(payment.paidAt).toLocaleString(t.isMalay ? 'ms-MY' : 'en-US', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    });
     return (
         <LearnerLayout>
             <Head title={t('learner.ps.head')} />
@@ -51,6 +55,14 @@ export default function PaymentSuccess({ payment }) {
 
                     <dl className="space-y-3 border-t border-[#E2E8F0] pt-4 text-sm">
                         <div className="flex items-start justify-between gap-4">
+                            <dt className="text-[#64748B]">{t('learner.ps.paidBy')}</dt>
+                            <dd className="text-right font-semibold text-[#0F172A]">{payment.learner}</dd>
+                        </div>
+                        <div className="flex items-start justify-between gap-4">
+                            <dt className="text-[#64748B]">{t('learner.ps.date')}</dt>
+                            <dd className="text-right font-semibold text-[#0F172A]">{paidAt}</dd>
+                        </div>
+                        <div className="flex items-start justify-between gap-4">
                             <dt className="text-[#64748B]">{t('learner.ps.reference')}</dt>
                             <dd className="break-all text-right font-mono font-semibold text-[#0F172A]">
                                 {payment.reference}
@@ -73,7 +85,7 @@ export default function PaymentSuccess({ payment }) {
 
                 <div className="grid gap-3 sm:grid-cols-2">
                     <Link
-                        href={route('learner.course.learn', payment.course.id)}
+                        href={route('learner.course.learn', { course: payment.course.id, notes: 1 })}
                         className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#1E40AF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2"
                     >
                         {t('learner.ps.start')}

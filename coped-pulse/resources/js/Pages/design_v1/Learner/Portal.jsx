@@ -10,7 +10,7 @@ import { isModCeria } from '@/Utils/courseGroups';
 import SortMenu from '@/Components/flat/SortMenu';
 import { useT } from '@/i18n/Preferences';
 
-export default function Portal({ enrollments, lastSession, courseRatings = [], paidAmounts = {} }) {
+export default function Portal({ enrollments, lastSession, courseRatings = [], receiptIds = {} }) {
     const t = useT();
     const locale = t.isMalay ? 'ms-MY' : 'en-US';
     const pageLabel = (label) => label.replace('Previous', t('Previous')).replace('Next', t('Next'));
@@ -404,6 +404,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                             <CourseActionsMenu
                                                                 course={course}
                                                                 placement="mobile"
+                                                                receiptId={receiptIds[course.id]}
                                                                 onRate={openRating}
                                                                 onShare={shareCourse}
                                                                 onUnenroll={setCourseToUnenroll}
@@ -442,6 +443,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                 <CourseActionsMenu
                                                                     course={course}
                                                                     placement="mobile"
+                                                                    receiptId={receiptIds[course.id]}
                                                                     onRate={openRating}
                                                                     onShare={shareCourse}
                                                                     onUnenroll={setCourseToUnenroll}
@@ -483,6 +485,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                 <CourseActionsMenu
                                                                     course={course}
                                                                     placement="desktop"
+                                                                    receiptId={receiptIds[course.id]}
                                                                     onRate={openRating}
                                                                     onShare={shareCourse}
                                                                     onUnenroll={setCourseToUnenroll}
@@ -573,6 +576,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                         <CourseActionsMenu
                                                                             course={course}
                                                                             placement="desktop"
+                                                                            receiptId={receiptIds[course.id]}
                                                                             onRate={openRating}
                                                                             onShare={shareCourse}
                                                                             onUnenroll={setCourseToUnenroll}
@@ -773,7 +777,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                 {courseToUnenroll.title}
                             </p>
                             <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                                {paidAmounts[courseToUnenroll.id] ? t('Your payment and progress are kept.') : t('Your progress is kept.')}
+                                {receiptIds[courseToUnenroll.id] ? t('Your payment and progress are kept.') : t('Your progress is kept.')}
                             </p>
                             <div className="mt-6 flex justify-end gap-2">
                                 <button
