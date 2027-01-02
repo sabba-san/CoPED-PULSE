@@ -24,6 +24,15 @@ import { useI18n } from '../i18n/I18nContext';
 const NO_QUESTIONS = [];
 const YT_PLAYING = 1;
 
+/** Closes every full screen layer: YouTube's own button can open a second one on top of the app's. */
+async function closeFullscreen() {
+  try {
+    while (document.fullscreenElement) await document.exitFullscreen();
+  } catch {
+    // The question still waits under the player.
+  }
+}
+
 /**
  * In-app responsive 16:9 YouTube player (copedpulse23.apk).
  * - Uses click-to-play facade to avoid eager network load and autoplay noise.
@@ -109,7 +118,7 @@ export function VideoLectureCard({ url, title, duration, questions = NO_QUESTION
                   askedAtRef.current = time;
                   player.pauseVideo();
                   // The question is under the player, so full screen would hide it.
-                  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+                  closeFullscreen();
                   setQuestion(due);
                   return;
                 }

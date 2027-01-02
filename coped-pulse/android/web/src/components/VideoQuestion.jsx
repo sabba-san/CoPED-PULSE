@@ -10,8 +10,12 @@ export function VideoQuestion({ question, onContinue }) {
   const isCorrect = picked === question.correctKey;
 
   useEffect(() => {
+    const show = () => panelRef.current?.scrollIntoView({ block: 'nearest' });
     panelRef.current?.focus({ preventScroll: true });
-    panelRef.current?.scrollIntoView({ block: 'nearest' });
+    show();
+    // Closing full screen puts the page back at the top.
+    document.addEventListener('fullscreenchange', show);
+    return () => document.removeEventListener('fullscreenchange', show);
   }, []);
 
   return (
@@ -20,7 +24,7 @@ export function VideoQuestion({ question, onContinue }) {
       tabIndex={-1}
       aria-labelledby={`video-question-${question.id}`}
       data-testid="video-question"
-      className="px-4 pt-3 flex flex-col gap-2.5 focus:outline-none"
+      className="scroll-mb-24 px-4 pt-3 flex flex-col gap-2.5 focus:outline-none"
     >
       <p className="text-[11.5px] font-display font-semibold text-[var(--accent-text)]">{t('checkpoint.title')}</p>
       <p id={`video-question-${question.id}`} className="font-display text-[14.5px] font-semibold leading-snug text-[var(--text-primary)]">

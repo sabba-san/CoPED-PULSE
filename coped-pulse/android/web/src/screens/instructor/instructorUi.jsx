@@ -54,7 +54,7 @@ export function FilterPill({ active, onClick, children, ...rest }) {
 export function SegmentedTabs({ items, value, onChange, ariaLabel }) {
   const barRef = useTabInView(value);
   return (
-    <div ref={barRef} role="tablist" aria-label={ariaLabel} className="relative flex items-center gap-1 p-1 bg-[var(--bg-subtle)] rounded-xl overflow-x-auto no-scrollbar">
+    <div ref={barRef} role="tablist" aria-label={ariaLabel} className="relative shrink-0 flex items-center gap-1 p-1 bg-[var(--bg-subtle)] rounded-xl overflow-x-auto no-scrollbar">
       {items.map((item) => {
         const active = value === item.id;
         return (
