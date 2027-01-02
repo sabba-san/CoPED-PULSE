@@ -14,7 +14,7 @@ const variants = {
 };
 
 export default function FlatButton({ href, variant = 'primary', type = 'button', className = '', children, ...props }) {
-    const cls = `inline-flex items-center justify-center gap-2 h-14 px-6 text-sm font-semibold tracking-wide rounded-md transition-all duration-200 hover:scale-105 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${variants[variant] ?? variants.primary} ${className}`;
+    const cls = `inline-flex items-center justify-center gap-2 h-14 px-6 text-sm font-semibold tracking-wide rounded-md transition duration-200 hover:scale-[1.02] active:scale-[0.98] [&>svg]:transition-transform [&>svg]:duration-200 hover:[&>svg]:translate-x-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${variants[variant] ?? variants.primary} ${className}`;
 
     if (href) {
         return (

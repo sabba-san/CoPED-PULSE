@@ -61,7 +61,7 @@ export default function ConfirmDialog({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-[#0F172A]/40 p-4"
+            className="motion-overlay fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-[#0F172A]/40 p-4"
             onMouseDown={(event) => {
                 if (event.target === event.currentTarget && !processing) {
                     onCancel();

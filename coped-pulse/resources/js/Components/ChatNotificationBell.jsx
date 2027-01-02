@@ -79,7 +79,7 @@ export default function ChatNotificationBell({ isStaff = false }) {
 
             {/* Flat Dropdown Menu */}
             {isOpen && (
-                <div className="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-80 md:w-96 max-w-sm bg-white border-2 border-[#111827] rounded-md z-50 overflow-hidden">
+                <div className="motion-menu absolute right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-80 md:w-96 max-w-sm bg-white border-2 border-[#111827] rounded-md z-50 overflow-hidden">
                     {/* Header */}
                     <div className="p-3 bg-[#111827] text-white flex items-center justify-between">
                         <div className="flex items-center gap-2">
@@ -148,11 +148,11 @@ export default function ChatNotificationBell({ isStaff = false }) {
 
             {/* Responsive Floating Toast Banner for New Messages */}
             {toastMessage && totalUnread > 0 && (
-                <div className="fixed inset-x-3 top-16 sm:top-auto sm:bottom-5 sm:left-auto sm:right-6 sm:w-96 max-w-sm z-50 bg-white border-2 border-[#111827] rounded-md p-4">
+                <div className="animate-fade-in fixed inset-x-3 top-16 sm:top-auto sm:bottom-5 sm:left-auto sm:right-6 sm:w-96 max-w-sm z-50 bg-white border-2 border-[#111827] rounded-md p-4">
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1">
-                                <span className="w-2.5 h-2.5 bg-[#10B981] rounded-full inline-block animate-pulse"></span>
+                                <span className="w-2.5 h-2.5 bg-[#10B981] rounded-full inline-block animate-pulse-dot"></span>
                                 <span className="text-xs font-extrabold text-[#111827] uppercase tracking-wider truncate">
                                     {t('New Message in :course', { course: toastMessage.course_title })}
                                 </span>

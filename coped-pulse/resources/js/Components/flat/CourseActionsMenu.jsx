@@ -99,7 +99,7 @@ export default function CourseActionsMenu({ course, placement, onRate, onShare, 
                         width: `${MENU_WIDTH}px`,
                         zIndex: 100,
                     }}
-                    className="rounded-lg border border-[#E2E8F0] bg-white p-1.5 shadow-xl"
+                    className="motion-menu rounded-lg border border-[#E2E8F0] bg-white p-1.5 shadow-xl"
                 >
                     <button
                         type="button"

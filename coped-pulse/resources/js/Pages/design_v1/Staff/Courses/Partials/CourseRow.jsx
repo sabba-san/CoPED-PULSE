@@ -138,7 +138,7 @@ export default function CourseRow({
     // Safe Delete Flat Modal Component
     const deleteModal = showDeleteModal && (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+            className="motion-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
             role="dialog"
             aria-modal="true"
             aria-labelledby={`delete-title-${course.id}`}
@@ -190,7 +190,7 @@ export default function CourseRow({
     // Flat Assign Instructor Modal Component
     const assignModal = showAssignModal && (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+            className="motion-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
             role="dialog"
             aria-modal="true"
             aria-labelledby={`assign-title-${course.id}`}
@@ -267,7 +267,7 @@ export default function CourseRow({
 
     // Overflow Dropdown Menu Content
     const overflowDropdown = isMenuOpen && (
-        <div className="absolute right-0 top-full mt-1.5 bg-white border border-[#E2E8F0] rounded-xl py-1 z-50 min-w-[180px] divide-y divide-gray-100 text-left">
+        <div className="motion-menu absolute right-0 top-full mt-1.5 bg-white border border-[#E2E8F0] rounded-xl py-1 z-50 min-w-[180px] divide-y divide-gray-100 text-left">
             <div className="py-1">
                 <Link
                     href={route('staff.courses.edit', { course: course.id, tab: 'participants' })}
@@ -397,7 +397,7 @@ export default function CourseRow({
                                     aria-valuemax={100}
                                 >
                                     <div
-                                        className="h-full bg-[#10B981] rounded-full transition-all"
+                                        className="motion-bar h-full bg-[#10B981] rounded-full"
                                         style={{ width: `${avg}%` }}
                                     />
                                 </div>
@@ -633,7 +633,7 @@ export default function CourseRow({
                                 aria-label={t('crow.avgFor', { title: course.title })}
                             >
                                 <div
-                                    className="h-full bg-[#10B981] rounded-full transition-all"
+                                    className="motion-bar h-full bg-[#10B981] rounded-full"
                                     style={{ width: `${avg}%` }}
                                 />
                             </div>

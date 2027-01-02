@@ -36,6 +36,7 @@ import { isModCeria } from '@/Utils/courseGroups';
 import { focusField } from '@/Utils/focusField';
 import { fileTooLargeMessage, formatMegabytes } from '@/Utils/uploadLimit';
 import CourseLogoBadge, { LOGO_CONFIG, COURSE_THEME_COLORS, RANDOM_THEME_KEYS } from '@/Components/flat/CourseLogoBadge';
+import { scrollBehavior } from '@/Utils/motion';
 
 const timeAgo = (dateStr, t, lang) => {
     if (!dateStr) return t('studio.time.never');
@@ -650,7 +651,7 @@ export default function Edit({
 
             {/* MODE 1: MOODLE 4 COURSE WORKSPACE */}
             {mode === 'editor' && (
-                <div className="space-y-6">
+                <div className="motion-tabs space-y-6">
                     {!editMode && courseTab === 'curriculum' && (
                         <div className="bg-white border border-[#D1D5DB] rounded px-4 py-3 flex items-center justify-between gap-3 text-xs text-gray-600">
                             <span>
@@ -710,7 +711,7 @@ export default function Edit({
                                                             aria-controls={hasLessons ? `course-index-subtopics-${m.id}` : undefined}
                                                             onClick={() => {
                                                                 const el = document.getElementById(`module-${m.id}`);
-                                                                if (el) el.scrollIntoView({ behavior: 'smooth' });
+                                                                if (el) el.scrollIntoView({ behavior: scrollBehavior() });
                                                                 setExpandedCourseIndexModuleId((current) => current === m.id ? null : m.id);
                                                             }}
                                                             className={`w-full text-left px-2.5 py-2 rounded-lg border text-xs font-bold flex items-center justify-between gap-2 transition-colors ${
@@ -834,7 +835,7 @@ export default function Edit({
                                             type="button"
                                             onClick={() => {
                                                 const el = document.getElementById('final-exam-section');
-                                                if (el) el.scrollIntoView({ behavior: 'smooth' });
+                                                if (el) el.scrollIntoView({ behavior: scrollBehavior() });
                                             }}
                                             className="w-full text-left px-2.5 py-1.5 rounded hover:bg-[#F3F4F6] text-xs font-semibold text-[#111827] flex items-center justify-between transition-colors"
                                         >
@@ -1006,7 +1007,7 @@ export default function Edit({
                             </div>
 
                             {/* Section 1: Course Identity, Year & Theme Color */}
-                            <div className={`bg-white rounded-b-md rounded-t-none border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6 ${settingsTab === 'identity' ? '' : 'hidden'}`}>
+                            <div className={`animate-fade-in bg-white rounded-b-md rounded-t-none border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6 ${settingsTab === 'identity' ? '' : 'hidden'}`}>
                                 <div className="border-b-2 border-[#E5E7EB] pb-4 flex items-center justify-between">
                                     <div>
                                         <h2 className="text-xl font-extrabold text-[#111827] font-display">
@@ -1397,7 +1398,7 @@ export default function Edit({
                             </div>
 
                             {/* Section 2: Subscription Model */}
-                            <div className={`bg-white rounded-b-md rounded-t-none border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6 ${settingsTab === 'pricing' ? '' : 'hidden'}`}>
+                            <div className={`animate-fade-in bg-white rounded-b-md rounded-t-none border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6 ${settingsTab === 'pricing' ? '' : 'hidden'}`}>
                                 <div className="border-b-2 border-[#E5E7EB] pb-4 flex items-center justify-between">
                                     <div>
                                         <h2 className="text-xl font-extrabold text-[#111827] font-display">
@@ -1497,7 +1498,7 @@ export default function Edit({
                             </div>
 
                             {/* Free modules sit in the Enrollment & Access tab, under the price. A free course starts at 0, a paid one at 2 or 3 (Course::freeModuleCount). */}
-                            <div className={`bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-2 ${settingsTab === 'pricing' ? '' : 'hidden'}`}>
+                            <div className={`animate-fade-in bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-2 ${settingsTab === 'pricing' ? '' : 'hidden'}`}>
                                 <label htmlFor="free_modules" className="block text-sm font-bold text-[#111827]">
                                     {t('studio.pr.freeModules')}
                                 </label>
@@ -1522,7 +1523,7 @@ export default function Edit({
                             </div>
 
                             {/* Section 3: Industry Certification Link */}
-                            <div className={`bg-white rounded-b-md rounded-t-none border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6 ${settingsTab === 'cert' ? '' : 'hidden'}`}>
+                            <div className={`animate-fade-in bg-white rounded-b-md rounded-t-none border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-6 ${settingsTab === 'cert' ? '' : 'hidden'}`}>
                                 <div className="border-b-2 border-[#E5E7EB] pb-4 flex items-center justify-between">
                                     <div>
                                         <h2 className="text-xl font-extrabold text-[#111827] font-display">
@@ -1721,7 +1722,7 @@ export default function Edit({
                                                             </span>
                                                             <div className="w-20 bg-gray-200 h-1.5 rounded-full overflow-hidden">
                                                                 <div
-                                                                    className="bg-[#10B981] h-full rounded-full"
+                                                                    className="motion-bar bg-[#10B981] h-full rounded-full"
                                                                     style={{ width: `${p.progress}%` }}
                                                                 />
                                                             </div>
@@ -1884,7 +1885,7 @@ export default function Edit({
                                                             </span>
                                                             <div className="w-16 bg-gray-200 h-1.5 rounded-full overflow-hidden">
                                                                 <div
-                                                                    className="bg-[#10B981] h-full rounded-full"
+                                                                    className="motion-bar bg-[#10B981] h-full rounded-full"
                                                                     style={{ width: `${learner.progress}%` }}
                                                                 />
                                                             </div>
@@ -2338,7 +2339,7 @@ export default function Edit({
             )}
 
             {showCoverEditor && course.cover_image_url && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" role="dialog" aria-modal="true">
+                <div className="motion-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" role="dialog" aria-modal="true">
                     <div className="bg-white rounded-lg border-2 border-[#111827] w-full max-w-sm overflow-hidden">
                         <div className="px-5 py-3 border-b border-[#E5E7EB]">
                             <h3 className="font-display font-extrabold text-[#111827]">{t('studio.hp.adjust')}</h3>
@@ -2433,7 +2434,7 @@ export default function Edit({
 
             {/* 4-Tile Add Activity or Resource Modal */}
             {showActivityModal && activityModalModule && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+                <div className="motion-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
                     <div className="bg-white rounded-lg border-2 border-[#111827] w-full max-w-2xl overflow-hidden">
                         {/* Modal Header */}
                         <div className="bg-[#111827] text-white p-5 flex items-center justify-between">
@@ -2562,7 +2563,7 @@ export default function Edit({
             {/* Reassign Lecturer Flat Modal */}
             {showReassignModal && (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+                    className="motion-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
                     role="dialog"
                     aria-modal="true"
                 >
@@ -2635,7 +2636,7 @@ export default function Edit({
 
             {previewChapter && (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+                    className="motion-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
                     role="dialog"
                     aria-modal="true"
                     onClick={() => setPreviewChapter(null)}
@@ -2670,7 +2671,7 @@ export default function Edit({
             )}
 
             {previewMaterial && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+                <div className="motion-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
                     <div className="bg-white rounded-lg border-2 border-[#111827] w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
                         {/* Header */}
                         <div className="bg-[#111827] text-white p-4 flex items-center justify-between">

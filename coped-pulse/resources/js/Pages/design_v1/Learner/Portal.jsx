@@ -234,7 +234,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                             </h2>
                                             <div className="w-full max-w-xs bg-gray-700 h-2 rounded-full overflow-hidden mt-2">
                                                 <div
-                                                    className="bg-[#10B981] h-full rounded-full transition-all duration-300"
+                                                    className="motion-bar bg-[#10B981] h-full rounded-full"
                                                     style={{ width: `${progressPct(lastSession)}%` }}
                                                 />
                                             </div>
@@ -423,7 +423,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                 aria-label={t('Progress for :title', { title: course?.title })}
                                                             >
                                                                 <div
-                                                                    className="h-full bg-[#10B981] rounded-full transition-all"
+                                                                    className="motion-bar h-full bg-[#10B981] rounded-full"
                                                                     style={{ width: `${pct}%` }}
                                                                 />
                                                             </div>
@@ -608,7 +608,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
                                                                 aria-label={t('Progress for :title', { title: course?.title })}
                                                             >
                                                                 <div
-                                                                    className="h-full bg-[#10B981] rounded-full transition-all"
+                                                                    className="motion-bar h-full bg-[#10B981] rounded-full"
                                                                     style={{ width: `${pct}%` }}
                                                                 />
                                                             </div>
@@ -661,7 +661,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
 
                 {courseToRate && (
                     <div
-                        className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0F172A]/50 p-4"
+                        className="motion-overlay fixed inset-0 z-[100] flex items-center justify-center bg-[#0F172A]/50 p-4"
                         role="presentation"
                         onMouseDown={(event) => {
                             if (event.target === event.currentTarget) setCourseToRate(null);
@@ -752,7 +752,7 @@ export default function Portal({ enrollments, lastSession, courseRatings = [], p
 
                 {courseToUnenroll && (
                     <div
-                        className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0F172A]/50 p-4"
+                        className="motion-overlay fixed inset-0 z-[100] flex items-center justify-center bg-[#0F172A]/50 p-4"
                         role="presentation"
                         onMouseDown={(event) => {
                             if (event.target === event.currentTarget && !isUnenrolling) {

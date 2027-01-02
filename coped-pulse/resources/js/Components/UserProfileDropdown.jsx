@@ -122,7 +122,7 @@ export default function UserProfileDropdown() {
                     role="menu"
                     aria-orientation="vertical"
                     aria-labelledby="user-profile-menu-button"
-                    className="absolute right-0 top-full mt-2 w-72 bg-white border-2 border-[#111827] rounded-lg z-50 overflow-hidden text-left animate-fade-in"
+                    className="absolute right-0 top-full mt-2 w-72 bg-white border-2 border-[#111827] rounded-lg z-50 overflow-hidden text-left motion-menu"
                 >
                     {/* Header Section: About Me Card */}
                     <div className="p-3.5 bg-[#F9FAFB] border-b-2 border-[#E5E7EB]">

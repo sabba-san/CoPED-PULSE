@@ -169,7 +169,7 @@ export default function LearnerLayout({ children, wide = false, loginHref }) {
             {/* Mobile Alerts Modal / Sheet: Strict Flat Design (0 backdrop-blur, 0 shadows) */}
             {mobileAlertsOpen && (
                 <div
-                    className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50"
+                    className="motion-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50"
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="mobile-alerts-title"

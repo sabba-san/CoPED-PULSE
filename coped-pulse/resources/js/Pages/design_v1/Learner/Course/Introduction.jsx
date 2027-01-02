@@ -329,7 +329,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                             <div key={rating} className="flex items-center gap-2 text-xs">
                                                                 <span className="w-12 shrink-0 text-[#475569]">{t(':count stars', { count: rating })}</span>
                                                                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E2E8F0]">
-                                                                    <div className="h-full rounded-full bg-[#2563EB]" style={{ width: `${width}%` }} />
+                                                                    <div className="motion-bar h-full rounded-full bg-[#2563EB]" style={{ width: `${width}%` }} />
                                                                 </div>
                                                                 <span className="w-6 text-right text-[#64748B]">{count}</span>
                                                             </div>
@@ -506,7 +506,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
             </div>
 
             {showConfirmation && isCommercial && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+                <div className="motion-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
                     <div
                         role="dialog"
                         aria-modal="true"

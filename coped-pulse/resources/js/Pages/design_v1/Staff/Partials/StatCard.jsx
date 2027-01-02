@@ -38,7 +38,7 @@ export function ProgressBar({ pct, done = false }) {
                 aria-valuemax={100}
             >
                 <div
-                    className={`h-full rounded-full transition-all duration-300 ${
+                    className={`motion-bar h-full rounded-full ${
                         done ? 'bg-[#10B981]' : 'bg-[#111827]'
                     }`}
                     style={{ width: `${clamped}%` }}

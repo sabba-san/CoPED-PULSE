@@ -237,7 +237,7 @@ export default function Dashboard({
                         </p>
                         <div className="w-full bg-[#F3F4F6] h-1.5 rounded-full overflow-hidden mt-2">
                             <div
-                                className="bg-[#10B981] h-full rounded-full"
+                                className="motion-bar bg-[#10B981] h-full rounded-full"
                                 style={{ width: `${Math.min(100, Math.max(0, s.avg_completion))}%` }}
                             />
                         </div>

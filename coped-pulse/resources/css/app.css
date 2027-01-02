@@ -19,6 +19,11 @@
     --color-muted: #F3F4F6;
     --color-ink: #111827;
     --color-line: #E5E7EB;
+
+    /* One timing for every hover, press and colour change. */
+    --default-transition-duration: 180ms;
+    --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Math Mode Typography */
@@ -37,25 +42,50 @@
 }
 
 /* Flat Design Micro-Animation Keyframes (Zero Blur, Zero Shadow) */
+/* Entrances only say where they start. They end on the element's own style, so no transform is left behind. */
 @keyframes fadeIn {
     from {
         opacity: 0;
-        transform: translateY(4px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
+        transform: translateY(6px);
     }
 }
 
-@keyframes scaleIn {
+@keyframes overlayIn {
     from {
         opacity: 0;
-        transform: scale(0.98);
     }
-    to {
-        opacity: 1;
-        transform: scale(1);
+}
+
+@keyframes dialogIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+}
+
+@keyframes sheetIn {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+@keyframes menuIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.97);
+    }
+}
+
+@keyframes growIn {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes popIn {
+    from {
+        opacity: 0;
+        transform: scale(0.6);
     }
 }
 
@@ -111,19 +141,85 @@
 }
 
 .animate-fade-in {
-    animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-scale-in {
-    animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: fadeIn 0.24s var(--ease-settle);
 }
 
 .animate-pop {
-    animation: popCheck 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: popCheck 0.25s var(--ease-settle);
 }
 
+/* Draws the eye once, then rests, so nothing keeps moving while someone reads. */
 .animate-pulse-dot {
-    animation: pulseDot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    animation: pulseDot 1.6s cubic-bezier(0.4, 0, 0.6, 1) 3;
+}
+
+/* Pop-ups: the background dims, then the box settles. On phones a bottom sheet slides up. */
+.motion-overlay {
+    animation: overlayIn 0.16s ease-out;
+}
+
+.motion-overlay > * {
+    animation: dialogIn 0.24s var(--ease-settle);
+}
+
+@media (max-width: 639px) {
+    .motion-overlay.items-end > * {
+        animation: sheetIn 0.3s var(--ease-settle);
+    }
+}
+
+/* Menus open from the button that owns them. */
+.motion-menu {
+    transform-origin: top right;
+    animation: menuIn 0.15s var(--ease-settle);
+}
+
+/* Each tab's content comes in when its tab is chosen. */
+.motion-tabs > * {
+    animation: fadeIn 0.24s var(--ease-settle);
+}
+
+/* Progress bars fill from the left, and slide to a new value. */
+.motion-bar {
+    transform-origin: left;
+    animation: growIn 0.7s var(--ease-settle);
+    transition: width 0.5s var(--ease-settle);
+}
+
+/* Home page picture: a course being finished, played once. */
+.motion-rise {
+    animation: fadeIn 0.5s var(--ease-settle) var(--motion-delay, 0s) backwards;
+}
+
+.motion-grow {
+    transform-origin: left;
+    animation: growIn 0.9s var(--ease-settle) var(--motion-delay, 0s) backwards;
+}
+
+.motion-pop {
+    animation: popIn 0.45s cubic-bezier(0.34, 1.4, 0.64, 1) var(--motion-delay, 0s) backwards;
+}
+
+/* Cards settle as they scroll in. Browsers without scroll timelines just show them. */
+@supports (animation-timeline: view()) {
+    .motion-reveal {
+        animation: revealIn linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 70%;
+    }
+
+    @keyframes revealIn {
+        from {
+            opacity: 0.2;
+            transform: translateY(20px);
+        }
+    }
+}
+
+/* Moving between pages: a short cross-fade (turned on in app.jsx). */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 0.18s;
 }
 
 /* Mod Ceria: rounder cards (Tailwind's rounded-* reads these vars), bouncier presses and confetti. */
@@ -179,6 +275,22 @@
 
     .mod-ceria :is(button, a):active {
         scale: none;
+    }
+}
+
+/* "Reduce motion" on the device: go straight to the result, everywhere. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-delay: 0s !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .motion-reveal {
+        animation: none !important;
     }
 }
 

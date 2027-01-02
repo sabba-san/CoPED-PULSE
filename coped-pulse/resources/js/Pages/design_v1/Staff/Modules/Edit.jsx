@@ -2072,7 +2072,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
             </div>
 
             {previewMaterial && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+                <div className="motion-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
                     <div className="bg-white rounded-lg border-2 border-[#111827] w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
                         {/* Header */}
                         <div className="bg-[#111827] text-white p-4 flex items-center justify-between">

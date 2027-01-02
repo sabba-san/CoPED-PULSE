@@ -48,6 +48,7 @@ import { renderMathText } from '@/Utils/mathTypography';
 import { containsAnswer, containsAllAnswers } from '@/Utils/paperAnswer';
 import { isModCeria } from '@/Utils/courseGroups';
 import { useT } from '@/i18n/Preferences';
+import { scrollBehavior } from '@/Utils/motion';
 
 const CERT_CHAPTER_STEPS = [
     { key: 'watch', label: 'Video' },
@@ -165,7 +166,7 @@ const CURRICULUM_TOGGLE_CLASS = 'inline-flex items-center justify-center gap-2 m
 
 // Keeps the stage anchored near the viewport top after step / tab transitions.
 const scrollToAnchor = (id) => requestAnimationFrame(() => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 });
 
 const timeAgo = (dateStr, t) => {
@@ -1630,7 +1631,7 @@ export default function Learn({
                 <div
                     role="status"
                     aria-live="polite"
-                    className={`fixed top-20 right-4 z-50 px-4 py-3 rounded-xl flex items-center gap-3 text-xs sm:text-sm font-extrabold max-w-md border ${
+                    className={`animate-fade-in fixed top-20 right-4 z-50 px-4 py-3 rounded-xl flex items-center gap-3 text-xs sm:text-sm font-extrabold max-w-md border ${
                         quizToast.type === 'pass'
                             ? 'bg-[#ECFDF5] border-[#10B981] text-[#065F46]'
                             : quizToast.type === 'fail'
@@ -1751,7 +1752,7 @@ export default function Learn({
                                     aria-valuemax={100}
                                 >
                                     <div
-                                        className="h-full bg-[#10B981] rounded-full transition-all duration-500"
+                                        className="motion-bar h-full bg-[#10B981] rounded-full"
                                         style={{ width: `${progressPct}%` }}
                                     />
                                 </div>
@@ -1802,7 +1803,7 @@ export default function Learn({
 
                 {/* Tab 1: Course (Single-Screen Workspace + Curriculum Sidebar) */}
                 {activeTab === 'course' && (
-                    <div className="space-y-4">
+                    <div className="animate-fade-in space-y-4">
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                             {/* Left Curriculum Outline (order-2 lg:order-1 lg:col-span-3) */}
                             <div
@@ -1913,7 +1914,7 @@ export default function Learn({
                                                         </button>
 
                                                         {isExpanded && mLessons.length > 0 && (
-                                                            <div id={`module-lessons-${m.id}`} className="ml-3 pl-2.5 border-l-2 border-[#BFDBFE] space-y-1 pt-0.5 pb-1">
+                                                            <div id={`module-lessons-${m.id}`} className="animate-fade-in ml-3 pl-2.5 border-l-2 border-[#BFDBFE] space-y-1 pt-0.5 pb-1">
                                                                 {mLessons.map((lesson, lIdx) => {
                                                                     const isSubDone = doneLessonSet.has(lesson.id);
                                                                     const isCurrentLesson = !isQuizOpen && selectedLesson?.id === lesson.id;
@@ -2232,7 +2233,7 @@ export default function Learn({
 
                                             {/* STEP 1: WATCH & MATERIALS */}
                                             {chapterStep === 'watch' && (
-                                                <div id="course-media-stage" className="scroll-mt-6 space-y-4">
+                                                <div id="course-media-stage" className="animate-fade-in scroll-mt-6 space-y-4">
                                                     {activeSafeUrl && (selectedLesson?.title || activeMediaTitle) && (
                                                         <h3 className="font-display font-bold text-base text-[#111827]">
                                                             {selectedLesson?.title || activeMediaTitle}
@@ -2315,7 +2316,7 @@ export default function Learn({
 
                                             {/* INTERACTIVE ACTIVITY: THE TOPIC'S OWN, THEN THE GENERAL MATHS TOOLS */}
                                             {chapterStep === 'interact' && hasInteractiveStep && (
-                                                <div className="space-y-4">
+                                                <div className="animate-fade-in space-y-4">
                                                     <div className={coursePreview ? 'pointer-events-none select-none' : ''}>
                                                     {hasOwnActivity && (
                                                         <TopicActivity
@@ -2363,7 +2364,7 @@ export default function Learn({
 
                                             {/* STEP 3 (OR STEP 2 IN CERT MODE): SINGLE-SCREEN STUDY GUIDE + COLLAPSIBLE QUICK NOTES DRAWER */}
                                             {chapterStep === 'guide' && (
-                                                <div className="space-y-4">
+                                                <div className="animate-fade-in space-y-4">
                                                     <div className={`rounded-xl border border-[#E2E8F0] bg-[#FAFBFD] p-4 sm:p-6 space-y-4 ${coursePreview ? 'pointer-events-none select-none' : ''}`}>
                                                         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0]">
                                                             <div className="flex items-center gap-2">
@@ -2483,7 +2484,7 @@ export default function Learn({
 
                                             {/* STEP 4 (OR STEP 3 IN CERT MODE): PRACTICE QUIZ & HYBRID PAPER SCAN */}
                                             {chapterStep === 'quiz' && (
-                                                <div className="space-y-4">
+                                                <div className="animate-fade-in space-y-4">
                                                     {/* Sub-Toggle for School Mode so Mini-Quiz and Paper Scan never stack vertically */}
                                                     {showPaperTab && (
                                                         <div className="flex flex-wrap items-center justify-between gap-2 p-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl">
@@ -2733,7 +2734,7 @@ export default function Learn({
                 )}
 
                 {activeTab === 'learner-dashboard' && (
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div className="animate-fade-in grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                         <aside id="course-curriculum-sidebar" className={desktopSidebarOpen ? 'lg:col-span-3' : 'lg:hidden'}>
                             {renderSectionNavigation()}
                         </aside>
@@ -2749,7 +2750,7 @@ export default function Learn({
 
                 {/* Tab 2: Dates (Vertical Milestone Timeline) */}
                 {activeTab === 'dates' && (
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div className="animate-fade-in grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                         <aside id="course-curriculum-sidebar" className={desktopSidebarOpen ? 'lg:col-span-3' : 'lg:hidden'}>
                             {renderSectionNavigation()}
                         </aside>
@@ -2899,7 +2900,7 @@ export default function Learn({
 
                 {/* Tab 3: Progress & Assessment (Inline Final Quiz & Score Breakdown) */}
                 {activeTab === 'assessment' && (
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div className="animate-fade-in grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                         <aside id="course-curriculum-sidebar" className={desktopSidebarOpen ? 'lg:col-span-3' : 'lg:hidden'}>
                             {renderSectionNavigation()}
                         </aside>
@@ -3239,7 +3240,7 @@ export default function Learn({
 
                 {/* Tab 4: Course Tools & Notes */}
                 {activeTab === 'notes' && (
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div className="animate-fade-in grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                         <aside id="course-curriculum-sidebar" className={desktopSidebarOpen ? 'lg:col-span-3' : 'lg:hidden'}>
                             {renderSectionNavigation()}
                         </aside>
@@ -3320,7 +3321,7 @@ export default function Learn({
 
                 {/* Tab 5: Chat with Instructor & Course Group */}
                 {activeTab === 'chat' && (
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    <div className="animate-fade-in grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                         <aside id="course-curriculum-sidebar" className={desktopSidebarOpen ? 'lg:col-span-3' : 'lg:hidden'}>
                             {renderSectionNavigation()}
                         </aside>
@@ -3338,7 +3339,7 @@ export default function Learn({
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F0FDF4] text-[#166534] border border-[#BBF7D0] text-xs font-bold">
-                                    <span className="w-2 h-2 rounded-full bg-[#22C55E] animate-pulse"></span>
+                                    <span className="w-2 h-2 rounded-full bg-[#22C55E] animate-pulse-dot"></span>
                                     {t('Active Discussion')}
                                 </span>
                             </div>

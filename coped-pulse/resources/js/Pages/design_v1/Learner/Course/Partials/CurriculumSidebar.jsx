@@ -64,7 +64,7 @@ export default function CurriculumSidebar({
                     {todayCount} <span className="text-sm font-bold text-blue-100">{t('lp.cur.goalItems', { goal: dailyGoal })}</span>
                 </p>
                 <div className="mt-3 h-2 bg-blue-900/40 rounded-sm overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t('lp.cur.goalProgress')}>
-                    <div className="h-full rounded-sm bg-white transition-all" style={{ width: `${pct}%` }} />
+                    <div className="motion-bar h-full rounded-sm bg-white" style={{ width: `${pct}%` }} />
                 </div>
                 <div className="mt-3 flex items-center justify-between">
                     <span className="text-[11px] font-semibold text-blue-100">{t('lp.cur.target')}</span>

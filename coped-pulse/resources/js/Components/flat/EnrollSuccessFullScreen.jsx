@@ -33,6 +33,7 @@ export default function EnrollSuccessFullScreen({ referenceNumber, onClose, onCo
                     ref={containerRef}
                     role="dialog"
                     aria-label="Enrollment success"
+                    className="motion-overlay"
                     style={{
                         position: 'fixed',
                         inset: 0,

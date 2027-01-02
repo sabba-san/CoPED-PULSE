@@ -245,7 +245,7 @@ export default function Edit({ user, stats = {} }) {
             <div className="space-y-6">
                 {cropSource && (
                     <div
-                        className="fixed inset-0 z-[120] flex items-center justify-center bg-[#0F172A]/70 p-4"
+                        className="motion-overlay fixed inset-0 z-[120] flex items-center justify-center bg-[#0F172A]/70 p-4"
                         role="presentation"
                         onMouseDown={(event) => {
                             if (event.target === event.currentTarget) setCropSource(null);

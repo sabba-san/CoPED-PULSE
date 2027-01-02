@@ -11,6 +11,7 @@ import FormattedGuide from '@/Components/FormattedGuide';
 import { useT } from '@/i18n/Preferences';
 
 import { safeUrl, isPdfFile } from '@/Utils/mediaUtils';
+import { scrollBehavior } from '@/Utils/motion';
 
 const OPTION_KEYS = ['a', 'b', 'c', 'd'];
 
@@ -64,7 +65,7 @@ export default function Module({
     const goToNotes = () => {
         setSidebarTab('notes');
         requestAnimationFrame(() => {
-            document.getElementById('study-sidebar')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            document.getElementById('study-sidebar')?.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' });
             document.getElementById('module-note-textarea')?.focus({ preventScroll: true });
         });
     };
@@ -257,7 +258,7 @@ export default function Module({
                                                         setSelectedMediaUrl(lessonSafe);
                                                         setSelectedMediaTitle(`${module.title} · ${lesson.title}`);
                                                         setSelectedLesson(lesson);
-                                                        document.getElementById('module-player-stage')?.scrollIntoView({ behavior: 'smooth' });
+                                                        document.getElementById('module-player-stage')?.scrollIntoView({ behavior: scrollBehavior() });
                                                     }
                                                 }}
                                                 className={`text-left p-3 rounded-md border-2 transition-all flex items-center justify-between gap-2 ${
@@ -453,7 +454,7 @@ export default function Module({
                         onSelectResource={(url, title) => {
                             setSelectedMediaUrl(url);
                             setSelectedMediaTitle(title);
-                            document.getElementById('module-player-stage')?.scrollIntoView({ behavior: 'smooth' });
+                            document.getElementById('module-player-stage')?.scrollIntoView({ behavior: scrollBehavior() });
                         }}
                     />
                 </div>

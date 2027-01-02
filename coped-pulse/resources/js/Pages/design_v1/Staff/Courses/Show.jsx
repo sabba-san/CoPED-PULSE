@@ -634,7 +634,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
                                                 <p className="text-[11px] text-gray-600 truncate mb-2">{m.title}</p>
                                                 <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
                                                     <div
-                                                        className="bg-[#10B981] h-full rounded-full transition-all"
+                                                        className="motion-bar bg-[#10B981] h-full rounded-full"
                                                         style={{ width: `${pct}%` }}
                                                     />
                                                 </div>

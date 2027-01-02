@@ -32,7 +32,7 @@ export default function Welcome({ trialCourses = [] }) {
                         <div className="flex items-center gap-1.5 sm:gap-3">
                             <Link
                                 href={route('login')}
-                                className="rounded-md bg-[#3B82F6] px-3 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white transition-all duration-200 hover:scale-105 hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                                className="rounded-md bg-[#3B82F6] px-3 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white transition duration-200 hover:scale-[1.02] active:scale-[0.98] hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                             >
                                 Log In
                             </Link>
@@ -71,7 +71,7 @@ export default function Welcome({ trialCourses = [] }) {
                                 <div className="absolute -bottom-8 right-10 h-20 w-20 rounded-full bg-[#10B981]" />
 
                                 <div className="relative rounded-lg bg-white p-6 text-[#111827]">
-                                    <div className="flex items-center gap-3">
+                                    <div className="motion-rise flex items-center gap-3" style={{ '--motion-delay': '150ms' }}>
                                         <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#3B82F6] font-display text-lg font-extrabold text-white">
                                             1
                                         </div>
@@ -80,7 +80,7 @@ export default function Welcome({ trialCourses = [] }) {
                                             <div className="mt-2 h-2 w-1/2 rounded-md bg-gray-300" />
                                         </div>
                                     </div>
-                                    <div className="mt-4 flex items-center gap-3 rounded-lg bg-[#F3F4F6] p-4">
+                                    <div className="motion-rise mt-4 flex items-center gap-3 rounded-lg bg-[#F3F4F6] p-4" style={{ '--motion-delay': '350ms' }}>
                                         <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#10B981] font-display text-lg font-extrabold text-white">
                                             2
                                         </div>
@@ -89,15 +89,15 @@ export default function Welcome({ trialCourses = [] }) {
                                             <div className="mt-2 h-2 w-1/3 rounded-md bg-gray-300" />
                                         </div>
                                     </div>
-                                    <div className="mt-4 rounded-lg bg-[#111827] p-4">
+                                    <div className="motion-rise mt-4 rounded-lg bg-[#111827] p-4" style={{ '--motion-delay': '550ms' }}>
                                         <div className="h-3 w-1/2 rounded-md bg-white" />
                                         <div className="mt-3 h-2.5 rounded-md bg-white/25">
-                                            <div className="h-2.5 w-4/5 rounded-md bg-[#3B82F6]" />
+                                            <div className="motion-grow h-2.5 w-4/5 rounded-md bg-[#3B82F6]" style={{ '--motion-delay': '800ms' }} />
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="absolute -top-8 right-2 flex h-20 w-20 items-center justify-center rounded-full bg-[#F59E0B] text-white">
+                                <div className="motion-pop absolute -top-8 right-2 flex h-20 w-20 items-center justify-center rounded-full bg-[#F59E0B] text-white" style={{ '--motion-delay': '1500ms' }}>
                                     <CircleCheckIcon className="h-9 w-9" />
                                 </div>
                             </div>
@@ -116,7 +116,7 @@ export default function Welcome({ trialCourses = [] }) {
                         </p>
                         <ul className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                             {trialCourses.map((course) => (
-                                <li key={course.id} className="flex flex-col rounded-lg bg-white p-6">
+                                <li key={course.id} className="motion-reveal flex flex-col rounded-lg bg-white p-6">
                                     <h3 className="font-display text-xl font-bold break-words">{course.title}</h3>
                                     <p className="mb-6 mt-2 text-sm text-gray-600">
                                         {course.freeModules} free {course.freeModules === 1 ? 'topic' : 'topics'}
@@ -145,7 +145,7 @@ export default function Welcome({ trialCourses = [] }) {
                     </p>
 
                     <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-                        <FlatCard tone="primary">
+                        <FlatCard tone="primary" className="motion-reveal">
                             <FlatIconBadge>
                                 <BookOpenIcon className="h-6 w-6" />
                             </FlatIconBadge>
@@ -154,8 +154,8 @@ export default function Welcome({ trialCourses = [] }) {
                                 Browse the catalog and enroll. Some courses are free and some are paid, and some let you try free topics first.
                             </p>
                         </FlatCard>
-                        <FlatCard tone="blue">
-                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#3B82F6] text-white transition-transform duration-200 group-hover:scale-110">
+                        <FlatCard tone="blue" className="motion-reveal">
+                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#3B82F6] text-white">
                                 <ArrowRightIcon className="h-6 w-6" />
                             </div>
                             <h3 className="mt-5 font-display text-xl font-bold">Learn topic by topic</h3>
@@ -163,8 +163,8 @@ export default function Welcome({ trialCourses = [] }) {
                                 Watch videos, read notes, do the activities and check yourself with mini quizzes. Your progress is saved as you go.
                             </p>
                         </FlatCard>
-                        <FlatCard tone="green">
-                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#10B981] text-white transition-transform duration-200 group-hover:scale-110">
+                        <FlatCard tone="green" className="motion-reveal">
+                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#10B981] text-white">
                                 <ClipboardCheckIcon className="h-6 w-6" />
                             </div>
                             <h3 className="mt-5 font-display text-xl font-bold">Pass and get your certificate</h3>
@@ -193,7 +193,7 @@ export default function Welcome({ trialCourses = [] }) {
                             </div>
                         </div>
                         <div className="space-y-4">
-                            <div className="flex gap-4 rounded-lg bg-white p-6 text-[#111827] transition-all duration-200 hover:scale-[1.02]">
+                            <div className="motion-reveal flex gap-4 rounded-lg bg-white p-6 text-[#111827]">
                                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#3B82F6] font-display font-extrabold text-white">
                                     1
                                 </div>
@@ -204,7 +204,7 @@ export default function Welcome({ trialCourses = [] }) {
                                     </p>
                                 </div>
                             </div>
-                            <div className="flex gap-4 rounded-lg bg-white p-6 text-[#111827] transition-all duration-200 hover:scale-[1.02]">
+                            <div className="motion-reveal flex gap-4 rounded-lg bg-white p-6 text-[#111827]">
                                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#10B981] font-display font-extrabold text-white">
                                     2
                                 </div>
@@ -215,7 +215,7 @@ export default function Welcome({ trialCourses = [] }) {
                                     </p>
                                 </div>
                             </div>
-                            <div className="flex gap-4 rounded-lg bg-white p-6 text-[#111827] transition-all duration-200 hover:scale-[1.02]">
+                            <div className="motion-reveal flex gap-4 rounded-lg bg-white p-6 text-[#111827]">
                                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F59E0B] font-display font-extrabold text-[#111827]">
                                     3
                                 </div>
@@ -236,8 +236,8 @@ export default function Welcome({ trialCourses = [] }) {
                         More than videos and notes
                     </h2>
                     <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-                        <FlatCard tone="white">
-                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#3B82F6] text-white transition-transform duration-200 group-hover:scale-110">
+                        <FlatCard tone="white" className="motion-reveal">
+                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#3B82F6] text-white">
                                 <ShieldCheckIcon className="h-6 w-6" />
                             </div>
                             <h3 className="mt-4 font-display text-lg font-bold">Certificate you can download</h3>
@@ -245,8 +245,8 @@ export default function Welcome({ trialCourses = [] }) {
                                 Pass the final assessment and save your certificate as a PDF.
                             </p>
                         </FlatCard>
-                        <FlatCard tone="blue">
-                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#3B82F6] transition-transform duration-200 group-hover:scale-110">
+                        <FlatCard tone="blue" className="motion-reveal">
+                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#3B82F6]">
                                 <MessageCircleIcon className="h-6 w-6" />
                             </div>
                             <h3 className="mt-4 font-display text-lg font-bold">Chat and discussions</h3>
@@ -254,8 +254,8 @@ export default function Welcome({ trialCourses = [] }) {
                                 Ask your instructor directly, or join the class chat and topic discussions.
                             </p>
                         </FlatCard>
-                        <FlatCard tone="green">
-                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#10B981] transition-transform duration-200 group-hover:scale-110">
+                        <FlatCard tone="green" className="motion-reveal">
+                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#10B981]">
                                 <ClipboardCheckIcon className="h-6 w-6" />
                             </div>
                             <h3 className="mt-4 font-display text-lg font-bold">Activities for the topic</h3>
@@ -263,8 +263,8 @@ export default function Welcome({ trialCourses = [] }) {
                                 Practise with number tools for Mathematics and hands-on labs for CAPM® and AI.
                             </p>
                         </FlatCard>
-                        <FlatCard tone="amber">
-                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#D97706] transition-transform duration-200 group-hover:scale-110">
+                        <FlatCard tone="amber" className="motion-reveal">
+                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#D97706]">
                                 <ChartColumnIcon className="h-6 w-6" />
                             </div>
                             <h3 className="mt-4 font-display text-lg font-bold">Progress you can see</h3>
