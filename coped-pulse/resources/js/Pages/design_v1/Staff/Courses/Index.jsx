@@ -55,7 +55,7 @@ export default function Index({
                         {isCoordinator ? t('Course Administration') : t('My Courses')}
                     </h1>
                     <p className="mt-1 text-xs text-gray-600 sm:text-sm">
-                        {isCoordinator ? t('Manage institutional courses, review publication status, and assign lecturers.') : t('Manage your assigned courses, topics, and learning materials.')}
+                        {isCoordinator ? t('Manage institutional courses, review publication status, and assign instructors.') : t('Manage your assigned courses, modules, and learning materials.')}
                     </p>
                 </div>
                 <Link
@@ -96,7 +96,7 @@ export default function Index({
                     {isCoordinator && instructors.length > 0 && (
                         <div className="flex items-center gap-1.5 sm:border-l sm:border-[#E2E8F0] sm:pl-3">
                             <label htmlFor="instructor-filter" className="whitespace-nowrap text-xs font-semibold text-gray-600">
-                                {t('Lecturer:')}
+                                {t('Instructor:')}
                             </label>
                             <select
                                 id="instructor-filter"
@@ -111,7 +111,7 @@ export default function Index({
                                 }}
                                 className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111827] focus:border-[#111827] focus:outline-none"
                             >
-                                <option value="">{t('All Lecturers (:count)', { count: instructors.length })}</option>
+                                <option value="">{t('All Instructors (:count)', { count: instructors.length })}</option>
                                 {instructors.map((instructor) => (
                                     <option key={instructor.id} value={instructor.id}>
                                         {instructor.name}

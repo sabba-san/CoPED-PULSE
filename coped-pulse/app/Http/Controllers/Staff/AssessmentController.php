@@ -93,6 +93,6 @@ class AssessmentController extends Controller
 
         $course->assessments()->forModule($module->id)->delete();
 
-        return back()->with('success', 'Topic practice quiz deleted.');
+        return back()->with('success', 'Module practice quiz deleted.');
     }
 }

@@ -233,7 +233,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                                     <div>
                                                         <h3 className="text-sm font-bold text-[#111827]">{module.title}</h3>
                                                         <p className="mt-1 whitespace-pre-line text-sm leading-6 text-gray-600">
-                                                            {module.description || t('Explore this topic through the course materials and activities.')}
+                                                            {module.description || t('Explore this module through the course materials and activities.')}
                                                         </p>
                                                     </div>
                                                 </li>
@@ -497,7 +497,7 @@ export default function Introduction({ course, isEnrolled, hasPaid = false, hasL
                                 onClick={canTry ? () => router.visit(route('learner.course.trial', course.id)) : handleEnroll}
                                 className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 bg-[#111827] hover:bg-gray-800 text-white font-bold text-sm rounded transition-colors"
                             >
-                                {canTry ? t('Try free topics') : !mustPay && (hasPaid || hasLeft) ? t('Rejoin Course') : t('Enroll')}
+                                {canTry ? t('Try free modules') : !mustPay && (hasPaid || hasLeft) ? t('Rejoin Course') : t('Enroll Now')}
                                 <ArrowRightIcon className="w-4 h-4" />
                             </button>
                         )}

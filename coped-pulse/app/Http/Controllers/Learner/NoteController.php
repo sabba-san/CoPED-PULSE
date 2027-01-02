@@ -45,12 +45,16 @@ class NoteController extends Controller
         return back()->with('success', 'Note saved.');
     }
 
+    /**
+     * Delete the learner's own note for a module, or all their notes for the course with `all=1`.
+     */
     public function destroy(Request $request, Course $course, Module $module)
     {
         abort_if($module->course_id !== $course->id, 404);
 
         Note::where('user_id', $request->user()->id)
-            ->where('module_id', $module->id)
+            ->where('course_id', $course->id)
+            ->when(! $request->boolean('all'), fn ($query) => $query->where('module_id', $module->id))
             ->delete();
 
         if ($request->wantsJson()) {

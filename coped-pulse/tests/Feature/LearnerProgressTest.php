@@ -158,6 +158,26 @@ class LearnerProgressTest extends TestCase
         ]);
     }
 
+    public function test_clearing_notes_removes_only_the_learners_own_notes_in_that_course(): void
+    {
+        $learner = $this->learner();
+        $classmate = $this->learner();
+        [$course, $modules] = $this->enrolledCourse($learner);
+        [$otherCourse, $otherModules] = $this->enrolledCourse($learner);
+
+        foreach ($modules as $module) {
+            Note::create(['user_id' => $learner->id, 'course_id' => $course->id, 'module_id' => $module->id, 'content' => 'Mine']);
+        }
+        $classmateNote = Note::create(['user_id' => $classmate->id, 'course_id' => $course->id, 'module_id' => $modules->first()->id, 'content' => 'Classmate']);
+        $otherCourseNote = Note::create(['user_id' => $learner->id, 'course_id' => $otherCourse->id, 'module_id' => $otherModules->first()->id, 'content' => 'Other course']);
+
+        $this->actingAs($learner)
+            ->deleteJson(route('learner.course.module.note.destroy', ['course' => $course, 'module' => $modules->first(), 'all' => 1]))
+            ->assertOk();
+
+        $this->assertEqualsCanonicalizing([$classmateNote->id, $otherCourseNote->id], Note::pluck('id')->all());
+    }
+
     public function test_learner_can_update_daily_goal(): void
     {
         $learner = $this->learner();

@@ -97,7 +97,7 @@ class LessonController extends Controller
         $this->postForumPrompt($request, $module, $lesson);
 
         return redirect()->route('staff.courses.edit', ['course' => $course->id, 'tab' => 'curriculum'])
-            ->with('success', 'Subtopic added.');
+            ->with('success', 'Lesson added.');
     }
 
     public function update(UpdateLessonRequest $request, Course $course, Module $module, Lesson $lesson)
@@ -130,7 +130,7 @@ class LessonController extends Controller
 
         $this->postForumPrompt($request, $module, $lesson->refresh());
 
-        return back()->with('success', 'Subtopic updated.');
+        return back()->with('success', 'Lesson updated.');
     }
 
     public function destroy(Course $course, Module $module, Lesson $lesson)
@@ -149,6 +149,6 @@ class LessonController extends Controller
             }
         });
 
-        return back()->with('success', 'Subtopic deleted.');
+        return back()->with('success', 'Lesson deleted.');
     }
 }

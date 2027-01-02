@@ -23,7 +23,9 @@ export default function CatalogCourseCard({
     onEnrollClick,
 }) {
     const t = useT();
-    const isCommercial = course.billing_type !== 'free' && Number(course.price || 0) > 0;
+    const price = Number(course.price || 0);
+    const priceText = Number.isInteger(price) ? price : price.toFixed(2);
+    const isCommercial = course.billing_type !== 'free' && price > 0;
     const isKssrCourse = Boolean(
         course.title?.includes('Tahun') ||
             course.title?.includes('KSSR') ||
@@ -122,7 +124,7 @@ export default function CatalogCourseCard({
                                 }}
                                 className="bg-[#111827] hover:bg-gray-800 text-white font-bold text-xs py-1.5 px-3 rounded inline-flex items-center gap-1 active:scale-95"
                             >
-                                <span>{paid ? t('Rejoin · Paid') : isCommercial ? t('Enroll · RM :price', { price: Number(course.price || 0).toFixed(0) }) : t('Enroll Free')}</span>
+                                <span>{paid ? t('Rejoin · Already paid') : isCommercial ? t('Enroll Now · RM :price', { price: priceText }) : t('Enroll Now · Free')}</span>
                             </button>
                         )}
                     </div>
@@ -212,7 +214,7 @@ export default function CatalogCourseCard({
                             }}
                             className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#111827] hover:bg-gray-800 text-white font-bold py-3 px-4 rounded text-sm transition-transform active:scale-[0.98]"
                         >
-                            <span>{paid ? t('Rejoin · Already paid') : t('Subscribe & Unlock · RM :price', { price: Number(course.price || 0).toFixed(2) })}</span>
+                            <span>{paid ? t('Rejoin · Already paid') : t('Enroll Now · RM :price', { price: priceText })}</span>
                         </button>
                         </>
                     ) : (
@@ -224,7 +226,7 @@ export default function CatalogCourseCard({
                             }}
                             className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#111827] hover:bg-gray-800 text-white font-bold py-3 px-4 rounded text-sm transition-transform active:scale-[0.98]"
                         >
-                            <span>{t('Enroll Now (Free)')}</span>
+                            <span>{t('Enroll Now · Free')}</span>
                         </button>
                     )}
                 </div>

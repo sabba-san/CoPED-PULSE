@@ -362,7 +362,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                             ))}
                                         </select>
                                         <p className="text-xs text-amber-900 font-medium">
-                                            {t('As Subject Coordinator, you can assign any faculty lecturer to manage and teach this subject.')}
+                                            {t('As Subject Coordinator, you can assign any faculty instructor to manage and teach this subject.')}
                                         </p>
                                         {errors.instructor_id && (
                                             <p className="text-red-600 text-xs font-bold">{errors.instructor_id}</p>
@@ -385,7 +385,7 @@ export default function Create({ instructors = [], isCoordinator = false }) {
                                         </button>
                                     </div>
                                     <p className="text-xs text-gray-500 mb-3">
-                                        {t('Choose a flat theme color for catalog cards, header banners, and student certificates.')}
+                                        {t('Choose a flat theme color for catalog cards, header banners, and learner certificates.')}
                                     </p>
                                     <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
                                         {COURSE_THEME_COLORS.map((color) => {

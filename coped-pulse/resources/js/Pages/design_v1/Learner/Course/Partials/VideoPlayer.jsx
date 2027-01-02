@@ -42,7 +42,7 @@ export default function VideoPlayer({
     const isVideo = isVideoFile(safe);
     const isPdf = isPdfFile(safe, contentType);
     const officeKind = getOfficeFileKind(safe);
-    const titleText = activeTitle || module?.title || t('Lesson Unit');
+    const titleText = activeTitle || module?.title || t('Lesson');
     const iframeRef = useRef(null);
     const videoRef = useRef(null);
 
@@ -359,7 +359,7 @@ export default function VideoPlayer({
                                 {titleText}
                             </h3>
                             <p className="text-xs sm:text-sm text-gray-600 leading-relaxed max-w-2xl">
-                                {module?.description || t('Official curriculum reference documentation, standards, or study materials for this unit.')}
+                                {module?.description || t('Official curriculum reference documentation, standards, or study materials for this module.')}
                             </p>
                             <div className="pt-1">
                                 <span className="text-[11px] font-mono text-[#2563EB] bg-blue-50 border border-blue-100 px-2.5 py-1 rounded inline-block truncate max-w-md">

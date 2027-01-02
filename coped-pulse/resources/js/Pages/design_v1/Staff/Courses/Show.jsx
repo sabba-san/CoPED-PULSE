@@ -54,7 +54,7 @@ export default function Show({ course, initialMode = 'preview', enrolledCount = 
 
     const addModule = () => {
         router.post(route('staff.courses.modules.store', course.id), {
-            title: 'Untitled Topic',
+            title: 'Untitled Module',
             content_type: 'link',
         });
     };

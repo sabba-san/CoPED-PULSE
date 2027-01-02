@@ -449,7 +449,7 @@ export default function Edit({
                 id: `instructor-${instructor.id}`,
                 name: instructor.name || t('studio.courseInstructor'),
                 email: instructor.email || t('studio.na'),
-                role: 'Lecturer',
+                role: 'Instructor',
                 progress: 100,
                 lastAccess: t('studio.live'),
                 status: 'Active',
@@ -463,7 +463,7 @@ export default function Edit({
                 userId: user.id || e.user_id,
                 name: user.name || t('studio.enrolledStudent'),
                 email: user.email || t('studio.na'),
-                role: 'Student',
+                role: 'Learner',
                 progress: Math.min(100, Math.max(0, Math.round(Number(e.progress ?? 0)))),
                 lastAccess: timeAgo(e.updated_at || e.created_at, t, lang),
                 status: e.completed_at ? 'Certified' : 'Active',
@@ -721,7 +721,7 @@ export default function Edit({
                                                             }`}
                                                         >
                                                             <span className="min-w-0 truncate">
-                                                                {/^Topi[ck] \d+\b/i.test(m.title) ? m.title : t('studio.topicNTitle', { n: idx + 1, title: m.title })}
+                                                                {/^(Topi[ck]|Module?|Bab|Unit) \d+\b/i.test(m.title) ? m.title : t('studio.topicNTitle', { n: idx + 1, title: m.title })}
                                                             </span>
                                                             <span className="flex items-center gap-1.5 shrink-0">
                                                                 <span className="text-[10px] text-[#64748B]">
@@ -1712,7 +1712,7 @@ export default function Edit({
                                                                 ? 'bg-purple-100 text-purple-800 border-purple-300'
                                                                 : 'bg-blue-100 text-blue-800 border-blue-300'
                                                         }`}>
-                                                            {p.role === 'Lecturer' ? t('studio.pa.lecturer') : t('studio.pa.student')}
+                                                            {p.role === 'Instructor' ? t('studio.pa.lecturer') : t('studio.pa.student')}
                                                         </span>
                                                     </td>
                                                     <td className="py-3 px-4">

@@ -109,24 +109,24 @@ export default function Welcome({ trialCourses = [] }) {
                 {trialCourses.length > 0 && (
                     <FlatSection bg="muted">
                         <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
-                            Try a course without signing in
+                            Try a course without logging in
                         </h2>
                         <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-gray-600">
-                            Open the free topics now. Sign in later to enroll and save your progress.
+                            Open the free modules now. Log in later to enroll and save your progress.
                         </p>
                         <ul className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                             {trialCourses.map((course) => (
                                 <li key={course.id} className="motion-reveal flex flex-col rounded-lg bg-white p-6">
                                     <h3 className="font-display text-xl font-bold break-words">{course.title}</h3>
                                     <p className="mb-6 mt-2 text-sm text-gray-600">
-                                        {course.freeModules} free {course.freeModules === 1 ? 'topic' : 'topics'}
+                                        {course.freeModules} free {course.freeModules === 1 ? 'module' : 'modules'}
                                     </p>
                                     <FlatButton
                                         href={route('learner.course.trial', course.id)}
                                         className="mt-auto self-start"
-                                        aria-label={`Try free topics: ${course.title}`}
+                                        aria-label={`Try free modules: ${course.title}`}
                                     >
-                                        Try free topics
+                                        Try free modules
                                         <ArrowRightIcon className="h-4 w-4" />
                                     </FlatButton>
                                 </li>
@@ -141,7 +141,7 @@ export default function Welcome({ trialCourses = [] }) {
                         How it works for learners
                     </h2>
                     <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-gray-600">
-                        Choose a course, learn one topic at a time, then earn your certificate.
+                        Choose a course, learn one module at a time, then earn your certificate.
                     </p>
 
                     <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -151,14 +151,14 @@ export default function Welcome({ trialCourses = [] }) {
                             </FlatIconBadge>
                             <h3 className="mt-5 font-display text-xl font-bold">Choose a course</h3>
                             <p className="mt-2 text-sm leading-relaxed text-blue-50">
-                                Browse the catalog and enroll. Some courses are free and some are paid, and some let you try free topics first.
+                                Browse the catalog and enroll. Some courses are free and some are paid, and some let you try free modules first.
                             </p>
                         </FlatCard>
                         <FlatCard tone="blue" className="motion-reveal">
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#3B82F6] text-white">
                                 <ArrowRightIcon className="h-6 w-6" />
                             </div>
-                            <h3 className="mt-5 font-display text-xl font-bold">Learn topic by topic</h3>
+                            <h3 className="mt-5 font-display text-xl font-bold">Learn module by module</h3>
                             <p className="mt-2 text-sm leading-relaxed text-gray-600">
                                 Watch videos, read notes, do the activities and check yourself with mini quizzes. Your progress is saved as you go.
                             </p>
@@ -200,7 +200,7 @@ export default function Welcome({ trialCourses = [] }) {
                                 <div>
                                     <h3 className="font-display font-bold">Create your course</h3>
                                     <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                                        Set the price and how many topics visitors can try for free. Learners see the course only after you publish it.
+                                        Set the price and how many modules visitors can try for free. Learners see the course only after you publish it.
                                     </p>
                                 </div>
                             </div>
@@ -251,14 +251,14 @@ export default function Welcome({ trialCourses = [] }) {
                             </div>
                             <h3 className="mt-4 font-display text-lg font-bold">Chat and discussions</h3>
                             <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                                Ask your instructor directly, or join the class chat and topic discussions.
+                                Ask your instructor directly, or join the class chat and discussions.
                             </p>
                         </FlatCard>
                         <FlatCard tone="green" className="motion-reveal">
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#10B981]">
                                 <ClipboardCheckIcon className="h-6 w-6" />
                             </div>
-                            <h3 className="mt-4 font-display text-lg font-bold">Activities for the topic</h3>
+                            <h3 className="mt-4 font-display text-lg font-bold">Activities for the module</h3>
                             <p className="mt-1 text-sm leading-relaxed text-gray-600">
                                 Practise with number tools for Mathematics and hands-on labs for CAPM® and AI.
                             </p>

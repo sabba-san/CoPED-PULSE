@@ -213,7 +213,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
         }, {
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => pop(t('Chapter notes saved.')),
+            onSuccess: () => pop(t('Module notes saved.')),
             onFinish: () => setNotesSavingId(null),
         });
     };
@@ -269,7 +269,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                 className="h-5 w-5 accent-[#10B981]"
             />
             <span>
-                <span className="block font-extrabold text-sm text-[#111827]">{t('Include :label in this chapter', { label })}</span>
+                <span className="block font-extrabold text-sm text-[#111827]">{t('Include :label in this module', { label })}</span>
                 <span className="block text-xs text-gray-500 font-semibold">{offHelp}</span>
             </span>
         </label>
@@ -279,7 +279,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
         ? t('Hidden from learners')
         : interactiveSelected.length > 0
         ? t(interactiveSelected.length === 1 ? 'topic.activitiesChosenOne' : 'topic.activitiesChosenMany', { count: interactiveSelected.length })
-        : t(module.activity_key ? 'Made for this topic' : 'Automatic for course level');
+        : t(module.activity_key ? 'Made for this module' : 'Automatic for course level');
     const [newLesson, setNewLesson] = useState({
         title: '',
         content: '',
@@ -377,7 +377,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
         router.put(route('staff.courses.modules.lessons.update', [course.id, module.id, targetLessonId]), { title: subtopicTitleDraft.trim() }, {
             preserveScroll: true,
             onSuccess: () => setRenamingSubtopic(false),
-            onError: (errs) => setSubtopicTitleError(errs.title || t('Could not rename the subtopic.')),
+            onError: (errs) => setSubtopicTitleError(errs.title || t('Could not rename the lesson.')),
             onFinish: () => setSubtopicTitleSaving(false),
         });
     };
@@ -432,9 +432,9 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
 
     const deleteTargetLesson = () => {
         ask({
-            title: t('Delete subtopic?'),
+            title: t('Delete lesson?'),
             message: t('":title" and all its materials will be removed. This cannot be undone.', { title: targetLesson.title }),
-            confirmLabel: t('Delete subtopic'),
+            confirmLabel: t('Delete lesson'),
             onConfirm: () =>
                 router.delete(route('staff.courses.modules.lessons.destroy', [course, module.id, targetLesson.id]), {
                     onSuccess: () => router.visit(route('staff.courses.edit', course.id)),
@@ -445,7 +445,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
     const removeMaterial = (m) => {
         ask({
             title: t('Delete material?'),
-            message: t('This material will be removed from the subtopic. This cannot be undone.'),
+            message: t('This material will be removed from the lesson. This cannot be undone.'),
             confirmLabel: t('Delete material'),
             onConfirm: () =>
                 router.delete(route('staff.courses.modules.lessons.materials.destroy', [course.id, module.id, targetLessonId, m.id]), {
@@ -475,7 +475,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
             onSuccess: () => {
                 setNewLesson({ title: '', content: '', content_type: 'link', content_url: '', file: null, post_first_message: false, checkpoints: [] });
                 setFileAlert(null);
-                pop(t('Subtopic added.'));
+                pop(t('Lesson added.'));
             },
             onError: (errs) => setLessonErrors(errs),
             onFinish: () => setLessonSaving(false),
@@ -512,7 +512,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
         }, {
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => { setEditingLessonId(null); pop(t('Subtopic updated.')); },
+            onSuccess: () => { setEditingLessonId(null); pop(t('Lesson updated.')); },
             onError: (errs) => setLessonEditErrors(errs),
             onFinish: () => setLessonEditSaving(false),
         });
@@ -520,9 +520,9 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
 
     const deleteLesson = (l) => {
         ask({
-            title: t('Delete subtopic?'),
+            title: t('Delete lesson?'),
             message: t('":title" and its materials will be removed. This cannot be undone.', { title: l.title }),
-            confirmLabel: t('Delete subtopic'),
+            confirmLabel: t('Delete lesson'),
             onConfirm: () =>
                 router.delete(route('staff.courses.modules.lessons.destroy', [course, module.id, l.id]), {
                     preserveScroll: true,
@@ -563,7 +563,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                                     <div key={l.id} className="bg-white p-4 rounded-md border-2 border-amber-400 space-y-3">
                                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                             <div className="sm:col-span-2">
-                                                                <label className="block text-xs font-bold text-[#111827] mb-1">{t('Subtopic Title')}</label>
+                                                                <label className="block text-xs font-bold text-[#111827] mb-1">{t('Lesson Title')}</label>
                                                                 <input
                                                                     type="text"
                                                                     value={lessonDraft.title}
@@ -628,14 +628,14 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                                                         <div className="p-2 bg-[#1F2937] text-white flex items-center justify-between text-xs font-bold border-b border-gray-700">
                                                                             <div className="inline-flex items-center gap-1.5">
                                                                                 <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse-dot" />
-                                                                                <span>{t('Live Subtopic Video Preview')}</span>
+                                                                                <span>{t('Live Lesson Video Preview')}</span>
                                                                             </div>
                                                                             <span className="text-gray-400 text-[11px]">{t('Inline playback')}</span>
                                                                         </div>
                                                                         <div className="aspect-video w-full">
                                                                             <iframe
                                                                                 src={formatEmbedUrl(lessonDraft.content_url)}
-                                                                                title={t('Subtopic Preview')}
+                                                                                title={t('Lesson Preview')}
                                                                                 className="w-full h-full border-0"
                                                                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                                                                                 allowFullScreen
@@ -748,7 +748,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                                                     <div className="p-2 bg-[#1F2937] text-white flex items-center justify-between text-xs font-bold border-b border-gray-700">
                                                                         <div className="inline-flex items-center gap-1.5">
                                                                             <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse-dot" />
-                                                                            <span>{t('Live Subtopic Video Preview')}</span>
+                                                                            <span>{t('Live Lesson Video Preview')}</span>
                                                                         </div>
                                                                         <span className="text-gray-400 text-[11px]">{t('Inline playback')}</span>
                                                                     </div>
@@ -844,7 +844,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                     />
 
                     <div className="mt-4 mb-1 flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-bold rounded bg-[#111827] px-2 py-0.5 text-white">{t('Topic :n', { n: module.order || 1 })}</span>
+                        <span className="text-xs font-bold rounded bg-[#111827] px-2 py-0.5 text-white">{t('Module :n', { n: module.order || 1 })}</span>
                     </div>
                     <h1 className="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight font-display">
                         {details.title || module.title}
@@ -936,10 +936,10 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                     <div
                         className="grid grid-cols-2 lg:grid-cols-4 gap-3"
                         role="tablist"
-                        aria-label={t('Chapter content, in the same order learners see it')}
+                        aria-label={t('Module content, in the same order learners see it')}
                     >
                         {[
-                            { key: 'materials', label: t('Chapter Setting'), hint: t(lessons.length === 1 ? 'topic.subtopicCountOne' : 'topic.subtopicCountMany', { count: lessons.length }) },
+                            { key: 'materials', label: t('Module Setting'), hint: t(lessons.length === 1 ? 'topic.subtopicCountOne' : 'topic.subtopicCountMany', { count: lessons.length }) },
                             { key: 'interactive', label: t('Interactive Activities'), hint: interactiveSummary },
                             { key: 'notes', label: t('Quick Notes'), hint: notesEnabled ? t(':done of :total with notes', { done: lessons.filter((l) => l.content?.trim()).length, total: lessons.length }) : t('Hidden from learners') },
                             { key: 'paper', label: t('Paper Scan'), hint: quizzesEnabled ? t('Written task with photo upload') : t('Hidden from learners') },
@@ -979,7 +979,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                         : 'bg-white border-[#E5E7EB] text-gray-700 hover:border-[#10B981]'
                                 }`}
                             >
-                                {t('1. Chapter Overview Media')}
+                                {t('1. Module Overview Media')}
                             </button>
                             <button
                                 type="button"
@@ -990,7 +990,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                         : 'bg-white border-[#E5E7EB] text-gray-700 hover:border-[#10B981]'
                                 }`}
                             >
-                                {t('2. Subtopic Lessons & Materials (:count)', { count: lessons.length })}
+                                {t('2. Lessons & Materials (:count)', { count: lessons.length })}
                             </button>
                         </div>
 
@@ -1000,19 +1000,19 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                 <div className="border-b-2 border-[#E5E7EB] pb-4">
                                     <div className="flex items-center gap-2.5">
                                         <h2 className="text-xl font-extrabold text-[#111827] font-display">
-                                            {t('1. Chapter Overview Media')}
+                                            {t('1. Module Overview Media')}
                                         </h2>
                                         <span className="bg-[#F3F4F6] border border-[#E5E7EB] text-xs font-bold uppercase px-2 py-0.5 rounded text-gray-700">
                                             {t('REQUIRED')}
                                         </span>
                                     </div>
                                     <p className="text-xs text-gray-500 mt-0.5">
-                                        {t('Primary introductory video or reference link shown when a learner first opens this chapter.')}
+                                        {t('Primary introductory video or reference link shown when a learner first opens this module.')}
                                     </p>
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-bold text-[#111827] mb-2">{t('Topic / Module Title')} <span className="text-red-500">*</span></label>
+                                    <label className="block text-sm font-bold text-[#111827] mb-2">{t('Module Title')} <span className="text-red-500">*</span></label>
                                     <input
                                         type="text"
                                         value={details.title}
@@ -1079,7 +1079,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                         <div className="p-4 bg-[#F9FAFB] border-b-2 border-[#E5E7EB] flex items-center justify-between">
                                             <div className="inline-flex items-center gap-2">
                                                 <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] animate-pulse-dot" />
-                                                <span className="text-sm font-extrabold text-[#111827] font-display">{t('Unit Main Media Stage')}</span>
+                                                <span className="text-sm font-extrabold text-[#111827] font-display">{t('Module Main Media Stage')}</span>
                                             </div>
                                             <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">{t('Inline Playback Active')}</span>
                                         </div>
@@ -1115,8 +1115,8 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                     <div className="bg-white rounded-md border-2 border-dashed border-[#E5E7EB] p-8 text-center space-y-4">
                                         {lessons.length === 0 && (
                                             <div>
-                                                <p className="text-base font-extrabold text-[#111827] font-display">{t('No subtopics yet')}</p>
-                                                <p className="mt-1 text-sm text-gray-500">{t('Add the first activity for this topic.')}</p>
+                                                <p className="text-base font-extrabold text-[#111827] font-display">{t('No lessons yet')}</p>
+                                                <p className="mt-1 text-sm text-gray-500">{t('Add the first activity for this module.')}</p>
                                             </div>
                                         )}
                                         <div className="flex flex-wrap justify-center gap-2">
@@ -1137,10 +1137,10 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                     <div className="hidden">
                                         <div>
                                             <h2 className="text-xl font-extrabold text-[#111827] font-display">
-                                                {t('2. Subtopic Lessons & Downloadable Materials (PDFs, Slides & Extra Videos)')}
+                                                {t('2. Lessons & Downloadable Materials (PDFs, Slides & Extra Videos)')}
                                             </h2>
                                             <p className="text-xs text-gray-500 mt-0.5">
-                                                {t('Add individual subtopics, downloadable PDF notes, or supplementary links inside this chapter.')}
+                                                {t('Add individual lessons, downloadable PDF notes, or supplementary links inside this module.')}
                                             </p>
                                         </div>
                                         <span className="text-xs font-bold bg-[#111827] text-white px-2.5 py-1 rounded shrink-0">
@@ -1230,10 +1230,10 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                                 <div className="flex items-start justify-between gap-3 mb-4">
                                                     <div>
                                                         <h2 className="text-base font-extrabold text-[#111827] font-display">
-                                                            {t('Materials in this Subtopic')}
+                                                            {t('Materials in this Lesson')}
                                                         </h2>
                                                         <p className="text-xs text-gray-500 mt-0.5">
-                                                            {t('Videos, PDFs and links learners will see, one after another, in this subtopic.')}
+                                                            {t('Videos, PDFs and links learners will see, one after another, in this lesson.')}
                                                         </p>
                                                     </div>
                                                     <span className="text-xs font-bold bg-[#111827] text-white px-2.5 py-1 rounded shrink-0">
@@ -1373,7 +1373,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                             ))
                                         ) : (
                                             <div className="text-center py-10 bg-[#F9FAFB] rounded-md border-2 border-[#E5E7EB] border-dashed">
-                                                <p className="text-gray-500 font-medium text-sm">{t('No subtopics yet. Add the first one below.')}</p>
+                                                <p className="text-gray-500 font-medium text-sm">{t('No lessons yet. Add the first one below.')}</p>
                                             </div>
                                         )}
                                     </div>
@@ -1408,7 +1408,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                             )}
                                             {showAddAssignment && (
                                                 <div className="bg-white p-4 rounded-md border-2 border-[#F59E0B] space-y-3">
-                                                    <h3 className="text-sm font-extrabold text-[#111827] font-display">{t('Add an assignment to this subtopic')}</h3>
+                                                    <h3 className="text-sm font-extrabold text-[#111827] font-display">{t('Add an assignment to this lesson')}</h3>
                                                     <AssignmentSettingsForm
                                                         onSubmit={addAssignmentMaterial}
                                                         onCancel={() => setShowAddAssignment(false)}
@@ -1425,7 +1425,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                         <div className="space-y-4">
                                             <h3 className="text-lg font-bold text-[#111827] font-display">{t('Add Assignment')}</h3>
                                             <p className="text-xs text-gray-500">
-                                                {t('Learners upload their work for this subtopic. You can review and grade the submissions afterwards.')}
+                                                {t('Learners upload their work for this lesson. You can review and grade the submissions afterwards.')}
                                             </p>
                                             <AssignmentSettingsForm
                                                 onSubmit={addAssignmentSubtopic}
@@ -1438,10 +1438,10 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                     )}
 
                                     <form onSubmit={submitLesson} className={`space-y-4 ${targetLesson || newLesson.content_type === 'assignment' ? 'hidden' : ''}`}>
-                                        <h3 className="text-lg font-bold text-[#111827] font-display">{t('Add Subtopic with Materials')}</h3>
+                                        <h3 className="text-lg font-bold text-[#111827] font-display">{t('Add Lesson with Materials')}</h3>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <div className="sm:col-span-2">
-                                                <label className="block text-sm font-bold text-[#111827] mb-2">{t('Subtopic Title')} <span className="text-red-500">*</span></label>
+                                                <label className="block text-sm font-bold text-[#111827] mb-2">{t('Lesson Title')} <span className="text-red-500">*</span></label>
                                                 <input
                                                     type="text"
                                                     value={newLesson.title}
@@ -1538,14 +1538,14 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                                         <div className="p-2 bg-[#1F2937] text-white flex items-center justify-between text-xs font-bold border-b border-gray-700">
                                                             <div className="inline-flex items-center gap-1.5">
                                                                 <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse-dot" />
-                                                                <span>{t('Live Subtopic Video Preview')}</span>
+                                                                <span>{t('Live Lesson Video Preview')}</span>
                                                             </div>
                                                             <span className="text-gray-400 text-[11px]">{t('Inline playback')}</span>
                                                         </div>
                                                         <div className="aspect-video w-full">
                                                             <iframe
                                                                 src={formatEmbedUrl(newLesson.content_url)}
-                                                                title={t('New Subtopic Preview')}
+                                                                title={t('New Lesson Preview')}
                                                                 className="w-full h-full border-0"
                                                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                                                                 allowFullScreen
@@ -1605,7 +1605,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                                 disabled={lessonSaving}
                                                 className="px-6 py-3 text-sm font-bold text-white bg-[#111827] hover:bg-gray-800 rounded-md transition-colors disabled:opacity-50"
                                             >
-                                                {lessonSaving ? t('Adding...') : t('Add Subtopic')}
+                                                {lessonSaving ? t('Adding...') : t('Add Lesson')}
                                             </button>
                                         </div>
                                     </form>
@@ -1626,7 +1626,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                 </span>
                             </div>
                             <p className="text-sm text-gray-500 font-semibold mt-1">
-                                {t('Step 2 on the learner page. Choose whether this chapter has hands-on activities and which ones learners see.')}
+                                {t('Step 2 on the learner page. Choose whether this module has hands-on activities and which ones learners see.')}
                             </p>
                         </div>
 
@@ -1638,7 +1638,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                 className="h-5 w-5 accent-[#10B981]"
                             />
                             <span>
-                                <span className="block font-extrabold text-sm text-[#111827]">{t('Include :label in this chapter', { label: t('Interactive Activities') })}</span>
+                                <span className="block font-extrabold text-sm text-[#111827]">{t('Include :label in this module', { label: t('Interactive Activities') })}</span>
                                 <span className="block text-xs text-gray-500 font-semibold">
                                     {t('Turn off to hide step 2 completely. Learners go from Video straight to :notes.', { notes: t('Quick Notes') })}
                                 </span>
@@ -1650,7 +1650,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                 <p className="text-xs font-bold text-gray-500">
                                     {t(
                                         module.activity_key
-                                            ? 'Learners get the activity made for this topic. Tick any below to add them as extra practice.'
+                                            ? 'Learners get the activity made for this module. Tick any below to add them as extra practice.'
                                             : 'Select the activities to offer. Leave all unticked to use the automatic activity for the course level.'
                                     )}
                                 </p>
@@ -1714,16 +1714,16 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                 </span>
                             </div>
                             <p className="text-sm text-gray-500 font-semibold mt-1">
-                                {t('Short study notes learners read after the video. Each subtopic has its own notes, shown when that subtopic is selected. Chapter notes appear when a subtopic has none.')}
+                                {t('Short study notes learners read after the video. Each lesson has its own notes, shown when that lesson is selected. Module notes appear when a lesson has none.')}
                             </p>
                         </div>
 
-                        {renderTabVisibilityToggle('notes_enabled', notesEnabled, setNotesEnabled, t('Quick Notes'), t('Turn off to hide this tab. Learners will not see the study notes step for this chapter.'))}
+                        {renderTabVisibilityToggle('notes_enabled', notesEnabled, setNotesEnabled, t('Quick Notes'), t('Turn off to hide this tab. Learners will not see the study notes step for this module.'))}
 
                         {noteLessons.length === 0 ? (
                             <div className="text-center py-8 bg-[#F9FAFB] rounded-md border-2 border-dashed border-[#E5E7EB]">
                                 <p className="text-sm font-semibold text-gray-500">
-                                    {t('No subtopics yet. Add one under Chapter Setting, then write its notes here.')}
+                                    {t('No lessons yet. Add one under Module Setting, then write its notes here.')}
                                 </p>
                             </div>
                         ) : (
@@ -1759,14 +1759,14 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
 
                         <div className="space-y-2 pt-5 border-t-2 border-[#E5E7EB]">
                             <label htmlFor="chapter-notes" className="block text-sm font-extrabold text-[#111827]">
-                                {t('Chapter notes (fallback)')}
+                                {t('Module notes (fallback)')}
                             </label>
                             <textarea
                                 id="chapter-notes"
                                 rows={4}
                                 value={chapterNotes}
                                 onChange={(e) => setChapterNotes(e.target.value)}
-                                placeholder={t('Shown when the selected subtopic has no notes of its own.')}
+                                placeholder={t('Shown when the selected lesson has no notes of its own.')}
                                 className="block w-full px-4 py-3 bg-[#F3F4F6] border-2 border-transparent rounded-md text-sm text-[#111827] resize-y focus:bg-white focus:border-[#10B981] focus:outline-none"
                             />
                             <div className="flex justify-end">
@@ -1776,7 +1776,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                                     disabled={chapterNotes === (module.transcript || '') || notesSavingId === 'chapter'}
                                     className="px-4 py-2 rounded-md bg-[#10B981] hover:bg-[#059669] text-white font-extrabold text-xs disabled:bg-[#9CA3AF]"
                                 >
-                                    {notesSavingId === 'chapter' ? t('Saving...') : t('Save Chapter Notes')}
+                                    {notesSavingId === 'chapter' ? t('Saving...') : t('Save Module Notes')}
                                 </button>
                             </div>
                         </div>
@@ -1785,7 +1785,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
 
                 {!isForumModule && !focusedQuiz && (activeTab === 'quizzes' || activeTab === 'paper') && (
                     <div className="bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8">
-                        {renderTabVisibilityToggle('quizzes_enabled', quizzesEnabled, setQuizzesEnabled, t('Paper Scan'), t('Turn off to hide the Paper Scan tab. Chapter quizzes stay in the curriculum list.'))}
+                        {renderTabVisibilityToggle('quizzes_enabled', quizzesEnabled, setQuizzesEnabled, t('Paper Scan'), t('Turn off to hide the Paper Scan tab. Module quizzes stay in the curriculum list.'))}
                     </div>
                 )}
 
@@ -1803,7 +1803,7 @@ export default function Edit({ course, module, assessments, quizzes: quizGroups 
                             {[
                                 { key: 'auto', title: t('Automatic'), hint: t('Use the built-in task for the course level.') },
                                 { key: 'custom', title: t('My own task'), hint: t('Write the question and accepted answers.') },
-                                { key: 'off', title: t('Off'), hint: t('Hide :tab in this chapter.', { tab: t('Paper Scan') }) },
+                                { key: 'off', title: t('Off'), hint: t('Hide :tab in this module.', { tab: t('Paper Scan') }) },
                             ].map((opt) => (
                                 <label
                                     key={opt.key}

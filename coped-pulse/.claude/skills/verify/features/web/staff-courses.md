@@ -1,15 +1,15 @@
 # Staff course studio
 
-Staff manage courses from `/dashboard` and `/staff/courses`. In the UI, modules are called "topics" (chapters) and lessons are "subtopics".
+Staff manage courses from `/dashboard` and `/staff/courses`. In the UI, modules are called "Modules" (BM "Modul") and lessons are "Lessons" (BM "Pelajaran"), the same words as the Android app. These notes still say topic and subtopic for them.
 
 ## Sub-features
 
 - `dashboard`: stat cards, course table, "+ Create new course", and "Open Studio" for each course. `/staff/courses` ("My Courses") lists the same courses; its search and tab counts cover every page.
 - `create`: `/staff/courses/create`.
-- `curriculum`: `/staff/courses/{course}/edit`. "+ Add topic section" creates a topic and opens `/staff/courses/{course}/modules/{module}/edit`. There is no module index or create page. "+ Add discussion forum chapter" adds a forum chapter.
+- `curriculum`: `/staff/courses/{course}/edit`. "+ Add module" creates a topic and opens `/staff/courses/{course}/modules/{module}/edit`. There is no module index or create page. "+ Add discussion forum chapter" adds a forum chapter.
 - `hide`: per topic `[aria-label="Toggle visibility of <title>"]` (`modules.is_hidden`), per subtopic the same, plus a quiz switch (`quizzes_enabled`). The notes and quiz tabs can be switched off on the module edit page (`notes_enabled`, `quizzes_enabled`).
 - `materials`: a subtopic can hold several links or files (`staff.courses.modules.lessons.materials.*`). Subtopic types are link, file or forum. The upload boxes take a click or a dropped file. Their size limit is 15 MB or PHP's own upload limit if that is lower (2 MB on a default PHP), so start PHP with `-d upload_max_filesize=20M -d post_max_size=25M` to test big files. Proven on 2027-01-01 in `.verify-evidence/web-20270101-122917/` (after-07).
-- `topic-editor-list`: a topic's editor opened without a tab → `/^2\. Subtopic/` lists its subtopics with Edit links, plus Add Video / File / Forum / Assignment. Assignments, video checkpoint questions (shown when editing a saved video) and a second quiz were driven from instructor to learner on 2027-01-01 in `.verify-evidence/web-20270101-app-activities/` of the old-design folder (lia0 to lia12). Uploaded files need `php artisan storage:link`.
+- `topic-editor-list`: a topic's editor opened without a tab → `/^2\. Lessons/` lists its subtopics with Edit links, plus Add Video / File / Forum / Assignment. Assignments, video checkpoint questions (shown when editing a saved video) and a second quiz were driven from instructor to learner on 2027-01-01 in `.verify-evidence/web-20270101-app-activities/` of the old-design folder (lia0 to lia12). Uploaded files need `php artisan storage:link`.
 - `delete-confirm`: every delete opens the in-app dialog (`div[role=alertdialog]`, focus on Cancel), never `window.confirm`.
 - `learner-view`: "Switch to learner view" shows the topic in `iframe[title="Learner view"]` (`staff.courses.modules.preview`).
 - `cover`: course header picture upload, adjust and remove (`staff.courses.cover.*`).
@@ -27,12 +27,12 @@ Staff manage courses from `/dashboard` and `/staff/courses`. In the UI, modules 
 - Log in as `instructor@coped.org` (auth.md). The instructor owns course 4 ("Child Protection Fundamentals"); course 3 belongs to another instructor. Check with `$S/db.sh "select c.id, c.title from courses c join users u on u.id=c.instructor_id where u.email='instructor@coped.org'"`.
 - `$D goto /staff/courses/<id>/edit`.
 - **Hide a topic:** `$D click '[aria-label="Toggle visibility of <topic title>"]'`. Proof: `$S/db.sh "select id, is_hidden from modules where id=<m>"` shows 1. Then check the learner side (learn-certificate.md).
-- **Delete dialog:** `$D click '[aria-label="Delete <topic title>"]'`, then `$D wait 'div[role=alertdialog]'`. Its text is "Delete topic?", and `$D eval 'document.activeElement.innerText'` is "Cancel". Then `$D click-text '/^Cancel$/'`: the dialog closes and the row still exists in `modules`.
+- **Delete dialog:** `$D click '[aria-label="Delete <topic title>"]'`, then `$D wait 'div[role=alertdialog]'`. Its text is "Delete module?", and `$D eval 'document.activeElement.innerText'` is "Cancel". Then `$D click-text '/^Cancel$/'`: the dialog closes and the row still exists in `modules`.
 - **Learner view:** `$D click-text '/^Switch to learner view$/'`, then `$D wait 'iframe[title="Learner view"]'`. The iframe's curriculum leaves out hidden topics.
 
 Proven on 2026-12-20 in `.verify-evidence/web-20261220-084522/` (w13–w16): hide, the delete dialog with Cancel, and the learner view. Create, materials, forum and cover have not been driven yet.
 
 ## Gotchas
 
-- The module title input on `/staff/courses/{c}/modules/{m}/edit` has no id. Select it by its label ("Topic / Module Title").
-- The Course Index on `/staff/courses/{c}/edit` adds "Topic N:" in front of a title, except when the title already starts with "Topic N" or "Topik N" (CAPM, course 15).
+- The module title input on `/staff/courses/{c}/modules/{m}/edit` has no id. Select it by its label ("Module Title").
+- The Course Index on `/staff/courses/{c}/edit` adds "Module N:" in front of a title, except when the title already starts with "Topic N", "Topik N", "Module N", "Bab N" or "Unit N" (CAPM, course 15).

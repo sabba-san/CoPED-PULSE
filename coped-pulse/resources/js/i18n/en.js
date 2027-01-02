@@ -39,15 +39,15 @@ export default {
 
     // Instructor course list
     'courses.administration': 'Course Administration',
-    'courses.manageAdmin': 'Manage institutional courses, review publication status, and assign lecturers.',
-    'courses.manage': 'Manage your assigned courses, topics, and learning materials.',
+    'courses.manageAdmin': 'Manage institutional courses, review publication status, and assign instructors.',
+    'courses.manage': 'Manage your assigned courses, modules, and learning materials.',
     'courses.create': '+ Create new course',
     'courses.createFirst': '+ Create your first course',
     'courses.all': 'All (:count)',
     'courses.published': 'Published (:count)',
     'courses.drafts': 'Drafts (:count)',
-    'courses.lecturer': 'Lecturer:',
-    'courses.allLecturers': 'All Lecturers (:count)',
+    'courses.lecturer': 'Instructor:',
+    'courses.allLecturers': 'All Instructors (:count)',
     'courses.searchLabel': 'Search courses by title',
     'courses.searchPlaceholder': 'Search courses by title...',
     'courses.clearSearch': 'Clear search',
@@ -124,8 +124,8 @@ export default {
     'assignment.remove': 'Remove',
 
     // Topic editor
-    'editor.noSubtopics': 'No subtopics yet',
-    'editor.addFirst': 'Add the first activity for this topic.',
+    'editor.noSubtopics': 'No lessons yet',
+    'editor.addFirst': 'Add the first activity for this module.',
     'editor.addVideo': 'Add Video / Link',
     'editor.addFile': 'Add File',
     'editor.addForum': 'Add Forum',
