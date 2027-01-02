@@ -126,6 +126,13 @@ const ms = {
     // Lesson page: header and menu
     'Learn: :title': 'Belajar: :title',
     'Enroll to continue': 'Daftar untuk teruskan',
+    'Sign in to continue': 'Log masuk untuk teruskan',
+    'Sign in to continue →': 'Log masuk untuk teruskan →',
+    'Log in or create a free account to enroll and save your progress.': 'Log masuk atau cipta akaun percuma untuk mendaftar dan menyimpan kemajuan anda.',
+    'Your progress is not saved until you sign in and enroll.': 'Kemajuan anda tidak disimpan sehingga anda log masuk dan mendaftar.',
+    'Locked. Sign in to open.': 'Dikunci. Log masuk untuk membukanya.',
+    'Back to home': 'Kembali ke laman utama',
+    Guest: 'Tetamu',
     'Pay for this course to open every topic and save your progress.': 'Bayar kursus ini untuk membuka semua topik dan menyimpan kemajuan anda.',
     Payment: 'Pembayaran',
     Home: 'Laman Utama',

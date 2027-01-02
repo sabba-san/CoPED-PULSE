@@ -14,7 +14,7 @@ import {
     ShieldCheckIcon,
 } from '@/Components/flat/icons';
 
-export default function Welcome() {
+export default function Welcome({ trialCourses = [] }) {
     return (
         <>
             <Head title="Welcome" />
@@ -104,6 +104,36 @@ export default function Welcome() {
                         </div>
                     </div>
                 </section>
+
+                {/* Free trials: only courses where the instructor opened some modules */}
+                {trialCourses.length > 0 && (
+                    <FlatSection bg="muted">
+                        <h2 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
+                            Try a course without signing in
+                        </h2>
+                        <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-gray-600">
+                            Open the free topics now. Sign in later to enroll and save your progress.
+                        </p>
+                        <ul className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                            {trialCourses.map((course) => (
+                                <li key={course.id} className="flex flex-col rounded-lg bg-white p-6">
+                                    <h3 className="font-display text-xl font-bold break-words">{course.title}</h3>
+                                    <p className="mb-6 mt-2 text-sm text-gray-600">
+                                        {course.freeModules} free {course.freeModules === 1 ? 'topic' : 'topics'}
+                                    </p>
+                                    <FlatButton
+                                        href={route('learner.course.trial', course.id)}
+                                        className="mt-auto self-start"
+                                        aria-label={`Try free topics: ${course.title}`}
+                                    >
+                                        Try free topics
+                                        <ArrowRightIcon className="h-4 w-4" />
+                                    </FlatButton>
+                                </li>
+                            ))}
+                        </ul>
+                    </FlatSection>
+                )}
 
                 {/* Learners: white section, 3 tinted color-block cards */}
                 <FlatSection bg="white">

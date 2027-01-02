@@ -217,6 +217,7 @@ export default function Learn({
     const [ask, confirmDialog] = useConfirmDialog();
     const [showEnrollPrompt, setShowEnrollPrompt] = useState(false);
     const currentUser = auth?.user;
+    const guest = Boolean(trial) && !currentUser;
 
     const isCompleted = Boolean(enrollment?.completed_at);
     const progressPct = Math.min(100, Math.max(0, Math.round(Number(enrollment?.progress ?? 0))));
@@ -975,7 +976,7 @@ export default function Learn({
         : nextModule
         ? t('Continue to Next Chapter →')
         : trial
-        ? t('Enroll to continue →')
+        ? t(guest ? 'Sign in to continue →' : 'Enroll to continue →')
         : t('Proceed to Final Assessment →');
     const nextStepLabel = (key) => (stepAfter(key) ? t('Next: :step →', { step: stepName(stepAfter(key)) }) : continueLabel);
 
@@ -1608,18 +1609,19 @@ export default function Learn({
     );
 
     return (
-        <LearnerLayout wide>
+        <LearnerLayout wide loginHref={guest ? route('learner.catalog.show', course.id) : undefined}>
             <Head title={t('Learn: :title', { title: course.title })} />
             {confirmDialog}
             <ConfirmDialog
                 open={showEnrollPrompt}
-                title={t('Enroll to continue')}
-                message={t('Pay for this course to open every topic and save your progress.')}
-                confirmLabel={t('Payment')}
+                title={t(guest ? 'Sign in to continue' : 'Enroll to continue')}
+                message={t(guest ? 'Log in or create a free account to enroll and save your progress.' : 'Pay for this course to open every topic and save your progress.')}
+                confirmLabel={t(guest ? 'Log In' : 'Payment')}
                 cancelLabel={t('Home')}
                 tone="primary"
-                onConfirm={() => router.visit(route('learner.payment.create', course.id))}
-                onCancelButton={() => router.visit(route('portal'))}
+                // A guest is sent to log in first, then comes back to the course page.
+                onConfirm={() => router.visit(route(guest ? 'learner.catalog.show' : 'learner.payment.create', course.id))}
+                onCancelButton={() => router.visit(route(guest ? 'home' : 'portal'))}
                 onCancel={() => setShowEnrollPrompt(false)}
             />
             {confettiRun > 0 && <Confetti key={confettiRun} />}
@@ -1649,7 +1651,7 @@ export default function Learn({
             )}
 
             <div className={`${modCeria ? 'mod-ceria ' : ''}${embed || coursePreview ? 'space-y-4 fixed inset-0 z-[100] bg-white overflow-auto p-4' : 'space-y-4'}`}>
-                {!embed && !coursePreview && (trial ? <CourseBackLink href={route('learner.catalog.show', course.id)} label={t('Back to course page')} /> : <CourseBackLink />)}
+                {!embed && !coursePreview && (guest ? <CourseBackLink href={route('home')} label="Back to home" /> : trial ? <CourseBackLink href={route('learner.catalog.show', course.id)} label={t('Back to course page')} /> : <CourseBackLink />)}
 
                 {/* Compact Khan-Academy Style Top Header Bar */}
                 <div className={`${embed || coursePreview ? 'hidden ' : ''}py-2.5 px-4 sm:px-5 bg-white border border-[#E2E8F0] rounded-xl space-y-3 w-full min-w-0 overflow-hidden`}>
@@ -1732,10 +1734,10 @@ export default function Learn({
                                     <p className="text-sm font-extrabold text-[#111827]">
                                         {t('Free modules: :open of :total', { open: modules.length, total: modules.length + trial.lockedModules.length })}
                                     </p>
-                                    <p className="text-xs font-semibold text-[#64748B]">{t('Progress is saved after you enroll.')}</p>
+                                    <p className="text-xs font-semibold text-[#64748B]">{t(guest ? 'Your progress is not saved until you sign in and enroll.' : 'Progress is saved after you enroll.')}</p>
                                 </div>
                                 <button type="button" onClick={() => setShowEnrollPrompt(true)} className={BTN_PRIMARY}>
-                                    {t('Enroll to continue')}
+                                    {t(guest ? 'Sign in to continue' : 'Enroll to continue')}
                                 </button>
                             </div>
                         ) : (
@@ -2000,7 +2002,7 @@ export default function Learn({
                                                 >
                                                     <LockIcon className="h-3.5 w-3.5 shrink-0" />
                                                     <span className="min-w-0 flex-1 truncate" title={title}>{title}</span>
-                                                    <span className="sr-only">{t('Locked. Enroll to open.')}</span>
+                                                    <span className="sr-only">{t(guest ? 'Locked. Sign in to open.' : 'Locked. Enroll to open.')}</span>
                                                 </div>
                                             ))}
                                         </div>

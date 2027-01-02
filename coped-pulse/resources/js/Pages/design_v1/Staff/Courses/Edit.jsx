@@ -1496,8 +1496,8 @@ export default function Edit({
                                 )}
                             </div>
 
-                            {/* Free modules sit in the Enrollment & Access tab, under the price. Only a paid course has them. */}
-                            <div className={`bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-2 ${settingsTab === 'pricing' && data.billing_type !== 'free' && Number(data.price) > 0 ? '' : 'hidden'}`}>
+                            {/* Free modules sit in the Enrollment & Access tab, under the price. A free course starts at 0, a paid one at 2 or 3 (Course::freeModuleCount). */}
+                            <div className={`bg-white rounded-md border-2 border-[#E5E7EB] p-6 sm:p-8 space-y-2 ${settingsTab === 'pricing' ? '' : 'hidden'}`}>
                                 <label htmlFor="free_modules" className="block text-sm font-bold text-[#111827]">
                                     {t('studio.pr.freeModules')}
                                 </label>
@@ -1508,7 +1508,7 @@ export default function Edit({
                                     min="0"
                                     max="100"
                                     step="1"
-                                    value={data.free_modules ?? (data.course_mode === 'school' ? 3 : 2)}
+                                    value={data.free_modules ?? (data.billing_type === 'free' || !(Number(data.price) > 0) ? 0 : data.course_mode === 'school' ? 3 : 2)}
                                     onChange={(e) => setData('free_modules', e.target.value)}
                                     aria-describedby="free_modules_help"
                                     className="block w-28 px-4 py-2.5 bg-white border-2 border-[#E5E7EB] rounded-md text-sm text-[#111827] font-bold focus:border-[#10B981] focus:outline-none"

@@ -5,10 +5,12 @@ import ChatNotificationBell from '@/Components/ChatNotificationBell';
 import UserProfileDropdown from '@/Components/UserProfileDropdown';
 import { useT } from '@/i18n/Preferences';
 
-export default function LearnerLayout({ children, wide = false }) {
+/** Guests (free trial pages) get only the logo and Log In. `loginHref` is where that button goes. */
+export default function LearnerLayout({ children, wide = false, loginHref }) {
     const t = useT();
     const { url, props } = usePage();
     const flash = props?.flash;
+    const isGuest = !props?.auth?.user;
     const { unreadChatSummary } = props;
     const totalUnread = unreadChatSummary?.total_unread || 0;
     const [mobileAlertsOpen, setMobileAlertsOpen] = useState(false);
@@ -28,18 +30,18 @@ export default function LearnerLayout({ children, wide = false }) {
                 <div className={containerClass}>
                     <div className="flex justify-between h-14 sm:h-16 items-center w-full max-w-full gap-2">
                         <div className="flex items-center space-x-3 sm:space-x-8">
-                            <Link href={route('portal')} className="flex items-center space-x-2 sm:space-x-3 shrink-0" aria-label={t('CoPED PULSE Home')}>
+                            <Link href={route(isGuest ? 'home' : 'portal')} className="flex items-center space-x-2 sm:space-x-3 shrink-0" aria-label={t('CoPED PULSE Home')}>
                                 <img src={logo} alt={t('CoPED PULSE Logo')} className="h-7 sm:h-8 w-auto" />
                                 <span className="text-sm sm:text-xl font-display font-black tracking-tight text-[#111827]">
                                     CoPED PULSE
                                 </span>
                                 <span className="hidden sm:inline px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-[#111827] text-white">
-                                    {t('Learner')}
+                                    {t(isGuest ? 'Guest' : 'Learner')}
                                 </span>
                             </Link>
                             
                             <div className="hidden md:flex space-x-2">
-                                {navLinks.map((link) => (
+                                {!isGuest && navLinks.map((link) => (
                                     <Link
                                         key={link.name}
                                         href={link.href}
@@ -56,8 +58,19 @@ export default function LearnerLayout({ children, wide = false }) {
                         </div>
 
                         <div className="flex items-center space-x-2 sm:space-x-3">
-                            <ChatNotificationBell isStaff={false} />
-                            <UserProfileDropdown />
+                            {isGuest ? (
+                                <Link
+                                    href={loginHref ?? route('login')}
+                                    className="inline-flex min-h-10 items-center rounded-md bg-[#3B82F6] px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2"
+                                >
+                                    {t('Log In')}
+                                </Link>
+                            ) : (
+                                <>
+                                    <ChatNotificationBell isStaff={false} />
+                                    <UserProfileDropdown />
+                                </>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -87,7 +100,7 @@ export default function LearnerLayout({ children, wide = false }) {
             </main>
 
             {/* Sticky Mobile Bottom Navigation Bar: 4-Column Flat App Bar */}
-            <nav
+            {!isGuest && <nav
                 aria-label={t('Mobile Bottom Navigation')}
                 className="md:hidden fixed bottom-0 inset-x-0 z-40 w-full max-w-full bg-white border-t-2 border-[#111827] print:hidden"
             >
@@ -151,7 +164,7 @@ export default function LearnerLayout({ children, wide = false }) {
                         <span className="text-[10px] uppercase tracking-wide leading-none truncate w-full text-center">{t('Profile')}</span>
                     </Link>
                 </div>
-            </nav>
+            </nav>}
 
             {/* Mobile Alerts Modal / Sheet: Strict Flat Design (0 backdrop-blur, 0 shadows) */}
             {mobileAlertsOpen && (

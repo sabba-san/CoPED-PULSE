@@ -94,12 +94,19 @@ class FreeTrialTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('freeModules', 0));
     }
 
-    public function test_free_course_never_has_a_trial(): void
+    public function test_free_course_has_a_trial_only_when_the_instructor_sets_one(): void
+    {
+        $this->course->update(['billing_type' => 'free', 'price' => 0]);
+        $this->assertSame(0, $this->course->freeModuleCount());
+
+        $this->course->update(['free_modules' => 2]);
+        $this->assertSame(2, $this->course->freeModuleCount());
+    }
+
+    public function test_signed_in_learner_enrolls_in_a_free_course_instead_of_trying_it(): void
     {
         $this->course->update(['billing_type' => 'free', 'price' => 0, 'free_modules' => 2]);
 
-        $this->actingAs($this->learner)->get(route('learner.catalog.show', $this->course))
-            ->assertInertia(fn (Assert $page) => $page->where('freeModules', 0));
         $this->actingAs($this->learner)->get(route('learner.course.trial', $this->course))
             ->assertRedirect(route('learner.catalog.show', $this->course));
     }
@@ -128,12 +135,67 @@ class FreeTrialTest extends TestCase
             ->assertRedirect(route('learner.course.learn', $this->course));
     }
 
-    public function test_guests_sign_in_first_and_draft_courses_are_not_found(): void
+    public function test_guest_opens_only_the_free_modules_without_signing_in(): void
     {
-        $this->get(route('learner.course.trial', $this->course))->assertRedirect(route('login'));
+        $this->course->update(['billing_type' => 'free', 'price' => 0, 'free_modules' => 1]);
 
+        $response = $this->get(route('learner.course.trial', $this->course));
+
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('design_v1/Learner/Course/Learn')
+            ->where('auth.user', null)
+            ->has('course.modules', 1)
+            ->where('course.instructor.name', $this->instructor->name)
+            ->where('trial.lockedModules', ['Module 2', 'Module 3', 'Module 4']));
+
+        foreach (['lesson-text-2', 'body-2', 'quiz-2', 'final-question', 'secret-textbook', $this->instructor->email] as $private) {
+            $response->assertDontSee($private);
+        }
+        $this->assertDatabaseCount('enrollments', 0);
+    }
+
+    public function test_guest_signs_in_when_the_course_has_no_free_modules(): void
+    {
+        $this->course->update(['free_modules' => 0]);
+
+        $this->get(route('learner.course.trial', $this->course))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('url.intended', route('learner.catalog.show', $this->course));
+    }
+
+    public function test_guest_cannot_open_other_learner_pages(): void
+    {
+        $module = $this->course->modules()->first();
+
+        $this->get(route('learner.catalog.show', $this->course))->assertRedirect(route('login'));
+        $this->get(route('learner.course.learn', $this->course))->assertRedirect(route('login'));
+        $this->get(route('learner.course.module.learn', [$this->course, $module]))->assertRedirect(route('login'));
+        $this->post(route('learner.course.module.complete', [$this->course, $module]))->assertRedirect(route('login'));
+    }
+
+    public function test_draft_courses_have_no_trial_for_anyone(): void
+    {
         $this->course->update(['status' => 'draft']);
+
+        $this->get(route('learner.course.trial', $this->course))->assertNotFound();
         $this->actingAs($this->learner)->get(route('learner.course.trial', $this->course))->assertNotFound();
+    }
+
+    public function test_instructors_still_cannot_open_the_learner_trial(): void
+    {
+        $this->actingAs($this->instructor)->get(route('learner.course.trial', $this->course))->assertForbidden();
+    }
+
+    public function test_home_page_lists_only_published_courses_with_free_modules(): void
+    {
+        $this->course->update(['free_modules' => 1]);
+        Course::factory()->published()->forInstructor($this->instructor)->create(['billing_type' => 'free', 'price' => 0]);
+        $draft = Course::factory()->forInstructor($this->instructor)->create(['status' => 'draft', 'free_modules' => 1]);
+        $draft->modules()->create(['title' => 'Draft module', 'order' => 1]);
+
+        $this->get(route('home'))->assertInertia(fn (Assert $page) => $page
+            ->component('design_v1/Welcome')
+            ->where('trialCourses', [['id' => $this->course->id, 'title' => $this->course->title, 'freeModules' => 1]]));
     }
 
     public function test_only_the_course_instructor_sets_free_modules(): void

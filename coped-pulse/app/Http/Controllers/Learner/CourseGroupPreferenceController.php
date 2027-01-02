@@ -30,6 +30,6 @@ class CourseGroupPreferenceController extends Controller
 
         $request->user()->update($validated);
 
-        return redirect()->route('portal');
+        return redirect()->intended(route('portal'));
     }
 }

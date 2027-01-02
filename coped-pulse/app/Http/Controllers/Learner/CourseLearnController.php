@@ -60,18 +60,30 @@ class CourseLearnController extends Controller
     }
 
     /**
-     * Free modules for a learner who has not enrolled. Nothing is saved, and only the free
+     * Free modules for a guest, or a learner who has not enrolled. Nothing is saved, and only the free
      * modules leave the server: locked ones are sent as titles, and the final is never sent.
      */
     public function trial(Request $request, Course $course): Response|RedirectResponse
     {
+        $user = $request->user();
+
+        abort_if($user && ! $user->isLearner(), 403, 'Learner access required.');
         abort_if($course->status !== 'published', 404);
 
-        if ($request->user()->enrollments()->where('course_id', $course->id)->exists()) {
+        if ($user?->enrollments()->where('course_id', $course->id)->exists()) {
             return redirect()->route('learner.course.learn', $course);
         }
 
+        // Someone signed in joins a free course straight away, so its trial is for guests only.
+        if ($user && ! $course->isCommercial()) {
+            return redirect()->route('learner.catalog.show', $course);
+        }
+
         $freeCount = $course->freeModuleCount();
+
+        if ($freeCount === 0 && ! $user) {
+            return redirect()->setIntendedUrl(route('learner.catalog.show', $course))->route('login');
+        }
 
         if ($freeCount === 0) {
             return redirect()->route('learner.catalog.show', $course)

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CourseGroup;
 use App\Models\Course;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -180,6 +181,25 @@ class AuthTest extends TestCase
         ]);
 
         $response->assertRedirect(route('learner.course-group-preference.create'));
+    }
+
+    public function test_new_learner_returns_to_the_course_they_came_from_after_choosing_a_group(): void
+    {
+        $user = User::factory()->learner()->create();
+        $coursePage = route('learner.catalog.show', 1);
+
+        $this->actingAs($user)->withSession(['url.intended' => $coursePage])
+            ->post(route('learner.course-group-preference.store'), ['preferred_course_group' => CourseGroup::values()[0]])
+            ->assertRedirect($coursePage);
+    }
+
+    public function test_staff_login_ignores_a_learner_page_opened_before_signing_in(): void
+    {
+        $staff = User::factory()->staff()->create(['password' => bcrypt('secret123')]);
+
+        $this->withSession(['url.intended' => route('learner.catalog.show', 1)])
+            ->post(route('login'), ['email' => $staff->email, 'password' => 'secret123'])
+            ->assertRedirect(route('dashboard'));
     }
 
     public function test_staff_login_redirects_to_staff_dashboard(): void

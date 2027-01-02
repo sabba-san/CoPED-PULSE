@@ -52,15 +52,17 @@ class Course extends Model
     }
 
     /**
-     * How many visible modules a learner can open before paying. 0 = none, and always 0 for a free course.
+     * How many visible modules anyone can open before enrolling, even without signing in.
+     * A free course has none until the instructor sets a number.
      */
     public function freeModuleCount(): int
     {
-        if (! $this->isCommercial()) {
-            return 0;
-        }
-
-        $chosen = $this->free_modules ?? ($this->course_mode === 'school' ? 3 : 2);
+        $default = match (true) {
+            ! $this->isCommercial() => 0,
+            $this->course_mode === 'school' => 3,
+            default => 2,
+        };
+        $chosen = $this->free_modules ?? $default;
 
         return min($chosen, $this->modules()->visible()->count());
     }

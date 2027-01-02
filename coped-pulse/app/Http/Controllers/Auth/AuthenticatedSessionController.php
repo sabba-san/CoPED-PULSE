@@ -41,6 +41,11 @@ class AuthenticatedSessionController extends Controller
         }
 
         if ($user->isStaffOrCoordinator()) {
+            // A learner page remembered from before signing in would only show a 403.
+            if (str_contains((string) $request->session()->get('url.intended'), '/learner/')) {
+                $request->session()->forget('url.intended');
+            }
+
             return redirect()->intended(route('dashboard'));
         }
 

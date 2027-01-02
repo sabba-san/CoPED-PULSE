@@ -42,8 +42,20 @@ Route::get('/', function () {
             : redirect()->route('portal');
     }
 
-    return inertia('design_v1/Welcome');
+    return inertia('design_v1/Welcome', [
+        'trialCourses' => Course::where('status', 'published')->latest()->get()
+            ->map(fn (Course $course) => [
+                'id' => $course->id,
+                'title' => $course->title,
+                'freeModules' => $course->freeModuleCount(),
+            ])
+            ->where('freeModules', '>', 0)
+            ->values(),
+    ]);
 })->name('home');
+
+// Open to guests. The controller checks who may see it.
+Route::get('learner/courses/{course}/trial', [CourseLearnController::class, 'trial'])->name('learner.course.trial');
 
 Route::middleware('redirect.auth')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])->name('register');
@@ -125,7 +137,6 @@ Route::middleware('auth')->group(function () {
         Route::post('courses/{course}/rating', [CourseRatingController::class, 'store'])->name('course.ratings.store');
 
         Route::get('courses/{course}/learn', [CourseLearnController::class, 'show'])->name('course.learn');
-        Route::get('courses/{course}/trial', [CourseLearnController::class, 'trial'])->name('course.trial');
 
         Route::get('courses/{course}/certificate', [CertificateController::class, 'show'])->name('course.certificate');
 
